@@ -1,0 +1,105 @@
+"""Connector file uploads: parsing each tool's export and joining to GA4 visits (no web server needed)."""
+import json
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from uxa.connectors import uploads as up
+from uxa.engine import Engine, Settings
+
+NOW = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(days=2)
+CID = "1234567890.1700000000"
+
+
+def ga4_raw(cid=CID, start=NOW, consent="Yes"):
+    def row(i, name, **params):
+        ps = [{"key": "ga_session_id", "value": {"int_value": 42}}]
+        ps += [{"key": k, "value": {"int_value": v} if isinstance(v, int) else {"string_value": v}} for k, v in params.items()]
+        return {"event_timestamp": int((start + timedelta(seconds=20 * i)).timestamp() * 1e6), "event_name": name,
+                "user_pseudo_id": cid, "event_params": ps, "privacy_info": {"analytics_storage": consent},
+                "device": {"category": "desktop", "language": "en-us"}, "geo": {"country": "Germany"},
+                "traffic_source": {"source": "google", "medium": "organic", "name": "(organic)"}}
+    host = "https://www.miltenyibiotec.com/DE-en"
+    return [row(0, "page_view", page_location=f"{host}/products/cell-separation-reagents.html", page_title="Reagents"),
+            row(1, "page_view", page_location=f"{host}/support/protocols.html", page_title="Protocols"),
+            row(2, "form_start", page_location=f"{host}/support/protocols.html")]
+
+
+@pytest.fixture
+def eng(tmp_path, monkeypatch):
+    monkeypatch.setenv("UXA_DAILY_SYNC", "0")
+    return Engine(Settings(db_path=str(tmp_path / "t.sqlite")))
+
+
+def write(tmp_path, name, rows):
+    p = tmp_path / name
+    p.write_text("\n".join(json.dumps(r) for r in rows) if name.endswith("l") else rows if isinstance(rows, str) else json.dumps(rows))
+    return p
+
+
+def test_ga4_raw_export_rows_become_visits(tmp_path):
+    sessions = up.ga4_sessions(write(tmp_path, "e.jsonl", ga4_raw()))
+    assert len(sessions) == 1 and sessions[0].raw_visitor_id == CID
+    assert [e.type for e in sessions[0].events] == ["pageview", "pageview", "form_start"]
+    assert sessions[0].events[0].props["title"] == "Reagents" and sessions[0].consent.analytics
+
+
+def test_ga4_flattened_csv_with_bigquery_timestamps(tmp_path):
+    csv_text = ("user_pseudo_id,session_id,ts,event_name,page_location,analytics_storage\n"
+                f"{CID},7,{NOW:%Y-%m-%d %H:%M:%S} UTC,page_view,https://x.com/a.html,Yes\n")
+    s = up.ga4_sessions(write(tmp_path, "e.csv", csv_text))
+    assert s[0].started_at == NOW
+
+
+def test_wrong_file_gives_readable_error(tmp_path):
+    with pytest.raises(up.UploadError, match="No GA4 events"):
+        up.ga4_sessions(write(tmp_path, "e.csv", "name,role\nLena,postdoc\n"))
+
+
+def test_ga4_report_csv_demographics(tmp_path):
+    text = "# ---\n# Demographic details: Age\n# ---\n\nAge,Active users,New users\n25-34,\"1,204\",3\n35-44,800,2\nunknown,999,1\n"
+    t = up.demographics_table(write(tmp_path, "age.csv", text))
+    assert t["site"] == {"age": {"25-34": 1204, "35-44": 800}}
+    merged = up.merge_demographics({"site": {"gender": {"female": 5}}, "pages": {}}, t)
+    assert set(merged["site"]) == {"gender", "age"}
+
+
+def test_client_id_from_ga_cookie_and_custom_variables():
+    assert up.client_id_of({"ga_client_id": f"GA1.1.{CID}"}) == CID
+    assert up.client_id_of({"customVariables": [{"key": "ga_client_id", "value": CID}]}) == CID
+
+
+def test_full_flow_joins_mouseflow_and_survey_to_ga4(eng, tmp_path):
+    with pytest.raises(up.UploadError, match="GA4 export first"):
+        eng.upload("survey", write(tmp_path, "s.csv", f"ga_client_id,submitted_at,role\n{CID},{NOW.isoformat()},Postdoc\n"), "s.csv")
+    r = eng.upload("ga4", write(tmp_path, "e.jsonl", ga4_raw() + ga4_raw(cid="1.2", consent="No")), "e.jsonl")
+    assert r["replaced_demo"] and r["summary"]["stored"] == 1 and r["summary"]["dropped_no_consent"] == 1
+    assert eng.data_mode == "uploaded"
+
+    rec = {"id": "r1", "created": NOW.isoformat(), "customVariables": {"ga_client_id": f"GA1.1.{CID}"},
+           "pageViews": [{"url": "https://www.miltenyibiotec.com/DE-en/support/protocols.html",
+                          "startTime": (NOW + timedelta(seconds=20)).isoformat(), "tags": ["click-rage", "form-abandon"]}]}
+    r = eng.upload("mouseflow", write(tmp_path, "m.json", {"recordings": [rec]}), "m.json")
+    assert r["summary"]["joined_to_ga4_visits"] == 1 and r["summary"]["own_visits"] == 0
+    s = eng.store.all()[0]
+    mf = [e.type for e in s.events if e.props.get("source") == "mouseflow"]
+    assert sorted(mf) == ["form_abandon", "rage_click"]
+    assert not any(e.type == "form_abandon" and e.props.get("derived") for e in s.events)   # measured beats derived
+
+    csv_text = (f"ga_client_id,submitted_at,role,task_success,consent_research\n{CID},{NOW.isoformat()},Postdoc,partly,yes\n"
+                f"9.9,{NOW.isoformat()},PI,yes,yes\n{CID},{NOW.isoformat()},PI,no,no\n")
+    r = eng.upload("survey", write(tmp_path, "s.csv", csv_text), "s.csv")
+    assert r["summary"] == {"matched": 1, "unmatched": 1, "without_client_id": 0, "dropped_no_consent": 1}
+    assert eng.store.all()[0].declared == {"role": "Postdoc", "task_success": "partly"}
+
+    cs = {c["id"]: c for c in eng.connectors()}
+    assert cs["mouseflow"]["status"] == "connected" and cs["mouseflow"]["mode"] == "uploaded file"
+    assert "no_export" in cs["ip_company"] and "export" not in cs["ip_company"]
+    with pytest.raises(ValueError):
+        eng.set_source("mouseflow", True)
+    assert eng.run_sync("test")["ok"] and eng.store.count() == 1          # nightly sync keeps uploads
+
+
+def test_company_lookup_has_no_upload(eng, tmp_path):
+    with pytest.raises(up.UploadError, match="IP address"):
+        eng.upload("ip_company", write(tmp_path, "x.csv", "a\n1\n"), "x.csv")

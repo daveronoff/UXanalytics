@@ -232,6 +232,30 @@ api.py (FastAPI)  →  web/ (dashboard)
 - Trend view: persona drift and pain severity over time; alerts when a new pain appears.
 - Export personas to Figma / Notion / Confluence.
 
+## Uploading exports instead of connecting live
+
+Connectors whose tool can export data take a file on the Connectors tab (button "Upload export",
+with export steps under "How to export"). Parsing is in `uxa/connectors/uploads.py`.
+
+| Connector | File |
+|---|---|
+| GA4 (BigQuery export) | `events_*` rows as JSONL/JSON/CSV, raw (nested `event_params`) or flattened |
+| GA4 demographics | CSV downloaded from the GA4 Demographic details report (one file per dimension) or an exploration with Page path |
+| Mouseflow | Recordings as JSON (API) or CSV with one row per page view |
+| On-site survey | CSV/JSON with `ga_client_id`, `submitted_at` and the answers |
+| Other analytics tools | Event-level CSV/JSONL (see `uxa/connectors/file.py`) |
+
+Company lookup has no upload: it needs the IP address at the moment of the visit.
+
+- The first file with visits replaces the demo data, so synthetic and real visitors never mix.
+  "Back to demo data" removes all uploads.
+- Mouseflow recordings and survey answers are joined to the matching GA4 visit through the GA client
+  id (the `_ga` cookie value, GA4's `user_pseudo_id`), using the same keyed pseudonym as the visit.
+  Upload the GA4 export first. Mouseflow recordings without a match are added as separate visits.
+- Uploads go through the same consent check, scrubbing and pseudonymisation as live data. Before
+  uploading real data, set `UXA_PSEUDONYM_SECRET`. Files up to `UXA_MAX_UPLOAD_MB` (default 200).
+- The nightly sync leaves uploaded data alone unless a live GA4 BigQuery connection is configured.
+
 ## Deploying to Railway (password-protected)
 
 The repo includes `railway.json` (start command and health check) and a `Procfile`.
@@ -243,4 +267,6 @@ The repo includes `railway.json` (start command and health check) and a `Procfil
 
 The first start builds the demo data (about 30 s). Don't set `UXA_ADMIN_TOKEN` together with the
 site password: both use the same login header. `/api/collect` and `/healthz` stay reachable without
-the password. Data lives in SQLite inside the container and is rebuilt on each deploy.
+the password. Data lives in SQLite inside the container and is rebuilt on each deploy, so uploaded
+files are lost on redeploy. To keep them, add a Railway volume (for example at `/data`) and set
+`UXA_DB=/data/uxa.sqlite`.
