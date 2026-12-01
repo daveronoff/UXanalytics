@@ -222,6 +222,9 @@ components are implemented in CSS on top of the official token names.
   cards, a rich tooltip, and the morphing loading indicator.
 - Each persona group has its own expressive shape (cookie, clover, triangle, pentagon) on its avatars and
   swatch, so groups differ by shape as well as color.
+- Icons are Material Symbols Rounded, written into `uxa/web/icons.js` as inline SVG paths by
+  `npm run icons` (`tools/m3/generate-icons.mjs`). Code and config keep using short names such as
+  `flask-conical`; the script maps them to Material Symbols. Selected tabs show the filled style.
 - Chart colors stay a hand-picked categorical palette: M3 has no categorical palette for data visualisation.
 - Typeface: Roboto Flex, bundled locally (no request to Google). Motion respects `prefers-reduced-motion`.
 
