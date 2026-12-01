@@ -1,0 +1,145 @@
+# Persona hypotheses for miltenyibiotec.com: ASSUMPTIONS, not findings.
+#
+# Written from the site's structure (sitemaps), its product portfolio and typical life-science
+# buying processes, before looking at any visitor data. The app tests each hypothesis against
+# the GA4 behaviour groups it finds and reports how well the data supports it.
+#
+# topics: content this persona is expected to read (names from taxonomy.yaml), with weights.
+# tasks:  task ids from taxonomy.yaml this persona is expected to attempt.
+# validate: the cheapest way to confirm or reject the hypothesis with real people.
+
+hypotheses:
+  - id: bench_scientist
+    alias: Charlie
+    title: bench scientist
+    role: research_scientist
+    summary: >-
+      Postdoc, PhD student or technician in an academic or biotech lab who isolates and analyzes
+      cells. Chooses reagents, follows protocols and reorders consumables, often without a say
+      on larger budgets.
+    tasks: [find_reagent, follow_protocol, troubleshoot, order_online]
+    topics: {cell separation reagent product page: 3, protocols and MACS Handbook: 2, scientific FAQs: 1.5,
+             cell separation: 1, applications by cell type and research area: 1, shop cart and checkout: 1}
+    channels: [organic, referral]
+    rationale: Most of the catalog, the protocols and the MACS Handbook address hands-on researchers.
+    validate: Interview 5 researchers who ordered MicroBeads in the last 3 months.
+
+  - id: lab_head
+    alias: Jamie
+    title: lab head
+    role: lab_head
+    summary: >-
+      Principal investigator who decides on instruments and budgets, reads application data and
+      meets vendors at conferences. Visits less often but with high commercial weight.
+    tasks: [request_quote_demo, book_training]
+    topics: {resource finder: 3, instrument product page: 2, conferences and events: 2, quote or demo request: 2,
+             imaging and spatial biology: 1}
+    channels: [direct, social]
+    rationale: Instrument pages, quote forms and conference pages target budget holders.
+    validate: Ask sales for 5 recent instrument buyers and interview them about their research process.
+
+  - id: core_facility
+    alias: Kim
+    title: core facility specialist
+    role: core_facility
+    summary: >-
+      Runs shared flow cytometers, sorters or imaging systems for many users. Designs panels,
+      trains users and needs reliable software and service.
+    tasks: [design_panel, request_quote_demo, book_training]
+    topics: {flow cytometry instruments and software: 3, cell sorting: 2, online tools: 2, antibodies and fluorophores: 2,
+             Miltenyi University training and webinars: 1}
+    channels: [direct, organic]
+    rationale: The MACSQuant and Tyto pages, the spectra viewer and user trainings point to facility staff.
+    validate: Contact 3 core facilities with MACSQuant instruments; observe a panel design session.
+
+  - id: cell_therapy_developer
+    alias: Taylor
+    title: cell therapy developer
+    role: cgt_manufacturing
+    summary: >-
+      Process development or manufacturing lead at a biotech, CDMO or academic GMP unit. Evaluates
+      closed, automated manufacturing and needs regulatory documentation.
+    tasks: [evaluate_gmp_platform, get_compliance_documents, book_training]
+    topics: {cell manufacturing platform: 3, GMP and clinical product page: 3, cell and gene therapy applications: 2,
+             CDMO and point-of-care services: 1, campaign landing page (cell therapy): 1}
+    channels: [direct, organic, social]
+    rationale: CliniMACS Prodigy, the GMP portfolio and CDMO services form a distinct, high-value section.
+    validate: Win/loss interviews with 5 cell therapy accounts.
+
+  - id: clinical_team
+    alias: Sam
+    title: clinical team member
+    role: clinical_team
+    summary: >-
+      Works in a transplant, apheresis or cell processing unit of a hospital. Uses clinical
+      cell selection systems and needs training dates and documentation.
+    tasks: [book_training, get_compliance_documents]
+    topics: {CliniMACS CD34 Reagent System: 3, clinical cell selection product page: 2, graft engineering: 2,
+             clinical manufacturing training: 2, stem cell research: 1}
+    channels: [direct, organic]
+    rationale: The CD34 Reagent System, graft engineering and CliniMACS Plus training are aimed at hospitals.
+    validate: Interview 3 stem cell lab managers at university hospitals.
+
+  - id: quality_regulatory
+    alias: Jordan
+    title: quality and regulatory specialist
+    role: qa_regulatory
+    summary: >-
+      Collects certificates, SDS and change notifications for audits. Rarely buys, but can block
+      a purchase.
+    tasks: [get_compliance_documents]
+    topics: {technical documents: 4, "quality, legal, and regulatory": 2, GMP and clinical product page: 1}
+    channels: [direct]
+    rationale: Technical documents and quality pages serve auditors and QA staff.
+    validate: Ask 3 QA managers at CDMOs how they collect supplier documents.
+
+  - id: procurement
+    alias: Robin
+    title: procurement specialist
+    role: procurement
+    summary: >-
+      Places orders through e-procurement or purchase orders, checks terms and invoices.
+      Cares about process, not science.
+    tasks: [procurement_order]
+    topics: {e-procurement and purchase orders: 4, ordering and webshop help: 2, account and order history: 2}
+    channels: [direct, referral]
+    rationale: Purchase order upload, punchout and e-procurement pages only matter to purchasing.
+    validate: Shadow 2 purchasing departments placing an order.
+
+  - id: drug_discovery
+    alias: Alex
+    title: drug discovery scientist
+    role: drug_discovery
+    summary: >-
+      Scientist in pharma or biotech R&D building tumor models, immunogenicity assays or
+      spatial biology workflows. Often evaluates services and higher throughput.
+    tasks: [find_reagent, request_quote_demo]
+    topics: {drug discovery applications: 3, tissue dissociation product page: 3, oncology and immuno-oncology: 2,
+             application and instrument services: 2, imaging and spatial biology: 1}
+    channels: [organic, ai_assistant]
+    rationale: Drug discovery applications, tumor dissociation and services target pharma R&D.
+    validate: Interview 5 pharma scientists who used gentleMACS or MACSima.
+
+  - id: job_seeker
+    alias: Luca
+    title: job seeker
+    role: job_seeker
+    summary: Looks for a job or apprenticeship at Miltenyi Biotec; mostly on a phone, via LinkedIn or job boards.
+    tasks: [find_job]
+    topics: {careers: 5}
+    channels: [social, referral]
+    rationale: The careers section is large and clearly separate from product content.
+    validate: Check against application numbers from HR.
+
+  - id: distributor
+    alias: Noa
+    title: distributor partner
+    role: procurement
+    summary: >-
+      Works for a regional distributor and checks price lists, product news and documentation
+      to resell Miltenyi products.
+    tasks: [procurement_order, get_compliance_documents]
+    topics: {promotions and product news: 3, ordering and webshop help: 2, technical documents: 2, newsroom: 2}
+    channels: [direct]
+    rationale: Global companies often sell through distributors in some countries.
+    validate: Ask the sales team whether distributors use the public website at all.

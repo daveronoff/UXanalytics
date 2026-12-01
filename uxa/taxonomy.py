@@ -1,0 +1,138 @@
+from __future__ import annotations
+
+import re
+from collections import defaultdict
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from .model import Session
+from .privacy.policy import validate_taxonomy_tags
+
+STAGES = ["awareness", "consideration", "decision", "onboarding", "adoption", "support", "retention"]
+
+
+@dataclass
+class PageRule:
+    pattern: re.Pattern
+    topic: str
+    stage: str
+    roles: dict[str, float] = field(default_factory=dict)
+    needs: list[str] = field(default_factory=list)
+
+
+@dataclass
+class TaskDef:
+    id: str
+    label: str
+    start: list[re.Pattern]
+    success_pages: list[re.Pattern]
+    success_events: list[str]
+    job: dict[str, str]
+
+
+class Taxonomy:
+    def __init__(self, data: dict[str, Any]):
+        self.raw = data
+        self.site = data.get("site", {})
+        self.roles: dict[str, str] = {k: v.get("label", k) for k, v in data.get("roles", {}).items()}
+        self.role_nouns: dict[str, str] = {v.get("label", k): v.get("noun", f"a {v.get('label', k).lower()}")
+                                           for k, v in data.get("roles", {}).items()}
+        self.key_conversions: set[str] | None = set(data["key_conversions"]) if data.get("key_conversions") else None
+        # Optional short persona title per role ("cell therapy developer"), keyed by label.
+        self.role_titles: dict[str, str] = {v.get("label", k): v["title"]
+                                            for k, v in data.get("roles", {}).items() if v.get("title")}
+        self.role_icons: dict[str, str] = {v.get("label", k): v.get("icon", "user")
+                                           for k, v in data.get("roles", {}).items()}
+        self.role_groups: dict[str, dict] = {}     # role label -> group info
+        for gid, g in data.get("role_groups", {}).items():
+            for r in g.get("roles", []):
+                if r in self.roles:
+                    self.role_groups[self.roles[r]] = {"id": gid, "label": g["label"], "color": g.get("color", 1),
+                                                      "icon": g.get("icon", "users")}
+        self.evidence_caps: dict[str, float] = {k: float(v.get("evidence_cap", 0.7))
+                                                for k, v in data.get("roles", {}).items()}
+        self.role_synonyms: dict[str, list[str]] = {k: [x.lower() for x in v.get("synonyms", [])]
+                                                    for k, v in data.get("roles", {}).items()}
+        # Which topics signal deciding / gatekeeping / using (buying-committee role), depth of
+        # use (expertise) and commercial intent. Unknown topic names are simply ignored.
+        groups = data.get("topic_groups", {})
+        self.topic_groups: dict[str, set[str]] = {g: set(groups.get(g, [])) for g in
+                                                  ("decision", "gatekeeper", "user", "expertise", "intent")}
+        prefix = self.site.get("locale_prefix")
+        self._prefix_re = re.compile(prefix) if prefix else None
+        self.referrer_roles: dict[str, dict[str, float]] = data.get("referrer_role_signals", {})
+        self.campaign_roles: dict[str, dict[str, float]] = data.get("campaign_role_signals", {})
+        self.situations: dict[str, str] = data.get("situations", {})
+        self.pages = [PageRule(re.compile(p["pattern"]), p["topic"], p["stage"], p.get("roles", {}),
+                               p.get("needs", [])) for p in data.get("pages", [])]
+        self.tasks = [TaskDef(t["id"], t["label"], [re.compile(x) for x in t.get("start", [])],
+                              [re.compile(x) for x in t.get("success_pages", [])],
+                              t.get("success_events", []), t.get("job", {}))
+                      for t in data.get("tasks", [])]
+        self._validate()
+
+    def _validate(self) -> None:
+        tags: list[str] = list(self.roles) + list(self.roles.values()) + list(self.role_nouns.values())
+        for p in self.pages:
+            tags += [p.topic, *p.roles, *p.needs]
+        for t in self.tasks:
+            tags += [t.id, t.label, *t.job.values()]
+        validate_taxonomy_tags(tags)
+        for p in self.pages:
+            if p.stage not in STAGES:
+                raise ValueError(f"unknown stage {p.stage!r} for {p.pattern.pattern}")
+            unknown = set(p.roles) - set(self.roles)
+            if unknown:
+                raise ValueError(f"unknown roles {unknown} in {p.pattern.pattern}")
+
+    @classmethod
+    def load(cls, path: str | Path) -> "Taxonomy":
+        with open(path) as f:
+            return cls(yaml.safe_load(f))
+
+    # ------------------------------------------------------------------ lookups
+
+    def normalize(self, url: str) -> str:
+        """Path without query string and without the locale prefix (e.g. /DE-en)."""
+        path = url.split("?")[0] or "/"
+        if self._prefix_re:
+            path = self._prefix_re.sub("", path, count=1) or "/"
+        return path
+
+    def page(self, url: str) -> PageRule | None:
+        path = self.normalize(url)
+        for rule in self.pages:
+            if rule.pattern.search(path):
+                return rule
+        return None
+
+    def role_evidence(self, s: Session) -> dict[str, float]:
+        scores: dict[str, float] = defaultdict(float)
+        seen = set()
+        for e in s.pageviews:
+            rule = self.page(e.url)
+            if rule and rule.pattern.pattern not in seen:   # count each page type once per session
+                seen.add(rule.pattern.pattern)
+                for r, w in rule.roles.items():
+                    scores[r] += w
+        if s.referrer_domain:
+            for dom, sig in self.referrer_roles.items():
+                if s.referrer_domain.endswith(dom):
+                    for r, w in sig.items():
+                        scores[r] += w
+        if s.campaign and s.campaign in self.campaign_roles:
+            for r, w in self.campaign_roles[s.campaign].items():
+                scores[r] += w
+        return dict(scores)
+
+    def stages(self, s: Session) -> list[str]:
+        """Ordered, de-duplicated (consecutive) stage path of a session."""
+        out: list[str] = []
+        for e in s.pageviews:
+            rule = self.page(e.url)
+            if rule and (not out or out[-1] != rule.stage):
+                out.append(rule.stage)
+        return out

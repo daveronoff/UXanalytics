@@ -1,0 +1,263 @@
+"""Data-driven proto-personas.
+
+Visitors are clustered on *behaviour* (role evidence, content interests, journey depth,
+engagement, friction), never on sensitive attributes. Gender/age are only *described*
+afterwards, from self-declared answers, and only if a cohort clears k-anonymity.
+"""
+from __future__ import annotations
+
+import hashlib
+import math
+from collections import Counter
+
+import numpy as np
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score
+from sklearn.preprocessing import StandardScaler
+
+from ..privacy.policy import SuppressionLog
+from ..taxonomy import STAGES, Taxonomy
+from . import aggregate as agg
+from .profiles import Profile
+
+NEUTRAL_NAMES = ["Alex", "Sam", "Robin", "Kim", "Jordan", "Taylor", "Charlie", "Morgan", "Avery",
+                 "Jamie", "Riley", "Quinn", "Noa", "Luca", "Sasha", "Andrea"]
+
+
+def _features(p: Profile, tax: Taxonomy, topics: list[str], roles: list[str]) -> list[float]:
+    tot_topics = sum(p.topics.values()) or 1
+    role_vec = [1.0 if (p.role_source == "declared" and p.role == r) else p.role_scores.get(r, 0.0) for r in roles]
+    topic_vec = [p.topics[t] / tot_topics for t in topics]
+    fs = p.furthest_stage
+    stage_vec = [1.0 if fs == s else 0.0 for s in STAGES]
+    sess = len(p.sessions)
+    return [
+        *[2 * x for x in role_vec],          # role evidence weighs most
+        *topic_vec,
+        *stage_vec,
+        math.log1p(sess), math.log1p(p.pageviews),
+        sum(p.friction.values()) / sess,
+        1.0 if p.converted else 0.0,
+        p.intent / 100,
+        1.0 if p.device == "mobile" else 0.0,
+    ]
+
+
+def _choose_k(X: np.ndarray, kmin: int, kmax: int, seed: int) -> tuple[int, np.ndarray]:
+    best = (-1.0, kmin, None)
+    for k in range(kmin, min(kmax, len(X) - 1) + 1):
+        km = KMeans(n_clusters=k, n_init=10, random_state=seed).fit(X)
+        sample = min(len(X), 3000)
+        score = silhouette_score(X, km.labels_, sample_size=sample, random_state=seed)
+        if score > best[0]:
+            best = (score, k, km.labels_)
+    return best[1], best[2]
+
+
+def archetype(profiles: list[Profile]) -> str:
+    n = len(profiles)
+    conv = sum(p.converted for p in profiles) / n
+    stages = Counter(p.furthest_stage for p in profiles)
+    friction = sum(sum(p.friction.values()) for p in profiles) / max(1, sum(len(p.sessions) for p in profiles))
+    if stages["retention"] / n > 0.25:
+        return "At-risk"
+    if (stages["support"] + stages["adoption"]) / n > 0.45 and friction > 1.2:
+        return "Struggling"
+    if (stages["adoption"] + stages["onboarding"]) / n > 0.45:
+        return "Hands-on"
+    if conv > 0.35:
+        return "Committed"
+    if stages["decision"] / n > 0.3:
+        return "Evaluating"
+    return "Exploring"
+
+
+def build_personas(profiles: dict[str, Profile], tax: Taxonomy, k_anon: int, log: SuppressionLog,
+                   hypotheses: list[dict] | None = None, cards: list[dict] | None = None,
+                   kmin: int = 3, kmax: int = 10, seed: int = 7) -> dict:
+    """Cluster behaviour, then explain each group with a hypothesis (ours) and, if uploaded,
+    the team's sedcards. Returns {"personas", "unsupported", "cards"}."""
+    from . import hypotheses as hyp
+    from .confidence import claim
+    empty = {"personas": [], "unsupported": [], "cards": {"matched": [], "unmatched": [], "suggested_new": []}}
+    plist = [p for p in profiles.values() if p.pageviews >= 2]   # ignore one-page bounces for clustering
+    if len(plist) < max(kmin * k_anon, 10):
+        return empty
+    topics = sorted({t for p in plist for t in p.topics})
+    roles = sorted(tax.roles)
+    X = StandardScaler().fit_transform(np.array([_features(p, tax, topics, roles) for p in plist]))
+    _, labels = _choose_k(X, kmin, kmax, seed)
+
+    clusters: dict[str, list[Profile]] = {}
+    for p, lab in zip(plist, labels):
+        clusters.setdefault(f"p{int(lab)}", []).append(p)
+    # tiny clusters are noise, not personas: need k visitors and at least 2% of the audience
+    for cid in [c for c, m in clusters.items() if len(m) < max(k_anon, 0.02 * len(plist))]:
+        log.add("persona", len(clusters.pop(cid)))
+    sigs = {cid: hyp.group_signature(m) for cid, m in clusters.items()}
+    mine = hyp.assign(hypotheses or [], sigs)
+    team_h = [hyp.card_to_hypothesis(c, tax, i) for i, c in enumerate(cards or [])]
+    team = hyp.assign(team_h, sigs) if team_h else {}
+
+    personas = []
+    used_names: set[str] = {h["alias"] for h, _ in mine.values()}
+    for cid, members in sorted(clusters.items(), key=lambda kv: -len(kv[1])):
+        sig = sigs[cid]
+        who = agg.who_stats(members, tax, k_anon, log)
+        top_role = next((v["label"] for v in who["role"]["values"] if v["label"] != "Other / suppressed"), None)
+        top_buying = next((v["label"] for v in who["buying_role"]["values"] if v["label"] != "Other / suppressed"), None)
+        arch = archetype(members)
+        h, f = mine.get(cid, (None, None))
+        if h:
+            role_label = tax.roles.get(h["role"], top_role)
+            alias, title = h["alias"], h["title"]
+        else:
+            role_label = top_role
+            title = f"unexplained group, mostly {tax.role_titles.get(top_role, (top_role or 'visitors').lower())}"
+            alias = _alias(title, used_names)
+        validation = _survey_validation(members, h["role"] if h else None, tax)
+        drafted = bool(h and str(h.get("origin", "")).startswith("accepted draft"))
+        identity = hyp.identity_claim(h, f, sig, role_label, validation,
+                                      cap=0.45 if drafted else tax.evidence_caps.get(h["role"], 0.7) if h else 0.45)
+        if drafted and identity["basis"] != "validated":
+            identity["why"] += (" This hypothesis was drafted from this same group's data, so its fit is circular "
+                                "and cannot raise confidence; it stays low until checked with people or a survey.")
+        tasks = agg.task_stats(members, tax, k_anon, log)
+        pains = agg.pain_stats(members, tax, k_anon, log, limit=12)
+        needs = agg.need_stats(members, k_anon, log)
+        journey = agg.journey_stats(members, k_anon, log)
+        jmap = agg.journey_map(members, tax, k_anon, log)
+        metrics = agg.metric_stats(members, k_anon)
+        bshare = next((v["share"] for v in who["buying_role"]["values"] if v["label"] == top_buying), 0)
+        persona = {
+            "id": cid,
+            "alias": alias,
+            "title": title,
+            "name": f"The {title}" if h else title[0].upper() + title[1:],
+            "identity_source": "assumption" if h else "unexplained",
+            "hypothesis": {k: h.get(k) for k in ("id", "alias", "title", "summary", "rationale", "validate")} | {"fit": f} if h else None,
+            "archetype": arch,
+            "visitors": len(members),
+            "share": round(len(members) / len(plist), 3),
+            "summary": _narrative(alias, role_label, top_buying, arch, tasks, needs, pains, journey, metrics, tax.role_nouns),
+            "who": who,
+            "tasks": tasks,
+            "goals": [{"task": t["label"], "visitors": t["visitors"], "success_rate": t["success_rate"]}
+                      for t in sorted(tasks, key=lambda t: -t["visitors"])[:5]],
+            "jobs": [t["job"]["text"] for t in sorted(tasks, key=lambda t: -t["visitors"])[:3]],
+            "needs": needs,
+            "pains": pains,
+            "journey": journey,
+            "metrics": metrics,
+            "voice": _voice(members, k_anon),
+            "journey_map": jmap,
+            "role": role_label,
+            "icon": tax.role_icons.get(role_label, "user"),
+            "group": tax.role_groups.get(role_label, {"id": "other", "label": "Other visitors", "color": 4, "icon": "users"}),
+            "claims": {
+                "identity": identity,
+                "buying_role": claim("assumption", min(0.7, 0.3 + bshare * 0.6),
+                                     why=f"{round(100 * bshare)}% of the group read mostly {top_buying or 'unknown'} content "
+                                         "(pricing and quotes = deciding, documents and terms = gatekeeping, protocols and FAQs = using).",
+                                     validate="Ask sales who signs off purchases in 5 recent deals.", improve_with=["crm", "survey"]),
+                "jobs": claim("assumption", min(0.6, 0.25 + (tasks[0]["visitors"] / len(members) if tasks else 0)),
+                              why="Job statements are written hypotheses attached to tasks we can observe. That people attempt "
+                                  "the task is measured; their motivation is assumed.",
+                              validate="Five jobs-to-be-done interviews per persona.", improve_with=["survey"]),
+                "needs": claim("assumption", 0.55 if needs.get("content_gaps_basis") == "derived" else 0.65,
+                               why="Needs are inferred from the content people read and the searches they struggle with.",
+                               validate="Run a one-question poll: what did you come for today?",
+                               improve_with=["search_console", "survey"]),
+            },
+            "_members": [m.visitor_id for m in members],   # internal: removed before the API responds
+            "_sig": sig,
+        }
+        personas.append(persona)
+
+    unsupported = []
+    for h in hypotheses or []:
+        if h["id"] in {x["id"] for x, _ in mine.values()}:
+            continue
+        fits = sorted(((hyp.fit(h, s)["score"], cid) for cid, s in sigs.items()), reverse=True)
+        best, cid = fits[0] if fits else (0, None)
+        owner = mine.get(cid, (None,))[0] if cid else None
+        unsupported.append({"id": h["id"], "alias": h["alias"], "title": h["title"], "summary": h.get("summary"),
+                            "rationale": h.get("rationale"), "validate": h.get("validate"), "best_fit": best,
+                            "overlaps_with": f"{owner['alias']}, {owner['title']}" if owner else None,
+                            "overlaps_persona": cid if owner else None})
+
+    by_id = {p["id"]: p for p in personas}
+    matched_cards = []
+    for cid, (card_h, f) in team.items():
+        p = by_id[cid]
+        p["_card"] = (card_h, f)          # compared in the engine, once demographics are estimated
+        p["team_card"] = {"card": card_h["raw"], "card_id": card_h["id"], "fit": f}
+        p["alias"], p["title"] = card_h["alias"], card_h["title"] or p["title"]
+        p["name"] = f"{card_h['alias']}, {card_h['title']}" if card_h["title"] else card_h["alias"]
+        p["identity_source"] = "team"
+        p["summary"] = summarize(p, tax)
+        matched_cards.append({"card_id": card_h["id"], "persona": cid, "fit": f["score"]})
+    matched_ids = {card_h["id"] for card_h, _ in team.values()}
+    cards_report = {
+        "matched": matched_cards,
+        "unmatched": [{"card_id": c["id"], "name": c["alias"], "title": c["title"],
+                       "best_fit": max((hyp.fit(c, s)["score"] for s in sigs.values()), default=0)}
+                      for c in team_h if c["id"] not in matched_ids],
+        "suggested_new": [p["id"] for p in personas if team_h and "team_card" not in p],
+    }
+    return {"personas": personas, "unsupported": unsupported, "cards": cards_report}
+
+
+def _survey_validation(members: list[Profile], role: str | None, tax: Taxonomy) -> dict | None:
+    """Share of members who told us (in a consented survey) a role matching the hypothesis."""
+    from .profiles import _normalise_role
+    answers = [_normalise_role(p.declared.get("role"), tax) for p in members if p.declared.get("role")]
+    if not role or not answers:
+        return None
+    return {"answers": len(answers), "agree_share": round(sum(a == role for a in answers) / len(answers), 2)}
+
+
+def _alias(title: str, used: set[str]) -> str:
+    h = int(hashlib.sha1(title.encode()).hexdigest(), 16)
+    for i in range(len(NEUTRAL_NAMES)):
+        name = NEUTRAL_NAMES[(h + i) % len(NEUTRAL_NAMES)]
+        if name not in used:
+            used.add(name)
+            return name
+    return "Persona"
+
+
+def _pct(x: float | None) -> str:
+    return "n/a" if x is None else f"{round(100 * x)}%"
+
+
+def summarize(p: dict, tax: Taxonomy) -> str:
+    """The persona's description, always from its current name and data. Call it again after
+    anything renames the persona (sedcards, accepted drafts, continuity)."""
+    buying = next((v["label"] for v in p["who"]["buying_role"]["values"] if v["label"] != "Other / suppressed"), None)
+    return _narrative(p["alias"], p["role"], buying, p["archetype"], p["tasks"], p["needs"], p["pains"],
+                      p["journey"], p["metrics"], tax.role_nouns)
+
+
+def _narrative(alias, role, buying, arch, tasks, needs, pains, journey, metrics, nouns) -> str:
+    parts = [f"{alias} is typically {nouns.get(role, 'a visitor')}"
+             + (f" acting as {buying} in the buying process" if buying and buying != "unknown" else "") + "."]
+    if tasks:
+        t = max(tasks, key=lambda t: t["visitors"])
+        parts.append(f"Their main job: {t['job']['motivation']} (task success {_pct(t['success_rate'])}).")
+    if needs["content_needs"]:
+        parts.append("What they look for: " + "; ".join(n["label"] for n in needs["content_needs"][:3]) + ".")
+    if pains:
+        parts.append(f"Biggest pain: {pains[0]['statement']}")
+    parts.append(f"Converts at {_pct(metrics['conversion_rate'])} after a median of "
+                 f"{journey['median_sessions']:g} sessions.")
+    return " ".join(parts)
+
+
+def _voice(members: list[Profile], k: int) -> list[str]:
+    """Up to 3 scrubbed, self-declared feedback snippets (research consent only, cohort >= k)."""
+    fb = [str(p.declared["feedback"]) for p in members if p.declared.get("feedback")]
+    # quotes are survey data: only with enough coverage to be representative
+    if len(members) < k or len(fb) < agg.DECLARED_MIN_COVERAGE * len(members):
+        return []
+    return sorted(set(fb), key=len)[:3]

@@ -1,0 +1,463 @@
+# Synthetic visitors for the Miltenyi Biotec DE-en site.
+#
+# Page paths are real (from the public sitemaps) except the shop/account paths marked
+# ASSUMED in taxonomy.yaml. Visitor groups, searches, friction, conversion rates, survey
+# answers, and all organisations are INVENTED for demonstration. They are plausible
+# hypotheses, not findings about Miltenyi Biotec's actual visitors.
+
+visitors: 3000
+# Events marked as key events in GA4 admin (standard and custom).
+key_events: [purchase, generate_lead, po_upload, training_registration, event_registration, job_application,
+             faq_helpful, support_request]
+# Share of visits that are a single quick page view.
+bounce_rate: 0.1
+path_prefix: /DE-en
+languages: [[de, 6], [en, 4]]
+countries: [[DE, 80], [AT, 5], [CH, 5], [NL, 3], [GB, 3], [FR, 2], [US, 2]]
+
+orgs:   # fictional; .example domains
+  - {name: Rheinbrück University, domain: uni-rheinbrueck.example, industry: Academic research, size_band: "1000+", country: DE}
+  - {name: Elbstadt University Hospital, domain: uk-elbstadt.example, industry: University hospital, size_band: "1000+", country: DE}
+  - {name: Isar Institute for Immunology, domain: isar-immunology.example, industry: Public research institute, size_band: "201-1000", country: DE}
+  - {name: Lindqvist Center for Cell Biology, domain: lindqvist-center.example, industry: Public research institute, size_band: "201-1000", country: DE}
+  - {name: Nordhafen Transplant Center, domain: nordhafen-tx.example, industry: University hospital, size_band: "201-1000", country: DE}
+  - {name: Cellara Therapeutics GmbH, domain: cellara.example, industry: Biotech, size_band: "51-200", country: DE}
+  - {name: Aurora Gene Therapies GmbH, domain: aurora-gt.example, industry: Biotech, size_band: "11-50", country: DE}
+  - {name: Alpenrand Biotech, domain: alpenrand.example, industry: Biotech, size_band: "51-200", country: AT}
+  - {name: Vantis Biologics, domain: vantis-bio.example, industry: CDMO, size_band: "201-1000", country: DE}
+  - {name: Halden Pharma AG, domain: halden-pharma.example, industry: Pharma, size_band: "1000+", country: CH}
+  - {name: Taunus Pharmaceuticals, domain: taunus-pharma.example, industry: Pharma, size_band: "1000+", country: DE}
+  - {name: Moselthal Contract Research, domain: moselthal-cro.example, industry: CRO, size_band: "201-1000", country: DE}
+
+archetypes:
+
+  bench_scientist:          # largest group: isolates cells, follows protocols, orders reagents
+    weight: 0.30
+    device: [0.85, 0.13]
+    weekday: 0.75
+    orgish: 0.55
+    org_industries: [Academic research, Public research institute, University hospital, Biotech]
+    referrers: [["https://www.google.com/", 6], ["https://pubmed.ncbi.nlm.nih.gov/", 2], ["https://www.researchgate.net/", 1],
+                ["https://www.protocols.io/", 1], ["", 2], ["https://chatgpt.com/", 1]]
+    campaigns: [[macs-cell-separation-hero-days, 0.1], [tissue-storage-promotion, 0.05]]
+    entry: [/products/cd4-microbeads-human.html, /products/nk-cell-isolation-kit-human.html,
+            /applications/by-cell-type/t-cells.html, /products/macs-cell-separation/cell-separation-reagents.html,
+            /support/macs-handbook/human-cells-and-organs/human-cell-types/granulocytes-human.html]
+    pages:
+      - [/products/cd4-microbeads-human.html, 4]
+      - [/products/nk-cell-isolation-kit-human.html, 3]
+      - [/products/macsprep-pbmc-isolation-kit-human.html, 3]
+      - [/products/straightfrom-lrsc-cd4-microbead-kit-human.html, 2]
+      - [/products/cd16-monocyte-isolation-kit-human.html, 2]
+      - [/products/macs-cell-separation/cell-separation-reagents.html, 3]
+      - [/applications/all-protocols/th1-th2-and-th17-polarization-of-naive-cd4-mouse-t-cells.html, 2]
+      - [/applications/by-cell-type/t-cells.html, 2]
+      - [/support/technical-support/scientific-faqs/does-cell-separation-using-MACS-Columns-influence-the-viability-of-the-cells.html, 2]
+      - [/support/macs-handbook/human-cells-and-organs/human-cell-sources/adipose-tissue-human.html, 1]
+      - [/products/tumor-dissociation-kit-human.html, 1]
+      - [/products/spleen-dissociation-kit-mouse.html, 1]
+      - [/shop/cart, 1.5]
+    searches: [[cd4 microbeads, 9], [treg isolation, 6], [pbmc isolation, 6], [ls column capacity, 4], [nk cell isolation, 5],
+               [monocyte isolation, 4], [lot specific data sheet, 0], [price per test, 0], [lrs chamber protocol, 0]]
+    friction:
+      - [/shop/cart, form_error, 0.35]
+      - [/products/cd4-microbeads-human.html, rage_click, 0.2]
+      - [/support/technical-support/scientific-faqs, u_turn, 0.3]
+      - [/applications/all-protocols, dead_click, 0.25]
+    conversions:
+      - [purchase, 0.35, /shop/checkout/confirmation]
+      - [faq_helpful, 0.3, /support/technical-support/scientific-faqs/does-cell-separation-using-MACS-Columns-influence-the-viability-of-the-cells.html]
+      - [support_request, 0.25, /support/technical-support/contact-technical-support/thank-you.html]
+    download: true
+    download_file: protocol.pdf
+    sessions: [1, 6]
+    depth: [3, 9]
+    survey:
+      role: [Postdoctoral researcher, PhD student, Research scientist, Technical assistant (MTA)]
+      seniority: [individual contributor, individual contributor, student]
+      experience: [new, intermediate, expert]
+      goal: [isolate T cells for functional assays, get pure monocytes for differentiation, prepare single cells from tumor tissue]
+      gender: [[female, 6], [male, 5], [non-binary, 1], [prefer not to say, 1]]
+      age: [18-24, 25-34, 25-34, 35-44]
+      feedback: ["The pack size selector on product pages is hard to use.",
+                 "I need the lot-specific data sheet without contacting support.",
+                 "Show the protocol steps directly on the product page.",
+                 "Checkout keeps rejecting our institute's VAT number."]
+
+  lab_head:                 # decides on budget and instruments; reads data, attends conferences
+    weight: 0.08
+    device: [0.6, 0.38]
+    weekday: 0.6
+    orgish: 0.7
+    org_industries: [Academic research, Public research institute, University hospital]
+    referrers: [["https://www.linkedin.com/", 2], ["https://www.google.com/", 3], ["", 3], ["https://pubmed.ncbi.nlm.nih.gov/", 1], ["https://chatgpt.com/", 0.5]]
+    entry: [/resources/resource-finder/app-notes-scientific-reports.html, /about-us/conferences-and-events/cimt-annual-meeting.html,
+            /products/macs-flow-cytometry/flow-cytometers/macsquant-x.html, /products/macs-imaging-and-spatial-biology/macsima-platform.html]
+    pages:
+      - [/resources/resource-finder/app-notes-scientific-reports.html, 3]
+      - [/resources/resource-finder/scientific-posters-1.html, 1]
+      - [/products/macsquant-analyzer-10.html, 2]
+      - [/products/macs-flow-cytometry/flow-cytometers/macsquant-x.html, 2]
+      - [/products/macs-imaging-and-spatial-biology/macsima-platform.html, 2]
+      - [/products/macs-imaging-and-spatial-biology/ultramicroscope-platform/request-a-quote-or-demo-for-the-ultramicroscope-platform.html, 1.5]
+      - [/about-us/conferences-and-events/cimt-annual-meeting.html, 2]
+      - [/about-us/contact-us.html, 1]
+      - [/services/customized-job_application-services.html, 1]
+      - [/products/highlights-and-promotions.html, 1]
+    searches: [[macsquant x, 3], [service contract, 3], [job_application notes, 3], [academic discount, 0], [budget quote for grant, 0]]
+    friction:
+      - [/products/macs-imaging-and-spatial-biology/ultramicroscope-platform/request-a-quote-or-demo-for-the-ultramicroscope-platform.html, form_abandon, 0.4]
+      - [/about-us/contact-us.html, u_turn, 0.2]
+    conversions:
+      - [generate_lead, 0.3, /products/macs-imaging-and-spatial-biology/ultramicroscope-platform/request-a-quote-or-demo-for-the-ultramicroscope-platform/thank-you.html]
+      - [event_registration, 0.2, /about-us/conferences-and-events/cimt-annual-meeting/registration/thank-you.html]
+    sessions: [1, 4]
+    depth: [2, 6]
+    survey:
+      role: [Group leader, Principal investigator, Professor, Head of lab]
+      seniority: [director, manager]
+      experience: [expert]
+      goal: [equip a new lab, compare instruments for a grant job_application]
+      gender: [[male, 5], [female, 4], [prefer not to say, 1]]
+      age: [35-44, 45-54, 55-64]
+      feedback: ["Give me a budget quote I can put into a grant job_application.",
+                 "Show me published data from labs like mine."]
+
+  core_facility:            # runs flow cytometers and sorters, designs panels, trains users
+    weight: 0.10
+    device: [0.93, 0.05]
+    weekday: 0.9
+    orgish: 0.75
+    org_industries: [Academic research, Public research institute, University hospital]
+    referrers: [["https://www.google.com/", 3], ["https://www.fpbase.org/", 2], ["", 3], ["https://www.linkedin.com/", 1], ["https://chatgpt.com/", 0.7]]
+    campaigns: [[tyto-nomination-awards, 0.15]]
+    entry: [/products/macs-flow-cytometry/flow-cytometers.html, /products/macs-flow-cytometry/cell-sorter/macsquant-tyto-cell-sorter.html,
+            /resources/tools/spectra-viewer.html, /products/macs-antibodies/vio-dye-fluorophores.html]
+    pages:
+      - [/products/macs-flow-cytometry/flow-cytometers/macsquant-x.html, 2]
+      - [/products/macs-flow-cytometry/flow-cytometers/macsquant-vyb.html, 2]
+      - [/products/macs-flow-cytometry/cell-sorter/macsquant-tyto-cell-sorter.html, 3]
+      - [/products/macs-flow-cytometry/cell-sorter/macsquantify-tyto-software.html, 2]
+      - [/resources/tools/spectra-viewer.html, 3]
+      - [/products/macs-antibodies/vio-dye-fluorophores/pe-vio-615-fluorophore.html, 2]
+      - [/products/macs-antibodies/antibodies-for-flow-cytometry.html, 2]
+      - [/products/cd307a-fcrl1-antibody-anti-human-reafinity-rea440.html, 1]
+      - [/products/tigit-antibody-anti-human-4e1-2.html, 1]
+      - [/resources/miltenyi-university/antibody-validation-for-reproducible-flow-cytometry-analysis.html, 2]
+      - [/products/service-contracts-for-macsquant-analyzers.html, 1]
+      - [/products/macs-flow-cytometry/cell-sorter/contact-local-macsquant-tyto-specialist.html, 1]
+    searches: [[spectral unmixing, 4], [vio bright, 5], [compensation, 4], [macsquantify download, 3], [fcs export, 2],
+               [panel builder, 0], [21 cfr part 11, 0]]
+    friction:
+      - [/resources/tools/spectra-viewer.html, dead_click, 0.3]
+      - [/resources/tools/spectra-viewer.html, error, 0.08]
+      - [/products/macs-flow-cytometry/cell-sorter/macsquantify-tyto-software.html, u_turn, 0.3]
+      - [/products/macs-flow-cytometry/cell-sorter/contact-local-macsquant-tyto-specialist.html, form_abandon, 0.35]
+    conversions:
+      - [generate_lead, 0.25, /products/macs-flow-cytometry/cell-sorter/contact-local-macsquant-tyto-specialist/thank-you.html]
+      - [training_registration, 0.2, /resources/miltenyi-university/flow-cytometry-training-courses.html]
+    sessions: [1, 5]
+    depth: [3, 8]
+    survey:
+      role: [Core facility manager, Flow cytometry specialist, Sorter operator, Imaging facility scientist]
+      seniority: [manager, individual contributor]
+      experience: [expert]
+      goal: [plan a new cell sorter, design a 15-color panel, train facility users]
+      gender: [[male, 5], [female, 5], [prefer not to say, 1]]
+      age: [25-34, 35-44, 45-54]
+      feedback: ["I need a panel builder, not just a spectra viewer.",
+                 "Downloading the software takes too many clicks."]
+
+  cgt_manufacturing:        # process development and GMP manufacturing of cell therapies
+    weight: 0.13
+    device: [0.92, 0.06]
+    weekday: 0.92
+    orgish: 0.85
+    org_industries: [Biotech, CDMO, University hospital, Pharma]
+    referrers: [["https://www.google.com/", 3], ["", 3], ["https://www.linkedin.com/", 2], ["https://clinicaltrials.gov/", 1],
+                ["https://www.isct-global.org/", 1], ["https://chatgpt.com/", 0.7]]
+    campaigns: [[european-event-series-car-t-translation, 0.2], [point-of-care-retreats-eu, 0.1]]
+    entry: [/products/cell-manufacturing-platform/clinimacs-prodigy-platform.html, /applications/by-research-area/cell-and-gene-therapy.html,
+            /services/cdmo-services.html, /lp/shaping-the-future-of-cell-and-gene-therapy.html]
+    pages:
+      - [/products/cell-manufacturing-platform/clinimacs-prodigy-platform.html, 4]
+      - [/products/clinimacs-prodigy.html, 2]
+      - [/products/clinimacs-prodigy-tubing-set-310.html, 2]
+      - [/products/macs-gmp-t-cell-transact.html, 3]
+      - [/products/cryomacs-freezing-bags.html, 1]
+      - [/products/cell-manufacturing-platform/clinimacs-prodigy-platform/clinimacs-formulation-unit.html, 2]
+      - [/products/cell-manufacturing-platform/macs-gmp-portfolio.html, 2]
+      - [/services/cdmo-services/lentiviral-vector-services.html, 2]
+      - [/resources/miltenyi-university/clinimacs-prodigy-basic-formulation-user-training.html, 1]
+      - [/resources/technical-documents.html, 1.5]
+      - [/applications/by-research-area/cell-and-gene-therapy/request-more-information-on-cell-manufacturing-solutions.html, 1.5]
+      - [/about-us/conferences-and-events/isct-annual-meeting.html, 1]
+    searches: [[car t manufacturing, 6], [transact gmp, 5], [tubing set, 4], [lentiviral vector, 4], [point of care manufacturing, 3],
+               [drug master file, 0], [comparability study, 0]]
+    friction:
+      - [/applications/by-research-area/cell-and-gene-therapy/request-more-information-on-cell-manufacturing-solutions.html, form_abandon, 0.4]
+      - [/products/cell-manufacturing-platform/clinimacs-prodigy-platform.html, dead_click, 0.25]
+      - [/products/cell-manufacturing-platform/macs-gmp-portfolio.html, u_turn, 0.25]
+    conversions:
+      - [generate_lead, 0.35, /applications/by-research-area/cell-and-gene-therapy/request-more-information-on-cell-manufacturing-solutions/thank-you-request-more-information-on-cell-manufacturing-solutions.html]
+      - [event_registration, 0.15, /lp/european-event-series-don-t-get-lost-in-car-t-translation/registration/thank-you-registration.html]
+    sessions: [2, 7]
+    depth: [3, 9]
+    survey:
+      role: [Process development scientist, Manufacturing lead, CMC manager, Head of cell therapy production]
+      seniority: [individual contributor, manager, director]
+      experience: [intermediate, expert]
+      goal: [automate our CAR T cell process, move from research grade to GMP, evaluate point-of-care manufacturing]
+      gender: [[female, 5], [male, 5], [prefer not to say, 1]]
+      age: [25-34, 35-44, 45-54]
+      nps: true
+      feedback: ["Make DMF reference letters easier to find.",
+                 "I need tubing set specifications before I talk to sales.",
+                 "Show real-world run data for CliniMACS Prodigy T Cell Transduction."]
+
+  clinical_team:            # transplant, apheresis and cell processing teams in hospitals
+    weight: 0.06
+    device: [0.7, 0.28]
+    weekday: 0.8
+    orgish: 0.8
+    org_industries: [University hospital]
+    referrers: [["https://www.google.com/", 3], ["", 3], ["https://clinicaltrials.gov/", 1]]
+    campaigns: [[point-of-care-retreats-eu, 0.1]]
+    entry: [/products/cell-therapy/clinimacs-cd34-reagent-system-fda-approved.html, /products/therasorb-therapeutic-apheresis.html,
+            /about-us/conferences-and-events/ebmt-european-society-for-blood-and-marrow-transplantation.html]
+    pages:
+      - [/products/cell-therapy/clinimacs-cd34-reagent-system-fda-approved.html, 3]
+      - [/products/clinimacs-cd34-product-line.html, 2]
+      - [/products/clinimacs-plus-instrument.html, 2]
+      - [/products/clinimacs-tubing-set-and-tubing-set-ls.html, 1]
+      - [/resources/miltenyi-university/clinimacs-plus-cd34-enrichment-user-training.html, 2]
+      - [/products/therasorb-therapeutic-apheresis.html, 2]
+      - [/applications/hematopoietic-stem-cells.html, 2]
+      - [/products/cell-therapy/graft-engineering.html, 2]
+      - [/resources/technical-documents.html, 1]
+    searches: [[cd34 selection, 5], [tcr alpha beta depletion, 4], [graft engineering, 3], [reimbursement, 0], [training dates, 0]]
+    friction:
+      - [/products/cell-therapy/clinimacs-cd34-reagent-system-fda-approved.html, u_turn, 0.25]
+      - [/resources/miltenyi-university/clinimacs-plus-cd34-enrichment-user-training.html, form_error, 0.2]
+    conversions:
+      - [training_registration, 0.25, /resources/miltenyi-university/clinimacs-plus-cd34-enrichment-user-training.html]
+      - [generate_lead, 0.1, /about-us/contact-us/thank-you.html]
+    sessions: [1, 4]
+    depth: [2, 6]
+    survey:
+      role: [Transplant physician, Stem cell lab manager, Apheresis nurse, Cell processing technician]
+      seniority: [individual contributor, manager]
+      experience: [intermediate, expert]
+      goal: [prepare CD34+ grafts, offer TCR alpha/beta-depleted grafts]
+      gender: [[female, 6], [male, 4], [prefer not to say, 1]]
+      age: [25-34, 35-44, 45-54]
+      feedback: ["Training dates are hard to find.", "I need the instructions for use in German."]
+
+  qa_regulatory:            # needs certificates, SDS, change notifications
+    weight: 0.05
+    device: [0.97, 0.02]
+    weekday: 0.97
+    orgish: 0.9
+    org_industries: [CDMO, Biotech, Pharma, University hospital]
+    referrers: [["", 5], ["https://www.google.com/", 2]]
+    entry: [/resources/technical-documents.html, /quality-management.html, /regulatory-notes.html]
+    pages:
+      - [/resources/technical-documents.html, 4]
+      - [/resources/technical-documents/manuals.html, 2]
+      - [/resources/technical-documents/clinical-changes.html, 2]
+      - [/quality-management.html, 2]
+      - [/regulatory-notes.html, 2]
+      - [/products/cell-manufacturing-platform/macs-gmp-portfolio.html, 2]
+      - [/support/technical-support/scientific-faqs/does-miltenyi-biotec-use-any-animal-or-human-derived-materials-during-the-manufacturing-process-of-macs-gmp-products.html, 2]
+      - [/services/cdmo-services/quality-and-regulatory-support.html, 1]
+    searches: [[certificate of analysis, 6], [sds, 5], [tse statement, 3], [change notification, 2], [dmf reference letter, 0],
+               [lot certificate download, 0]]
+    friction:
+      - [/resources/technical-documents.html, form_error, 0.35]
+      - [/resources/technical-documents.html, rage_click, 0.15]
+      - [/resources/technical-documents/clinical-changes.html, u_turn, 0.2]
+    conversions: []
+    download: true
+    download_file: certificate-of-analysis.pdf
+    sessions: [1, 6]
+    depth: [2, 6]
+    survey:
+      role: [QA manager, Regulatory affairs specialist, Qualified person, QC analyst]
+      seniority: [individual contributor, manager]
+      experience: [expert]
+      goal: [collect certificates for an audit, track change notifications]
+      gender: [[female, 6], [male, 4]]
+      age: [25-34, 35-44, 45-54]
+      feedback: ["Searching certificates by lot number fails too often.",
+                 "Notify me about change notifications automatically."]
+
+  procurement:              # purchasing departments: e-procurement, purchase orders, invoices
+    weight: 0.06
+    device: [0.97, 0.02]
+    weekday: 0.97
+    orgish: 0.85
+    referrers: [["", 5], ["https://supplier.ariba.com/", 2], ["https://www.biocompare.com/", 1], ["https://www.google.com/", 1]]
+    entry: [/support/ordering/eprocurement-solutions.html, /support/ordering/purchase-order-upload.html, /support/ordering/webshop-faqs.html]
+    pages:
+      - [/support/ordering/eprocurement-solutions.html, 3]
+      - [/support/ordering/purchase-order-upload.html, 3]
+      - [/support/ordering/webshop-faqs.html, 2]
+      - [/support/ordering/b2b-webshop.html, 2]
+      - [/support/ordering/customer-service-and-order-support.html, 2]
+      - [/about-us/contact-us.html, 1]
+      - [/myaccount/orders, 2]
+      - [/products/highlights-and-promotions.html, 1]
+      - [/legal-notes.html, 1]
+    searches: [[invoice, 5], [punchout catalog, 4], [order status, 4], [supplier self-disclosure, 0], [vendor registration, 0]]
+    friction:
+      - [/support/ordering/purchase-order-upload.html, form_error, 0.4]
+      - [/support/ordering/webshop-faqs.html, u_turn, 0.25]
+      - [/myaccount/orders, dead_click, 0.2]
+    conversions: [[po_upload, 0.45, /support/ordering/purchase-order-upload/thank-you.html]]
+    sessions: [1, 5]
+    depth: [2, 6]
+    survey:
+      role: [Purchasing agent, Procurement manager, Lab manager (ordering), Accounts payable specialist]
+      seniority: [individual contributor, manager]
+      experience: [intermediate]
+      goal: [place a purchase order, set up a punchout catalog]
+      gender: [[female, 6], [male, 4], [prefer not to say, 1]]
+      age: [25-34, 35-44, 45-54, 55-64]
+      feedback: ["The purchase order upload gives no confirmation.",
+                 "Our punchout catalog is missing products."]
+
+  drug_discovery:           # pharma/biotech R&D: tumor models, immunogenicity, spatial biology
+    weight: 0.08
+    device: [0.9, 0.08]
+    weekday: 0.9
+    orgish: 0.8
+    org_industries: [Pharma, Biotech, CRO]
+    referrers: [["https://www.google.com/", 4], ["", 2], ["https://www.linkedin.com/", 1], ["https://pubmed.ncbi.nlm.nih.gov/", 1],
+                ["https://chatgpt.com/", 1]]
+    entry: [/applications/Drug-discovery-and-development.html, /products/tumor-dissociation-kit-human.html,
+            /services/customized-job_application-services.html, /products/macs-imaging-and-spatial-biology/macsima-platform.html]
+    pages:
+      - [/products/tumor-dissociation-kit-human.html, 3]
+      - [/products/gentlemacs-dissociator.html, 2]
+      - [/products/brain-tumor-dissociation-kit.html, 1]
+      - [/applications/by-research-area/oncology.html, 2]
+      - [/applications/by-research-area/immuno-oncology.html, 2]
+      - [/applications/Drug-discovery-and-development.html, 2]
+      - [/products/macs-imaging-and-spatial-biology/macsima-platform.html, 2]
+      - [/products/macs-imaging-and-spatial-biology/macsima-platform/macsima-system/request-further-information-about-the-macsimatm-platform.html, 1.5]
+      - [/services/customized-job_application-services.html, 2]
+      - [/resources/miltenyi-university/accelerating-drug-development-by-early-unwanted-immunogenicity-testing.html, 2]
+      - [/about-us/conferences-and-events/elrig-drug-discovery.html, 1]
+    searches: [[tumor dissociation, 6], [organoid, 3], [immunogenicity assay, 3], [spatial biology, 4], [384 well, 0],
+               [high throughput isolation, 0]]
+    friction:
+      - [/products/macs-imaging-and-spatial-biology/macsima-platform/macsima-system/request-further-information-about-the-macsimatm-platform.html, form_abandon, 0.35]
+      - [/products/gentlemacs-dissociator.html, rage_click, 0.15]
+      - [/services/customized-job_application-services.html, u_turn, 0.25]
+    conversions:
+      - [generate_lead, 0.3, /products/macs-imaging-and-spatial-biology/macsima-platform/macsima-system/request-further-information-about-the-macsimatm-platform/thank-you-request-further-information-about-the-macsimatm-platform.html]
+      - [purchase, 0.1, /shop/checkout/confirmation]
+    sessions: [1, 5]
+    depth: [3, 8]
+    survey:
+      role: [Senior scientist drug discovery, Assay development scientist, Translational research lead, Head of in vitro pharmacology]
+      seniority: [individual contributor, manager, director]
+      experience: [intermediate, expert]
+      goal: [scale tumor dissociation, add spatial biology to our pipeline]
+      gender: [[female, 5], [male, 5], [prefer not to say, 1]]
+      age: [25-34, 35-44, 45-54]
+      feedback: ["We need higher throughput for tumor dissociation.",
+                 "Show MACSima Platform data on FFPE samples."]
+
+  organoid_newcomer:        # EMERGING: appears only in the last 24 days, mostly referred by AI assistants.
+    weight: 0.35            # No persona hypothesis describes it, so it shows up as an unexplained group.
+    active_days: 24
+    device: [0.8, 0.18]
+    weekday: 0.8
+    orgish: 0.5
+    org_industries: [Biotech, Academic research, Pharma]
+    referrers: [["https://chatgpt.com/", 5], ["https://www.perplexity.ai/", 2], ["https://www.google.com/", 2]]
+    entry: [/products/tumor-dissociation-kit-human.html, /products/stemmacs-msc-expansion-medium-human.html,
+            /applications/pluripotent-stem-cells.html]
+    pages:
+      - [/products/tumor-dissociation-kit-human.html, 3]
+      - [/products/stemmacs-msc-expansion-medium-human.html, 2]
+      - [/products/pluripotent-stem-cell-microbeads-human.html, 2]
+      - [/applications/pluripotent-stem-cells.html, 3]
+      - [/products/macs-sample-preparation/tissue-dissociation-kits.html, 2]
+      - [/resources/miltenyi-university/automated-closed-manufacturing-and-sorting-of-pscs-and-their-derivatives.html, 1]
+      - [/products/macs-imaging-and-spatial-biology/macsima-platform.html, 1]
+    searches: [[organoid dissociation, 7], [3d cell culture, 5], [organoid, 6], [intestinal organoid protocol, 0],
+               [organoid single cell suspension, 0], [matrigel removal, 0]]
+    friction:
+      - [/applications/pluripotent-stem-cells.html, u_turn, 0.35]
+      - [/products/tumor-dissociation-kit-human.html, form_abandon, 0.1]
+    conversions: [[purchase, 0.15, /shop/checkout/confirmation]]
+    download: true
+    download_file: protocol.pdf
+    sessions: [1, 3]
+    depth: [2, 7]
+
+  job_seeker:
+    weight: 0.06
+    device: [0.45, 0.53]
+    weekday: 0.55
+    orgish: 0.05
+    referrers: [["https://www.linkedin.com/", 4], ["https://www.stepstone.de/", 2], ["https://www.indeed.com/", 2], ["https://www.google.com/", 2]]
+    entry: [/about-us/careers.html, /about-us/careers/open-positions.html, /about-us/careers/ausbildung-in-der-biotechnology.html]
+    pages:
+      - [/about-us/careers.html, 3]
+      - [/about-us/careers/open-positions.html, 3]
+      - [/about-us/careers/job-profiles/science-jobs-at-miltenyi-biotec.html, 2]
+      - [/about-us/careers/job-profiles/it-jobs-at-miltenyi-biotec.html, 1]
+      - [/about-us/careers/job-profiles/technical-engineer-profile.html, 1]
+      - [/about-us/locations.html, 1]
+      - [/about-us/sustainability-at-miltenyi-biotec.html, 1]
+      - [/about-us/careers/hr-contact.html, 1]
+    searches: [[werkstudent, 4], [internship, 3], [remote, 3], [bergisch gladbach, 2], [salary, 0]]
+    friction:
+      - [/job_detail_page, form_abandon, 0.35]
+      - [/job_detail_page, form_error, 0.2]
+    conversions: [[job_application, 0.2, /job_detail_page/thank-you.html]]
+    sessions: [1, 3]
+    depth: [2, 6]
+
+# ---------------------------------------------------------------- time dynamics (invented)
+# Volume at the end of the 90-day window relative to its start (linear ramp).
+growth:
+  cgt_manufacturing: 1.5
+  drug_discovery: 1.3
+  job_seeker: 0.6
+# AI assistants send more visitors over time (weight multiplier at the end of the window).
+referrer_growth:
+  "https://chatgpt.com/": 5.0
+# Dated events. start/end are days before today. They change behaviour in the data and
+# appear as annotations on the trend charts, the way a team would log releases and campaigns.
+timeline:
+  - id: webshop_release
+    label: Webshop release with new VAT number validation
+    kind: release
+    start: 34
+    end: 0
+    friction: [[/shop/cart, form_error, 2.4]]
+    conversions: {purchase: 0.75}
+  - id: car_t_series
+    label: "Campaign: European CAR T event series"
+    kind: campaign
+    start: 56
+    end: 42
+    volume: {cgt_manufacturing: 2.2}
+    conversions: {event_registration: 2.5}
+  - id: spectra_viewer_fix
+    label: Spectra Viewer fix released
+    kind: release
+    start: 20
+    end: 0
+    friction: [[/resources/tools/spectra-viewer.html, dead_click, 0.15], [/resources/tools/spectra-viewer.html, error, 0.1]]
+  - id: year_end_budget
+    label: Year-end budget spending
+    kind: season
+    start: 14
+    end: 0
+    volume: {procurement: 1.8, lab_head: 1.4}
+    conversions: {po_upload: 1.3, generate_lead: 1.2}

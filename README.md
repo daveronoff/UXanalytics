@@ -1,1 +1,237 @@
-# UXanalytics
+# UX Analytics
+
+People-centred analytics: turn the behavioural signals you already collect (Google Analytics 4,
+Mouseflow, any event export) into **personas, journeys, jobs to be done, pains and needs**,
+GDPR-compliant by design.
+
+The idea: stop reporting pageviews and start reporting *who* comes, *what they're trying to get
+done*, *where it goes wrong* and *what they need but can't find*. Every number you see is
+about a cohort of people, never about one person.
+
+![Personas view](docs/personas.png)
+
+## Quick start
+
+```bash
+pip install -r requirements.txt     # Python 3.9+
+python -m uxa serve                 # http://127.0.0.1:8000; builds demo data on first start (about 30 s)
+python -m pytest                    # privacy, analysis and API tests
+```
+
+The app ships with one site profile, **Miltenyi Biotec (DE-en)**, using the site's real page
+structure and **synthetic** visitors in the format of the GA4 BigQuery export.
+
+## Starting point: Google Analytics only
+
+The demo assumes only GA4 is connected. GA4 sees page views (with titles), scrolls, site searches
+(term only), downloads, form starts and submits, engagement time, key events, channel, device,
+country and language. It does **not** see IP addresses, clicks that do nothing, errors, or how many
+results a search returned. So frustration is derived from behaviour (`uxa/enrichment/derived.py`):
+
+| Signal | Rule |
+|---|---|
+| U-turn | page A, page B, back to A within 10 s |
+| Form not sent | form started, never submitted in the visit |
+| Form started twice | same form started twice before a submit (input likely rejected) |
+| Search reworded | a different search within 60 s |
+| Left after searching | the visit ends right after a search |
+| Page not found | page title says "not found" or "404" |
+| Quick exit | one page, under 10 s of engagement |
+
+Searches count as content gaps when at least half of the people who used them reworded them or left.
+
+## Personas: hypotheses tested against behaviour
+
+1. `config/sites/miltenyi/personas.yaml` holds **our persona hypotheses**, written from the site
+   structure before looking at visitor data: who, which role, which jobs, which content they
+   should read, why we assume it, and how to check it.
+2. Visitors are grouped by behaviour (k-means, number of groups by silhouette score).
+3. Each hypothesis is scored against each group: 45% content mix, 40% role evidence, 15% tasks.
+   Groups no hypothesis explains are shown as **unexplained groups**; hypotheses no group supports
+   are listed as **not supported** (the demo includes one on purpose: distributors).
+4. **Your sedcards**: upload your team's persona cards (JSON or YAML, template in the app). Each
+   card is matched to a group, every field is checked (confirmed, partly, contradicted, not
+   testable), suggestions are made, and groups no card describes are flagged.
+
+## Evidence markers and the Assumptions tab
+
+Every interpreted element carries a marker: **Measured** (counted), **Derived** (calculated by a
+documented rule), **Assumed** (our interpretation), **Validated** (an assumption confirmed by
+direct evidence, e.g. survey answers) or **Google estimate**, plus a three-step confidence meter.
+Hovering shows why, how to check it with real people, and which connector would make it more certain.
+
+Confidence comes from evidence strength (sample size, share showing the signal, fit, how specific
+the signal is). Job roles inferred from reading behaviour are capped at medium unless the content
+is unambiguous (careers, purchase-order upload); motivations and causes are capped too. The
+**Assumptions** tab lists every interpretation, least certain first.
+
+## Persona continuity, daily sync and drafted hypotheses
+
+- **Continuity.** Each recalculation regroups visitors from scratch, then matches every group to
+  the persona registry by its content and role mix (`uxa/analysis/continuity.py`). Personas keep a
+  stable key (`pk…`), their name and a history of their share per snapshot. New groups are flagged
+  as **emerging**, disappeared ones as **faded**. On a fresh database the history is seeded from
+  earlier dates (6, 4 and 2 weeks back). The demo includes a group that only appears in the last
+  ~3 weeks (organoid researchers, mostly referred by AI assistants) to show this.
+- **Daily sync.** A background job runs once a day at `UXA_SYNC_TIME` (default `06:30`, local
+  time). With `GA4_BQ_PROJECT` and `GA4_BQ_DATASET` set it pulls the last 3 days from the GA4
+  BigQuery export (visits are upserted, so overlaps are harmless); without them it refreshes the
+  demo data. "Sync now" on the Connectors page runs it on demand. Turn the built-in schedule off
+  with `UXA_DAILY_SYNC=0` if you prefer cron (`python -m uxa sync --source ga4`).
+- **Drafted hypotheses.** Every unexplained group gets a draft: by rules by default, or by Claude
+  when you opt in (`pip install anthropic` on Python 3.10+, an Anthropic credential, and
+  `UXA_AI_DRAFTS=1`). The drafter only sees the group's aggregated, k-anonymous profile, shown in
+  the app under "What the drafter saw". Claude requests use `claude-opus-5-5` with structured JSON
+  output and Anthropic's server-side fallback on refusals; any failure falls back to the rule draft.
+  You can accept a draft (it becomes a hypothesis the data is tested against), draft again, or
+  download it as YAML for `personas.yaml`. Accepted drafts stay **low confidence**: they were written
+  from the same group's data, so their fit is circular until people confirm them.
+
+## Connectors
+
+The **Connectors** tab lists every source with what it adds, how it helps and which assumptions it
+makes more certain. Implemented ones can be tried with **demo data**: the whole analysis is rebuilt
+as if the source were connected.
+
+| Connector | Status | Adds |
+|---|---|---|
+| Google Analytics 4 (BigQuery export) | connected (demo) | behaviour: the basis for everything |
+| GA4 demographics (Google Signals) | connected (demo) | age and gender, site-wide and estimated per persona |
+| Your persona sedcards | upload | your team's personas, checked against the data |
+| Mouseflow | demo available | rage and dead clicks, errors: measured pains, more reliable journey feelings |
+| Company lookup (IP intelligence) | demo available | organisations, industries, buying committees |
+| On-site micro-survey | demo available | self-reported roles: turns persona assumptions into validated ones |
+| Search Console, CRM, webshop/ERP, support tickets | planned | intent before arrival, lead roles, orders, pains in customers' words |
+| File import | available | Matomo, Piwik PRO, Hotjar, Amplitude, warehouse exports |
+
+## What you get
+
+Tabs: **Overview**, **Personas**, **Journeys**, **Jobs to be done**, **Pains and needs**, **Trends**,
+**Assumptions**, **Organisations** (once company lookup is connected), **Connectors**, **Privacy**.
+
+- **One persona focus for the whole app.** Pick a persona in the bar under the tabs and every tab
+  shows that persona's data: KPIs, insights, journey map, jobs, pains, needs and trends.
+- **Trends**: weekly charts with logged releases and campaigns; last 30 days vs the 30 before;
+  persona, pain, search, channel and task movement. Pains are measured against the visitors who
+  saw the page. An event is linked to a change only if splitting the series at the event gives a
+  significant (two-proportion z-test, |z| >= 3) and large (1.5x) step.
+- **Journey map**: one column per stage with reach, activities, feeling, main problem, next step.
+- **Jobs to be done**: job statements, opportunity scores, success drivers, drop-off pages.
+
+API: everything in the UI is JSON at `/api/analysis` and per section (`/api/personas`,
+`/api/assumptions`, `/api/connectors`, `/api/trends`, ...); OpenAPI docs at `/docs`.
+
+## GDPR by design
+
+The privacy rules live in code (`uxa/privacy/`), not in a policy document, so a dashboard change
+can't bypass them:
+
+1. **Consent gate.** Sessions without analytics consent are discarded before storage. Company lookup
+   and use of survey answers each need their own consent purpose (`enrichment`, `research`).
+2. **Pseudonymisation.** Vendor ids are replaced by keyed HMAC-SHA256 pseudonyms that rotate
+   (default quarterly), so profiles can't grow forever or be linked back without the secret.
+3. **Data minimisation.** IP addresses and user agents are never stored. IPs are truncated
+   (/24, /48) and used only for the company lookup. URLs keep only an allow-list of query
+   parameters, and e-mails, phone numbers, IBANs, card numbers and ids are scrubbed from
+   paths, search terms and free text.
+4. **No special-category data (Art. 9).** Health, religion, ethnicity, politics, sexuality,
+   union membership, biometrics: never inferred, never accepted (not even self-declared), and
+   taxonomy tags that try to are rejected at load time.
+5. **Cohorts only, with k-anonymity.** No individual-level view exists in the UI or API. Every
+   breakdown cell with fewer than *k* (default 5) visitors is folded or dropped, and the
+   fold bucket is dropped too if it's still below *k*.
+6. **Company, never person.** Residential and mobile networks are never resolved. Organisations
+   appear only with ≥ *k* visitors, and per-role counts inside an organisation are never shown.
+7. **Retention** (default 395 days ≈ 13 months) is enforced on every sync.
+8. **Data subject rights.** `POST /api/dsar/export` and `/api/dsar/erase` take the raw source id
+   (e.g. GA client id) and find all of its rotated pseudonyms. All actions are audit-logged.
+9. **Record of processing.** `/api/privacy/ropa` generates an Art. 30 skeleton from the live
+   config for your DPO.
+
+> **Why gender isn't inferred:** guessing gender from browsing behaviour is unreliable, reinforces
+> stereotypes and is the kind of profiling regulators look at closely, for very little product
+> value. Ask (optionally) instead. In the demo about 10% of visitors answer, which is plenty for
+> cohort-level composition.
+
+This is engineering support for compliance, not legal advice. Because this is systematic evaluation
+of behaviour combined from several sources, **do a DPIA** (Art. 35), sign DPAs with every vendor
+(Google, Mouseflow, IP-intelligence provider), and list the enrichment purpose in your CMP and
+privacy notice.
+
+## Connecting your data
+
+| Source | What it adds | Setup |
+|---|---|---|
+| **GA4 → BigQuery export** | Event-level journeys, tasks, searches, conversions; Consent Mode state per event | Link BigQuery in GA4 admin, then `GA4_BQ_PROJECT`, `GA4_BQ_DATASET`, `pip install google-cloud-bigquery`, `python -m uxa sync --source ga4` |
+| **GA4 Data API** | Google's own aggregated gender/age/interest reports (needs Google Signals) | `GA4DemographicsConnector(property_id)`, `pip install google-analytics-data` |
+| **Mouseflow** | Friction signals: rage/dead clicks, u-turns, form analytics, friction score | `MOUSEFLOW_EMAIL`, `MOUSEFLOW_API_KEY`, `MOUSEFLOW_WEBSITE_ID`, `MOUSEFLOW_REGION=eu`, then `python -m uxa sync --source mouseflow` |
+| **Anything else** (Matomo, Piwik PRO, Hotjar, Amplitude, server logs, your warehouse) | Event-level data in a simple schema | Export to JSONL/CSV as described in `uxa/connectors/file.py`, then `python -m uxa sync --source file --path events.jsonl` |
+| **First-party collector** | Events, consent and optional micro-survey answers straight from your site. The only source that enables company lookup, because GA4 and Mouseflow don't expose IPs. | `POST /api/collect` from your site after the CMP grants consent. Set `IPINFO_TOKEN` for company lookup. |
+
+The Mouseflow field mapping follows their public REST docs; check it against your account's
+responses and adjust `TAG_MAP` if needed. The GA4 and Mouseflow connectors haven't been run against
+live accounts in this repo yet; the demo and file connectors have.
+
+### Adapting to your site: `config/sites/<site>/`
+
+This is the one file you have to make your own. It maps URL patterns to **topics, journey stages,
+role evidence and needs**, and defines **tasks** (start pages, success pages/events) with their
+**job statements**. Start with your top 30 page templates; anything unmapped is still counted,
+just not interpreted.
+
+### Configuration
+
+Put local settings and secrets in a `.env` file in the project folder (copy `.env.example`).
+It is ignored by Git and read at startup; variables already set in your shell take precedence.
+Never commit API keys.
+
+| Variable | Default | |
+|---|---|---|
+| `UXA_PSEUDONYM_SECRET` | dev secret (warning shown) | **Required in production**, ≥ 16 chars, keep it out of the analytics DB |
+| `UXA_PSEUDONYM_ROTATION` | `quarterly` | `monthly` / `quarterly` / `yearly` / `none` |
+| `UXA_K_ANON` | `5` | Minimum cohort size for any reported cell |
+| `UXA_RETENTION_DAYS` | `395` | |
+| `UXA_ADMIN_TOKEN` | unset (open, dev only) | Bearer token for sync, DSAR and audit endpoints |
+| `UXA_DEMO` | `1` | Load synthetic data when the store is empty |
+| `UXA_TRUST_PROXY` | `0` | Read the client IP from `X-Forwarded-For`; enable only behind your own proxy |
+| `IPINFO_TOKEN` | unset | Company lookup (plan must include company data) |
+
+## Architecture
+
+```
+connectors/ (ga4, mouseflow, file, demo, /api/collect)
+      │  RawSession: may contain IP, vendor ids, raw URLs
+      ▼
+privacy/pipeline.py  consent gate → pseudonymise → scrub → org lookup → drop IP → filter declared
+      │  Session: pseudonymous, minimised
+      ▼
+store.py (SQLite)  +  retention purge  +  audit log
+      ▼
+analysis/profiles.py   visitor profiles (internal only): role, tasks, stages, friction, intent
+      ▼
+analysis/aggregate.py, personas.py, organizations.py, insights.py   (all k-anonymised)
+      ▼
+api.py (FastAPI)  →  web/ (dashboard)
+```
+
+## Roadmap ideas
+
+- Embeddable consent-aware micro-survey widget (role, goal, task success, optional gender/age).
+- LLM-assisted persona narratives and job statements on top of the cohort data (never sending raw sessions).
+- Hotjar, Matomo and Contentsquare connectors; GA4 Data API demographics shown next to the survey composition.
+- Differential-privacy noise on small counts as an alternative to suppression.
+- Trend view: persona drift and pain severity over time; alerts when a new pain appears.
+- Export personas to Figma / Notion / Confluence.
+
+## Deploying to Railway (password-protected)
+
+The repo includes `railway.json` (start command and health check) and a `Procfile`.
+
+1. In Railway: New Project → Deploy from GitHub repo → this repo (branch `main`).
+2. Under **Variables**, add `UXA_SITE_PASSWORD` with the password testers should use.
+   The browser then asks for a password; any username works. Without this variable the app is open.
+3. Under **Settings → Networking**, click **Generate Domain**.
+
+The first start builds the demo data (about 30 s). Don't set `UXA_ADMIN_TOKEN` together with the
+site password: both use the same login header. `/api/collect` and `/healthz` stay reachable without
+the password. Data lives in SQLite inside the container and is rebuilt on each deploy.
