@@ -51,7 +51,16 @@ Searches count as content gaps when at least half of the people who used them re
    are listed as **not supported** (the demo includes one on purpose: distributors).
 4. **Your sedcards**: upload your team's persona cards (JSON or YAML, template in the app). Each
    card is matched to a group, every field is checked (confirmed, partly, contradicted, not
-   testable), suggestions are made, and groups no card describes are flagged.
+   testable), suggestions are made, and groups no card describes are flagged. The uploader lives
+   on the Connectors tab.
+
+## Emotion curve in the journey map
+
+The journey map opens with an emotion curve, one smooth line per persona across the stages (or one
+line for all visitors). Each point is a mood score from +2 (smooth) to −2 (frustrating), computed from
+friction signals per page (`emotion_score` in `uxa/analysis/aggregate.py`). The score lines up with
+the "How it feels" label: above +0.5 positive, below −0.5 frustrated. Focused on one persona, the
+curve is compared with all visitors. Gaps mean too few visitors of that persona reached the stage.
 
 ## Evidence markers and the Assumptions tab
 

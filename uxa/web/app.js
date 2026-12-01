@@ -319,7 +319,7 @@ const views = {
         <div class="t">${esc(h.alias)}, ${esc(h.title)} ${ev({ basis: "assumption", confidence: "low", why: h.rationale, validate: h.validate })}</div>
         <div class="x">${esc(h.summary || "")} ${h.overlaps_with ? `Its expected behaviour overlaps with ${esc(h.overlaps_with)}, who explains that group better.` : "No behaviour group fits it."}</div></div></li>`).join("")}</ul></section>` : ""}
     ${continuityCard(d)}
-    ${sedcardUpload(d)}`;
+    <p class="note">${ICON("id-card", "sm")} Upload your team's own persona sedcards in <a href="#sedcards" data-tab-link="connectors" data-anchor="sedcards">Connectors</a>.</p>`;
   },
 
   journeys(d) {
@@ -489,6 +489,7 @@ const views = {
     ${pageHead("link", "Connectors", `${connected} of ${cs.length} connected`)}
     <p class="explain">${ICON("info")}<span>Google Analytics is the base. Each additional source adds data that makes specific assumptions more certain or unlocks new views.
       Implemented connectors can be tried with demo data first: the whole analysis is rebuilt as if the source were connected, so you can see what it would change.</span></p>
+    ${sedcardUpload(d)}
     ${section("connected", "Connected", "data from these sources is in the analysis")}
     ${section("available", "Available", "implemented; try them with demo data or set up credentials")}
     ${section("planned", "Planned", "described, not implemented yet")}`;
@@ -527,7 +528,7 @@ const views = {
 function connectorCard(c) {
   const stateIcon = { connected: "circle-check", available: "circle", planned: "clock" }[c.status];
   let actions = "";
-  if (c.upload) actions = `<button class="btn" data-tab-link="personas">${ICON("id-card", "sm")} ${c.status === "connected" ? "Review sedcards" : "Upload sedcards"}</button>`;
+  if (c.upload) actions = `<button class="btn" data-tab-link="connectors" data-anchor="sedcards">${ICON("id-card", "sm")} ${c.status === "connected" ? "Review sedcards" : "Upload sedcards"}</button>`;
   else if (c.demo_source && !c.required) actions = c.status === "connected"
     ? `<button class="btn secondary" data-demo="${c.demo_source}" data-enable="false">Disconnect demo data</button>`
     : `<button class="btn" data-demo="${c.demo_source}" data-enable="true">${ICON("sparkles", "sm")} Try with demo data</button>`;
@@ -702,6 +703,67 @@ function roleIcon(label) {
   return p ? p.icon : "user";
 }
 
+// ---------------------------------------------------------------- emotion curve (journey map)
+let emoMode = store.get("uxa-emo", "individual");   // "individual" (one line per persona) or "aggregated"
+const EMO_COLORS = 10;
+const signed = (v) => (Math.abs(v) < 0.05 ? "0.0" : v > 0 ? `+${v.toFixed(1)}` : v.toFixed(1));
+const moodWord = (v) => (v > 0.5 ? "positive" : v > -0.5 ? "neutral" : "frustrated");
+
+// Smooth path through points (Catmull-Rom as cubic Béziers); null values break the line.
+function smoothPath(pts) {
+  const runs = [];
+  let run = [];
+  pts.forEach((p) => { if (p) run.push(p); else { if (run.length) runs.push(run); run = []; } });
+  if (run.length) runs.push(run);
+  return runs.map((r) => {
+    if (r.length === 1) return "";
+    let d = `M${r[0][0]},${r[0][1]}`;
+    for (let i = 0; i < r.length - 1; i++) {
+      const p0 = r[i - 1] || r[i], p1 = r[i], p2 = r[i + 1], p3 = r[i + 2] || p2;
+      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+      const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+      d += ` C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${p2[0]},${p2[1]}`;
+    }
+    return d;
+  }).join(" ");
+}
+
+function emotionLines(jm) {
+  const p = scope !== "all" && persona(scope);
+  const line = (id, name, map, color, faded = false, av = null) => ({ id, name, color, faded, av,
+    values: Object.fromEntries(((map && map.stages) || []).map((s) => [s.stage, s])) });
+  if (p) return [line("all", "All visitors", DATA.journey_map, "var(--ink-3)", true), line(p.id, p.alias, jm, gc(p.group), false, p)];
+  if (emoMode === "aggregated") return [line("all", "All visitors", jm, "var(--ink)")];
+  return DATA.personas.map((x, i) => line(x.id, x.alias, x.journey_map, `var(--emo-${(i % EMO_COLORS) + 1})`, false, x));
+}
+
+function emotionCurve(jm) {
+  const st = jm.stages, n = st.length;
+  const lines = emotionLines(jm);
+  const W = 100 * n, H = 100;
+  const yOf = (v) => ((2 - Math.max(-2, Math.min(2, v))) / 4) * H;
+  const grid = [2, 1, 0, -1, -2].map((v) => `<line class="${v === 0 ? "zero" : ""}" x1="0" x2="${W}" y1="${yOf(v)}" y2="${yOf(v)}"/>`).join("")
+    + st.slice(1).map((_, i) => `<line class="col" x1="${100 * (i + 1)}" x2="${100 * (i + 1)}" y1="0" y2="${H}"/>`).join("");
+  const paths = lines.map((l) => {
+    const pts = st.map((s, i) => (l.values[s.stage] && l.values[s.stage].emotion != null ? [100 * i + 50, yOf(l.values[s.stage].emotion)] : null));
+    return `<path d="${smoothPath(pts)}" stroke="${l.color}" data-line="${l.id}" class="${l.faded ? "faded" : ""}" vector-effect="non-scaling-stroke"/>`;
+  }).join("");
+  const dots = lines.flatMap((l) => st.map((s, i) => {
+    const v = l.values[s.stage];
+    if (!v || v.emotion == null) return "";
+    const tip = `${l.name}, ${s.stage}: mood ${signed(v.emotion)} (${moodWord(v.emotion)}), ${v.friction_rate.toFixed(2)} friction signals per page, ${num(v.visitors)} visitors`;
+    return `<span class="emo-dot${l.faded ? " faded" : ""}" data-line="${l.id}" tabindex="0" role="img" aria-label="${esc(tip)}" data-tip="${esc(tip)}"
+      style="left:${(100 * (i + 0.5)) / n}%;top:${yOf(v.emotion)}%;--c:${l.color}"></span>`;
+  })).join("");
+  const ticks = [2, 1, 0, -1, -2].map((v) => `<span class="emo-tick" style="top:${yOf(v)}%">${v > 0 ? "+" : ""}${v}</span>`).join("");
+  const legend = lines.map((l) =>
+    l.av && l.id !== scope
+      ? `<button class="emo-key" data-scope="${l.id}" data-line="${l.id}" style="--c:${l.color}" data-tip="Focus every tab on ${esc(l.name)}"><i></i>${esc(l.name)}</button>`
+      : `<span class="emo-key${l.faded ? " faded" : ""}" style="--c:${l.color}"><i></i>${esc(l.name)}</span>`).join("");
+  return `<div class="emo-cell"><div class="emo-legend">${legend}</div>
+    <div class="emo-plot">${ticks}<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><g class="emo-grid">${grid}</g><g class="emo-lines">${paths}</g></svg>${dots}</div></div>`;
+}
+
 function journeyMap(jm) {
   const st = jm.stages;
   if (!st.length) return `<p class="muted">Not enough data for a journey map.</p>`;
@@ -710,10 +772,15 @@ function journeyMap(jm) {
   const cells = [`<div class="corner"><span class="small muted">Stages ${ev(c.stage, { compact: true })}</span></div>`];
   st.forEach((s) => cells.push(`<div class="colh"><div class="name">${ICON(STAGE_ICON[s.stage] || "flag")}${esc(s.stage)}</div>
     <div class="bar" style="grid-template-columns:1fr 40px" data-tip="${esc(`${num(s.visitors)} visitors reach this stage`)}"><span class="trk"><span class="fill" style="width:${100 * s.share}%"></span></span><span class="val">${pct(s.share)}</span></div></div>`));
+  const toggle = scope === "all" ? `<div class="seg" role="group" aria-label="Emotion curve">${[["aggregated", "All"], ["individual", "Per persona"]].map(([m, t]) =>
+    `<button data-emo="${m}" aria-pressed="${emoMode === m}">${t}</button>`).join("")}</div>` : `<span class="small muted" style="font-weight:400">compared with all visitors</span>`;
+  cells.push(`<div class="rowh emo-head"><span>${ICON("smile", "sm")}Emotion ${ev(c.feeling, { compact: true })}</span>
+    <span class="small muted" style="font-weight:400">+2 smooth, −2 frustrating</span>${toggle}</div>`);
+  cells.push(emotionCurve(jm));
   cells.push(rowh("activity", "What they do"));
   st.forEach((s) => cells.push(`<div><ul>${s.doing.map((x) => `<li>${esc(x.topic)} <span class="muted">${pct(x.share)}</span></li>`).join("") || "–"}</ul></div>`));
   cells.push(rowh("smile", "How it feels", ev(c.feeling)));
-  st.forEach((s) => cells.push(`<div><span class="feel ${s.feeling}">${ICON(FEEL_ICON[s.feeling])}${esc(cap(s.feeling))}</span>
+  st.forEach((s) => cells.push(`<div><span class="feel ${s.feeling}">${ICON(FEEL_ICON[s.feeling])}${esc(cap(s.feeling))}${s.emotion != null ? ` <span class="emo-score">${signed(s.emotion)}</span>` : ""}</span>
     <div class="muted small">${s.friction_rate.toFixed(2)} friction signals per page${s.median_seconds_per_page ? `, ${s.median_seconds_per_page} s per page` : ""}</div></div>`));
   cells.push(rowh("triangle-alert", "Main problem"));
   st.forEach((s) => cells.push(`<div>${s.pain ? `<span data-tip="${esc(s.pain.statement)}">${ICON(SIGNAL_ICON[s.pain.signal] || "triangle-alert", "sm")} ${esc(short(s.pain.signal_label))}</span>
@@ -825,14 +892,14 @@ async function uploadCards(file) {
     const r = await fetch("/api/persona-cards", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content }) });
     if (!r.ok) throw new Error((await r.json()).detail || r.status);
     await load();
-    render("personas");
+    render("connectors");
     document.getElementById("sedcards")?.scrollIntoView({ block: "start" });
   } catch (err) { alert(err.message); } finally { busy(null); }
 }
 
 async function removeCards() {
   busy("Removing the uploaded sedcards…");
-  try { await fetch("/api/persona-cards", { method: "DELETE" }); await load(); render("personas"); } finally { busy(null); }
+  try { await fetch("/api/persona-cards", { method: "DELETE" }); await load(); render("connectors"); document.getElementById("sedcards")?.scrollIntoView({ block: "start" }); } finally { busy(null); }
 }
 
 async function downloadTemplate() {
@@ -849,11 +916,14 @@ document.addEventListener("click", (e) => {
   const s = e.target.closest("[data-scope]");
   if (s) { setScope(s.dataset.scope); return; }
   const l = e.target.closest("[data-tab-link]");
-  if (l) { e.preventDefault(); render(l.dataset.tabLink); window.scrollTo(0, 0); return; }
+  if (l) { e.preventDefault(); render(l.dataset.tabLink); const a = l.dataset.anchor && document.getElementById(l.dataset.anchor);
+    if (a) a.scrollIntoView({ block: "start" }); else window.scrollTo(0, 0); return; }
   const f = e.target.closest("[data-afilter]");
   if (f) { const [k, v] = f.dataset.afilter.split(":"); assumptionFilter[k] = v; render("assumptions"); return; }
   const dm = e.target.closest("[data-demo]");
   if (dm) { toggleDemo(dm.dataset.demo, dm.dataset.enable === "true"); return; }
+  const em = e.target.closest("[data-emo]");
+  if (em) { emoMode = em.dataset.emo; store.set("uxa-emo", emoMode); render(); return; }
   if (e.target.closest("[data-download-template]")) { downloadTemplate(); return; }
   if (e.target.closest("[data-sync-now]")) { post("/api/sync/run", null, "Syncing the latest data and rebuilding the analysis…"); return; }
   const ad = e.target.closest("[data-accept-draft]");
@@ -885,6 +955,17 @@ document.addEventListener("focusin", (e) => {
   if (el) { const r = el.getBoundingClientRect(); showTip(el, r.left, r.bottom + 4); }
 });
 document.addEventListener("focusout", () => { $tip.hidden = true; });
+// Emotion curve: hovering a legend entry or a dot highlights that persona's line.
+document.addEventListener("pointerover", (e) => {
+  const k = e.target.closest?.(".emo-cell [data-line]"), cell = e.target.closest?.(".emo-cell");
+  if (!cell) return;
+  if (k) cell.dataset.hl = k.dataset.line; else delete cell.dataset.hl;
+  cell.querySelectorAll("[data-line]").forEach((x) => x.classList.toggle("hl", !!k && x.dataset.line === k.dataset.line));
+});
+document.addEventListener("pointerout", (e) => {
+  const cell = e.target.closest?.(".emo-cell");
+  if (cell && !cell.contains(e.relatedTarget)) { delete cell.dataset.hl; cell.querySelectorAll(".hl").forEach((x) => x.classList.remove("hl")); }
+});
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") $tip.hidden = true; });
 
 document.querySelector(".logo").innerHTML = ICON("users");
