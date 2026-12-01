@@ -8,7 +8,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Iterable, Optional
+from typing import Any, Callable, Iterable, Optional
 
 from .analysis import aggregate as agg
 from .analysis.confidence import CAUSE_CAP, SIGNAL_RELIABILITY, claim
@@ -33,6 +33,10 @@ from .taxonomy import Taxonomy
 
 ROOT = Path(__file__).resolve().parent.parent
 DEV_SECRET = "dev-only-secret-change-me-0000"
+
+
+def utc_now() -> datetime:
+    return datetime.now(timezone.utc)
 
 
 @dataclass
@@ -60,8 +64,12 @@ class Settings:
 
 
 class Engine:
-    def __init__(self, settings: Settings | None = None, resolver: OrgResolver | None = None):
+    def __init__(self, settings: Settings | None = None, resolver: OrgResolver | None = None,
+                 clock: Callable[[], datetime] = utc_now):
+        """`clock` returns the current time (timezone-aware). Everything the engine dates (demo data,
+        retention, continuity snapshots, trends) reads it, so tests can pin the analysis to one moment."""
         self.settings = s = settings or Settings()
+        self.clock = clock
         if s.db_path != ":memory:":
             Path(s.db_path).parent.mkdir(parents=True, exist_ok=True)
         self.store = Store(s.db_path)
@@ -80,21 +88,21 @@ class Engine:
     def ingest(self, raws: Iterable[RawSession]) -> dict:
         batch = []
         for raw in raws:
-            s = self.pipeline.process(raw)
+            s = self.pipeline.process(raw, now=self.clock())
             if s:
                 batch.append(s)
             if len(batch) >= 1000:
                 self.store.upsert(batch)
                 batch = []
         self.store.upsert(batch)
-        purged = self.store.purge_older_than(self.settings.retention_days)
+        purged = self.store.purge_older_than(self.settings.retention_days, now=self.clock())
         self._cache = None
         stats = vars(self.pipeline.stats).copy()
         self.store.audit("ingest", {"stats": stats, "purged_retention": purged})
         return {**stats, "purged_retention": purged}
 
     def sync(self, connector: Connector, days: int = 90) -> dict:
-        until = datetime.now(timezone.utc) + timedelta(days=1)
+        until = self.clock() + timedelta(days=1)
         since = until - timedelta(days=days + 1)
         if hasattr(connector, "annotations"):
             self.store.set_annotations(connector.name, connector.annotations())
@@ -120,7 +128,8 @@ class Engine:
         self.store.set_kv("uploads", {})              # demo data replaces anything uploaded in demo mode
         self.pipeline.stats = type(self.pipeline.stats)()
         self.pipeline.resolver = demo_resolver(self.settings.site)
-        out = self.sync(DemoConnector(self.settings.site, visitors=visitors, sources=sources))
+        out = self.sync(DemoConnector(self.settings.site, visitors=visitors, sources=sources,
+                                       now=self.clock()))
         if not self.store.get_kv("persona_registry"):
             self.backfill_continuity()
         return out
@@ -197,7 +206,7 @@ class Engine:
                 if not a["client_id"]:
                     no_id += 1
                     continue
-                at = a["at"] or datetime.now(timezone.utc)
+                at = a["at"] or self.clock()
 
                 def put(s, answers=answers):
                     s.declared = {**s.declared, **answers}
@@ -282,7 +291,7 @@ class Engine:
              "summary": d.get("summary", ""), "topics": d.get("topics", {}), "tasks": [],
              "rationale": d.get("rationale", ""), "validate": d.get("validate", ""),
              "source": "assumption", "origin": f"accepted draft ({d.get('drafted_by', 'rules')})",
-             "accepted_on": date.today().isoformat()}
+             "accepted_on": self.clock().date().isoformat()}
         accepted = [x for x in (self.store.get_kv("accepted_hypotheses", []) or []) if x["id"] != h["id"]] + [h]
         self.store.set_kv("accepted_hypotheses", accepted)
         self.store.audit("draft_accepted", {"key": key, "drafted_by": d.get("drafted_by")})
@@ -304,9 +313,10 @@ class Engine:
         """Seed the persona registry with snapshots from earlier dates (on a fresh database), so
         persona history and emerging groups are visible from the first day."""
         sessions = self.store.all()
-        today = date.today()
+        now = self.clock()
+        today = now.date()
         for d in sorted(days_back, reverse=True):
-            cutoff = datetime.now(timezone.utc) - timedelta(days=d)
+            cutoff = now - timedelta(days=d)
             subset = [s for s in sessions if cutoff - timedelta(days=90) <= s.started_at < cutoff]
             profiles = build_profiles(subset, self.taxonomy)
             built = build_personas(profiles, self.taxonomy, self.settings.k_anon, SuppressionLog(), self.hypotheses)
@@ -419,10 +429,11 @@ class Engine:
         cards = self.store.get_kv("persona_cards", []) or []
 
         built = build_personas(profiles, tax, k, log, self.hypotheses, cards)
-        registry = self._apply_continuity(built, date.today())
+        now = self.clock()
+        registry = self._apply_continuity(built, now.date())
         personas = built["personas"]
         result: dict[str, Any] = {
-            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "generated_at": now.isoformat(),
             "site": tax.site if self.data_mode == "demo" else
                     {**tax.site, "name": str(tax.site.get("name", "")).replace(" (synthetic demo data)", "")},
             "data_mode": self.data_mode,
@@ -434,7 +445,7 @@ class Engine:
             "unsupported_hypotheses": built["unsupported"],
             "cards": {**built["cards"], "uploaded": len(cards)},
             "organizations": org_stats(profiles, tax, k, log) if has_orgs else {"coverage": 0, "organizations": []},
-            "faded_personas": faded(registry, date.today(), {p["id"] for p in personas}),
+            "faded_personas": faded(registry, now.date(), {p["id"] for p in personas}),
             "snapshots": registry["snapshots"],
             "sync": self.sync_status(),
             "ai_drafts": ai_enabled(),
@@ -515,7 +526,7 @@ class Engine:
             "needs": agg.need_stats(plist, k, log),
             "journeys": agg.journey_stats(plist, k, log),
             "journey_map": agg.journey_map(plist, tax, k, log),
-            "trends": trend_stats(profiles, tax, k, personas or [], annotations),
+            "trends": trend_stats(profiles, tax, k, personas or [], annotations, now=self.clock()),
         }
         _annotate(view, has_clicks)
         view["insights"] = headline_insights({**view, "personas": personas or [], "organizations": {}})
@@ -525,7 +536,7 @@ class Engine:
 
     def _candidate_ids(self, source: str, raw_visitor_id: str) -> list[str]:
         """All pseudonyms a raw id may have had inside the retention window."""
-        now = datetime.now(timezone.utc)
+        now = self.clock()
         ids, d = set(), 0
         while d <= self.settings.retention_days + 31:
             ids.add(self.pseudo("v", f"{source}:{raw_visitor_id}", now - timedelta(days=d)))
@@ -624,10 +635,10 @@ def _estimate_demographics(members: Iterable[Profile], demo: dict, k: int) -> Op
     return out
 
 
-def _next_run(hhmm: str) -> datetime:
-    """Next local occurrence of HH:MM."""
+def _next_run(hhmm: str, now: Optional[datetime] = None) -> datetime:
+    """Next local occurrence of HH:MM after `now` (default: the current time)."""
     h, m = (int(x) for x in hhmm.split(":"))
-    now = datetime.now().astimezone()
+    now = now or datetime.now().astimezone()
     nxt = now.replace(hour=h, minute=m, second=0, microsecond=0)
     return nxt if nxt > now else nxt + timedelta(days=1)
 

@@ -14,10 +14,11 @@ from uxa.taxonomy import Taxonomy
 
 SITE = "miltenyi"
 SECRET = "test-secret-0123456789"
+NOW = datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc)   # demo data is dated relative to this
 
 
 def make_engine(sources=("ga4", "ga4_demographics"), visitors=2000):
-    eng = Engine(Settings(site=SITE, db_path=":memory:", secret=SECRET))
+    eng = Engine(Settings(site=SITE, db_path=":memory:", secret=SECRET), clock=lambda: NOW)
     eng.load_demo(sources, visitors=visitors)
     return eng
 

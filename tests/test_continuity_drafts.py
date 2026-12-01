@@ -2,7 +2,7 @@
 import json
 import sys
 import types
-from datetime import date
+from datetime import date, datetime, timezone
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,10 +12,15 @@ from uxa.analysis.continuity import update_registry
 from uxa.api import create_app
 from uxa.engine import Engine, Settings, _next_run
 
+# The demo data, its back-filled snapshots and the trends are all dated relative to "now". Pin it, so the
+# groups the demo forms (and whether one of them is new) are the same at every time of day.
+NOW = datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc)
+
 
 @pytest.fixture(scope="module")
 def engine():
-    eng = Engine(Settings(site="miltenyi", db_path=":memory:", secret="test-secret-0123456789"))
+    eng = Engine(Settings(site="miltenyi", db_path=":memory:", secret="test-secret-0123456789"),
+                 clock=lambda: NOW)
     eng.load_demo(["ga4", "ga4_demographics"], visitors=2500)
     return eng
 
@@ -112,5 +117,7 @@ def test_sync_and_endpoints(engine, monkeypatch):
 
 
 def test_next_run_is_in_the_future():
-    from datetime import datetime
     assert _next_run("06:30") > datetime.now().astimezone()
+    morning = datetime(2026, 12, 1, 5, 0).astimezone()
+    assert _next_run("06:30", now=morning) == morning.replace(hour=6, minute=30)
+    assert _next_run("06:30", now=morning.replace(hour=6, minute=30)) == morning.replace(day=2, hour=6, minute=30)
