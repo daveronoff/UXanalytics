@@ -4,15 +4,13 @@ export const THEMES = [
     "id": "brand",
     "label": "Brand",
     "colors": [
-      "#3c1192",
-      "#ff7d00"
+      "#3c1192"
     ]
   },
   {
     "id": "blue",
     "label": "Blue",
     "colors": [
-      "#3c1192",
       "#4A96D2"
     ]
   },
@@ -20,7 +18,6 @@ export const THEMES = [
     "id": "teal",
     "label": "Teal",
     "colors": [
-      "#3c1192",
       "#4BBECF"
     ]
   },
@@ -28,23 +25,20 @@ export const THEMES = [
     "id": "magenta",
     "label": "Magenta",
     "colors": [
-      "#3c1192",
       "#DB5197"
     ]
   },
   {
-    "id": "amber",
-    "label": "Amber",
+    "id": "orange",
+    "label": "Orange",
     "colors": [
-      "#3c1192",
-      "#F7A600"
+      "#ff7d00"
     ]
   },
   {
     "id": "lime",
     "label": "Lime",
     "colors": [
-      "#3c1192",
       "#C8D400"
     ]
   }

@@ -31,14 +31,15 @@ const {
 
 const BRAND = { violet: "#3c1192", orange: "#ff7d00", blue: "#4A96D2", teal: "#4BBECF", lime: "#C8D400",
   magenta: "#DB5197", amber: "#F7A600", yellow: "#FFDD00" };
-// Color rule (David, 2026-12-01): clickable elements are the brand violet in every theme; decorative
-// elements (icons, badges, markers) take the theme's own color. So each theme is the violet scheme with
-// its accent color as tertiary key color, and surfaces tinted by the accent (Brand: by the violet).
-// name: [label, accent color]; the first one is the default
+// Color rule (David, 2026-12-01): only clickable elements carry the brand violet #3c1192. Everything
+// else is calm and neutral (near-grey surfaces, icons and text); the other brand colors appear only
+// where color carries data meaning (persona groups, chart series, opportunity zones). That is the Brand
+// theme. The other themes are plain tonal-spot schemes from one brand color each, kept for now.
+// name: [label, seed]; the first one is the default
 const THEMES = {
-  brand: ["Brand", BRAND.orange],
+  brand: ["Brand", BRAND.violet],
   blue: ["Blue", BRAND.blue], teal: ["Teal", BRAND.teal], magenta: ["Magenta", BRAND.magenta],
-  amber: ["Amber", BRAND.amber], lime: ["Lime", BRAND.lime],
+  orange: ["Orange", BRAND.orange], lime: ["Lime", BRAND.lime],
 };
 const SEED = BRAND.violet;
 const OUT = fileURLToPath(new URL("../../uxa/web/m3-tokens.css", import.meta.url));
@@ -61,16 +62,17 @@ const kebab = (s) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 const mdc = typeof MaterialDynamicColors.primary === "object" ? MaterialDynamicColors : new MaterialDynamicColors();
 
 function scheme(theme, isDark, contrast = 0) {
-  const ACCENT = THEMES[theme][1];
-  const base = new SchemeTonalSpot(Hct.fromInt(argbFromHex(SEED)), isDark, contrast, "2025");
-  const tint = theme === "brand" ? base : new SchemeTonalSpot(Hct.fromInt(argbFromHex(ACCENT)), isDark, contrast, "2025");
-  const s = new DynamicScheme({
+  const KEY = THEMES[theme][1];
+  const base = new SchemeTonalSpot(Hct.fromInt(argbFromHex(KEY)), isDark, contrast, "2025");
+  const hue = Hct.fromInt(argbFromHex(SEED)).hue;
+  const brand = theme === "brand";
+  const s = !brand ? base : new DynamicScheme({
     sourceColorHct: Hct.fromInt(argbFromHex(SEED)), variant: Variant.TONAL_SPOT, contrastLevel: contrast, isDark, specVersion: "2025",
-    primaryPalette: TonalPalette.fromInt(argbFromHex(SEED)),
-    // a violet secondary with more chroma than tonal spot gives, so filled tonal elements read as violet
-    secondaryPalette: TonalPalette.fromHueAndChroma(Hct.fromInt(argbFromHex(SEED)).hue, 36),
-    tertiaryPalette: TonalPalette.fromInt(argbFromHex(ACCENT)), neutralPalette: tint.neutralPalette,
-    neutralVariantPalette: tint.neutralVariantPalette, errorPalette: base.errorPalette,
+    primaryPalette: TonalPalette.fromInt(argbFromHex(SEED)),       // clickable: the brand violet
+    secondaryPalette: TonalPalette.fromInt(argbFromHex(SEED)),     // selection is clickable too
+    tertiaryPalette: TonalPalette.fromInt(argbFromHex(BRAND.orange)), // data meaning only (zones, confidence)
+    neutralPalette: TonalPalette.fromHueAndChroma(hue, 2),         // near-grey surfaces and text
+    neutralVariantPalette: TonalPalette.fromHueAndChroma(hue, 4), errorPalette: base.errorPalette,
   });
   const out = {};
   for (const r of ROLES) {
@@ -78,28 +80,17 @@ function scheme(theme, isDark, contrast = 0) {
     if (!dc) throw new Error(`missing color role ${r}`);
     out[`--md-sys-color-${kebab(r)}`] = hexFromArgb(dc.getArgb(s));
   }
-  // Fidelity: the brand violet itself wherever the scheme puts a dark violet fill. Light primary
-  // (standard and medium contrast; high contrast stays darker), and any secondary container dark enough
-  // to carry white text (light medium/high contrast, and dark mode). #3c1192 has 13:1 against white.
-  {
+  // #3c1192 itself for clickable fills: buttons and links in light mode (high contrast keeps its darker
+  // tone), and selection (navigation indicator, selected chips and list items, tonal buttons) in every
+  // mode, with white on it (13:1). In dark mode text buttons and links use the light violet primary,
+  // because #3c1192 is too dark to read on a dark surface.
+  if (brand) {
     if (!isDark && contrast < 1) { out["--md-sys-color-primary"] = SEED; out["--md-sys-color-on-primary"] = "#ffffff"; }
-    const sc = Hct.fromInt(argbFromHex(out["--md-sys-color-secondary-container"]));
-    if (sc.tone < 50) { out["--md-sys-color-secondary-container"] = SEED; out["--md-sys-color-on-secondary-container"] = "#ffffff"; }
+    out["--md-sys-color-secondary-container"] = SEED; out["--md-sys-color-on-secondary-container"] = "#ffffff";
   }
-  // Accent for decorative elements: the theme color itself where it stands out from the cards
-  // (2:1, raised to 3:1 and 4.5:1 with the contrast setting), a "strong" variant at 3:1 or more for
-  // icons that carry meaning, a container tint, and a fill (the raw color) with legible text on it.
-  const card = out[isDark ? "--md-sys-color-surface-container" : "--md-sys-color-surface-container-lowest"];
-  const ah = Hct.fromInt(argbFromHex(ACCENT));
-  out["--uxa-accent"] = onCard(ACCENT, card, isDark, contrast >= 1 ? 4.5 : contrast > 0 ? 3 : 2);
-  out["--uxa-accent-strong"] = onCard(ACCENT, card, isDark, contrast >= 1 ? 4.5 : 3);
-  out["--uxa-accent-container"] = hexFromArgb(Hct.from(ah.hue, Math.min(ah.chroma, 40), isDark ? 28 : 92).toInt());
-  out["--uxa-on-accent-container"] = hexFromArgb(Hct.from(ah.hue, Math.min(ah.chroma, 40), isDark ? 90 : 20).toInt());
-  out["--uxa-accent-fill"] = ACCENT;
-  out["--uxa-on-accent-fill"] = ratio(argbFromHex(ACCENT), 0xff000000) >= ratio(argbFromHex(ACCENT), 0xffffffff) ? "#1d1b20" : "#ffffff";
   // Custom colors (M3 "custom color groups"), harmonized toward the seed so they sit in the scheme.
   for (const [name, hex] of [["success", "#1e8e3e"], ["warning", "#b26a00"]]) {
-    const pal = TonalPalette.fromInt(Blend.harmonize(argbFromHex(hex), argbFromHex(SEED)));
+    const pal = TonalPalette.fromInt(Blend.harmonize(argbFromHex(hex), argbFromHex(KEY)));
     const t = isDark ? [80, 20, 30, 90] : [40, 100, 90, 10];
     out[`--md-sys-color-${name}`] = hexFromArgb(pal.tone(t[0]));
     out[`--md-sys-color-on-${name}`] = hexFromArgb(pal.tone(t[1]));
@@ -237,10 +228,11 @@ function onCard(hex, card, dark, min = 3) {
   return hexFromArgb(Hct.from(h.hue, h.chroma, tone).toInt());
 }
 const B = BRAND;
-const DATA = { // persona groups, a second chart series, and the persona lines of the emotion curve
-  g1: B.violet, g2: B.orange, g3: B.teal, g4: B.magenta, "series-2": B.orange,
-  "emo-1": B.violet, "emo-2": B.blue, "emo-3": B.lime, "emo-4": B.orange, "emo-5": B.magenta,
-  "emo-6": B.amber, "emo-7": B.teal, "emo-8": "#6f7a85", "emo-9": "#9c5a1c", "emo-10": "#2b3a9e",
+const DATA = { // persona groups, chart series, and the persona lines of the emotion curve; no violet,
+  // which is kept for what can be clicked
+  g1: B.blue, g2: B.orange, g3: B.teal, g4: B.magenta, "series-1": B.blue, "series-2": B.orange,
+  "emo-1": B.blue, "emo-2": B.orange, "emo-3": B.teal, "emo-4": B.magenta, "emo-5": B.lime,
+  "emo-6": B.amber, "emo-7": "#6f7a85", "emo-8": "#9c5a1c", "emo-9": "#2b3a9e", "emo-10": B.yellow,
 };
 function dataColors(dark) {
   const card = scheme("brand", dark)[dark ? "--md-sys-color-surface-container" : "--md-sys-color-surface-container-lowest"];
@@ -262,7 +254,7 @@ function themeCss(name, first) {
   const L = scheme(name, false), D = scheme(name, true);
   const lightC = Object.entries(LEVELS).map(([n, c]) => block(`${r}[data-contrast="${n}"]`, diff(scheme(name, false, c), L))).join("\n");
   const darkC = (sel) => Object.entries(LEVELS).map(([n, c]) => block(`${sel}[data-contrast="${n}"]`, diff(scheme(name, true, c), D))).join("\n");
-  return `/* theme "${name}": ${[SEED, THEMES[name][1]].join(", ")} */
+  return `/* theme "${name}": ${THEMES[name][1]} */
 ${block(r, first ? { "color-scheme": "light", ...L } : L)}
 ${lightC}
 @media (prefers-color-scheme: dark) {
@@ -274,7 +266,7 @@ ${darkC(`${r}[data-theme="dark"]`)}`;
 }
 const names = Object.keys(THEMES);
 const themesJs = `/* The color themes in m3-tokens.css, for the theme menu. GENERATED by tools/m3/generate-tokens.mjs. */
-export const THEMES = ${JSON.stringify(names.map((n) => ({ id: n, label: THEMES[n][0], colors: [SEED, THEMES[n][1]] })), null, 2)};
+export const THEMES = ${JSON.stringify(names.map((n) => ({ id: n, label: THEMES[n][0], colors: [THEMES[n][1]] })), null, 2)};
 `;
 const css = `/* Material 3 Expressive design tokens. GENERATED by tools/m3/generate-tokens.mjs, do not edit by hand.
    Color themes from the brand colors (${names.join(", ")}), dynamic color spec 2025, light and dark,
