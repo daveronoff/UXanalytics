@@ -205,6 +205,26 @@ Never commit API keys.
 | `UXA_TRUST_PROXY` | `0` | Read the client IP from `X-Forwarded-For`; enable only behind your own proxy |
 | `IPINFO_TOKEN` | unset | Company lookup (plan must include company data) |
 
+## Design: Material 3 Expressive
+
+The dashboard follows [Material Design 3](https://m3.material.io) including the M3 Expressive update, built on
+design tokens rather than one-off values. The app keeps its plain HTML/CSS/JS (no build step), so the M3
+components are implemented in CSS on top of the official token names.
+
+- `uxa/web/m3-tokens.css` holds every system token: color roles for light and dark (dynamic color spec 2025,
+  tonal-spot scheme from one seed color), harmonized success and warning colors, the expressive corner scale,
+  the type scale with emphasized weights, elevation, state layers, and the expressive spring motion tokens
+  turned into CSS `linear()` easings. It is **generated**; change the seed or tokens in
+  `tools/m3/generate-tokens.mjs` and run `cd tools/m3 && npm install && npm run tokens` (Node is only needed
+  for that step). It also writes `uxa/web/m3-shapes.js` (expressive shapes for avatars).
+- `uxa/web/app.css` maps the tokens onto components: primary tabs with a sliding indicator, filter chips that
+  morph to round when selected, connected button groups, round buttons that square off when pressed, tonal
+  cards, a rich tooltip, and the morphing loading indicator.
+- Each persona group has its own expressive shape (cookie, clover, triangle, pentagon) on its avatars and
+  swatch, so groups differ by shape as well as color.
+- Chart colors stay a hand-picked categorical palette: M3 has no categorical palette for data visualisation.
+- Typeface: Roboto Flex, bundled locally (no request to Google). Motion respects `prefers-reduced-motion`.
+
 ## Architecture
 
 ```
