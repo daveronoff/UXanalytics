@@ -65,6 +65,9 @@ class CollectRequest(BaseModel):
 
 
 
+UI_SECTIONS = {"overview", "personas", "journeys", "jobs", "pains", "trends", "assumptions", "orgs", "connectors", "privacy"}
+
+
 def create_app(engine: Engine | None = None) -> FastAPI:
     demo = os.environ.get("UXA_DEMO", "1") == "1"
     if engine is None:
@@ -307,6 +310,17 @@ def create_app(engine: Engine | None = None) -> FastAPI:
 
     @app.get("/", include_in_schema=False)
     def index() -> FileResponse:
+        return FileResponse(WEB / "index.html")
+
+    # Every section has its own URL (/trends, /personas/charlie); the app shell routes them in the browser.
+    @app.get("/{section}", include_in_schema=False)
+    def section(section: str) -> FileResponse:
+        if section not in UI_SECTIONS:
+            raise HTTPException(status_code=404)
+        return FileResponse(WEB / "index.html")
+
+    @app.get("/personas/{persona_id}", include_in_schema=False)
+    def persona_page(persona_id: str) -> FileResponse:
         return FileResponse(WEB / "index.html")
 
     return app

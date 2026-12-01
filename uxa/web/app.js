@@ -19,6 +19,9 @@ const gc = (g) => `var(--g${(g && g.color) || 1})`;
 const GROUP_SHAPE = { 1: "cookie-9", 2: "clover-4", 3: "triangle", 4: "pentagon" };
 const gshape = (g) => GROUP_SHAPE[(g && g.color) || 1] || "circle";
 const persona = (id) => DATA.personas.find((p) => p.id === id);
+// URLs name a persona by its alias (/personas/charlie); ids still work
+const personaSlug = (p) => p.alias.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const resolvePersona = (key) => { const p = key !== "all" && DATA.personas.find((x) => x.id === key || personaSlug(x) === key); return p ? p.id : "all"; };
 const store = { get(k, d) { try { return localStorage.getItem(k) ?? d; } catch (_) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (_) { /* unavailable */ } } };
 
 const CHANNEL_ICON = { direct: "door-open", organic: "search", social: "share-2", referral: "link", email: "mail",
@@ -862,51 +865,20 @@ function tabs() {
     ["connectors", "link", "Connectors"], ["privacy", "shield-check", "Privacy"]];
 }
 
+// The navigation, persona filter and theme settings live in the Material 3 app shell
+// (frontend/, built to /static/app/shell.js). The views only fill the evidence legend it shows.
 function renderShell() {
-  const $tabs = document.querySelector(".tabs");
-  $tabs.innerHTML = tabs().map(([id, ic, label]) =>
-    `<button role="tab" data-tab="${id}" aria-selected="${id === currentTab}">${ICON(ic, "sm", id === currentTab)}${esc(label)}</button>`).join("")
-    + `<span class="tab-indicator" aria-hidden="true"></span>`;
-  moveTabIndicator($tabs);
-  document.getElementById("scope-chips").innerHTML = `<button class="chip text" data-scope="all" aria-pressed="${scope === "all"}">All visitors</button>`
-    + DATA.personas.map((p) => `<button class="chip" data-scope="${p.id}" aria-pressed="${scope === p.id}" style="--gc:${gc(p.group)}">${avatar(p, 24)}${esc(p.alias)}</button>`).join("");
-  document.getElementById("legend-ev").innerHTML = `<span class="lbl">Evidence:</span>` + ["measured", "derived", "assumption"].map((b) =>
+  const legend = document.getElementById("legend-ev");
+  if (legend) legend.innerHTML = `<span class="lbl">Evidence:</span>` + ["measured", "derived", "assumption"].map((b) =>
     ev({ basis: b, why: b === "measured" ? "Numbers without a marker are measured." : "" })).join("");
-  const p = scope !== "all" && persona(scope);
-  const bar = document.querySelector(".scope");
-  bar.hidden = !scoped();
-  bar.classList.toggle("scoped", !!p);
-  bar.style.setProperty("--gc", p ? gc(p.group) : "transparent");
-  document.getElementById("scope-label").textContent = p ? "Focused on" : "Showing";
 }
-
-// The active-tab indicator starts where the previous tab was and slides to the new one on the spatial spring.
-let tabIndicatorAt = null;
-function moveTabIndicator($tabs) {
-  const ind = $tabs.querySelector(".tab-indicator"), sel = $tabs.querySelector('[aria-selected="true"]');
-  if (!ind || !sel) return;
-  const inset = 12, to = { x: sel.offsetLeft + inset, w: sel.offsetWidth - 2 * inset };
-  const from = tabIndicatorAt || to;
-  ind.style.transition = "none";
-  ind.style.transform = `translateX(${from.x}px)`; ind.style.width = `${from.w}px`;
-  ind.getBoundingClientRect();   // commit the start position before transitioning
-  ind.style.transition = "";
-  ind.style.transform = `translateX(${to.x}px)`; ind.style.width = `${to.w}px`;
-  tabIndicatorAt = to;
-}
-window.addEventListener("resize", () => { tabIndicatorAt = null; const t = document.querySelector(".tabs"); if (t && DATA) moveTabIndicator(t); });
-// The top app bar takes the M3 "scrolled" surface once the page moves under it.
-const $top = document.querySelector(".top");
-const onScroll = () => $top.classList.toggle("scrolled", window.scrollY > 4);
-window.addEventListener("scroll", onScroll, { passive: true });
 
 function render(tab = currentTab) {
   if (!views[tab] || (tab === "orgs" && !DATA.available.organizations)) tab = "overview";
   currentTab = tab;
   renderShell();
   $app.innerHTML = views[tab](S());
-  store.set("uxa-tab", tab);
-  store.set("uxa-scope", scope);
+  window.dispatchEvent(new CustomEvent("uxa:render", { detail: { tab: currentTab, scope } }));
 }
 
 function setScope(id) {
@@ -926,10 +898,9 @@ async function load() {
   const r = await fetch("/api/analysis");
   if (!r.ok) throw new Error(`The server answered ${r.status}`);
   DATA = await r.json();
-  if (scope !== "all" && !persona(scope)) scope = "all";
-  const last = DATA.sync && DATA.sync.last;
-  document.getElementById("site-name").textContent = `${DATA.site.name || "Your site"}, people rather than page views`
-    + (last && last.ok ? `. Data synced ${fmtDateTime(last.at)}` : "");
+  window.dispatchEvent(new CustomEvent("uxa:data", { detail: DATA }));
+  scope = resolvePersona(scope);
+  // the app shell shows the site name in its top app bar
 }
 
 async function toggleDemo(source, enabled) {
@@ -1053,11 +1024,21 @@ document.addEventListener("pointerout", (e) => {
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") $tip.hidden = true; });
 
-document.querySelector(".logo").innerHTML = ICON("users");
-scope = store.get("uxa-scope", "all");
-currentTab = store.get("uxa-tab", "overview");
-// widths change once Roboto Flex has loaded, so place the tab indicator again
-document.fonts?.ready.then(() => { tabIndicatorAt = null; const t = document.querySelector(".tabs"); if (t && DATA) moveTabIndicator(t); });
+// Bridge for the app shell: it navigates through here and learns about every render from "uxa:render".
+window.uxa = {
+  data: () => DATA,
+  state: () => ({ tab: currentTab, scope }),
+  navigate(tab, id = scope) { scope = resolvePersona(id); render(tab); },
+  slug: (id) => { const p = persona(id); return p ? personaSlug(p) : id; },
+  scoped: (tab) => !UNSCOPED_TABS.has(tab),
+  avatar: (p, size) => avatar(p, size),
+};
+// The URL says where to start: /trends?persona=charlie, or /personas/charlie
+{
+  const [, tab = "", item = ""] = location.pathname.match(/^\/([a-z-]*)\/?([\w-]*)/) || [];
+  currentTab = tab || "overview";
+  scope = (tab === "personas" && item) || new URLSearchParams(location.search).get("persona") || "all";
+}
 load().then(() => render(currentTab)).catch((err) => {
   $app.innerHTML = `<p class="warnbox"><strong>Could not load the analysis.</strong> ${esc(err.message)}. Check the terminal where the server runs.</p>`;
 });

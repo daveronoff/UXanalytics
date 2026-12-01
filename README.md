@@ -207,24 +207,35 @@ Never commit API keys.
 
 ## Design: Material 3 Expressive
 
-The dashboard follows [Material Design 3](https://m3.material.io) including the M3 Expressive update, built on
-design tokens rather than one-off values. The app keeps its plain HTML/CSS/JS (no build step), so the M3
-components are implemented in CSS on top of the official token names.
+The dashboard is being rebuilt as a full [Material Design 3](https://m3.material.io) app, including the
+M3 Expressive update, on design tokens rather than one-off values.
 
-- `uxa/web/m3-tokens.css` holds every system token: color roles for light and dark (dynamic color spec 2025,
-  tonal-spot scheme from one seed color), harmonized success and warning colors, the expressive corner scale,
-  the type scale with emphasized weights, elevation, state layers, and the expressive spring motion tokens
-  turned into CSS `linear()` easings. It is **generated**; change the seed or tokens in
-  `tools/m3/generate-tokens.mjs` and run `cd tools/m3 && npm install && npm run tokens` (Node is only needed
-  for that step). It also writes `uxa/web/m3-shapes.js` (expressive shapes for avatars).
-- `uxa/web/app.css` maps the tokens onto components: primary tabs with a sliding indicator, filter chips that
-  morph to round when selected, connected button groups, round buttons that square off when pressed, tonal
-  cards, a rich tooltip, and the morphing loading indicator.
+**App shell (`frontend/`)**: Vite, TypeScript and Lit, with components from Google's
+[Material Web](https://github.com/material-components/material-web) and own Lit components for the
+Expressive parts it lacks. It builds into `uxa/web/app/`, which is committed, so the server and the
+Railway deploy never need Node:
+
+```bash
+cd frontend && npm install && npm run build     # or: npm run watch while working on it
+```
+
+- Adaptive navigation by M3 window size class: modal navigation rail under 600 px, collapsed rail
+  (96 dp) up to 1199 px, expanded rail with grouped sections from 1200 px (collapsible).
+- Real URLs for every section, with the persona focus in the URL: `/trends?persona=charlie`,
+  `/personas/charlie`. Back and forward work, links can be shared.
+- Top app bar with the persona focus as a filter chip and menu, and theme settings: system, light or
+  dark, and the three M3 contrast levels (standard, medium, high).
+- The views inside the shell are still the plain-JS dashboard (`uxa/web/app.js`) and are rebuilt
+  section by section; it talks to the shell only through `window.uxa` and the `uxa:render` event.
+
+**Tokens and assets (`tools/m3/`)**: `npm run tokens` writes `uxa/web/m3-tokens.css` (all color roles for
+light and dark in three contrast levels from one seed, dynamic color spec 2025; shape, type, elevation,
+state layers, and the expressive spring motion as CSS `linear()` easings) and `m3-shapes.js`;
+`npm run icons` writes `uxa/web/icons.js` (Material Symbols Rounded as inline SVG; code and config use
+short names such as `flask-conical`, mapped in `generate-icons.mjs`).
+
 - Each persona group has its own expressive shape (cookie, clover, triangle, pentagon) on its avatars and
   swatch, so groups differ by shape as well as color.
-- Icons are Material Symbols Rounded, written into `uxa/web/icons.js` as inline SVG paths by
-  `npm run icons` (`tools/m3/generate-icons.mjs`). Code and config keep using short names such as
-  `flask-conical`; the script maps them to Material Symbols. Selected tabs show the filled style.
 - Chart colors stay a hand-picked categorical palette: M3 has no categorical palette for data visualisation.
 - Typeface: Roboto Flex, bundled locally (no request to Google). Motion respects `prefers-reduced-motion`.
 
