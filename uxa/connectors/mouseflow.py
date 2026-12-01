@@ -55,7 +55,12 @@ MONTHLY_QUOTA = 75000          # Mouseflow's API quota for this plan, shown in t
 
 
 class MouseflowError(Exception):
-    """A readable problem with the Mouseflow API (wrong credentials, unknown website, quota)."""
+    """A readable problem with the Mouseflow API (wrong credentials, unknown website, quota).
+    `str(e)` is one short sentence for the UI; `detail` holds what helps fixing it."""
+
+    def __init__(self, message: str, detail: str = ""):
+        super().__init__(message)
+        self.detail = detail
 
 
 def strip_personal(rec: dict) -> dict:
@@ -101,6 +106,7 @@ class MouseflowConnector:
         self.per_day = per_day
         self.max_calls = max_calls
         self.calls = 0
+        self.site: Optional[dict] = None
         self._client = client
         self._sleep = sleep
 
@@ -125,8 +131,9 @@ class MouseflowConnector:
     def _get(self, path: str, **params) -> Any:
         import httpx
         if self.calls >= self.max_calls:
-            raise MouseflowError(f"Stopped after {self.max_calls} API calls in one run "
-                                 "(MOUSEFLOW_MAX_CALLS_PER_RUN), to protect your monthly quota.")
+            raise MouseflowError("Stopped early to protect your API quota.",
+                                 f"A run may use {self.max_calls} calls (MOUSEFLOW_MAX_CALLS_PER_RUN). "
+                                 "The next pull continues.")
         client = self._client or httpx.Client(timeout=60)
         try:
             for attempt in range(6):
@@ -143,8 +150,8 @@ class MouseflowConnector:
                     self._sleep(min(60, 3 * 2 ** attempt))
                     continue
                 if r.status_code in (401, 403):
-                    raise MouseflowError("Mouseflow refused the credentials. Check MOUSEFLOW_EMAIL "
-                                         "(the account e-mail) and MOUSEFLOW_API_KEY.")
+                    raise MouseflowError("Mouseflow refused the credentials.",
+                                         "Check MOUSEFLOW_EMAIL (the account e-mail) and MOUSEFLOW_API_KEY.")
                 if r.status_code == 404:
                     raise MouseflowError(f"Mouseflow has no {path} for this account.")
                 r.raise_for_status()
@@ -167,9 +174,11 @@ class MouseflowConnector:
             names = {host(s.get(k)) for k in ("name", "domain")} | {host(d) for d in s.get("domains") or []}
             if s.get("id") == self.website or want in names or bare in {n.removeprefix("www.") for n in names if n}:
                 self.website_id = s["id"]
-                return {"id": s["id"], "domain": s.get("domain") or s.get("name"), "name": s.get("name")}
-        names = ", ".join(f"{s.get('name') or s.get('domain')} ({s.get('id')})" for s in sites) or "none"
-        raise MouseflowError(f"No Mouseflow website matches {self.website!r}. This account has: {names}.")
+                self.site = {"id": s["id"], "domain": s.get("domain") or s.get("name"), "name": s.get("name")}
+                return self.site
+        names = "\n".join(f"{s.get('name') or s.get('domain')}: {s.get('id')}" for s in sites) or "none"
+        raise MouseflowError(f"No Mouseflow website called {self.website}.",
+                             f"Set MOUSEFLOW_WEBSITE_ID to one of these names or ids:\n{names}")
 
     def test(self) -> dict:
         site = self.resolve_website()
@@ -177,16 +186,19 @@ class MouseflowConnector:
 
     # -------------------------------------------------------------- data
 
-    def fetch_records(self, since: date, until: date) -> list[dict]:
+    def fetch_records(self, since: date, until: date,
+                      progress: Optional[Callable[[int, int, int], None]] = None) -> list[dict]:
         """Sampled recordings from `since` to `until` (both dates inclusive), newest day first,
-        with personal fields already removed."""
-        if not self.website_id:
+        with personal fields already removed. `progress(days_done, days_total, recordings)` is
+        called after each day."""
+        if not self.site:                              # also names the site for the app (one call)
             self.resolve_website()
         wid = self.website_id
         stats = self._get(f"/websites/{wid}/stats", fromdate=since.isoformat(),
                           todate=(until + timedelta(days=1)).isoformat()) or {}
         per_day_sessions = {str(k)[:10]: int(v or 0) for k, v in (stats.get("sessionChart") or {}).items()}
         out, seen = [], set()
+        total, done = (until - since).days + 1, 0
         day = until
         while day >= since:
             a = day.isoformat()
@@ -201,6 +213,9 @@ class MouseflowConnector:
                     seen.add(rid)
                     out.append(strip_personal(rec))
             day -= timedelta(days=1)
+            done += 1
+            if progress:
+                progress(done, total, len(out))
         return out
 
     def fetch(self, since: datetime, until: datetime) -> Iterable[RawSession]:

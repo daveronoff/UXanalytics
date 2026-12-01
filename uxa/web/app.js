@@ -346,24 +346,39 @@ async function post(url, body, busyText, done = "") {
   } catch (err) { ui.alert("That didn't work", err.message); } finally { busy(null); }
 }
 
-// The pull runs on the server in the background; this only waits for it, so a slow first pull
-// (65 days) or a dropped connection doesn't lose it. Reloading the page shows the result too.
+// The pull runs on the server in the background. Nothing blocks the page: the Mouseflow card shows
+// the progress (it is refreshed from the status endpoint every few seconds) and a snackbar the result.
+let mfPolling = false;
 async function mouseflowPull() {
-  busy("Pulling recordings from Mouseflow. The first pull loads 65 days and can take a few minutes. You can leave this page; it keeps running.");
   try {
     const r = await fetch("/api/connectors/mouseflow/sync", { method: "POST" });
     if (!r.ok) throw new Error((await r.json()).detail || r.status);
-    let st = await r.json();
-    for (let i = 0; st.running && i < 400; i++) {
+    ui.snackbar("Pulling recordings from Mouseflow. Progress shows on the card.");
+    watchMouseflow(await r.json());
+  } catch (err) { ui.alert("That didn't work", err.message); }
+}
+
+function showMouseflow(st) {
+  const c = DATA && (DATA.connectors || []).find((x) => x.id === "mouseflow");
+  if (!c) return;
+  c.live = { ...c.live, ...st };
+  window.dispatchEvent(new CustomEvent("uxa:data", { detail: { ...DATA } }));
+}
+
+async function watchMouseflow(st) {
+  if (mfPolling) return;
+  mfPolling = true;
+  try {
+    showMouseflow(st);
+    while (st.running) {
       await new Promise((res) => setTimeout(res, 3000));
-      try { st = await (await fetch("/api/connectors/mouseflow/status")).json(); } catch { /* server busy or redeploying: keep waiting */ }
+      try { st = await (await fetch("/api/connectors/mouseflow/status")).json(); showMouseflow(st); } catch { /* server busy or redeploying: keep waiting */ }
     }
     await load(); render();
     const last = st.last;
-    if (st.running) ui.snackbar("Still pulling from Mouseflow. Reload the page later to see the result.");
-    else if (last && !last.ok) ui.alert("Mouseflow pull failed", last.error);
-    else ui.snackbar(`Mouseflow: ${num(last.recordings || 0)} recordings pulled`);
-  } catch (err) { ui.alert("That didn't work", err.message); } finally { busy(null); }
+    if (last && !last.ok) ui.snackbar(`Mouseflow pull failed: ${last.error}`);
+    else if (last) ui.snackbar(`Mouseflow: ${num(last.recordings || 0)} recordings pulled`);
+  } finally { mfPolling = false; }
 }
 
 async function mouseflowTest() {
@@ -373,7 +388,7 @@ async function mouseflowTest() {
     const j = await r.json();
     if (!r.ok) throw new Error(j.detail || r.status);
     await load(); render();
-    ui.snackbar(`Connected to Mouseflow: ${j.website.domain || j.website.id} (${String(j.region).toUpperCase()})`);
+    ui.snackbar(`Connected to Mouseflow: ${j.website.name || j.website.domain || j.website.id}`);
   } catch (err) { ui.alert("Mouseflow connection failed", err.message); } finally { busy(null); }
 }
 
@@ -541,6 +556,8 @@ async function load() {
   const r = await fetch("/api/analysis");
   if (!r.ok) throw new Error(`The server answered ${r.status}`);
   DATA = await r.json();
+  const mf = (DATA.connectors || []).find((x) => x.id === "mouseflow");
+  if (mf && mf.live && mf.live.running && !mfPolling) setTimeout(() => watchMouseflow(mf.live), 0);   // e.g. after a reload
   window.dispatchEvent(new CustomEvent("uxa:data", { detail: DATA }));
   scope = resolvePersona(scope);
   // the app shell shows the site name in its top app bar

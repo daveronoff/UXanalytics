@@ -191,7 +191,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         """Check the Mouseflow credentials and website without pulling data."""
         out = eng.test_mouseflow()
         if not out.get("ok"):
-            raise HTTPException(400, out.get("error") or "Mouseflow test failed")
+            raise HTTPException(400, "\n\n".join(x for x in (out.get("error") or "Mouseflow test failed", out.get("detail")) if x))
         return out
 
     @app.post("/api/connectors/mouseflow/sync", status_code=202, dependencies=[Depends(require_admin)])

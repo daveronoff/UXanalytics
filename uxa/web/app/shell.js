@@ -4914,18 +4914,31 @@ var Hi = {
     </article>`;
 	}
 	live(e) {
-		let t = G(), n = e.last, r = e.website?.domain || e.website?.id;
-		if (!e.configured) return w`<div class="m3-sync">${q("link")}<div class="m3-list-text">
-      <div class="m3-list-headline">Live API not set up</div>
-      <div class="m3-list-supporting">Set <code>MOUSEFLOW_EMAIL</code>, <code>MOUSEFLOW_API_KEY</code>, <code>MOUSEFLOW_WEBSITE_ID</code> and <code>MOUSEFLOW_REGION=eu</code> on the server,
-        then the daily sync pulls recordings by itself. Until then, upload an export.</div></div></div>`;
-		let i = e.running ? "Pulling from Mouseflow right now…" : n ? n.ok ? `Last pull ${t.fmtDateTime(n.at)}: ${t.num(n.recordings)} recordings from ${n.days} day${n.days === 1 ? "" : "s"}, ${t.num(n.joined_to_ga4_visits)} joined to GA4 visits, ${t.num(n.own_visits)} as separate visits.` : `Last pull ${t.fmtDateTime(n.at)} failed: ${n.error}` : "Not pulled yet. The first pull loads the last 65 days.";
-		return w`<div class="m3-sync">${q("cloud-sync")}<div class="m3-list-text">
-      <div class="m3-list-headline">Live API${r ? `: ${r}` : ""} (${String(e.region).toUpperCase()})</div>
-      <div class="m3-list-supporting">${i} ${t.num(e.per_day)} recordings sampled per day, runs with the daily sync.
-        ${t.num(e.calls_this_month)} of ${t.num(e.monthly_quota)} API calls used this month.</div></div>
-      <md-text-button data-mf-test>Test connection</md-text-button>
-      <md-text-button data-mf-sync ?disabled=${e.running}>Pull now</md-text-button></div>`;
+		let t = G(), n = e.last;
+		if (!e.configured) return w`<section class="m3-live">
+      <div class="m3-live-head"><h4 class="m3-live-title">Live API</h4><span class="m3-status">${q("circle", "sm")}Not set up</span></div>
+      <p class="m3-supporting">Add the Mouseflow credentials on the server to pull recordings every night. See Setup and privacy below.</p></section>`;
+		let r = !e.running && n && !n.ok, i = e.running ? w`<span class="m3-status available">${q("cloud-sync", "sm")}Pulling…</span>` : r ? w`<span class="m3-status error">${q("circle-alert", "sm")}Needs attention</span>` : n ? w`<span class="m3-status connected">${q("circle-check", "sm")}Connected</span>` : w`<span class="m3-status">${q("circle", "sm")}Not pulled yet</span>`, a = e.website?.name || e.website?.domain || "Website not checked yet", o = Math.min(100, 100 * (e.calls_this_month || 0) / (e.monthly_quota || 1));
+		return w`<section class="m3-live" aria-label="Mouseflow live API">
+      <div class="m3-live-head"><h4 class="m3-live-title">Live API</h4>${i}</div>
+      <dl class="m3-facts">
+        <div><dt>Website</dt><dd>${a} <span class="m3-hint">${String(e.region).toUpperCase()}</span></dd></div>
+        <div><dt>Last pull</dt><dd>${n ? w`${t.fmtDateTime(n.at)}${n.ok ? w` <span class="m3-hint">${t.num(n.recordings)} recordings</span>` : E}` : "Never"}</dd></div>
+        <div><dt>API calls this month</dt><dd>${t.num(e.calls_this_month)} <span class="m3-hint">of ${t.num(e.monthly_quota)}</span>
+          <div class="m3-progress thin" role="progressbar" aria-label="API calls used this month" aria-valuenow=${Math.round(o)} aria-valuemin="0" aria-valuemax="100"><span style="width:${o}%"></span></div></dd></div>
+      </dl>
+      ${e.running ? this.pulling(e.progress) : E}
+      ${r ? w`<div class="m3-live-error">${q("circle-alert", "sm")}<div><p>${n.error}</p>
+        ${n.detail ? w`<details class="m3-live-detail"><summary>Details</summary><pre>${n.detail}</pre></details>` : E}</div></div>` : E}
+      <div class="m3-actions">
+        <md-outlined-button data-mf-test>Test connection</md-outlined-button>
+        <md-filled-tonal-button data-mf-sync ?disabled=${e.running}><span slot="icon">${q("cloud-sync", "", !1)}</span>Pull now</md-filled-tonal-button>
+      </div></section>`;
+	}
+	pulling(e) {
+		let t = G(), n = e && e.days ? Math.round(100 * e.days_done / e.days) : 0, r = e ? e.step === "analysing" ? `Adding ${t.num(e.recordings)} recordings to the analysis…` : `Day ${e.days_done} of ${e.days} · ${t.num(e.recordings)} recordings so far` : "Starting…";
+		return w`<div class="m3-live-progress"><div class="m3-progress" role="progressbar" aria-label="Mouseflow pull" aria-valuenow=${n} aria-valuemin="0" aria-valuemax="100">
+      <span style="width:${Math.max(n, 2)}%"></span></div><p class="m3-supporting" aria-live="polite">${r}</p></div>`;
 	}
 	sync(e) {
 		let t = G(), n = e.last;

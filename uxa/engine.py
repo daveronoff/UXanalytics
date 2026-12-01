@@ -83,6 +83,7 @@ class Engine:
         self._cache: dict[str, Any] | None = None
         self._lock = threading.Lock()
         self._mf_thread: threading.Thread | None = None
+        self._mf_progress: dict | None = None
 
     # ------------------------------------------------------------------ ingest
 
@@ -275,6 +276,7 @@ class Engine:
         month = self.clock().strftime("%Y-%m")
         return {"configured": MouseflowConnector.configured(), "region": os.environ.get("MOUSEFLOW_REGION", "eu"),
                 "running": self._mf_thread is not None and self._mf_thread.is_alive(),
+                "progress": self._mf_progress,
                 "website": st.get("website"), "last": st.get("last"), "backfilled": bool(st.get("backfilled")),
                 "calls_this_month": (st.get("calls") or {}).get(month, 0), "monthly_quota": MONTHLY_QUOTA,
                 "per_day": int(os.environ.get("MOUSEFLOW_PER_DAY", 200))}
@@ -294,7 +296,7 @@ class Engine:
             out = conn.test()
             st["website"] = out["website"]
         except MouseflowError as e:
-            out = {"ok": False, "error": str(e)}
+            out = {"ok": False, "error": str(e), "detail": e.detail}
             conn = connector if connector is not None else None
         self._count_calls(st, getattr(conn, "calls", 0) if conn else 0)
         self.store.set_kv("mouseflow_sync", st)
@@ -321,19 +323,28 @@ class Engine:
         try:
             conn = connector or MouseflowConnector.from_env()
             today = self.clock().date()
-            recs = conn.fetch_records(today - timedelta(days=days - 1), today)
+            self._mf_progress = {"step": "fetching", "days_done": 0, "days": days, "recordings": 0}
+
+            def progress(done: int, total: int, n: int) -> None:
+                self._mf_progress = {"step": "fetching", "days_done": done, "days": total, "recordings": n}
+            try:
+                recs = conn.fetch_records(today - timedelta(days=days - 1), today, progress=progress)
+            except TypeError:                          # a connector without progress reporting
+                recs = conn.fetch_records(today - timedelta(days=days - 1), today)
+            self._mf_progress = {"step": "analysing", "days_done": days, "days": days, "recordings": len(recs)}
             summary = self._ingest_mouseflow(recs)
             if first_own:
                 self.backfill_continuity()
             st["backfilled"] = True
-            if getattr(conn, "website_id", None) and not st.get("website"):
-                st["website"] = {"id": conn.website_id}
+            if getattr(conn, "site", None):
+                st["website"] = conn.site
             entry = {"at": started.isoformat(), "trigger": trigger, "ok": True, "days": days, **summary,
                      "calls": conn.calls, "seconds": round((datetime.now(timezone.utc) - started).total_seconds(), 1)}
         except MouseflowError as e:
-            entry = {"at": started.isoformat(), "trigger": trigger, "ok": False, "error": str(e)[:300]}
+            entry = {"at": started.isoformat(), "trigger": trigger, "ok": False, "error": str(e)[:200], "detail": e.detail[:1000]}
         except Exception as e:                       # a failed sync must not take the app down
             entry = {"at": started.isoformat(), "trigger": trigger, "ok": False, "error": f"{type(e).__name__}: {str(e)[:250]}"}
+        self._mf_progress = None
         self._count_calls(st, getattr(conn, "calls", 0) if conn else 0)
         st["last"] = entry
         self.store.set_kv("mouseflow_sync", st)
@@ -503,10 +514,10 @@ class Engine:
 
     def analyze(self) -> dict[str, Any]:
         with self._lock:
-            if self._cache is not None:
-                return self._cache
-            self._cache = self._analyze()
-            return self._cache
+            if self._cache is None:
+                self._cache = self._analyze()
+            # connector state (a running pull, its progress) changes without new data: always fresh
+            return {**self._cache, "connectors": self.connectors()}
 
     def _analyze(self) -> dict[str, Any]:
         k = self.settings.k_anon

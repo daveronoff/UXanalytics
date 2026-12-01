@@ -110,22 +110,44 @@ export class UxaConnectors extends LightView {
     </article>`;
   }
 
-  /** Mouseflow's live API: connection state, last pull, quota use, and test / pull buttons */
+  /** Mouseflow's live API: one status line, three facts, and the actions. Errors stay one sentence;
+   *  what helps fixing them sits behind "Details". Sampling and backfill are explained under Setup. */
   private live(lv: Data) {
-    const H = h(), last = lv.last, site = lv.website?.domain || lv.website?.id;
-    if (!lv.configured) return html`<div class="m3-sync">${icon("link")}<div class="m3-list-text">
-      <div class="m3-list-headline">Live API not set up</div>
-      <div class="m3-list-supporting">Set <code>MOUSEFLOW_EMAIL</code>, <code>MOUSEFLOW_API_KEY</code>, <code>MOUSEFLOW_WEBSITE_ID</code> and <code>MOUSEFLOW_REGION=eu</code> on the server,
-        then the daily sync pulls recordings by itself. Until then, upload an export.</div></div></div>`;
-    const summary = lv.running ? "Pulling from Mouseflow right now…" : last ? (last.ok
-      ? `Last pull ${H.fmtDateTime(last.at)}: ${H.num(last.recordings)} recordings from ${last.days} day${last.days === 1 ? "" : "s"}, ${H.num(last.joined_to_ga4_visits)} joined to GA4 visits, ${H.num(last.own_visits)} as separate visits.`
-      : `Last pull ${H.fmtDateTime(last.at)} failed: ${last.error}`) : "Not pulled yet. The first pull loads the last 65 days.";
-    return html`<div class="m3-sync">${icon("cloud-sync")}<div class="m3-list-text">
-      <div class="m3-list-headline">Live API${site ? `: ${site}` : ""} (${String(lv.region).toUpperCase()})</div>
-      <div class="m3-list-supporting">${summary} ${H.num(lv.per_day)} recordings sampled per day, runs with the daily sync.
-        ${H.num(lv.calls_this_month)} of ${H.num(lv.monthly_quota)} API calls used this month.</div></div>
-      <md-text-button data-mf-test>Test connection</md-text-button>
-      <md-text-button data-mf-sync ?disabled=${lv.running}>Pull now</md-text-button></div>`;
+    const H = h(), last = lv.last;
+    if (!lv.configured) return html`<section class="m3-live">
+      <div class="m3-live-head"><h4 class="m3-live-title">Live API</h4><span class="m3-status">${icon("circle", "sm")}Not set up</span></div>
+      <p class="m3-supporting">Add the Mouseflow credentials on the server to pull recordings every night. See Setup and privacy below.</p></section>`;
+    const failed = !lv.running && last && !last.ok;
+    const state = lv.running ? html`<span class="m3-status available">${icon("cloud-sync", "sm")}Pulling…</span>`
+      : failed ? html`<span class="m3-status error">${icon("circle-alert", "sm")}Needs attention</span>`
+      : last ? html`<span class="m3-status connected">${icon("circle-check", "sm")}Connected</span>`
+      : html`<span class="m3-status">${icon("circle", "sm")}Not pulled yet</span>`;
+    const site = lv.website?.name || lv.website?.domain || "Website not checked yet";
+    const used = Math.min(100, (100 * (lv.calls_this_month || 0)) / (lv.monthly_quota || 1));
+    return html`<section class="m3-live" aria-label="Mouseflow live API">
+      <div class="m3-live-head"><h4 class="m3-live-title">Live API</h4>${state}</div>
+      <dl class="m3-facts">
+        <div><dt>Website</dt><dd>${site} <span class="m3-hint">${String(lv.region).toUpperCase()}</span></dd></div>
+        <div><dt>Last pull</dt><dd>${last ? html`${H.fmtDateTime(last.at)}${last.ok ? html` <span class="m3-hint">${H.num(last.recordings)} recordings</span>` : nothing}` : "Never"}</dd></div>
+        <div><dt>API calls this month</dt><dd>${H.num(lv.calls_this_month)} <span class="m3-hint">of ${H.num(lv.monthly_quota)}</span>
+          <div class="m3-progress thin" role="progressbar" aria-label="API calls used this month" aria-valuenow=${Math.round(used)} aria-valuemin="0" aria-valuemax="100"><span style="width:${used}%"></span></div></dd></div>
+      </dl>
+      ${lv.running ? this.pulling(lv.progress) : nothing}
+      ${failed ? html`<div class="m3-live-error">${icon("circle-alert", "sm")}<div><p>${last.error}</p>
+        ${last.detail ? html`<details class="m3-live-detail"><summary>Details</summary><pre>${last.detail}</pre></details>` : nothing}</div></div>` : nothing}
+      <div class="m3-actions">
+        <md-outlined-button data-mf-test>Test connection</md-outlined-button>
+        <md-filled-tonal-button data-mf-sync ?disabled=${lv.running}><span slot="icon">${icon("cloud-sync", "", false)}</span>Pull now</md-filled-tonal-button>
+      </div></section>`;
+  }
+
+  /** determinate progress while a pull runs: days fetched, then the analysis step */
+  private pulling(pr: Data) {
+    const H = h(), pct = pr && pr.days ? Math.round((100 * pr.days_done) / pr.days) : 0;
+    const text = !pr ? "Starting…" : pr.step === "analysing" ? `Adding ${H.num(pr.recordings)} recordings to the analysis…`
+      : `Day ${pr.days_done} of ${pr.days} · ${H.num(pr.recordings)} recordings so far`;
+    return html`<div class="m3-live-progress"><div class="m3-progress" role="progressbar" aria-label="Mouseflow pull" aria-valuenow=${pct} aria-valuemin="0" aria-valuemax="100">
+      <span style="width:${Math.max(pct, 2)}%"></span></div><p class="m3-supporting" aria-live="polite">${text}</p></div>`;
   }
 
   private sync(sy: Data) {

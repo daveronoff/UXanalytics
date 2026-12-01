@@ -100,15 +100,16 @@ def test_rate_limit_backs_off_and_bad_credentials_are_readable():
     assert conn.calls == 3
     with pytest.raises(MouseflowError, match="refused the credentials"):
         FakeMouseflow(status=401).connector().test()
-    with pytest.raises(MouseflowError, match=r"Testing MB PreProd \(11111111"):
+    with pytest.raises(MouseflowError, match="No Mouseflow website called www.example.org") as e:
         FakeMouseflow().connector(website="www.example.org").test()
+    assert "Testing MB PreProd: 11111111" in e.value.detail
     for given in ("miltenyibiotec.com", "https://www.miltenyibiotec.com/", SITE):
         assert FakeMouseflow().connector(website=given).test()["website"]["id"] == SITE
 
 
 def test_call_budget_stops_a_run():
     conn = FakeMouseflow().connector(max_calls=3)
-    with pytest.raises(MouseflowError, match="MOUSEFLOW_MAX_CALLS_PER_RUN"):
+    with pytest.raises(MouseflowError, match="protect your API quota"):
         conn.fetch_records(NOW.date() - timedelta(days=5), NOW.date())
 
 
@@ -154,11 +155,12 @@ def test_engine_pull_joins_ga4_is_idempotent_and_shows_in_connectors(eng, tmp_pa
     assert mf["status"] == "connected" and mf["mode"] == "live API"
     assert mf["live"]["calls_this_month"] == first["calls"] + again["calls"]
     assert "test-key" not in json.dumps(mf)
+    assert mf["live"]["website"]["name"] == "www.miltenyibiotec.com"
 
 
 def test_failed_pull_keeps_the_app_running(eng):
     out = eng.sync_mouseflow("test", connector=FakeMouseflow(status=401).connector())
-    assert not out["ok"] and "credentials" in out["error"]
+    assert not out["ok"] and out["error"] == "Mouseflow refused the credentials." and "MOUSEFLOW_API_KEY" in out["detail"]
     assert eng.mouseflow_status()["last"]["ok"] is False
 
 
@@ -181,3 +183,20 @@ def test_pull_runs_in_the_background_once(eng, monkeypatch):
     gate.set()
     eng._mf_thread.join(5)
     assert eng.mouseflow_status()["running"] is False
+
+
+def test_pull_reports_progress_per_day(eng):
+    seen = []
+    fake = FakeMouseflow()
+    conn = fake.connector()
+    orig = conn.fetch_records
+
+    def spy(since, until, progress=None):
+        def p(done, total, n):
+            seen.append(dict(eng.mouseflow_status()["progress"] or {}))
+            progress(done, total, n)
+        return orig(since, until, progress=p)
+    conn.fetch_records = spy
+    eng.sync_mouseflow("test", connector=conn)
+    assert seen[0]["days"] == 65 and seen[-1]["days_done"] == 64       # updated after every day
+    assert eng.mouseflow_status()["progress"] is None                   # cleared when done
