@@ -21,7 +21,7 @@ export class UxaPersonas extends LightView {
       ${d.groups.map((g: Data) => html`<section class="m3-pgroup" aria-labelledby=${`pg-${g.id}`}>
         <h2 class="m3-pgroup-head" id=${`pg-${g.id}`} style="--gc:${H.gc(g)};--gshape:var(--md-shape-${H.gshape(g)})">
           <span class="m3-swatch sm">${icon(g.icon)}</span><span class="m3-pgroup-name">${g.label}</span>
-          <span class="m3-pgroup-share">${H.pct(g.share)} of visitors</span></h2>
+          <span class="m3-pgroup-share">${H.pct(g.share)} of engaged visitors</span></h2>
         <ul class="m3-list m3-pgroup-list">${g.personas.map((id: string) => {
           const p = d.personas.find((x: Data) => x.id === id), on = id === this.scope;
           return html`<li><button class="m3-list-item interactive ${on ? "selected" : ""}" aria-current=${on ? "true" : "false"}

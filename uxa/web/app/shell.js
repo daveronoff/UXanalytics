@@ -3251,7 +3251,7 @@ var yr = d`
 			3: "triangle",
 			4: "pentagon"
 		}[e.color] || "circle"})"><span class="gav">${O(ICON(e.icon))}</span>${e.label}
-              <span class="share">· ${Math.round(100 * e.share)}% of visitors</span></div>
+              <span class="share">· ${Math.round(100 * e.share)}% of engaged visitors</span></div>
             ${e.personas.map((e) => t.personas.find((t) => t.id === e)).filter(Boolean).map(r)}`) : t.personas.map(r)}
       </md-menu></span>`;
 	}
@@ -3361,17 +3361,19 @@ var Tr = class extends J {
 		return w`<section class="m3-card m3-pane">
       ${X("users", "Persona groups")}
       <p class="m3-supporting">Choose a persona to focus every section on it.</p>
-      ${e.groups.map((r) => w`<div class="m3-group" style="--gc:${t.gc(r)};--gshape:var(--md-shape-${t.gshape(r)})">
-        <div class="m3-group-head"><span class="m3-swatch">${q(r.icon)}</span>
-          <div class="m3-list-text"><div class="m3-list-headline">${r.label}</div><div class="m3-list-supporting">${t.pct(r.share)} of engaged visitors</div></div></div>
-        <div class="m3-progress" role="img" aria-label=${`${t.pct(r.share)} of engaged visitors`}><span style="width:${100 * r.share}%"></span></div>
-        <ul class="m3-list dense">${r.personas.map((r) => {
+      <div class="m3-pgroups">
+      ${e.groups.map((r) => w`<section class="m3-pgroup" aria-labelledby=${`og-${r.id}`}>
+        <h3 class="m3-pgroup-head" id=${`og-${r.id}`} style="--gc:${t.gc(r)};--gshape:var(--md-shape-${t.gshape(r)})">
+          <span class="m3-swatch sm">${q(r.icon)}</span><span class="m3-pgroup-name">${r.label}</span>
+          <span class="m3-pgroup-share">${t.pct(r.share)} of engaged visitors</span></h3>
+        <ul class="m3-list dense m3-pgroup-list">${r.personas.map((r) => {
 			let i = e.personas.find((e) => e.id === r);
 			return w`<li><button class="m3-list-item interactive" data-scope=${i.id} style="--gc:${t.gc(i.group)}">
             <span class="m3-lead">${K(n.avatar(i, 40))}</span>
             <span class="m3-list-text"><span class="m3-list-headline">${i.alias}</span><span class="m3-list-supporting">${i.title}</span></span>
             <span class="m3-trailing">${t.pct(i.share)}</span></button></li>`;
-		})}</ul></div>`)}
+		})}</ul></section>`)}
+      </div>
     </section>`;
 	}
 	personaBanner(e) {
@@ -3702,7 +3704,7 @@ var qr = [
       ${e.groups.map((r) => w`<section class="m3-pgroup" aria-labelledby=${`pg-${r.id}`}>
         <h2 class="m3-pgroup-head" id=${`pg-${r.id}`} style="--gc:${t.gc(r)};--gshape:var(--md-shape-${t.gshape(r)})">
           <span class="m3-swatch sm">${q(r.icon)}</span><span class="m3-pgroup-name">${r.label}</span>
-          <span class="m3-pgroup-share">${t.pct(r.share)} of visitors</span></h2>
+          <span class="m3-pgroup-share">${t.pct(r.share)} of engaged visitors</span></h2>
         <ul class="m3-list m3-pgroup-list">${r.personas.map((r) => {
 			let i = e.personas.find((e) => e.id === r), a = r === this.scope;
 			return w`<li><button class="m3-list-item interactive ${a ? "selected" : ""}" aria-current=${a ? "true" : "false"}
