@@ -99,7 +99,7 @@ export class UxaAppShell extends LitElement {
       <md-menu id="theme-menu" anchor="theme-anchor" positioning="popover" anchor-corner="end-end" menu-corner="start-end">
         <div class="menu-label" role="presentation">Color theme</div>
         ${THEMES.map((t) => html`<md-menu-item ?selected=${t.id === this.palette} @click=${() => { theme.setPalette(t.id); this.palette = t.id; }}>
-          <span slot="start" class="swatch" style=${`--a:${t.colors[0]};--b:${t.colors[1] || t.colors[0]};--c:${t.colors[2] || t.colors[1] || t.colors[0]}`}></span>
+          <span slot="start" class="swatch" style=${`--a:${t.colors[0]};--b:${t.colors[1]};--c:${t.colors[1]}`}></span>
           <div slot="headline">${t.label}</div>${t.id === this.palette ? html`<span slot="end" class="check">${unsafeHTML(ICON("check"))}</span>` : nothing}</md-menu-item>`)}
         <md-divider role="separator" tabindex="-1"></md-divider>
         <div class="menu-label" role="presentation">Appearance</div>
@@ -160,7 +160,7 @@ export class UxaAppShell extends LitElement {
     .check { width: 24px; display: inline-flex; }
     .menu-label { padding: 12px 16px 4px; color: var(--md-sys-color-on-surface-variant); font-size: var(--md-sys-typescale-label-medium-size);
       font-weight: var(--md-sys-typescale-emphasized-label-medium-weight); letter-spacing: var(--md-sys-typescale-label-medium-tracking); }
-    /* the theme's key colors in one round swatch: primary on top, secondary and tertiary below */
+    /* the theme in one round swatch: the violet for what you click, the accent color for decoration */
     .swatch { width: 24px; height: 24px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12);
       background: conic-gradient(from -90deg, var(--a) 0 50%, var(--b) 0 75%, var(--c) 0); }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

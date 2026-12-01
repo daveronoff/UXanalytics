@@ -487,7 +487,7 @@ svg .hit-g:hover .guide { opacity: 1; }
 .pdetail, #sedcards { scroll-margin-top: 170px; }
 
 .tag-new { display: inline-flex; gap: 5px; align-items: center; cursor: help; border-radius: var(--md-sys-shape-corner-small); padding: 3px 8px;
-  background: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container);
+  background: var(--uxa-accent-fill); color: var(--uxa-on-accent-fill);
   font-size: var(--md-sys-typescale-label-medium-size); font-weight: var(--md-sys-typescale-emphasized-label-medium-weight); }
 .actions .ev { vertical-align: 0; }
 .hypo.draft { border: 1px dashed var(--ev-assumed); background: color-mix(in srgb, var(--ev-assumed) 7%, var(--card)); }

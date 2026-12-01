@@ -12,6 +12,7 @@ export const THEMES = [
     "id": "blue",
     "label": "Blue",
     "colors": [
+      "#3c1192",
       "#4A96D2"
     ]
   },
@@ -19,6 +20,7 @@ export const THEMES = [
     "id": "teal",
     "label": "Teal",
     "colors": [
+      "#3c1192",
       "#4BBECF"
     ]
   },
@@ -26,20 +28,23 @@ export const THEMES = [
     "id": "magenta",
     "label": "Magenta",
     "colors": [
+      "#3c1192",
       "#DB5197"
     ]
   },
   {
-    "id": "orange",
-    "label": "Orange",
+    "id": "amber",
+    "label": "Amber",
     "colors": [
-      "#ff7d00"
+      "#3c1192",
+      "#F7A600"
     ]
   },
   {
     "id": "lime",
     "label": "Lime",
     "colors": [
+      "#3c1192",
       "#C8D400"
     ]
   }

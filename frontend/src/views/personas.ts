@@ -4,7 +4,7 @@
 import { html, nothing } from "lit";
 import "@material/web/tabs/tabs.js";
 import "@material/web/tabs/secondary-tab.js";
-import "@material/web/button/filled-tonal-button.js";
+import "@material/web/button/filled-button.js";
 import "@material/web/button/text-button.js";
 import "@material/web/iconbutton/icon-button.js";
 import { LightView, cardHead, h, icon, pageHeader, raw, statRow, type Data } from "./ui";
@@ -67,7 +67,7 @@ export class UxaPersonas extends LightView {
           <p class="m3-supporting">${icon(p.group.icon, "sm")} ${p.group.label}, ${H.num(p.visitors)} visitors, ${H.pct(p.share)} of engaged visitors${source}</p>
           <p class="m3-body-large">${p.summary}</p>
           <div class="m3-actions">
-            <md-filled-tonal-button @click=${() => this.go("journeys")}>Journey map</md-filled-tonal-button>
+            <md-filled-button @click=${() => this.go("journeys")}>Journey map</md-filled-button>
             <md-text-button @click=${() => this.go("personas", "all")}>Show all visitors</md-text-button></div>
         </div>
       </section>
@@ -107,7 +107,7 @@ export class UxaPersonas extends LightView {
           <span class="m3-list-headline">${H.cap(s.stage)}</span>
           <span class="m3-list-supporting">${H.pct(s.share)} reach it</span>
           <span class="feel ${s.feeling}">${icon(H.FEEL_ICON[s.feeling], "sm")} ${H.cap(s.feeling)}</span></li>`)}</ol>
-        <div class="m3-actions"><md-filled-tonal-button @click=${() => this.go("journeys")}>Open ${p.alias}'s journey map</md-filled-tonal-button></div></section>`;
+        <div class="m3-actions"><md-filled-button @click=${() => this.go("journeys")}>Open ${p.alias}'s journey map</md-filled-button></div></section>`;
       default: return html`<div class="m3-stack">
         ${p.hypothesis ? html`<section class="m3-card">${cardHead("lightbulb", p.identity_source === "team"
             ? `Original hypothesis: ${p.hypothesis.alias}, ${p.hypothesis.title}` : `Our hypothesis: ${p.hypothesis.alias}, ${p.hypothesis.title}`)}

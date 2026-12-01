@@ -1,5 +1,6 @@
 // Overview, as an M3 feed with a supporting pane: headline numbers, then what changed and why
 // (insight cards with lists), and beside it the persona groups as a list to focus on.
+import "@material/web/button/filled-button.js";
 import { html, nothing } from "lit";
 import { LightView, cardHead, filterRow, h, icon, pageHeader, raw, statRow, type Data } from "./ui";
 
@@ -60,7 +61,7 @@ export class UxaOverview extends LightView {
       <div class="m3-hero-text"><h2 class="m3-title-large">${p.alias}, ${p.title} ${raw(H.ev(p.claims.identity))}</h2>
         <p class="m3-supporting">${icon(p.group.icon, "sm")} ${p.group.label}, ${H.num(p.visitors)} visitors, ${H.pct(p.share)} of engaged visitors</p>
         <p>${p.summary}</p>
-        <div class="m3-actions"><md-filled-tonal-button @click=${() => this.go("personas")}>Open persona</md-filled-tonal-button>
+        <div class="m3-actions"><md-filled-button @click=${() => this.go("personas")}>Open persona</md-filled-button>
           <md-text-button @click=${() => this.go("overview", "all")}>Show all visitors</md-text-button></div></div>
     </section>`;
   }
