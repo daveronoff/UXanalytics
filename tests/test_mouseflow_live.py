@@ -100,8 +100,10 @@ def test_rate_limit_backs_off_and_bad_credentials_are_readable():
     assert conn.calls == 3
     with pytest.raises(MouseflowError, match="refused the credentials"):
         FakeMouseflow(status=401).connector().test()
-    with pytest.raises(MouseflowError, match="No Mouseflow website matches"):
+    with pytest.raises(MouseflowError, match=r"Testing MB PreProd \(11111111"):
         FakeMouseflow().connector(website="www.example.org").test()
+    for given in ("miltenyibiotec.com", "https://www.miltenyibiotec.com/", SITE):
+        assert FakeMouseflow().connector(website=given).test()["website"]["id"] == SITE
 
 
 def test_call_budget_stops_a_run():

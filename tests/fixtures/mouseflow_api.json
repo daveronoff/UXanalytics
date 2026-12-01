@@ -1,15 +1,17 @@
 {
- "_note": "Shape of Mouseflow EU API responses (December 2026). Values are made up; ip/city/coordinates are test values.",
+ "_note": "Shape of Mouseflow EU API responses (December 2026): /websites names a site by `name`, there is no `domain` field. Values are made up; ip/city/coordinates are test values.",
  "websites": [
   {
    "id": "a3088070-d6d9-4c82-9578-ad4203e624de",
-   "domain": "www.miltenyibiotec.com",
-   "name": "Miltenyi Biotec"
+   "name": "www.miltenyibiotec.com",
+   "recordingStatus": "Recording",
+   "installationStatus": "Ready"
   },
   {
    "id": "11111111-2222-3333-4444-555555555555",
-   "domain": "www.dalytrials.com",
-   "name": "Daly"
+   "name": "Testing MB PreProd",
+   "recordingStatus": "Recording",
+   "installationStatus": "Ready"
   }
  ],
  "stats": {

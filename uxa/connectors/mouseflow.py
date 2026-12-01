@@ -155,14 +155,20 @@ class MouseflowConnector:
                 client.close()
 
     def resolve_website(self) -> dict:
-        """The configured website. MOUSEFLOW_WEBSITE_ID may be the id or the domain."""
+        """The configured website. MOUSEFLOW_WEBSITE_ID may be the id or the domain. The API's
+        /websites list names each site by `name` (usually its domain) and has no `domain` field."""
         sites = _list(self._get("/websites"), "websites", "items")
-        want = (self.website or "").lower().removeprefix("https://").removeprefix("http://").strip("/")
+
+        def host(v: Any) -> str:
+            return str(v or "").lower().strip().removeprefix("https://").removeprefix("http://").split("/")[0]
+        want = host(self.website)
+        bare = want.removeprefix("www.")
         for s in sites:
-            if s.get("id") == self.website or (s.get("domain") or "").lower() == want:
+            names = {host(s.get(k)) for k in ("name", "domain")} | {host(d) for d in s.get("domains") or []}
+            if s.get("id") == self.website or want in names or bare in {n.removeprefix("www.") for n in names if n}:
                 self.website_id = s["id"]
-                return {"id": s["id"], "domain": s.get("domain"), "name": s.get("name")}
-        names = ", ".join(s.get("domain") or s.get("id") for s in sites) or "none"
+                return {"id": s["id"], "domain": s.get("domain") or s.get("name"), "name": s.get("name")}
+        names = ", ".join(f"{s.get('name') or s.get('domain')} ({s.get('id')})" for s in sites) or "none"
         raise MouseflowError(f"No Mouseflow website matches {self.website!r}. This account has: {names}.")
 
     def test(self) -> dict:
