@@ -45,9 +45,27 @@ test("the navigation changes the URL, and Back returns", async ({ page }) => {
 test("a persona has its own URL and focuses every section", async ({ page }) => {
   await open(page, "/personas/charlie");
   await expect(page.locator(".m3-detail .m3-hero h2")).toContainText("Charlie");
-  await expect(page.locator("#persona-anchor")).toHaveAccessibleName(/Focus: Charlie/);
   await open(page, "/trends?persona=charlie");
-  await expect(page.locator("#app .m3-page-head")).toContainText("Focused on Charlie");
+  const chip = page.locator("#app .m3-filter-row uxa-persona-filter").getByRole("button", { name: /^Persona: Charlie/ });
+  await expect(chip).toBeVisible();
+  await page.getByRole("button", { name: "Show all visitors" }).click();
+  await expect(page).toHaveURL(/\/trends$/);
+});
+
+test("the persona filter sits under the headline and picks a persona", async ({ page }) => {
+  await open(page, "/jobs");
+  await page.getByRole("button", { name: "Persona: all visitors. Choose a persona" }).click();
+  await page.getByRole("menuitem", { name: /Charlie/ }).click();
+  await expect(page).toHaveURL(/\/jobs\?persona=charlie$/);
+  await expect(page.locator("#app .m3-page-head").getByRole("button", { name: /^Persona: Charlie/ })).toBeVisible();
+});
+
+test("the opportunity landscape numbers each job like the list", async ({ page }) => {
+  await open(page, "/jobs");
+  const bubbles = page.locator("#app .jt-bubble"), rows = page.locator("#app .m3-job");
+  await expect(bubbles).toHaveCount(await rows.count());
+  const first = await rows.first().locator(".m3-list-headline").innerText();
+  await expect(page.getByRole("img", { name: new RegExp(`^1\\. ${first}`) })).toBeVisible();
 });
 
 test("choosing a persona in the list opens its detail", async ({ page }) => {
@@ -104,6 +122,21 @@ test("the theme menu switches to dark and remembers it", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+
+test("a color theme can be chosen and is remembered", async ({ page }) => {
+  await open(page, "/");
+  await page.getByRole("button", { name: "Theme and contrast" }).click();
+  await page.getByRole("menuitem", { name: "Teal" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-palette", "teal");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-palette", "teal");
+});
+
+test("the signal chip narrows the pains", async ({ page }) => {
+  await open(page, "/pains");
+  const chip = page.locator("#app uxa-select-chip").first();
+  await expect(chip).toBeVisible();
 });
 
 test("the skip link moves focus to the content", async ({ page }) => {

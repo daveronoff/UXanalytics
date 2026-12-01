@@ -1,25 +1,25 @@
 // Journeys: a full-width layout. The journey map is wide by nature, so it gets the whole pane and
 // scrolls sideways; the conversion numbers and the common stage sequences sit above and below it.
 import { html, nothing } from "lit";
-import { LightView, cardHead, focusLine, h, icon, pageHeader, raw, statRow, type Data } from "./ui";
+import { journeyMap } from "./journey-map";
+import { LightView, cardHead, filterRow, h, icon, pageHeader, raw, statRow, type Data } from "./ui";
 
 export class UxaJourneys extends LightView {
   render() {
     const d = this.data;
     if (!d) return nothing;
-    const H = h(), jm = d.journey_map, jr = d.journeys;
+    const H = h(), jr = d.journeys;
     const top = (jr.top_paths || [])[0];
     return html`
-      ${pageHeader("Journeys", html`${focusLine(d)} · each column is a stage, from first contact to using the product and getting support`)}
+      ${pageHeader("Journeys", "Each column is a stage, from first contact to using the product and getting support", undefined, filterRow(this, "journeys"))}
       ${statRow([
         { icon: "target", label: "Visitors converting", value: H.pct(jr.conversion_rate, 1) },
         { icon: "repeat", label: "Median visits to convert", value: jr.median_sessions_to_convert || "–" },
         { icon: "clock", label: "Median days to convert", value: jr.median_days_to_convert || "–" },
       ])}
       <section class="m3-card m3-full-bleed">
-        ${cardHead("route", "Journey map", html`<span class="m3-hint">Read a column top to bottom: how many get there, what they do, how it feels,
-          the main problem, and where they go next. “Next” can point to an earlier stage.</span>`)}
-        <div class="m3-jmap">${raw(H.journeyMap(jm))}</div>
+        ${cardHead("route", "Journey map", html`<span class="m3-hint">Read a column top to bottom. “Next” can point to an earlier stage.</span>`)}
+        ${journeyMap(d, this.scope, () => this.requestUpdate())}
       </section>
       <section class="m3-card">${cardHead("workflow", "Most common stage sequences")}
         ${(jr.top_paths || []).length ? html`<ul class="m3-list">${jr.top_paths.map((r: Data) => html`<li class="m3-list-item m3-path">

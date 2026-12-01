@@ -4,6 +4,7 @@ import { LitElement, html, nothing, type TemplateResult } from "lit";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import { legacy } from "../legacy";
 import { containerTransform } from "../motion";
+import "../components/persona-filter";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type Data = any;
@@ -24,12 +25,21 @@ export class LightView extends LitElement {
   }
 }
 
-/** Page header: headline, supporting text, and the persona focus line. */
-export function pageHeader(title: string, supporting?: TemplateResult | string, trailing?: TemplateResult | string) {
+/** Page header: headline, then the filter row right under it (as in Google's apps), then supporting text. */
+export function pageHeader(title: string, supporting?: TemplateResult | string, trailing?: TemplateResult | string, filters?: unknown) {
   return html`<header class="m3-page-head">
-    <div><h1 class="m3-headline">${title}</h1>${supporting ? html`<p class="m3-supporting">${supporting}</p>` : nothing}</div>
-    ${trailing ? html`<div class="m3-page-trailing">${trailing}</div>` : nothing}
+    <div class="m3-page-title"><h1 class="m3-headline">${title}</h1>${trailing ? html`<div class="m3-page-trailing">${trailing}</div>` : nothing}</div>
+    ${filters ?? nothing}
+    ${supporting ? html`<p class="m3-supporting">${supporting}</p>` : nothing}
   </header>`;
+}
+
+/** The filter row under the headline: the persona focus first, then the section's own filters. */
+export function filterRow(v: LightView, tab: string, extra?: unknown) {
+  return html`<div class="m3-filter-row" role="group" aria-label="Filters">
+    <uxa-persona-filter .data=${v.data} .scope=${v.scope} tab=${tab}></uxa-persona-filter>
+    ${extra ? html`<span class="m3-filter-divider" aria-hidden="true"></span>${extra}` : nothing}
+  </div>`;
 }
 
 /** Card header: tonal icon container, title, optional trailing content. */
@@ -43,10 +53,4 @@ export function statRow(stats: Stat[], cls = "") {
   return html`<div class="m3-stats ${cls}">${stats.map((s) => html`<div class="m3-stat">
     <div class="m3-stat-label">${icon(s.icon)}<span>${s.label}</span></div>
     <div class="m3-stat-value">${s.value}</div>${raw(s.delta)}</div>`)}</div>`;
-}
-
-/** Visible persona focus, as on every scoped page. */
-export function focusLine(d: Data) {
-  const p = d._persona;
-  return p ? html`Focused on <strong>${p.alias}, ${p.title}</strong> ${raw(h().ev(p.claims.identity))}` : html`All visitors`;
 }

@@ -1,4 +1,7 @@
-// Theme settings: light, dark or the system setting, and the three M3 contrast levels.
+// Theme settings: the color theme (from the brand colors), light, dark or the system setting, and the
+// three M3 contrast levels.
+import { THEMES } from "./themes.gen";
+export { THEMES };
 // index.html applies the stored choice before first paint; this module changes it at runtime.
 export type ThemeMode = "system" | "light" | "dark";
 export type Contrast = "standard" | "medium" | "high";
@@ -9,13 +12,16 @@ const set = (k: string, v: string) => { try { localStorage.setItem(k, v); } catc
 export const theme = {
   mode: () => get("uxa-theme", "system") as ThemeMode,
   contrast: () => get("uxa-contrast", "standard") as Contrast,
+  palette: () => { const p = get("uxa-palette", THEMES[0].id); return THEMES.some((t) => t.id === p) ? p : THEMES[0].id; },
+  setPalette(p: string) { set("uxa-palette", p); apply(); },
   setMode(m: ThemeMode) { set("uxa-theme", m); apply(); },
   setContrast(c: Contrast) { set("uxa-contrast", c); apply(); },
 };
 
 export function apply() {
   const root = document.documentElement;
-  const m = theme.mode(), c = theme.contrast();
+  const m = theme.mode(), c = theme.contrast(), p = theme.palette();
+  if (p === THEMES[0].id) root.removeAttribute("data-palette"); else root.dataset.palette = p;
   if (m === "system") root.removeAttribute("data-theme"); else root.dataset.theme = m;
   if (c === "standard") root.removeAttribute("data-contrast"); else root.dataset.contrast = c;
 }

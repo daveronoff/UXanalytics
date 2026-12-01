@@ -9,7 +9,8 @@
 <script>
   // apply the stored theme and contrast before first paint (changed from the app bar's theme menu)
   try {
-    const t = localStorage.getItem("uxa-theme"), c = localStorage.getItem("uxa-contrast");
+    const t = localStorage.getItem("uxa-theme"), c = localStorage.getItem("uxa-contrast"), p = localStorage.getItem("uxa-palette");
+    if (p && /^[a-z]+$/.test(p) && p !== "brand") document.documentElement.dataset.palette = p;
     if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
     if (c === "medium" || c === "high") document.documentElement.dataset.contrast = c;
   } catch (_) { /* storage blocked */ }
