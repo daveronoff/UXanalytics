@@ -117,6 +117,7 @@ class Engine:
         self.store.clear()
         self.store.clear_annotations()
         self.store.set_kv("demographics", None)
+        self.store.set_kv("uploads", {})              # demo data replaces anything uploaded in demo mode
         self.pipeline.stats = type(self.pipeline.stats)()
         self.pipeline.resolver = demo_resolver(self.settings.site)
         out = self.sync(DemoConnector(self.settings.site, visitors=visitors, sources=sources))
@@ -124,8 +125,142 @@ class Engine:
             self.backfill_continuity()
         return out
 
+    # ------------------------------------------------------------------ uploaded exports
+
+    @property
+    def data_mode(self) -> str:
+        """"demo" (synthetic visitors) or "uploaded" (visits from files the user uploaded)."""
+        return self.store.get_kv("data_mode", "demo") or "demo"
+
+    def uploads(self) -> dict[str, list[dict]]:
+        return self.store.get_kv("uploads", {}) or {}
+
+    def _start_own_data(self) -> None:
+        """The first uploaded visits replace the demo data, so synthetic and real visitors never mix."""
+        if self.data_mode == "uploaded":
+            return
+        self.store.clear()
+        self.store.clear_annotations()
+        self.store.set_kv("demographics", None)
+        self.store.set_kv("persona_registry", None)
+        self.store.set_kv("uploads", {})
+        self.store.set_kv("data_mode", "uploaded")
+        self.pipeline.stats = type(self.pipeline.stats)()
+        self.pipeline.resolver = IPinfoResolver() if os.environ.get("IPINFO_TOKEN") else NullResolver()
+
+    def _attach_to_ga4(self, client_id: str, at: datetime, change, max_gap: timedelta) -> bool:
+        """Find the GA4 visit of this client id closest to `at` (via the same keyed pseudonym the
+        pipeline gave it), apply `change` to it and store it again."""
+        vid = self.pseudo("v", f"ga4:{client_id}", at)
+        sessions = [s for s in self.store.by_visitor([vid]) if s.source == "ga4"]
+        if not sessions:
+            return False
+        target = min(sessions, key=lambda s: abs((s.started_at - at).total_seconds()))
+        if abs(target.started_at - at) > max_gap:
+            return False
+        change(target)
+        self.store.upsert([target])
+        return True
+
+    def upload(self, connector_id: str, path: Path, filename: str) -> dict:
+        """Read one export file for a connector. Raises UploadError with a readable message."""
+        from .connectors import uploads as up
+        from .enrichment.derived import derive_signals
+        from .privacy.policy import filter_declared
+
+        if connector_id not in up.UPLOADS:
+            raise up.UploadError(up.NO_UPLOAD.get(connector_id, f"{connector_id} has no file upload."))
+        kind = up.UPLOADS[connector_id]["kind"]
+        summary: dict[str, Any] = {}
+        first_own = self.data_mode != "uploaded"
+
+        def ingest_counts(raws) -> dict:          # this upload only (pipeline stats are cumulative)
+            before = {k: v for k, v in vars(self.pipeline.stats).items() if isinstance(v, int)}
+            after = self.ingest(raws)
+            return {k: after.get(k, 0) - before.get(k, 0) for k in before}
+
+        if connector_id == "ga4_demographics":
+            table = up.demographics_table(path)
+            self.store.set_kv("demographics", up.merge_demographics(
+                self.store.get_kv("demographics") if not first_own or self.uploads().get(connector_id) else None, table))
+            summary = {"dimensions": sorted(table["site"]), "pages": len(table["pages"])}
+        elif connector_id == "survey":
+            if first_own:
+                raise up.UploadError("Upload your GA4 export first: survey answers are joined to GA4 visits "
+                                     "through the GA client id.")
+            matched = unmatched = no_id = no_consent = 0
+            for a in up.survey_answers(path):
+                if a.get("skip"):
+                    no_consent += 1
+                    continue
+                answers = filter_declared(a["answers"])
+                if not a["client_id"]:
+                    no_id += 1
+                    continue
+                at = a["at"] or datetime.now(timezone.utc)
+
+                def put(s, answers=answers):
+                    s.declared = {**s.declared, **answers}
+                if answers and self._attach_to_ga4(a["client_id"], at, put, timedelta(days=30)):
+                    matched += 1
+                else:
+                    unmatched += 1
+            summary = {"matched": matched, "unmatched": unmatched, "without_client_id": no_id,
+                       "dropped_no_consent": no_consent}
+        else:
+            if kind == "visits":
+                raws = (up.ga4_sessions(path, self.taxonomy.key_conversions or ()) if connector_id == "ga4"
+                        else up.file_sessions(path))
+                self._start_own_data()
+                stats = ingest_counts(raws)
+                summary = {k: stats.get(k, 0) for k in ("received", "stored", "dropped_no_consent", "dropped_retention")}
+            else:                                   # mouseflow: friction onto GA4 visits, the rest as own visits
+                recs = up.mouseflow_recordings(path)
+                self._start_own_data()
+                joined, standalone = 0, []
+                for rec in recs:
+                    s = up.mouseflow_session(rec)
+                    if not s:
+                        continue
+                    cid = up.client_id_of(rec)
+                    friction = [self.pipeline._scrub_event(e) for e in s.events if e.props.get("source") == "mouseflow"]
+
+                    def add(t, friction=[e for e in friction if e], score=s.vendor_scores):
+                        t.events = sorted([e for e in t.events if not e.props.get("derived")]
+                                          + [e for e in friction if not any(x.ts == e.ts and x.type == e.type and x.url == e.url for x in t.events)],
+                                          key=lambda e: e.ts)
+                        t.vendor_scores = {**t.vendor_scores, **score}
+                        derive_signals(t)
+                    if cid and self._attach_to_ga4(cid, s.started_at, add, timedelta(hours=6)):
+                        joined += 1
+                    else:
+                        standalone.append(s)
+                stats = ingest_counts(standalone)
+                summary = {"recordings": len(recs), "joined_to_ga4_visits": joined,
+                           "own_visits": stats.get("stored", 0), "dropped_retention": stats.get("dropped_retention", 0)}
+            if first_own:
+                self.backfill_continuity()
+        self._cache = None
+        log = self.uploads()
+        log[connector_id] = ([{"file": filename[:120], "at": datetime.now(timezone.utc).isoformat(), "summary": summary}]
+                             + log.get(connector_id, []))[:10]
+        self.store.set_kv("uploads", log)
+        self.store.audit("upload", {"connector": connector_id, "file": filename[:120], "summary": summary})
+        return {"connector": connector_id, "summary": summary, "data_mode": self.data_mode, "replaced_demo": first_own and kind != "aggregate"}
+
+    def reset_to_demo(self) -> dict:
+        """Drop all uploaded data and rebuild the demo data."""
+        from .connectors.demo import DEFAULT_SOURCES
+        self.store.set_kv("data_mode", "demo")
+        self.store.set_kv("uploads", {})
+        self.store.set_kv("persona_registry", None)
+        self.store.audit("upload", {"reset": "back to demo data"})
+        return self.load_demo(DEFAULT_SOURCES)
+
     def set_source(self, source: str, enabled: bool) -> dict:
         from .connectors.demo import ALL_SOURCES
+        if self.data_mode == "uploaded":
+            raise ValueError("You are looking at your uploaded data. Switch back to demo data to try connectors.")
         if source not in ALL_SOURCES or source == "ga4":
             raise ValueError(f"{source} cannot be toggled with demo data")
         src = self.sources | {"ga4"}
@@ -215,6 +350,8 @@ class Engine:
                 conn = GA4BigQueryConnector(os.environ["GA4_BQ_PROJECT"], os.environ["GA4_BQ_DATASET"],
                                             key_events=self.taxonomy.key_conversions or ())
                 stats, mode = self.sync(conn, days=3), "GA4 BigQuery export, last 3 days"
+            elif self.data_mode == "uploaded":
+                stats, mode = {"stored": 0}, "your uploaded data is kept (no live GA4 connection to sync from)"
             else:
                 stats, mode = self.load_demo(self.sources | {"ga4"}), "demo data refreshed to today"
             entry = {"at": started.isoformat(), "trigger": trigger, "ok": True, "mode": mode,
@@ -235,8 +372,17 @@ class Engine:
                 "next": _next_run(os.environ.get("UXA_SYNC_TIME", "06:30")).isoformat()}
 
     def connectors(self) -> list[dict]:
-        out = connector_status(self.sources, len(self.store.get_kv("persona_cards", []) or []))
+        from .connectors.uploads import NO_UPLOAD, UPLOADS
+        own, log = self.data_mode == "uploaded", self.uploads()
+        out = connector_status(set() if own else self.sources, len(self.store.get_kv("persona_cards", []) or []))
         for c in out:
+            if c["id"] in UPLOADS:
+                c["export"] = {"accept": UPLOADS[c["id"]]["accept"], "how": UPLOADS[c["id"]]["how"]}
+                c["uploads"] = log.get(c["id"], [])
+                if c["uploads"]:
+                    c["status"], c["mode"] = "connected", "uploaded file"
+            elif c["id"] in NO_UPLOAD:
+                c["no_export"] = NO_UPLOAD[c["id"]]
             if c["id"] == "ga4":
                 c["sync"] = self.sync_status()
             if c["id"] == "ai_drafts":
@@ -277,7 +423,9 @@ class Engine:
         personas = built["personas"]
         result: dict[str, Any] = {
             "generated_at": datetime.now(timezone.utc).isoformat(),
-            "site": tax.site,
+            "site": tax.site if self.data_mode == "demo" else
+                    {**tax.site, "name": str(tax.site.get("name", "")).replace(" (synthetic demo data)", "")},
+            "data_mode": self.data_mode,
             "k_anonymity": k,
             "available": {"organizations": has_orgs, "click_signals": has_clicks,
                           "demographics": bool(demographics), "survey": has_survey},

@@ -490,8 +490,12 @@ const views = {
     const connected = cs.filter((c) => c.status === "connected").length;
     return `
     ${pageHead("link", "Connectors", `${connected} of ${cs.length} connected`)}
-    <p class="explain">${ICON("info")}<span>Google Analytics is the base. Each additional source adds data that makes specific assumptions more certain or unlocks new views.
-      Implemented connectors can be tried with demo data first: the whole analysis is rebuilt as if the source were connected, so you can see what it would change.</span></p>
+    ${DATA.data_mode === "uploaded" ? `<div class="own-data">${ICON("database", "sm")}<div><strong>You're looking at your uploaded data.</strong>
+      <span class="muted">The demo data is switched off. Upload more files below, or go back to the demo data (this removes everything you uploaded).</span></div>
+      <button class="btn secondary" data-reset-demo>Back to demo data</button></div>`
+    : `<p class="explain">${ICON("info")}<span>Google Analytics is the base. Each additional source adds data that makes specific assumptions more certain or unlocks new views.
+      Implemented connectors can be tried with demo data first: the whole analysis is rebuilt as if the source were connected, so you can see what it would change.
+      Connectors whose tool can export data also take an uploaded file. Your first file with visits replaces the demo data.</span></p>`}
     ${sedcardUpload(d)}
     ${section("connected", "Connected", "data from these sources is in the analysis")}
     ${section("available", "Available", "implemented; try them with demo data or set up credentials")}
@@ -528,20 +532,43 @@ const views = {
   },
 };
 
+const UPLOAD_REPLACES = new Set(["ga4", "file_import", "mouseflow"]);   // these bring visits of their own
+function uploadSummary(id, s) {
+  const n = (x) => num(x || 0);
+  if (id === "ga4" || id === "file_import") return `${n(s.stored)} visits added${s.dropped_no_consent ? `, ${n(s.dropped_no_consent)} without analytics consent skipped` : ""}${s.dropped_retention ? `, ${n(s.dropped_retention)} older than the retention period skipped` : ""}`;
+  if (id === "mouseflow") return `${n(s.recordings)} recordings: ${n(s.joined_to_ga4_visits)} joined to GA4 visits${s.own_visits ? `, ${n(s.own_visits)} added as separate visits` : ""}`;
+  if (id === "survey") return `${n(s.matched)} answers joined to visits${s.unmatched ? `, ${n(s.unmatched)} without a matching visit` : ""}${s.without_client_id ? `, ${n(s.without_client_id)} without GA client id` : ""}${s.dropped_no_consent ? `, ${n(s.dropped_no_consent)} without research consent skipped` : ""}`;
+  if (id === "ga4_demographics") return `${(s.dimensions || []).map(cap).join(" and ")} site-wide${s.pages ? `, ${n(s.pages)} pages` : ""}`;
+  return "";
+}
+function uploadBox(c) {
+  const last = (c.uploads || [])[0];
+  return `${last ? `<div class="upload-log">${ICON("file-check", "sm")}<div><strong>${esc(last.file)}</strong> <span class="muted">${fmtDateTime(last.at)}</span>
+      <div class="small">${esc(uploadSummary(c.id, last.summary))}</div>
+      ${c.uploads.length > 1 ? `<div class="small muted">${c.uploads.length - 1} earlier upload${c.uploads.length > 2 ? "s" : ""}</div>` : ""}</div></div>` : ""}
+    <details><summary>How to export</summary><ul style="margin-top:6px">${c.export.how.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+      <p class="small muted" style="margin-top:6px">Files: ${esc(c.export.accept.replace(/\./g, "").replace(/,/g, ", ").toUpperCase())}. Everything goes through the same consent check and pseudonymisation as a live connection.</p></details>`;
+}
+
 function connectorCard(c) {
   const stateIcon = { connected: "circle-check", available: "circle", planned: "clock" }[c.status];
   let actions = "";
+  const own = DATA.data_mode === "uploaded";
+  const uploadBtn = c.export ? `<label class="btn${c.uploads && c.uploads.length ? " secondary" : ""}">${ICON("upload", "sm")} ${c.uploads && c.uploads.length ? "Upload another file" : "Upload export"}<input type="file" class="sr-only" data-upload-connector="${c.id}" accept="${esc(c.export.accept)}"></label>` : "";
   if (c.upload) actions = `<button class="btn" data-tab-link="connectors" data-anchor="sedcards">${ICON("id-card", "sm")} ${c.status === "connected" ? "Review sedcards" : "Upload sedcards"}</button>`;
-  else if (c.demo_source && !c.required) actions = c.status === "connected"
+  else if (c.demo_source && !c.required && !own && !(c.uploads && c.uploads.length)) actions = c.status === "connected"
     ? `<button class="btn secondary" data-demo="${c.demo_source}" data-enable="false">Disconnect demo data</button>`
-    : `<button class="btn" data-demo="${c.demo_source}" data-enable="true">${ICON("sparkles", "sm")} Try with demo data</button>`;
-  return `<article class="card conn">
+    : `<button class="btn${c.export ? " secondary" : ""}" data-demo="${c.demo_source}" data-enable="true">${ICON("sparkles", "sm")} Try with demo data</button>`;
+  actions = uploadBtn + actions;
+  return `<article class="card conn" id="conn-${c.id}">
     <div class="top-row"><span class="chip-ico">${ICON(c.icon)}</span><div><h3>${esc(c.name)}</h3><div class="small muted">${esc(c.category)}</div></div>
       <span class="state ${c.status}">${ICON(stateIcon, "sm")} ${esc(cap(c.status))}${c.mode ? `, ${esc(c.mode)}` : ""}</span></div>
     <div class="lists"><div><h4>Adds</h4><ul>${c.provides.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
       <div><h4>How it helps</h4><ul>${c.helps.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div></div>
     <div><h4>Makes more certain</h4>${c.improves_labels.map((x) => `<span class="link-chip">${esc(x)}</span>`).join("")}</div>
     <details><summary>Setup and privacy</summary><ul style="margin-top:6px">${c.setup.map((x) => `<li>${esc(x)}</li>`).join("")}</ul><p style="margin-top:6px">${ICON("shield-check", "sm")} ${esc(c.privacy)}</p></details>
+    ${c.export ? uploadBox(c) : ""}
+    ${c.no_export ? `<p class="small muted">${ICON("ban", "sm")} ${esc(c.no_export)}</p>` : ""}
     ${c.sync ? syncBox(c.sync) : ""}
     ${actions ? `<div class="actions">${actions}</div>` : ""}
   </article>`;
@@ -902,6 +929,31 @@ async function uploadCards(file) {
   } catch (err) { alert(err.message); } finally { busy(null); }
 }
 
+async function uploadExport(id, file, input) {
+  const c = DATA.connectors.find((x) => x.id === id);
+  if (DATA.data_mode !== "uploaded" && UPLOAD_REPLACES.has(id)
+      && !confirm(`Upload “${file.name}”?\n\nYour data replaces the demo data, so synthetic and real visitors never mix. You can go back to the demo data at any time.`)) {
+    input.value = ""; return;
+  }
+  const mb = file.size / 1048576;
+  busy(`Uploading ${file.name}${mb >= 1 ? ` (${mb.toFixed(0)} MB)` : ""} for ${c ? c.name : id} and rebuilding the analysis…`);
+  try {
+    const r = await fetch(`/api/connectors/${encodeURIComponent(id)}/upload?filename=${encodeURIComponent(file.name)}`,
+      { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: file });
+    if (!r.ok) { let msg = `The server answered ${r.status}`; try { msg = (await r.json()).detail || msg; } catch (_) { /* not JSON */ } throw new Error(msg); }
+    await load();
+    render("connectors");
+    const card = document.getElementById(`conn-${id}`);
+    if (card) { card.scrollIntoView({ block: "center" }); card.classList.add("fresh"); }
+  } catch (err) { alert(`Could not read “${file.name}”: ${err.message}`); input.value = ""; } finally { busy(null); }
+}
+
+async function backToDemo() {
+  if (!confirm("Go back to the demo data? Everything you uploaded is removed.")) return;
+  busy("Removing your uploads and rebuilding the demo data. This takes about 30 seconds.");
+  try { await fetch("/api/uploads", { method: "DELETE" }); await load(); render("connectors"); window.scrollTo(0, 0); } finally { busy(null); }
+}
+
 async function removeCards() {
   busy("Removing the uploaded sedcards…");
   try { await fetch("/api/persona-cards", { method: "DELETE" }); await load(); render("connectors"); document.getElementById("sedcards")?.scrollIntoView({ block: "start" }); } finally { busy(null); }
@@ -929,6 +981,7 @@ document.addEventListener("click", (e) => {
   if (dm) { toggleDemo(dm.dataset.demo, dm.dataset.enable === "true"); return; }
   const em = e.target.closest("[data-emo]");
   if (em) { emoMode = em.dataset.emo; store.set("uxa-emo", emoMode); render(); return; }
+  if (e.target.closest("[data-reset-demo]")) { backToDemo(); return; }
   if (e.target.closest("[data-download-template]")) { downloadTemplate(); return; }
   if (e.target.closest("[data-sync-now]")) { post("/api/sync/run", null, "Syncing the latest data and rebuilding the analysis…"); return; }
   const ad = e.target.closest("[data-accept-draft]");
@@ -943,6 +996,7 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("change", (e) => {
   if (e.target.id === "cards-file" && e.target.files[0]) uploadCards(e.target.files[0]);
+  if (e.target.dataset.uploadConnector && e.target.files[0]) uploadExport(e.target.dataset.uploadConnector, e.target.files[0], e.target);
 });
 
 function showTip(el, x, y) {

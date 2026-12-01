@@ -270,6 +270,14 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .conn h4 { margin-bottom: 4px; }
 .conn details { font-size: 13px; color: var(--ink-2); }
 .conn summary { cursor: pointer; color: var(--ink); }
+.upload-log { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; padding: 10px 12px; border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--good) 8%, var(--surface)); border: 1px solid color-mix(in srgb, var(--good) 30%, var(--line)); overflow-wrap: anywhere; }
+.upload-log .ico { color: var(--good); flex: none; margin-top: 2px; }
+.conn.fresh { box-shadow: 0 0 0 2px var(--good); transition: box-shadow .4s; }
+.own-data { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: var(--r-lg); font-size: 14px;
+  background: color-mix(in srgb, var(--focus) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--focus) 40%, var(--line)); }
+.own-data > div { display: grid; gap: 2px; flex: 1; }
+.own-data .btn { margin-left: auto; flex: none; }
 .btn { display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); border-radius: var(--r-sm);
   padding: 7px 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
 .btn.secondary { background: var(--surface); color: var(--ink); border-color: var(--line); }

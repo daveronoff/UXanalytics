@@ -110,7 +110,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def healthz() -> dict:
         return {"ok": True}
 
-    if demo and (eng.store.count() == 0 or eng.store.get_kv("demo_version") != DEMO_VERSION):
+    if demo and eng.data_mode == "demo" and (eng.store.count() == 0 or eng.store.get_kv("demo_version") != DEMO_VERSION):
         eng.load_demo(eng.store.get_kv("sources") or DEFAULT_SOURCES)
         eng.store.set_kv("demo_version", DEMO_VERSION)
     app.state.sync_thread = start_daily_sync(eng)
@@ -150,6 +150,43 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         except ValueError as e:
             raise HTTPException(400, str(e))
         return {"sources": sorted(eng.sources), "ingest": stats}
+
+    max_upload = int(os.environ.get("UXA_MAX_UPLOAD_MB", "200")) * 1024 * 1024
+
+    @app.post("/api/connectors/{connector_id}/upload", dependencies=[Depends(require_admin)])
+    async def upload_export(connector_id: str, request: Request, filename: str = "upload") -> dict:
+        """Upload one export file (raw request body; the browser sends the file as is)."""
+        import tempfile
+
+        from fastapi.concurrency import run_in_threadpool
+
+        from .connectors.uploads import UploadError
+        suffix = Path(filename).suffix.lower()[:10] or ".csv"
+        size = 0
+        with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
+            try:
+                async for chunk in request.stream():
+                    size += len(chunk)
+                    if size > max_upload:
+                        raise HTTPException(413, f"The file is larger than {max_upload // (1024 * 1024)} MB. "
+                                                 "Split the export, or raise UXA_MAX_UPLOAD_MB.")
+                    tmp.write(chunk)
+            except HTTPException:
+                os.unlink(tmp.name)
+                raise
+        try:
+            if not size:
+                raise UploadError("The file is empty.")
+            return await run_in_threadpool(eng.upload, connector_id, Path(tmp.name), Path(filename).name)
+        except UploadError as e:
+            raise HTTPException(400, str(e))
+        finally:
+            os.unlink(tmp.name)
+
+    @app.delete("/api/uploads", dependencies=[Depends(require_admin)])
+    def back_to_demo() -> dict:
+        """Remove all uploaded data and go back to the demo data."""
+        return {"ingest": eng.reset_to_demo()}
 
     # ------------------------------------------------------------------ sync, drafts, continuity
 
