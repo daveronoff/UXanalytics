@@ -15,6 +15,9 @@ const cap = (s) => String(s || "").replace(/_/g, " ").replace(/^./, (c) => c.toU
 const short = (s) => String(s || "").split(" (")[0];
 const fmtDate = (iso) => new Date(iso + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
 const gc = (g) => `var(--g${(g && g.color) || 1})`;
+// Each group color also has its own M3 Expressive shape (avatars, group swatches), so groups never differ by color alone.
+const GROUP_SHAPE = { 1: "cookie-9", 2: "clover-4", 3: "triangle", 4: "pentagon" };
+const gshape = (g) => GROUP_SHAPE[(g && g.color) || 1] || "circle";
 const persona = (id) => DATA.personas.find((p) => p.id === id);
 const store = { get(k, d) { try { return localStorage.getItem(k) ?? d; } catch (_) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (_) { /* unavailable */ } } };
 
@@ -152,7 +155,7 @@ function avatar(p, size = 56) {
   const id = `av-${p.id}-${size}`;
   return `<span class="avatar-wrap" style="--gc:${col}">
     <svg width="${size}" height="${size}" viewBox="0 0 64 64" role="img" aria-label="Illustration of ${esc(p.alias)}">
-      <defs><clipPath id="${id}"><circle cx="32" cy="32" r="32"/></clipPath></defs>
+      <defs><clipPath id="${id}"><path d="${M3_SHAPES[unexplained ? "circle" : gshape(p.group)]}"/></clipPath></defs>
       <g clip-path="url(#${id})">
         <rect width="64" height="64" fill="color-mix(in srgb, ${col} 16%, var(--surface))"/>
         <path d="M8 66 C8 47 19 40 32 40 C45 40 56 47 56 66 Z" fill="${unexplained ? "none" : col}" ${unexplained ? `stroke="${col}" stroke-width="3" stroke-dasharray="4 3"` : ""}/>
@@ -296,7 +299,7 @@ const views = {
     ${insightCards(d.insights)}
     ${!p ? `<section class="card">${cardHead("users", "Persona groups", "choose a persona to focus every tab on it")}
       <div class="grid">${d.groups.map((g) => `
-        <div class="group-block" style="--gc:${gc(g)}">
+        <div class="group-block" style="--gc:${gc(g)};--gshape:var(--md-shape-${gshape(g)})">
           <div class="group-head"><span class="swatch">${ICON(g.icon)}</span><div><strong>${esc(g.label)}</strong>
             <div class="meta">${pct(g.share)} of engaged visitors, ${g.personas.length} persona${g.personas.length > 1 ? "s" : ""}</div></div>
             <span class="group-share"><span style="width:${100 * g.share}%"></span></span></div>
@@ -313,7 +316,7 @@ const views = {
     <p class="explain">${ICON("info")}<span>Personas start as written hypotheses about who uses the site. Visitors are grouped by behaviour, and each group is matched to the hypothesis it fits best.
       The marker next to each name shows how sure that match is. Groups no hypothesis explains are shown as unexplained groups with a dashed outline.</span></p>
     ${p ? personaDetail(p) : ""}
-    ${d.groups.map((g) => `<section class="group-block" style="--gc:${gc(g)}">
+    ${d.groups.map((g) => `<section class="group-block" style="--gc:${gc(g)};--gshape:var(--md-shape-${gshape(g)})">
       <div class="group-head"><span class="swatch">${ICON(g.icon)}</span><div><h3>${esc(g.label)}</h3>
         <div class="meta">${pct(g.share)} of engaged visitors, ${num(g.visitors)} visitors</div></div><span class="group-share"><span style="width:${100 * g.share}%"></span></span></div>
       <div class="sed-grid">${g.personas.map((id) => sedcard(persona(id), id === scope)).join("")}</div></section>`).join("")}
@@ -860,8 +863,11 @@ function tabs() {
 }
 
 function renderShell() {
-  document.querySelector(".tabs").innerHTML = tabs().map(([id, ic, label]) =>
-    `<button role="tab" data-tab="${id}" aria-selected="${id === currentTab}">${ICON(ic, "sm")}${esc(label)}</button>`).join("");
+  const $tabs = document.querySelector(".tabs");
+  $tabs.innerHTML = tabs().map(([id, ic, label]) =>
+    `<button role="tab" data-tab="${id}" aria-selected="${id === currentTab}">${ICON(ic, "sm")}${esc(label)}</button>`).join("")
+    + `<span class="tab-indicator" aria-hidden="true"></span>`;
+  moveTabIndicator($tabs);
   document.getElementById("scope-chips").innerHTML = `<button class="chip text" data-scope="all" aria-pressed="${scope === "all"}">All visitors</button>`
     + DATA.personas.map((p) => `<button class="chip" data-scope="${p.id}" aria-pressed="${scope === p.id}" style="--gc:${gc(p.group)}">${avatar(p, 24)}${esc(p.alias)}</button>`).join("");
   document.getElementById("legend-ev").innerHTML = `<span class="lbl">Evidence:</span>` + ["measured", "derived", "assumption"].map((b) =>
@@ -873,6 +879,26 @@ function renderShell() {
   bar.style.setProperty("--gc", p ? gc(p.group) : "transparent");
   document.getElementById("scope-label").textContent = p ? "Focused on" : "Showing";
 }
+
+// The active-tab indicator starts where the previous tab was and slides to the new one on the spatial spring.
+let tabIndicatorAt = null;
+function moveTabIndicator($tabs) {
+  const ind = $tabs.querySelector(".tab-indicator"), sel = $tabs.querySelector('[aria-selected="true"]');
+  if (!ind || !sel) return;
+  const inset = 12, to = { x: sel.offsetLeft + inset, w: sel.offsetWidth - 2 * inset };
+  const from = tabIndicatorAt || to;
+  ind.style.transition = "none";
+  ind.style.transform = `translateX(${from.x}px)`; ind.style.width = `${from.w}px`;
+  ind.getBoundingClientRect();   // commit the start position before transitioning
+  ind.style.transition = "";
+  ind.style.transform = `translateX(${to.x}px)`; ind.style.width = `${to.w}px`;
+  tabIndicatorAt = to;
+}
+window.addEventListener("resize", () => { tabIndicatorAt = null; const t = document.querySelector(".tabs"); if (t && DATA) moveTabIndicator(t); });
+// The top app bar takes the M3 "scrolled" surface once the page moves under it.
+const $top = document.querySelector(".top");
+const onScroll = () => $top.classList.toggle("scrolled", window.scrollY > 4);
+window.addEventListener("scroll", onScroll, { passive: true });
 
 function render(tab = currentTab) {
   if (!views[tab] || (tab === "orgs" && !DATA.available.organizations)) tab = "overview";
@@ -1030,6 +1056,8 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") $tip.hidde
 document.querySelector(".logo").innerHTML = ICON("users");
 scope = store.get("uxa-scope", "all");
 currentTab = store.get("uxa-tab", "overview");
+// widths change once Roboto Flex has loaded, so place the tab indicator again
+document.fonts?.ready.then(() => { tabIndicatorAt = null; const t = document.querySelector(".tabs"); if (t && DATA) moveTabIndicator(t); });
 load().then(() => render(currentTab)).catch((err) => {
   $app.innerHTML = `<p class="warnbox"><strong>Could not load the analysis.</strong> ${esc(err.message)}. Check the terminal where the server runs.</p>`;
 });

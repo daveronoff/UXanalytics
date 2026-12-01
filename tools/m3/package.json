@@ -1,0 +1,8 @@
+{
+  "name": "uxa-m3-tokens",
+  "private": true,
+  "description": "Generates uxa/web/m3-tokens.css (Material 3 Expressive color, shape, type, motion and elevation tokens). Dev-time only; the app itself has no build step.",
+  "type": "module",
+  "scripts": { "tokens": "node generate-tokens.mjs" },
+  "devDependencies": { "@material/material-color-utilities": "0.4.0" }
+}
