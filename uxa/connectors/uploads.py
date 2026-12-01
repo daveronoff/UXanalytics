@@ -182,7 +182,8 @@ def parse_time(v: Any) -> Optional[datetime]:
 
 
 def client_id_of(row: dict) -> Optional[str]:
-    """GA client id from a column, or from Mouseflow custom variables (dict or list of pairs).
+    """GA client id from a column, or from Mouseflow custom variables (dict, list of pairs, or the
+    API's list of "key=value" strings).
     A full _ga cookie value (GA1.1.123.456) is reduced to the client id (123.456)."""
     v = _pick(row, CLIENT_ID_KEYS)
     if v is None:
@@ -192,6 +193,7 @@ def client_id_of(row: dict) -> Optional[str]:
                 v = _pick(cv, CLIENT_ID_KEYS)
             elif isinstance(cv, list):
                 pairs = {str(x.get("key") or x.get("name") or ""): x.get("value") for x in cv if isinstance(x, dict)}
+                pairs.update(dict(str(x).split("=", 1) for x in cv if isinstance(x, str) and "=" in x))
                 v = _pick(pairs, CLIENT_ID_KEYS)
             if v:
                 break

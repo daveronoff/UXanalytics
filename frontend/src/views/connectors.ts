@@ -97,6 +97,7 @@ export class UxaConnectors extends LightView {
       ${last ? html`<div class="m3-upload-log">${icon("file-check")}<div class="m3-list-text"><div class="m3-list-headline">${last.file}<span class="m3-hint">${H.fmtDateTime(last.at)}</span></div>
         <div class="m3-list-supporting">${H.uploadSummary(c.id, last.summary)}${uploads.length > 1 ? html`<br>${uploads.length - 1} earlier upload${uploads.length > 2 ? "s" : ""}` : nothing}</div></div></div>` : nothing}
       ${c.sync ? this.sync(c.sync) : nothing}
+      ${c.live ? this.live(c.live) : nothing}
       ${c.no_export ? html`<p class="m3-note m3-inline-note">${icon("ban", "sm")}<span>${c.no_export}</span></p>` : nothing}
       <div class="m3-expanders">
         <details class="m3-expand"><summary>${icon("shield-check", "sm")}<span>Setup and privacy</span>${icon("arrow-drop-down", "m3-chevron")}</summary>
@@ -107,6 +108,24 @@ export class UxaConnectors extends LightView {
       </div>
       ${hasActions ? html`<div class="m3-actions">${upload}${demoBtn}${sedBtn}</div>` : nothing}
     </article>`;
+  }
+
+  /** Mouseflow's live API: connection state, last pull, quota use, and test / pull buttons */
+  private live(lv: Data) {
+    const H = h(), last = lv.last, site = lv.website?.domain || lv.website?.id;
+    if (!lv.configured) return html`<div class="m3-sync">${icon("link")}<div class="m3-list-text">
+      <div class="m3-list-headline">Live API not set up</div>
+      <div class="m3-list-supporting">Set <code>MOUSEFLOW_EMAIL</code>, <code>MOUSEFLOW_API_KEY</code>, <code>MOUSEFLOW_WEBSITE_ID</code> and <code>MOUSEFLOW_REGION=eu</code> on the server,
+        then the daily sync pulls recordings by itself. Until then, upload an export.</div></div></div>`;
+    const summary = last ? (last.ok
+      ? `Last pull ${H.fmtDateTime(last.at)}: ${H.num(last.recordings)} recordings from ${last.days} day${last.days === 1 ? "" : "s"}, ${H.num(last.joined_to_ga4_visits)} joined to GA4 visits, ${H.num(last.own_visits)} as separate visits.`
+      : `Last pull ${H.fmtDateTime(last.at)} failed: ${last.error}`) : "Not pulled yet. The first pull loads the last 65 days.";
+    return html`<div class="m3-sync">${icon("cloud-sync")}<div class="m3-list-text">
+      <div class="m3-list-headline">Live API${site ? `: ${site}` : ""} (${String(lv.region).toUpperCase()})</div>
+      <div class="m3-list-supporting">${summary} ${H.num(lv.per_day)} recordings sampled per day, runs with the daily sync.
+        ${H.num(lv.calls_this_month)} of ${H.num(lv.monthly_quota)} API calls used this month.</div></div>
+      <md-text-button data-mf-test>Test connection</md-text-button>
+      <md-text-button data-mf-sync>Pull now</md-text-button></div>`;
   }
 
   private sync(sy: Data) {

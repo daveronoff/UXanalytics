@@ -186,6 +186,22 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         finally:
             os.unlink(tmp.name)
 
+    @app.post("/api/connectors/mouseflow/test", dependencies=[Depends(require_admin)])
+    def mouseflow_test() -> dict:
+        """Check the Mouseflow credentials and website without pulling data."""
+        out = eng.test_mouseflow()
+        if not out.get("ok"):
+            raise HTTPException(400, out.get("error") or "Mouseflow test failed")
+        return out
+
+    @app.post("/api/connectors/mouseflow/sync", dependencies=[Depends(require_admin)])
+    def mouseflow_sync() -> dict:
+        """Pull the latest Mouseflow recordings now (the first run loads the backfill period)."""
+        out = eng.sync_mouseflow("manual")
+        if not out.get("ok"):
+            raise HTTPException(400, out.get("error") or "Mouseflow sync failed")
+        return out
+
     @app.delete("/api/uploads", dependencies=[Depends(require_admin)])
     def back_to_demo() -> dict:
         """Remove all uploaded data and go back to the demo data."""
@@ -261,10 +277,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             from .connectors.demo import DemoConnector
             conn = DemoConnector(eng.settings.site, visitors=o.get("visitors"), seed=int(o.get("seed", 42)))
         elif req.source == "mouseflow":
-            from .connectors.mouseflow import MouseflowConnector
-            conn = MouseflowConnector(os.environ["MOUSEFLOW_EMAIL"], os.environ["MOUSEFLOW_API_KEY"],
-                                      o.get("website_id") or os.environ["MOUSEFLOW_WEBSITE_ID"],
-                                      region=o.get("region", os.environ.get("MOUSEFLOW_REGION", "eu")))
+            return eng.sync_mouseflow("api")
         elif req.source == "ga4":
             from .connectors.ga4 import GA4BigQueryConnector
             conn = GA4BigQueryConnector(o.get("project") or os.environ["GA4_BQ_PROJECT"],

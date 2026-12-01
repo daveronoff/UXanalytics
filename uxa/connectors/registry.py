@@ -51,9 +51,14 @@ CONNECTORS = [
         "helps": ["Shows where people struggle, not just that they leave",
                   "Makes the “how it feels” row of the journey map far more reliable"],
         "improves": ["pain", "journey"],
-        "setup": ["Pass the GA client id to Mouseflow as a custom variable",
-                  "Set MOUSEFLOW_EMAIL, MOUSEFLOW_API_KEY, MOUSEFLOW_WEBSITE_ID, MOUSEFLOW_REGION=eu"],
-        "privacy": "Only consented recordings; keystrokes masked in Mouseflow.",
+        "setup": ["Pass the GA client id to Mouseflow as a custom variable (ga_client_id), so friction joins the GA4 visit",
+                  "Live API: set MOUSEFLOW_EMAIL (account e-mail), MOUSEFLOW_API_KEY, MOUSEFLOW_WEBSITE_ID (id or domain) "
+                  "and MOUSEFLOW_REGION=eu on the server, then use Test connection",
+                  "The daily sync then pulls a sample of recordings (MOUSEFLOW_PER_DAY, default 200) for the last 2 days; "
+                  "the first run loads the last 65 days (MOUSEFLOW_BACKFILL_DAYS)",
+                  "Or upload recordings.json from a Mouseflow export instead"],
+        "privacy": "Only consented recordings; keystrokes masked in Mouseflow. IP address, city, coordinates and "
+                   "replay links are dropped as soon as a recording arrives.",
     },
     {
         "id": "ip_company", "name": "Company lookup (IP intelligence)", "icon": "building-2", "category": "Audience",

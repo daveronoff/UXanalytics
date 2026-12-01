@@ -1,0 +1,198 @@
+{
+ "_note": "Shape of Mouseflow EU API responses (December 2026). Values are made up; ip/city/coordinates are test values.",
+ "websites": [
+  {
+   "id": "a3088070-d6d9-4c82-9578-ad4203e624de",
+   "domain": "www.miltenyibiotec.com",
+   "name": "Miltenyi Biotec"
+  },
+  {
+   "id": "11111111-2222-3333-4444-555555555555",
+   "domain": "www.dalytrials.com",
+   "name": "Daly"
+  }
+ ],
+ "stats": {
+  "sessionChart": {
+   "2026-11-29T00:00:00": 5236,
+   "2026-11-30T00:00:00": 40
+  },
+  "sessionCount": 5276,
+  "pageViews": 15000,
+  "visitTime": 532,
+  "averageFrictionScore": 0.82
+ },
+ "recordings": {
+  "recordings": [
+   {
+    "lastActivity": "2026-11-30T06:32:09.574+01:00",
+    "duration": 1102749,
+    "engagementTime": 331433,
+    "browser": "Microsoft Edge",
+    "simplifiedBrowser": "Microsoft Edge",
+    "browserVersion": "157.0.0.0",
+    "os": "Windows",
+    "osVersion": "10",
+    "screenRes": "1440x900",
+    "watched": false,
+    "starred": false,
+    "gdpr": false,
+    "beingProcessed": false,
+    "ip": "203.0.113.7",
+    "lat": 52.52,
+    "lng": 13.4,
+    "city": "Berlin",
+    "region": "Berlin",
+    "userAgent": "Mozilla/5.0 (test)",
+    "playbackUrl": "https://app-eu.mouseflow.com/websites/x/recordings/y/play",
+    "playbackPath": "/websites/x/recordings/y/play",
+    "token": "",
+    "id": "0a50eb9a5a3caed5eb4294927727552f",
+    "created": "2026-11-30T06:13:46.825+01:00",
+    "visitorId": "v-test-0",
+    "pageViews": [
+     {
+      "id": "pv",
+      "startTime": "2026-11-30T06:13:46.825+01:00",
+      "endTime": "2026-11-30T06:13:46.825+01:00",
+      "title": "Miltenyi Biotec",
+      "uri": "https://www.miltenyibiotec.com/DE-en/support/protocols.html",
+      "websitePage": "www.miltenyibiotec.com/de-en/support/protocols.html",
+      "visitTime": 9257,
+      "engagementTime": 9156,
+      "scroll": 0.0,
+      "tags": [
+       "dead-click"
+      ],
+      "friction": 1,
+      "annotations": []
+     },
+     {
+      "id": "pv",
+      "startTime": "2026-11-30T06:13:57.138+01:00",
+      "endTime": "2026-11-30T06:13:57.138+01:00",
+      "title": "Miltenyi Biotec",
+      "uri": "https://www.miltenyibiotec.com/DE-en/products/macs-imaging-and-spatial-biology/ultramicroscope-platform.html",
+      "websitePage": "www.miltenyibiotec.com/de-en/products/macs-imaging-and-spatial-biology/ultramicroscope-platform.html",
+      "visitTime": 9257,
+      "engagementTime": 9156,
+      "scroll": 0.0,
+      "tags": [
+       "dead-click",
+       "mouse-out",
+       "search"
+      ],
+      "friction": 1,
+      "annotations": []
+     }
+    ],
+    "pages": 2,
+    "friction": 9,
+    "country": "DE",
+    "lang": "de-DE,de;q=0.9",
+    "device": "Desktop",
+    "referrer": "https://www.google.com",
+    "referrerType": "Search",
+    "entryPage": "www.miltenyibiotec.com/de-en/support/protocols.html",
+    "entry": "https://www.miltenyibiotec.com/DE-en/support/protocols.html?gclid=TEST",
+    "tags": [
+     "search",
+     "mouse-out",
+     "bounce",
+     "dead-click",
+     "productDetailView"
+    ],
+    "variables": [
+     "utm_source=newsletter",
+     "ga_client_id=GA1.1.1234567890.1700000000"
+    ]
+   },
+   {
+    "lastActivity": "2026-11-30T06:32:09.574+01:00",
+    "duration": 1102749,
+    "engagementTime": 331433,
+    "browser": "Microsoft Edge",
+    "simplifiedBrowser": "Microsoft Edge",
+    "browserVersion": "157.0.0.0",
+    "os": "Windows",
+    "osVersion": "10",
+    "screenRes": "1440x900",
+    "watched": false,
+    "starred": false,
+    "gdpr": false,
+    "beingProcessed": false,
+    "ip": "203.0.113.7",
+    "lat": 52.52,
+    "lng": 13.4,
+    "city": "Berlin",
+    "region": "Berlin",
+    "userAgent": "Mozilla/5.0 (test)",
+    "playbackUrl": "https://app-eu.mouseflow.com/websites/x/recordings/y/play",
+    "playbackPath": "/websites/x/recordings/y/play",
+    "token": "",
+    "id": "f6f313dca61ca30e8282f0dfac9b284d",
+    "created": "2026-11-30T06:13:25.543+01:00",
+    "visitorId": "v-test-1",
+    "pageViews": [
+     {
+      "id": "pv",
+      "startTime": "2026-11-30T06:13:25.543+01:00",
+      "endTime": "2026-11-30T06:13:25.543+01:00",
+      "title": "Miltenyi Biotec",
+      "uri": "https://www.miltenyibiotec.com/US-en/products/macs-cell-separation/basic-principle-of-magnetic-cell-separation.html",
+      "websitePage": "www.miltenyibiotec.com/us-en/products/macs-cell-separation/basic-principle-of-magnetic-cell-separation.html",
+      "visitTime": 9257,
+      "engagementTime": 9156,
+      "scroll": 0.0,
+      "tags": [
+       "dead-click",
+       "search",
+       "click-rage"
+      ],
+      "friction": 36,
+      "annotations": []
+     },
+     {
+      "id": "pv",
+      "startTime": "2026-11-30T06:20:01.909+01:00",
+      "endTime": "2026-11-30T06:20:01.909+01:00",
+      "title": "Miltenyi Biotec",
+      "uri": "https://www.miltenyibiotec.com/US-en/products/macs-cell-separation/basic-principle-of-magnetic-cell-separation.html",
+      "websitePage": "www.miltenyibiotec.com/us-en/products/macs-cell-separation/basic-principle-of-magnetic-cell-separation.html",
+      "visitTime": 9257,
+      "engagementTime": 9156,
+      "scroll": 0.0,
+      "tags": [
+       "dead-click",
+       "AddToCart",
+       "request price",
+       "click-rage",
+       "ProductClick"
+      ],
+      "friction": 16,
+      "annotations": []
+     }
+    ],
+    "pages": 5,
+    "friction": 64,
+    "country": "US",
+    "lang": "en-US,en;q=0.9",
+    "device": "Phone",
+    "referrer": "https://atlas.taboolanews.com",
+    "referrerType": "Link",
+    "entryPage": "www.miltenyibiotec.com/us-en/products/macs-cell-separation/basic-principle-of-magnetic-cell-separation.html",
+    "tags": [
+     "ProductClick",
+     "click-rage",
+     "productDetailView",
+     "request price",
+     "search",
+     "AddToCart",
+     "dead-click"
+    ],
+    "variables": []
+   }
+  ],
+  "count": 5236
+ }
+}

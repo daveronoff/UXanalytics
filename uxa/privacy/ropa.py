@@ -24,6 +24,8 @@ def record_of_processing(settings: Any, taxonomy: Any) -> dict:
                                     "device class, country, browser language, referrer domain, campaign"],
                 "not_processed": ["IP addresses (used transiently, truncated, for company lookup only; never stored)",
                                   "user agent strings", "names, e-mails, phone numbers",
+                                  "Mouseflow IP address, city, region, coordinates and replay links "
+                                  "(dropped when a recording is received, before anything is stored)",
                                   "special categories (Art. 9) - blocked in code"],
                 "retention": f"{settings.retention_days} days, enforced on every sync",
                 "recipients": ["analytics source vendors under their DPAs (Google, Mouseflow, ...)"],

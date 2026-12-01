@@ -47,9 +47,9 @@ def main() -> None:
             from .connectors.file import FileConnector
             conn = FileConnector(args.path)
         elif args.source == "mouseflow":
-            from .connectors.mouseflow import MouseflowConnector
-            conn = MouseflowConnector(os.environ["MOUSEFLOW_EMAIL"], os.environ["MOUSEFLOW_API_KEY"],
-                                      os.environ["MOUSEFLOW_WEBSITE_ID"], os.environ.get("MOUSEFLOW_REGION", "eu"))
+            # same path as the app's daily sync: sampled, personal fields dropped, joined to GA4 visits
+            print(json.dumps(eng.sync_mouseflow("cli"), indent=2))
+            return
         else:
             from .connectors.ga4 import GA4BigQueryConnector
             conn = GA4BigQueryConnector(os.environ["GA4_BQ_PROJECT"], os.environ["GA4_BQ_DATASET"])

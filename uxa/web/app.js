@@ -346,6 +346,17 @@ async function post(url, body, busyText, done = "") {
   } catch (err) { ui.alert("That didn't work", err.message); } finally { busy(null); }
 }
 
+async function mouseflowTest() {
+  busy("Checking the Mouseflow connection…");
+  try {
+    const r = await fetch("/api/connectors/mouseflow/test", { method: "POST" });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.detail || r.status);
+    await load(); render();
+    ui.snackbar(`Connected to Mouseflow: ${j.website.domain || j.website.id} (${String(j.region).toUpperCase()})`);
+  } catch (err) { ui.alert("Mouseflow connection failed", err.message); } finally { busy(null); }
+}
+
 function downloadDraft(key) {
   const p = persona(key);
   const d = p && p.draft;
@@ -621,6 +632,8 @@ document.addEventListener("click", (e) => {
   if (em) { emoMode = em.dataset.emo; store.set("uxa-emo", emoMode); render(); return; }
   if (e.target.closest("[data-reset-demo]")) { backToDemo(); return; }
   if (e.target.closest("[data-download-template]")) { downloadTemplate(); return; }
+  if (e.target.closest("[data-mf-test]")) { mouseflowTest(); return; }
+  if (e.target.closest("[data-mf-sync]")) { post("/api/connectors/mouseflow/sync", null, "Pulling recordings from Mouseflow. The first pull loads 65 days and takes a few minutes.", "Mouseflow recordings pulled"); return; }
   if (e.target.closest("[data-sync-now]")) { post("/api/sync/run", null, "Syncing the latest data and rebuilding the analysis…", "Sync finished"); return; }
   const ad = e.target.closest("[data-accept-draft]");
   if (ad) { const k = ad.dataset.acceptDraft; post(`/api/drafts/${k}/accept`, null, "Adding the draft to your hypotheses and testing it against the data…", "Added to your hypotheses").then(() => setScope(k)); return; }
