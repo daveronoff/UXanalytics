@@ -346,6 +346,26 @@ async function post(url, body, busyText, done = "") {
   } catch (err) { ui.alert("That didn't work", err.message); } finally { busy(null); }
 }
 
+// The pull runs on the server in the background; this only waits for it, so a slow first pull
+// (65 days) or a dropped connection doesn't lose it. Reloading the page shows the result too.
+async function mouseflowPull() {
+  busy("Pulling recordings from Mouseflow. The first pull loads 65 days and can take a few minutes. You can leave this page; it keeps running.");
+  try {
+    const r = await fetch("/api/connectors/mouseflow/sync", { method: "POST" });
+    if (!r.ok) throw new Error((await r.json()).detail || r.status);
+    let st = await r.json();
+    for (let i = 0; st.running && i < 400; i++) {
+      await new Promise((res) => setTimeout(res, 3000));
+      try { st = await (await fetch("/api/connectors/mouseflow/status")).json(); } catch { /* server busy or redeploying: keep waiting */ }
+    }
+    await load(); render();
+    const last = st.last;
+    if (st.running) ui.snackbar("Still pulling from Mouseflow. Reload the page later to see the result.");
+    else if (last && !last.ok) ui.alert("Mouseflow pull failed", last.error);
+    else ui.snackbar(`Mouseflow: ${num(last.recordings || 0)} recordings pulled`);
+  } catch (err) { ui.alert("That didn't work", err.message); } finally { busy(null); }
+}
+
 async function mouseflowTest() {
   busy("Checking the Mouseflow connection…");
   try {
@@ -606,7 +626,7 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("[data-reset-demo]")) { backToDemo(); return; }
   if (e.target.closest("[data-download-template]")) { downloadTemplate(); return; }
   if (e.target.closest("[data-mf-test]")) { mouseflowTest(); return; }
-  if (e.target.closest("[data-mf-sync]")) { post("/api/connectors/mouseflow/sync", null, "Pulling recordings from Mouseflow. The first pull loads 65 days and takes a few minutes.", "Mouseflow recordings pulled"); return; }
+  if (e.target.closest("[data-mf-sync]")) { mouseflowPull(); return; }
   if (e.target.closest("[data-sync-now]")) { post("/api/sync/run", null, "Syncing the latest data and rebuilding the analysis…", "Sync finished"); return; }
   const ad = e.target.closest("[data-accept-draft]");
   if (ad) { const k = ad.dataset.acceptDraft; post(`/api/drafts/${k}/accept`, null, "Adding the draft to your hypotheses and testing it against the data…", "Added to your hypotheses").then(() => setScope(k)); return; }

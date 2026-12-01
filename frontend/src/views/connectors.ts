@@ -117,7 +117,7 @@ export class UxaConnectors extends LightView {
       <div class="m3-list-headline">Live API not set up</div>
       <div class="m3-list-supporting">Set <code>MOUSEFLOW_EMAIL</code>, <code>MOUSEFLOW_API_KEY</code>, <code>MOUSEFLOW_WEBSITE_ID</code> and <code>MOUSEFLOW_REGION=eu</code> on the server,
         then the daily sync pulls recordings by itself. Until then, upload an export.</div></div></div>`;
-    const summary = last ? (last.ok
+    const summary = lv.running ? "Pulling from Mouseflow right now…" : last ? (last.ok
       ? `Last pull ${H.fmtDateTime(last.at)}: ${H.num(last.recordings)} recordings from ${last.days} day${last.days === 1 ? "" : "s"}, ${H.num(last.joined_to_ga4_visits)} joined to GA4 visits, ${H.num(last.own_visits)} as separate visits.`
       : `Last pull ${H.fmtDateTime(last.at)} failed: ${last.error}`) : "Not pulled yet. The first pull loads the last 65 days.";
     return html`<div class="m3-sync">${icon("cloud-sync")}<div class="m3-list-text">
@@ -125,7 +125,7 @@ export class UxaConnectors extends LightView {
       <div class="m3-list-supporting">${summary} ${H.num(lv.per_day)} recordings sampled per day, runs with the daily sync.
         ${H.num(lv.calls_this_month)} of ${H.num(lv.monthly_quota)} API calls used this month.</div></div>
       <md-text-button data-mf-test>Test connection</md-text-button>
-      <md-text-button data-mf-sync>Pull now</md-text-button></div>`;
+      <md-text-button data-mf-sync ?disabled=${lv.running}>Pull now</md-text-button></div>`;
   }
 
   private sync(sy: Data) {

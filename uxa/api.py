@@ -194,13 +194,15 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             raise HTTPException(400, out.get("error") or "Mouseflow test failed")
         return out
 
-    @app.post("/api/connectors/mouseflow/sync", dependencies=[Depends(require_admin)])
+    @app.post("/api/connectors/mouseflow/sync", status_code=202, dependencies=[Depends(require_admin)])
     def mouseflow_sync() -> dict:
-        """Pull the latest Mouseflow recordings now (the first run loads the backfill period)."""
-        out = eng.sync_mouseflow("manual")
-        if not out.get("ok"):
-            raise HTTPException(400, out.get("error") or "Mouseflow sync failed")
-        return out
+        """Start pulling the latest Mouseflow recordings in the background (the first run loads the
+        backfill period). Poll GET /api/connectors/mouseflow/status until `running` is false."""
+        return eng.start_mouseflow_pull("manual")
+
+    @app.get("/api/connectors/mouseflow/status")
+    def mouseflow_status() -> dict:
+        return eng.mouseflow_status()
 
     @app.delete("/api/uploads", dependencies=[Depends(require_admin)])
     def back_to_demo() -> dict:
