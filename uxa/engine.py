@@ -17,7 +17,7 @@ from .analysis.drafting import ai_enabled, draft
 from .analysis.hypotheses import compare_card, group_signature, load_hypotheses
 from .analysis.insights import headline_insights
 from .analysis.organizations import org_stats
-from .analysis.personas import build_personas
+from .analysis.personas import build_personas, summarize
 from .analysis.profiles import Profile, build_profiles
 from .analysis.trends import trend_stats
 from .connectors.base import Connector
@@ -189,7 +189,6 @@ class Engine:
             rec = recs[p["id"]]
             id_map[p["id"]] = rec["key"]
             if p["identity_source"] == "unexplained" and rec["alias"] != p["alias"]:
-                p["summary"] = p["summary"].replace(p["alias"], rec["alias"], 1)
                 p["alias"], p["title"] = rec["alias"], rec["title"]
                 p["name"] = rec["title"][0].upper() + rec["title"][1:]
             p["id"] = rec["key"]
@@ -311,6 +310,9 @@ class Engine:
             if "_card" in p:
                 card_h, f = p.pop("_card")
                 p["team_card"] = compare_card(card_h, p, group_signature(list(members.values())), f, tax)
+        # descriptions last, so they use each persona's final name and its own view of the data
+        for p in personas:
+            p["summary"] = summarize(p, tax)
         # drafted hypotheses for groups nothing explains (cached: drafted once per persona key)
         drafts = self.store.get_kv("drafts", {}) or {}
         used = {p["alias"] for p in personas} | {h["alias"] for h in self.hypotheses}

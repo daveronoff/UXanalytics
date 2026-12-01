@@ -168,6 +168,11 @@ def test_api_connectors_cards_and_scope(engine, monkeypatch):
     a = client.get("/api/analysis").json()
     team = [p for p in a["personas"] if p["identity_source"] == "team"]
     assert team and team[0]["team_card"]["checks"]
+    # the description must use the sedcard's name, not the hypothesis it replaced
+    assert team[0]["summary"].startswith(team[0]["alias"])
+    replaced = team[0]["hypothesis"]["alias"] if team[0].get("hypothesis") else None
+    assert not replaced or replaced not in team[0]["summary"]
+    assert not any(replaced and replaced in i["title"] for i in a["insights"]["items"])
     assert any(u["name"] == "Petra" for u in a["cards"]["unmatched"])
     assert client.post("/api/persona-cards", json={"content": "not: [valid"}).status_code == 400
     assert client.delete("/api/persona-cards").json()["cards"] == 0

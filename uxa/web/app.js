@@ -580,7 +580,9 @@ function personaDetail(p) {
       <p class="muted small">${ICON(p.group.icon, "sm")} ${esc(p.group.label)}, ${num(p.visitors)} visitors, ${pct(p.share)} of engaged visitors${p.identity_source === "team" ? ", named from your sedcard" : p.identity_source === "unexplained" ? ", not explained by any hypothesis" : ""}</p></div>
       <button class="btn secondary" data-scope="all">Show all visitors</button></div>
     <p style="max-width:80ch">${esc(p.summary)}</p>
-    ${p.hypothesis ? `<div class="hypo"><strong>${ICON("lightbulb", "sm")} Our hypothesis: ${esc(p.hypothesis.alias)}, ${esc(p.hypothesis.title)}</strong>
+    ${p.hypothesis ? `<div class="hypo"><strong>${ICON("lightbulb", "sm")} ${p.identity_source === "team"
+      ? `Our original hypothesis for this group: ${esc(p.hypothesis.alias)}, ${esc(p.hypothesis.title)} (your sedcard's name is used instead)`
+      : `Our hypothesis: ${esc(p.hypothesis.alias)}, ${esc(p.hypothesis.title)}`}</strong>
       <span>${esc(p.hypothesis.summary || "")}</span><span class="muted">Why we assumed it: ${esc(p.hypothesis.rationale || "")}</span>
       <span class="muted">How to check: ${esc(p.hypothesis.validate || "")}</span>
       <span class="muted">Fit with the data: ${p.hypothesis.fit.score.toFixed(2)} (content mix ${p.hypothesis.fit.topic.toFixed(2)}, role ${pct(p.hypothesis.fit.role)}, tasks ${p.hypothesis.fit.tasks.toFixed(2)})</span>

@@ -195,6 +195,7 @@ def build_personas(profiles: dict[str, Profile], tax: Taxonomy, k_anon: int, log
         p["alias"], p["title"] = card_h["alias"], card_h["title"] or p["title"]
         p["name"] = f"{card_h['alias']}, {card_h['title']}" if card_h["title"] else card_h["alias"]
         p["identity_source"] = "team"
+        p["summary"] = summarize(p, tax)
         matched_cards.append({"card_id": card_h["id"], "persona": cid, "fit": f["score"]})
     matched_ids = {card_h["id"] for card_h, _ in team.values()}
     cards_report = {
@@ -228,6 +229,14 @@ def _alias(title: str, used: set[str]) -> str:
 
 def _pct(x: float | None) -> str:
     return "n/a" if x is None else f"{round(100 * x)}%"
+
+
+def summarize(p: dict, tax: Taxonomy) -> str:
+    """The persona's description, always from its current name and data. Call it again after
+    anything renames the persona (sedcards, accepted drafts, continuity)."""
+    buying = next((v["label"] for v in p["who"]["buying_role"]["values"] if v["label"] != "Other / suppressed"), None)
+    return _narrative(p["alias"], p["role"], buying, p["archetype"], p["tasks"], p["needs"], p["pains"],
+                      p["journey"], p["metrics"], tax.role_nouns)
 
 
 def _narrative(alias, role, buying, arch, tasks, needs, pains, journey, metrics, nouns) -> str:
