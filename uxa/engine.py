@@ -224,29 +224,7 @@ class Engine:
                 stats = ingest_counts(raws)
                 summary = {k: stats.get(k, 0) for k in ("received", "stored", "dropped_no_consent", "dropped_retention")}
             else:                                   # mouseflow: friction onto GA4 visits, the rest as own visits
-                recs = up.mouseflow_recordings(path)
-                self._start_own_data()
-                joined, standalone = 0, []
-                for rec in recs:
-                    s = up.mouseflow_session(rec)
-                    if not s:
-                        continue
-                    cid = up.client_id_of(rec)
-                    friction = [self.pipeline._scrub_event(e) for e in s.events if e.props.get("source") == "mouseflow"]
-
-                    def add(t, friction=[e for e in friction if e], score=s.vendor_scores):
-                        t.events = sorted([e for e in t.events if not e.props.get("derived")]
-                                          + [e for e in friction if not any(x.ts == e.ts and x.type == e.type and x.url == e.url for x in t.events)],
-                                          key=lambda e: e.ts)
-                        t.vendor_scores = {**t.vendor_scores, **score}
-                        derive_signals(t)
-                    if cid and self._attach_to_ga4(cid, s.started_at, add, timedelta(hours=6)):
-                        joined += 1
-                    else:
-                        standalone.append(s)
-                stats = ingest_counts(standalone)
-                summary = {"recordings": len(recs), "joined_to_ga4_visits": joined,
-                           "own_visits": stats.get("stored", 0), "dropped_retention": stats.get("dropped_retention", 0)}
+                summary = self._ingest_mouseflow(up.mouseflow_recordings(path))
             if first_own:
                 self.backfill_continuity()
         self._cache = None
@@ -256,6 +234,101 @@ class Engine:
         self.store.set_kv("uploads", log)
         self.store.audit("upload", {"connector": connector_id, "file": filename[:120], "summary": summary})
         return {"connector": connector_id, "summary": summary, "data_mode": self.data_mode, "replaced_demo": first_own and kind != "aggregate"}
+
+    def _ingest_mouseflow(self, recs: list[dict]) -> dict:
+        """Mouseflow recordings (uploaded or pulled live): friction goes onto the matching GA4 visit
+        through the GA client id, recordings without a match become visits of their own. Re-running
+        with the same recordings changes nothing (same pseudonymous ids, friction de-duplicated)."""
+        from .connectors import uploads as up
+        from .enrichment.derived import derive_signals
+        self._start_own_data()
+        joined, standalone = 0, []
+        for rec in recs:
+            s = up.mouseflow_session(rec)
+            if not s:
+                continue
+            cid = up.client_id_of(rec)
+            friction = [self.pipeline._scrub_event(e) for e in s.events if e.props.get("source") == "mouseflow"]
+
+            def add(t, friction=[e for e in friction if e], score=s.vendor_scores):
+                t.events = sorted([e for e in t.events if not e.props.get("derived")]
+                                  + [e for e in friction if not any(x.ts == e.ts and x.type == e.type and x.url == e.url for x in t.events)],
+                                  key=lambda e: e.ts)
+                t.vendor_scores = {**t.vendor_scores, **score}
+                derive_signals(t)
+            if cid and self._attach_to_ga4(cid, s.started_at, add, timedelta(hours=6)):
+                joined += 1
+            else:
+                standalone.append(s)
+        before = {k: v for k, v in vars(self.pipeline.stats).items() if isinstance(v, int)}
+        after = self.ingest(standalone)
+        stats = {k: after.get(k, 0) - before.get(k, 0) for k in before}
+        return {"recordings": len(recs), "joined_to_ga4_visits": joined,
+                "own_visits": stats.get("stored", 0), "dropped_retention": stats.get("dropped_retention", 0)}
+
+    # ------------------------------------------------------------------ Mouseflow live API
+
+    def mouseflow_status(self) -> dict:
+        from .connectors.mouseflow import MONTHLY_QUOTA, MouseflowConnector
+        st = self.store.get_kv("mouseflow_sync", {}) or {}
+        month = self.clock().strftime("%Y-%m")
+        return {"configured": MouseflowConnector.configured(), "region": os.environ.get("MOUSEFLOW_REGION", "eu"),
+                "website": st.get("website"), "last": st.get("last"), "backfilled": bool(st.get("backfilled")),
+                "calls_this_month": (st.get("calls") or {}).get(month, 0), "monthly_quota": MONTHLY_QUOTA,
+                "per_day": int(os.environ.get("MOUSEFLOW_PER_DAY", 200))}
+
+    def _count_calls(self, st: dict, n: int) -> None:
+        month = self.clock().strftime("%Y-%m")
+        calls = {k: v for k, v in (st.get("calls") or {}).items() if k >= (self.clock() - timedelta(days=62)).strftime("%Y-%m")}
+        calls[month] = calls.get(month, 0) + n
+        st["calls"] = calls
+
+    def test_mouseflow(self, connector=None) -> dict:
+        """Check credentials, region and website without pulling data."""
+        from .connectors.mouseflow import MouseflowConnector, MouseflowError
+        st = self.store.get_kv("mouseflow_sync", {}) or {}
+        try:
+            conn = connector or MouseflowConnector.from_env()
+            out = conn.test()
+            st["website"] = out["website"]
+        except MouseflowError as e:
+            out = {"ok": False, "error": str(e)}
+            conn = connector if connector is not None else None
+        self._count_calls(st, getattr(conn, "calls", 0) if conn else 0)
+        self.store.set_kv("mouseflow_sync", st)
+        return out
+
+    def sync_mouseflow(self, trigger: str = "manual", connector=None) -> dict:
+        """Pull sampled recordings from the Mouseflow API: the last MOUSEFLOW_BACKFILL_DAYS on the
+        first run, then the last 2 days (idempotent, so overlapping days are harmless)."""
+        from .connectors.mouseflow import DEFAULT_BACKFILL_DAYS, MouseflowConnector, MouseflowError
+        started = datetime.now(timezone.utc)
+        st = self.store.get_kv("mouseflow_sync", {}) or {}
+        days = 2 if st.get("backfilled") else int(os.environ.get("MOUSEFLOW_BACKFILL_DAYS", DEFAULT_BACKFILL_DAYS))
+        conn = None
+        first_own = self.data_mode != "uploaded"
+        try:
+            conn = connector or MouseflowConnector.from_env()
+            today = self.clock().date()
+            recs = conn.fetch_records(today - timedelta(days=days - 1), today)
+            summary = self._ingest_mouseflow(recs)
+            if first_own:
+                self.backfill_continuity()
+            st["backfilled"] = True
+            if getattr(conn, "website_id", None) and not st.get("website"):
+                st["website"] = {"id": conn.website_id}
+            entry = {"at": started.isoformat(), "trigger": trigger, "ok": True, "days": days, **summary,
+                     "calls": conn.calls, "seconds": round((datetime.now(timezone.utc) - started).total_seconds(), 1)}
+        except MouseflowError as e:
+            entry = {"at": started.isoformat(), "trigger": trigger, "ok": False, "error": str(e)[:300]}
+        except Exception as e:                       # a failed sync must not take the app down
+            entry = {"at": started.isoformat(), "trigger": trigger, "ok": False, "error": f"{type(e).__name__}: {str(e)[:250]}"}
+        self._count_calls(st, getattr(conn, "calls", 0) if conn else 0)
+        st["last"] = entry
+        self.store.set_kv("mouseflow_sync", st)
+        self.store.audit("sync", {"source": "mouseflow", **entry})
+        self._cache = None
+        return entry
 
     def reset_to_demo(self) -> dict:
         """Drop all uploaded data and rebuild the demo data."""
@@ -352,22 +425,27 @@ class Engine:
     def run_sync(self, trigger: str = "manual") -> dict:
         """Pull the latest data. With GA4 credentials: the last 3 days from the BigQuery export
         (idempotent, visits are upserted). Without: refresh the demo data to today."""
+        from .connectors.mouseflow import MouseflowConnector
         started = datetime.now(timezone.utc)
         status = self.store.get_kv("sync_status", {}) or {}
+        live_mf = MouseflowConnector.configured()
         try:
             if os.environ.get("GA4_BQ_PROJECT") and os.environ.get("GA4_BQ_DATASET"):
                 from .connectors.ga4 import GA4BigQueryConnector
                 conn = GA4BigQueryConnector(os.environ["GA4_BQ_PROJECT"], os.environ["GA4_BQ_DATASET"],
                                             key_events=self.taxonomy.key_conversions or ())
                 stats, mode = self.sync(conn, days=3), "GA4 BigQuery export, last 3 days"
-            elif self.data_mode == "uploaded":
-                stats, mode = {"stored": 0}, "your uploaded data is kept (no live GA4 connection to sync from)"
+            elif self.data_mode == "uploaded" or live_mf:
+                stats, mode = {"stored": 0}, "your own data is kept (no live GA4 connection to sync from)"
             else:
                 stats, mode = self.load_demo(self.sources | {"ga4"}), "demo data refreshed to today"
             entry = {"at": started.isoformat(), "trigger": trigger, "ok": True, "mode": mode,
                      "stored": stats.get("stored"), "seconds": round((datetime.now(timezone.utc) - started).total_seconds(), 1)}
         except Exception as e:                       # a failed sync must not take the app down
             entry = {"at": started.isoformat(), "trigger": trigger, "ok": False, "error": str(e)[:300]}
+        if live_mf:                                  # after GA4, so friction can join the new visits
+            mf = self.sync_mouseflow(trigger)
+            entry["mouseflow"] = {k: mf.get(k) for k in ("ok", "recordings", "joined_to_ga4_visits", "own_visits", "error") if k in mf}
         status["last"] = entry
         status["history"] = ([entry] + status.get("history", []))[:14]
         self.store.set_kv("sync_status", status)
@@ -395,6 +473,11 @@ class Engine:
                 c["no_export"] = NO_UPLOAD[c["id"]]
             if c["id"] == "ga4":
                 c["sync"] = self.sync_status()
+            if c["id"] == "mouseflow":
+                c["live"] = self.mouseflow_status()
+                last = c["live"]["last"]
+                if c["live"]["configured"] and last and last.get("ok"):
+                    c["status"], c["mode"] = "connected", "live API"
             if c["id"] == "ai_drafts":
                 c["status"] = "connected" if ai_enabled() else "available"
                 c["mode"] = None

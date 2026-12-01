@@ -4,16 +4,23 @@ Mouseflow is the richest source of *friction* signals (rage clicks, dead/error c
 u-turns, form abandonment). Auth: HTTP basic with account e-mail + API key.
 Regions: https://api-eu.mouseflow.com (EU data residency) or https://api-us.mouseflow.com.
 
-Field names follow Mouseflow's public REST API docs; verify against your account's
-responses (`uxa sync --source mouseflow --dry-run`) and adjust TAG_MAP if needed.
-Mouseflow does not expose IPs, so no organisation enrichment happens from this source.
+Field names and tag spellings were checked against a real EU account (December 2026).
+The API returns IP address, city and coordinates per recording; the connector drops them on
+arrival (PERSONAL_FIELDS), so no organisation enrichment happens from this source.
 Configure Mouseflow to only record visitors who gave consent; every recording returned
 here is treated as analytics-consented.
+
+In the app, the daily sync pulls Mouseflow when MOUSEFLOW_EMAIL, MOUSEFLOW_API_KEY and
+MOUSEFLOW_WEBSITE_ID are set (see Engine.sync_mouseflow).
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
-from typing import Any, Iterable
+import os
+import random
+import re
+import time
+from datetime import date, datetime, timedelta, timezone
+from typing import Any, Callable, Iterable, Optional
 
 from ..model import Consent, Event, RawSession
 from .base import device_from
@@ -36,41 +43,165 @@ TAG_MAP = {
 }
 
 
+# Fields Mouseflow returns that identify a person or link to the replay. They are dropped the moment a
+# recording arrives, before anything is stored: the analysis only needs country, device and behaviour.
+PERSONAL_FIELDS = ("ip", "lat", "lng", "city", "region", "userAgent", "playbackUrl", "playbackPath", "token",
+                   "entry", "visitorName", "email")
+
+DEFAULT_PER_DAY = 200          # recordings sampled per day (one API call per day)
+DEFAULT_BACKFILL_DAYS = 65     # on the first sync
+DEFAULT_MAX_CALLS_PER_RUN = 300
+MONTHLY_QUOTA = 75000          # Mouseflow's API quota for this plan, shown in the app
+
+
+class MouseflowError(Exception):
+    """A readable problem with the Mouseflow API (wrong credentials, unknown website, quota)."""
+
+
+def strip_personal(rec: dict) -> dict:
+    return {k: v for k, v in rec.items() if k not in PERSONAL_FIELDS}
+
+
+def variables_of(rec: dict) -> dict[str, str]:
+    """Mouseflow custom variables as a dict. The API sends a list of "key=value" strings; uploads may
+    use a dict or a list of {key, value} pairs."""
+    v = rec.get("variables") or rec.get("customVariables") or {}
+    if isinstance(v, dict):
+        return {str(k): str(x) for k, x in v.items()}
+    out: dict[str, str] = {}
+    for item in v if isinstance(v, list) else []:
+        if isinstance(item, str) and "=" in item:
+            k, x = item.split("=", 1)
+            out[k.strip()] = x.strip()
+        elif isinstance(item, dict):
+            k = item.get("key") or item.get("name")
+            if k:
+                out[str(k)] = str(item.get("value", ""))
+    return out
+
+
 class MouseflowConnector:
+    """Pulls recordings from the Mouseflow REST API.
+
+    Only the recordings *list* is used: it already carries page views, tags and the friction score,
+    so no per-recording detail call (rate-limited to about 40 per 2 minutes) is needed. Each day is
+    one call that samples `per_day` recordings from a random, reproducible offset within the day, so
+    the sample covers the whole day rather than only its last hours (the API lists newest first).
+    """
     name = "mouseflow"
 
     def __init__(self, email: str, api_key: str, website_id: str, region: str = "eu",
-                 page_size: int = 100, max_recordings: int = 5000):
+                 per_day: int = DEFAULT_PER_DAY, max_calls: int = DEFAULT_MAX_CALLS_PER_RUN,
+                 client: Any = None, sleep: Callable[[float], None] = time.sleep):
         self.base = f"https://api-{region}.mouseflow.com"
+        self.region = region
         self.auth = (email, api_key)
-        self.website_id = website_id
-        self.page_size = page_size
-        self.max_recordings = max_recordings
+        self.website = website_id
+        self.website_id: Optional[str] = website_id if _ID.match(website_id or "") else None
+        self.per_day = per_day
+        self.max_calls = max_calls
+        self.calls = 0
+        self._client = client
+        self._sleep = sleep
 
-    def _get(self, client, path: str, **params) -> Any:
-        r = client.get(f"{self.base}{path}", params=params, auth=self.auth, timeout=30)
-        r.raise_for_status()
-        return r.json()
+    # -------------------------------------------------------------- setup
+
+    @staticmethod
+    def configured() -> bool:
+        return all(os.environ.get(k) for k in ("MOUSEFLOW_EMAIL", "MOUSEFLOW_API_KEY", "MOUSEFLOW_WEBSITE_ID"))
+
+    @classmethod
+    def from_env(cls, **kw) -> "MouseflowConnector":
+        if not cls.configured():
+            raise MouseflowError("Set MOUSEFLOW_EMAIL, MOUSEFLOW_API_KEY and MOUSEFLOW_WEBSITE_ID "
+                                 "(and MOUSEFLOW_REGION=eu for EU accounts).")
+        return cls(os.environ["MOUSEFLOW_EMAIL"], os.environ["MOUSEFLOW_API_KEY"], os.environ["MOUSEFLOW_WEBSITE_ID"],
+                   region=os.environ.get("MOUSEFLOW_REGION", "eu"),
+                   per_day=int(os.environ.get("MOUSEFLOW_PER_DAY", DEFAULT_PER_DAY)),
+                   max_calls=int(os.environ.get("MOUSEFLOW_MAX_CALLS_PER_RUN", DEFAULT_MAX_CALLS_PER_RUN)), **kw)
+
+    # -------------------------------------------------------------- HTTP
+
+    def _get(self, path: str, **params) -> Any:
+        import httpx
+        if self.calls >= self.max_calls:
+            raise MouseflowError(f"Stopped after {self.max_calls} API calls in one run "
+                                 "(MOUSEFLOW_MAX_CALLS_PER_RUN), to protect your monthly quota.")
+        client = self._client or httpx.Client(timeout=60)
+        try:
+            for attempt in range(6):
+                self.calls += 1
+                try:
+                    r = client.get(f"{self.base}{path}", params=params, auth=self.auth)
+                except httpx.TransportError as e:
+                    if attempt == 5:
+                        raise MouseflowError(f"Can't reach {self.base}: {e}. Check that the server may "
+                                             "connect to this host.") from e
+                    self._sleep(2 ** attempt)
+                    continue
+                if r.status_code == 429 or r.status_code >= 500:   # rate limit: back off and retry
+                    self._sleep(min(60, 3 * 2 ** attempt))
+                    continue
+                if r.status_code in (401, 403):
+                    raise MouseflowError("Mouseflow refused the credentials. Check MOUSEFLOW_EMAIL "
+                                         "(the account e-mail) and MOUSEFLOW_API_KEY.")
+                if r.status_code == 404:
+                    raise MouseflowError(f"Mouseflow has no {path} for this account.")
+                r.raise_for_status()
+                return r.json() if r.content else None
+            raise MouseflowError("Mouseflow kept rate-limiting the requests. The next sync continues.")
+        finally:
+            if self._client is None:
+                client.close()
+
+    def resolve_website(self) -> dict:
+        """The configured website. MOUSEFLOW_WEBSITE_ID may be the id or the domain."""
+        sites = _list(self._get("/websites"), "websites", "items")
+        want = (self.website or "").lower().removeprefix("https://").removeprefix("http://").strip("/")
+        for s in sites:
+            if s.get("id") == self.website or (s.get("domain") or "").lower() == want:
+                self.website_id = s["id"]
+                return {"id": s["id"], "domain": s.get("domain"), "name": s.get("name")}
+        names = ", ".join(s.get("domain") or s.get("id") for s in sites) or "none"
+        raise MouseflowError(f"No Mouseflow website matches {self.website!r}. This account has: {names}.")
+
+    def test(self) -> dict:
+        site = self.resolve_website()
+        return {"ok": True, "website": site, "region": self.region, "calls": self.calls}
+
+    # -------------------------------------------------------------- data
+
+    def fetch_records(self, since: date, until: date) -> list[dict]:
+        """Sampled recordings from `since` to `until` (both dates inclusive), newest day first,
+        with personal fields already removed."""
+        if not self.website_id:
+            self.resolve_website()
+        wid = self.website_id
+        stats = self._get(f"/websites/{wid}/stats", fromdate=since.isoformat(),
+                          todate=(until + timedelta(days=1)).isoformat()) or {}
+        per_day_sessions = {str(k)[:10]: int(v or 0) for k, v in (stats.get("sessionChart") or {}).items()}
+        out, seen = [], set()
+        day = until
+        while day >= since:
+            a = day.isoformat()
+            params: dict[str, Any] = {"fromdate": a, "todate": (day + timedelta(days=1)).isoformat(),
+                                      "limit": self.per_day}
+            n = per_day_sessions.get(a, 0)
+            if n > self.per_day:                       # random block within the day, same for re-runs
+                params["offset"] = random.Random(f"{wid}:{a}").randint(0, max(0, int(n * 0.9) - self.per_day))
+            for rec in _list(self._get(f"/websites/{wid}/recordings", **params), "recordings", "items"):
+                rid = rec.get("id")
+                if rid and rid not in seen:
+                    seen.add(rid)
+                    out.append(strip_personal(rec))
+            day -= timedelta(days=1)
+        return out
 
     def fetch(self, since: datetime, until: datetime) -> Iterable[RawSession]:
-        import httpx
-        with httpx.Client() as client:
-            fetched = 0
-            while fetched < self.max_recordings:
-                data = self._get(client, f"/websites/{self.website_id}/recordings",
-                                 fromdate=since.strftime("%Y-%m-%d"), todate=until.strftime("%Y-%m-%d"),
-                                 limit=self.page_size, offset=fetched)
-                recs = data.get("recordings", data if isinstance(data, list) else [])
-                if not recs:
-                    break
-                for rec in recs:
-                    detail = self._get(client, f"/websites/{self.website_id}/recordings/{rec['id']}")
-                    s = self.recording_to_session({**rec, **detail})
-                    if s:
-                        yield s
-                fetched += len(recs)
-                if len(recs) < self.page_size:
-                    break
+        for rec in self.fetch_records(since.date(), until.date()):
+            s = self.recording_to_session(rec)
+            if s:
+                yield s
 
     @staticmethod
     def recording_to_session(rec: dict) -> RawSession | None:
@@ -105,8 +236,8 @@ class MouseflowConnector:
             started_at=start, events=sorted(events, key=lambda e: e.ts),
             consent=Consent(analytics=True),
             referrer=rec.get("referrer") or "",
-            utm={k: rec[v] for k, v in {"utm_source": "utmSource", "utm_medium": "utmMedium",
-                                        "utm_campaign": "utmCampaign"}.items() if rec.get(v)},
+            utm={k: rec.get(v) or variables_of(rec).get(k) for k, v in {"utm_source": "utmSource", "utm_medium": "utmMedium",
+                                        "utm_campaign": "utmCampaign"}.items() if rec.get(v) or variables_of(rec).get(k)},
             device=device_from(rec.get("device")), country=rec.get("country"), language=rec.get("language"),
             vendor_scores={"mouseflow_friction": float(rec.get("friction") or 0)},
         )
@@ -120,3 +251,16 @@ def _parse_ts(v: Any) -> datetime | None:
     except ValueError:
         return None
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
+_ID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
+
+
+def _list(data: Any, *keys: str) -> list:
+    if isinstance(data, list):
+        return data
+    if isinstance(data, dict):
+        for k in keys:
+            if isinstance(data.get(k), list):
+                return data[k]
+    return []

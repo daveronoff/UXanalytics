@@ -173,13 +173,26 @@ privacy notice.
 |---|---|---|
 | **GA4 → BigQuery export** | Event-level journeys, tasks, searches, conversions; Consent Mode state per event | Link BigQuery in GA4 admin, then `GA4_BQ_PROJECT`, `GA4_BQ_DATASET`, `pip install google-cloud-bigquery`, `python -m uxa sync --source ga4` |
 | **GA4 Data API** | Google's own aggregated gender/age/interest reports (needs Google Signals) | `GA4DemographicsConnector(property_id)`, `pip install google-analytics-data` |
-| **Mouseflow** | Friction signals: rage/dead clicks, u-turns, form analytics, friction score | `MOUSEFLOW_EMAIL`, `MOUSEFLOW_API_KEY`, `MOUSEFLOW_WEBSITE_ID`, `MOUSEFLOW_REGION=eu`, then `python -m uxa sync --source mouseflow` |
+| **Mouseflow** | Friction signals: rage/dead clicks, u-turns, form analytics, friction score | Set `MOUSEFLOW_EMAIL` (account e-mail), `MOUSEFLOW_API_KEY`, `MOUSEFLOW_WEBSITE_ID` (id or domain) and `MOUSEFLOW_REGION=eu` on the server. The daily sync then pulls it; **Connectors → Mouseflow** has *Test connection* and *Pull now*. CLI: `python -m uxa sync --source mouseflow` |
 | **Anything else** (Matomo, Piwik PRO, Hotjar, Amplitude, server logs, your warehouse) | Event-level data in a simple schema | Export to JSONL/CSV as described in `uxa/connectors/file.py`, then `python -m uxa sync --source file --path events.jsonl` |
 | **First-party collector** | Events, consent and optional micro-survey answers straight from your site. The only source that enables company lookup, because GA4 and Mouseflow don't expose IPs. | `POST /api/collect` from your site after the CMP grants consent. Set `IPINFO_TOKEN` for company lookup. |
 
-The Mouseflow field mapping follows their public REST docs; check it against your account's
-responses and adjust `TAG_MAP` if needed. The GA4 and Mouseflow connectors haven't been run against
-live accounts in this repo yet; the demo and file connectors have.
+The GA4 connector hasn't been run against a live account in this repo yet; the demo and file
+connectors have. The Mouseflow field mapping and tag names were checked against a real EU account.
+
+**How the Mouseflow live API works**
+- Only the recordings list is read (it already has page views, tags and friction), one call per day.
+  Each day is a sample of `MOUSEFLOW_PER_DAY` recordings (default 200) from a random, reproducible
+  block of the day, because the API lists newest first. Per-recording detail calls aren't needed;
+  Mouseflow limits them to about 40 per 2 minutes.
+- The first pull loads the last `MOUSEFLOW_BACKFILL_DAYS` (default 65), later pulls the last 2 days.
+  Pulls are idempotent: the same recording never counts twice, also when you uploaded it before.
+- A run stops after `MOUSEFLOW_MAX_CALLS_PER_RUN` calls (default 300); rate limits are retried with
+  back-off. The connector card shows the calls used this month against the 75,000 quota.
+- IP address, city, region, coordinates, user agent and replay links are dropped as soon as a
+  recording arrives. Nothing from Mouseflow is stored that identifies a person.
+- The server must reach `api-eu.mouseflow.com` (or `api-us`). *Test connection* shows a clear error
+  if it can't. Once configured, real recordings replace the demo data, like an upload does.
 
 ### Adapting to your site: `config/sites/<site>/`
 
