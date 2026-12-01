@@ -55,7 +55,7 @@ export class UxaOverview extends LightView {
     const H = h(), u = window.uxa!;
     return html`<section class="m3-card m3-hero" style="--gc:${H.gc(p.group)}">
       ${raw(u.avatar(p, 72))}
-      <div class="m3-hero-text"><h3 class="m3-title-large">${p.alias}, ${p.title} ${raw(H.ev(p.claims.identity))}</h3>
+      <div class="m3-hero-text"><h2 class="m3-title-large">${p.alias}, ${p.title} ${raw(H.ev(p.claims.identity))}</h2>
         <p class="m3-supporting">${icon(p.group.icon, "sm")} ${p.group.label}, ${H.num(p.visitors)} visitors, ${H.pct(p.share)} of engaged visitors</p>
         <p>${p.summary}</p>
         <div class="m3-actions"><md-filled-tonal-button @click=${() => this.go("personas")}>Open persona</md-filled-tonal-button>
@@ -75,7 +75,7 @@ export class UxaOverview extends LightView {
         <div class="m3-feed-main">${insightCards(d.insights)}</div>
         ${p ? nothing : html`<aside class="m3-feed-side" aria-label="Persona groups">${this.groupsPane(d)}</aside>`}
       </div>
-      <h3 class="m3-section-title">Who they are</h3>
+      <h2 class="m3-section-title">Who they are</h2>
       ${raw(h().whoCards(d, p))}`;
   }
 }

@@ -207,8 +207,8 @@ Never commit API keys.
 
 ## Design: Material 3 Expressive
 
-The dashboard is being rebuilt as a full [Material Design 3](https://m3.material.io) app, including the
-M3 Expressive update, on design tokens rather than one-off values.
+The dashboard is a full [Material Design 3](https://m3.material.io) app, including the M3 Expressive
+update, on design tokens rather than one-off values.
 
 **App shell (`frontend/`)**: Vite, TypeScript and Lit, with components from Google's
 [Material Web](https://github.com/material-components/material-web) and own Lit components for the
@@ -225,8 +225,23 @@ cd frontend && npm install && npm run build     # or: npm run watch while workin
   `/personas/charlie`. Back and forward work, links can be shared.
 - Top app bar with the persona focus as a filter chip and menu, and theme settings: system, light or
   dark, and the three M3 contrast levels (standard, medium, high).
-- The views inside the shell are still the plain-JS dashboard (`uxa/web/app.js`) and are rebuilt
-  section by section; it talks to the shell only through `window.uxa` and the `uxa:render` event.
+- Every section is a Lit view in `frontend/src/views` on M3 canonical layouts (feed, list-detail,
+  supporting pane): cards, lists, filter and assist chips, tabs, banners, buttons. Data loading, charts and
+  uploads stay in `uxa/web/app.js`, which reaches the views through `window.uxa`.
+- Dialogs confirm steps that remove or replace data, and snackbars report finished actions (`window.uxaUI`).
+- Motion: fade through between sections, and a container transform from a persona in the list to its
+  detail (View Transitions API, where the browser has it).
+- Accessibility: WCAG 2.2 AA checked with axe on every section in light and dark and at phone and desktop
+  width; a skip link, one `h1` per section with focus moved to it on navigation, and keyboard access
+  to every evidence marker and chart point.
+
+End-to-end tests (Playwright, against the real server and demo data; they start `python -m uxa serve`
+on port 8765 unless it already runs):
+
+```bash
+cd frontend && npm run e2e              # every section, navigation, dialogs, axe, app shell screenshots
+npm run e2e:update                      # after an intended change to the app shell's look
+```
 
 **Tokens and assets (`tools/m3/`)**: `npm run tokens` writes `uxa/web/m3-tokens.css` (all color roles for
 light and dark in three contrast levels from one seed, dynamic color spec 2025; shape, type, elevation,
