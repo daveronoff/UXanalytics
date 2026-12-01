@@ -40,8 +40,12 @@ export const chipStyles = css`
     .av .badge { display: none; }
     md-menu { --md-menu-container-shape: var(--md-sys-shape-corner-large); min-width: 280px; max-height: min(70vh, 640px); }
     md-menu-item .ico { width: 24px; height: 24px; }
-    .group { padding: 12px 16px 4px; color: var(--md-sys-color-on-surface-variant); font-size: var(--md-sys-typescale-label-medium-size);
-      font-weight: var(--md-sys-typescale-emphasized-label-medium-weight); letter-spacing: var(--md-sys-typescale-label-medium-tracking); }
+    .group { display: flex; align-items: center; gap: 8px; padding: 12px 16px 6px; font-size: var(--md-sys-typescale-label-medium-size);
+      font-weight: var(--md-sys-typescale-emphasized-label-medium-weight); letter-spacing: var(--md-sys-typescale-label-medium-tracking); color: var(--md-sys-color-on-surface); }
+    .group .share { color: var(--md-sys-color-on-surface-variant); font-weight: 400; }
+    .gav { width: 20px; height: 20px; flex: none; display: grid; place-items: center; color: #fff; background: var(--gc);
+      -webkit-mask: var(--gs) center / contain no-repeat; mask: var(--gs) center / contain no-repeat; }
+    .gav .ico { width: 12px; height: 12px; }
 `;
 
 export class UxaPersonaFilter extends LitElement {
@@ -79,7 +83,8 @@ export class UxaPersonaFilter extends LitElement {
           <span slot="start" class="av">${unsafeHTML(ICON("users"))}</span><div slot="headline">All visitors</div>
           <div slot="supporting-text">The whole audience</div></md-menu-item>
         ${groups.length ? groups.map((g: any) => html`<md-divider role="separator" tabindex="-1"></md-divider>
-            <div class="group" role="presentation">${g.label}</div>
+            <div class="group" role="presentation" style="--gc:var(--g${g.color});--gs:var(--md-shape-${({ 1: "cookie-9", 2: "clover-4", 3: "triangle", 4: "pentagon" } as Record<number, string>)[g.color] || "circle"})"><span class="gav">${unsafeHTML(ICON(g.icon))}</span>${g.label}
+              <span class="share">· ${Math.round(100 * g.share)}% of visitors</span></div>
             ${g.personas.map((id: string) => d.personas.find((x: any) => x.id === id)).filter(Boolean).map(item)}`)
           : d.personas.map(item)}
       </md-menu></span>`;

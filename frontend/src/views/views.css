@@ -137,7 +137,22 @@ uxa-overview, uxa-personas, uxa-journeys, uxa-jobs, uxa-pains, uxa-trends, uxa-a
 
 /* ---------------------------------------------------------------- personas: list-detail */
 .m3-list-detail { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); align-items: start; }
-.m3-list-pane { padding: 8px; }
+.m3-list-pane { padding: 8px; display: grid; gap: 20px; align-content: start; }
+/* a group of personas: the headline (group icon, name, share) as a plain label above a tinted box that
+   holds the clickable personas as separate tiles, so headline and items never read alike */
+.m3-pgroup { display: grid; gap: 6px; }
+.m3-pgroup-head { display: flex; align-items: center; gap: 10px; margin: 0; padding: 4px 8px 0;
+  font-size: var(--md-sys-typescale-title-small-size); line-height: var(--md-sys-typescale-title-small-line-height); font-weight: 600; color: var(--md-sys-color-on-surface); }
+.m3-pgroup-head .m3-swatch.sm { width: 24px; height: 24px; }
+.m3-pgroup-head .m3-swatch.sm .ico { width: 14px; height: 14px; }
+.m3-pgroup-share { color: var(--md-sys-color-on-surface-variant); font-weight: 400; font-size: var(--md-sys-typescale-body-small-size); }
+.m3-pgroup-share::before { content: "·"; margin: 0 6px 0 0; }
+.m3-pgroup-list { display: grid; gap: 2px; padding: 4px; margin: 0; border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container); }
+.m3-pgroup-list .m3-list-item.interactive { background: var(--md-sys-color-surface-bright); border-radius: var(--md-sys-shape-corner-small); }
+.m3-pgroup-list li:first-child .m3-list-item.interactive { border-top-left-radius: var(--md-sys-shape-corner-medium); border-top-right-radius: var(--md-sys-shape-corner-medium); }
+.m3-pgroup-list li:last-child .m3-list-item.interactive { border-bottom-left-radius: var(--md-sys-shape-corner-medium); border-bottom-right-radius: var(--md-sys-shape-corner-medium); }
+.m3-pgroup-list .m3-list-item.selected { background: var(--md-sys-color-secondary-container); border-radius: var(--md-sys-shape-corner-medium); }
 .m3-detail-pane, .m3-detail, .m3-detail-empty { display: grid; gap: 16px; min-width: 0; }
 .m3-detail-top { display: none; }
 @media (min-width: 840px) {
