@@ -117,7 +117,7 @@ const ICONS = {
   // app shell
   "menu": "menu", "menu-open": "menu_open", "check": "check", "theme-auto": "brightness_auto",
   "light-mode": "light_mode", "dark-mode": "dark_mode", "contrast": "contrast", "arrow-drop-down": "arrow_drop_down",
-  "settings": "settings"
+  "settings": "settings", "arrow-back": "arrow_back"
 };
 
 // Filled variants, for icons that can show a selected state (the section tabs).

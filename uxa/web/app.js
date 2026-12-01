@@ -608,9 +608,17 @@ function personaBanner(p) {
     <p style="margin-top:8px;max-width:80ch">${esc(p.summary)}</p></div></div></section>`;
 }
 
-function personaDetail(p) {
-  const w = p.who, jm = p.journey_map.stages, col = gc(p.group);
+function teamCardPanel(p) {
   const tc = p.team_card;
+  return `${tc && tc.checks ? `<section><div class="section-title">${ICON("id-card", "sm")} Your sedcard compared with the data</div>
+      <div class="table-wrap"><table><thead><tr><th>Field</th><th>Your card</th><th>What the data shows</th><th>Verdict</th><th>Evidence</th></tr></thead><tbody>
+      ${tc.checks.map((c) => `<tr><td><strong>${esc(c.field)}</strong></td><td>${esc(c.card)}</td><td class="muted">${esc(c.data)}</td>
+        <td><span class="verdict ${c.verdict.replace(" ", "-")}">${ICON({ confirmed: "circle-check", partly: "triangle-alert", contradicted: "circle-x" }[c.verdict] || "minus", "sm")} ${esc(cap(c.verdict))}</span></td><td>${ev(c, { compact: true })}</td></tr>`).join("")}</tbody></table></div>
+      ${tc.suggestions.length ? `<h4 style="margin-top:12px">Suggested changes to the card</h4><ul class="jobs">${tc.suggestions.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}</section>` : ""}`;
+}
+
+function personaDetail(p) {
+  const jm = p.journey_map.stages, col = gc(p.group);
   return `
   <article class="card pdetail" aria-label="Persona ${esc(p.alias)}" style="--gc:${col}">
     <div class="head">${avatar(p, 76)}<div style="flex:1;min-width:240px"><h2>${esc(p.alias)}, ${esc(p.title)} ${ev(p.claims.identity)}</h2>
@@ -627,11 +635,7 @@ function personaDetail(p) {
       ${String(p.hypothesis.id).startsWith("draft_") ? `<div class="actions"><button class="btn secondary" data-remove-hyp="${esc(p.hypothesis.id)}">Remove this accepted draft</button></div>` : ""}</div>` : ""}
     ${p.draft ? draftPanel(p) : ""}
     ${historyPanel(p)}
-    ${tc && tc.checks ? `<section><div class="section-title">${ICON("id-card", "sm")} Your sedcard compared with the data</div>
-      <div class="table-wrap"><table><thead><tr><th>Field</th><th>Your card</th><th>What the data shows</th><th>Verdict</th><th>Evidence</th></tr></thead><tbody>
-      ${tc.checks.map((c) => `<tr><td><strong>${esc(c.field)}</strong></td><td>${esc(c.card)}</td><td class="muted">${esc(c.data)}</td>
-        <td><span class="verdict ${c.verdict.replace(" ", "-")}">${ICON({ confirmed: "circle-check", partly: "triangle-alert", contradicted: "circle-x" }[c.verdict] || "minus", "sm")} ${esc(cap(c.verdict))}</span></td><td>${ev(c, { compact: true })}</td></tr>`).join("")}</tbody></table></div>
-      ${tc.suggestions.length ? `<h4 style="margin-top:12px">Suggested changes to the card</h4><ul class="jobs">${tc.suggestions.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}</section>` : ""}
+    ${teamCardPanel(p)}
     <div class="kpis">
       ${kpi("target", pct(p.metrics.conversion_rate), "Converts")}
       ${kpi("circle-check", pct(p.metrics.task_success_rate), "Task success")}
@@ -877,7 +881,10 @@ function render(tab = currentTab) {
   if (!views[tab] || (tab === "orgs" && !DATA.available.organizations)) tab = "overview";
   currentTab = tab;
   renderShell();
-  $app.innerHTML = views[tab](S());
+  // sections rebuilt as Material 3 Lit views (frontend/src/views) replace the plain-JS ones
+  const tag = window.uxaViews && window.uxaViews[tab];
+  if (tag) { const el = document.createElement(tag); el.data = S(); el.scope = scope; $app.replaceChildren(el); }
+  else $app.innerHTML = views[tab](S());
   window.dispatchEvent(new CustomEvent("uxa:render", { detail: { tab: currentTab, scope } }));
 }
 
@@ -1032,6 +1039,9 @@ window.uxa = {
   slug: (id) => { const p = persona(id); return p ? personaSlug(p) : id; },
   scoped: (tab) => !UNSCOPED_TABS.has(tab),
   avatar: (p, size) => avatar(p, size),
+  // building blocks the Lit views reuse (charts and evidence markers stay one implementation)
+  h: { ev, bars, dist, sparkline, delta, whoCards, journeyMap, draftPanel, historyPanel, teamCardPanel, continuityCard,
+    lineChart, pct, num, cap, fmtDate, gc, gshape, scopeName, SIGNAL_ICON, STAGE_ICON, FEEL_ICON, TONE_ICON, CHANNEL_ICON },
 };
 // The URL says where to start: /trends?persona=charlie, or /personas/charlie
 {

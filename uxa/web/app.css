@@ -161,7 +161,7 @@ button { font: inherit; color: inherit; letter-spacing: inherit; }
 .pill.plain { text-transform: none; }
 
 /* ---------------------------------------------------------------- layout, cards */
-main { max-width: 1240px; margin: 0 auto; padding: 28px 24px 64px; display: grid; gap: 24px; }
+main { max-width: 1440px; margin: 0 auto; padding: 28px 24px 64px; display: grid; gap: 24px; }
 /* expressive entrance: each section rises in on the default spatial spring, slightly staggered */
 main > * { animation: md-enter var(--md-sys-motion-spring-spatial-default-duration) var(--md-sys-motion-spring-spatial-default) both,
   md-fade var(--md-sys-motion-spring-effects-default-duration) var(--md-sys-motion-spring-effects-default) both; }

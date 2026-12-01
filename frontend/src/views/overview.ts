@@ -1,0 +1,82 @@
+// Overview, as an M3 feed with a supporting pane: headline numbers, then what changed and why
+// (insight cards with lists), and beside it the persona groups as a list to focus on.
+import { html, nothing } from "lit";
+import { LightView, cardHead, focusLine, h, icon, pageHeader, raw, statRow, type Data } from "./ui";
+
+export function periodStats(d: Data) {
+  const per = d.trends.periods, H = h();
+  if (!per || !per.current) return nothing;
+  const c = per.current, p = per.previous;
+  const pts = (a: number | null, b: number | null, hib: boolean) => (a == null || b == null ? H.delta(null) : H.delta(a - b, hib, { points: true }));
+  return statRow([
+    { icon: "users", label: `Visitors, last ${per.days} days`, value: H.num(c.visitors), delta: H.delta(per.change.visitors, true) },
+    { icon: "target", label: "Key conversion rate", value: H.pct(c.conversion_rate, 1), delta: pts(c.conversion_rate, p.conversion_rate, true) },
+    { icon: "circle-check", label: "Task success rate", value: H.pct(c.task_success_rate), delta: pts(c.task_success_rate, p.task_success_rate, true) },
+    { icon: "triangle-alert", label: "Friction signals per visit", value: (c.friction_per_session ?? 0).toFixed(2), delta: H.delta(per.change.friction_per_session, false) },
+    { icon: "layers", label: "Pages per visit", value: (c.pages_per_session ?? 0).toFixed(1), delta: H.delta(per.change.pages_per_session, null) },
+  ]);
+}
+
+export function insightCards(ins: Data) {
+  const H = h();
+  return ins.groups.map((g: Data) => {
+    const items = ins.items.filter((i: Data) => i.group === g.id);
+    if (!items.length) return nothing;
+    return html`<section class="m3-card">${cardHead(g.icon, g.label)}
+      <ul class="m3-list">${items.map((i: Data) => html`<li class="m3-list-item">
+        <span class="m3-lead tone-${i.tone}">${icon(H.TONE_ICON[i.tone])}</span>
+        <div class="m3-list-text"><div class="m3-list-headline">${i.title}</div>
+          <div class="m3-list-supporting">${i.text} ${i.basis !== "measured" ? raw(H.ev({ basis: i.basis, confidence: i.confidence, why: "" }, { compact: true })) : nothing}</div></div>
+      </li>`)}</ul></section>`;
+  });
+}
+
+export class UxaOverview extends LightView {
+  private groupsPane(d: Data) {
+    const H = h(), u = window.uxa!;
+    return html`<section class="m3-card m3-pane">
+      ${cardHead("users", "Persona groups")}
+      <p class="m3-supporting">Choose a persona to focus every section on it.</p>
+      ${d.groups.map((g: Data) => html`<div class="m3-group" style="--gc:${H.gc(g)};--gshape:var(--md-shape-${H.gshape(g)})">
+        <div class="m3-group-head"><span class="m3-swatch">${icon(g.icon)}</span>
+          <div class="m3-list-text"><div class="m3-list-headline">${g.label}</div><div class="m3-list-supporting">${H.pct(g.share)} of engaged visitors</div></div></div>
+        <div class="m3-progress" role="img" aria-label=${`${H.pct(g.share)} of engaged visitors`}><span style="width:${100 * g.share}%"></span></div>
+        <ul class="m3-list dense">${g.personas.map((id: string) => {
+          const p = d.personas.find((x: Data) => x.id === id);
+          return html`<li><button class="m3-list-item interactive" data-scope=${p.id} style="--gc:${H.gc(p.group)}">
+            <span class="m3-lead">${raw(u.avatar(p, 40))}</span>
+            <span class="m3-list-text"><span class="m3-list-headline">${p.alias}</span><span class="m3-list-supporting">${p.title}</span></span>
+            <span class="m3-trailing">${H.pct(p.share)}</span></button></li>`;
+        })}</ul></div>`)}
+    </section>`;
+  }
+
+  private personaBanner(p: Data) {
+    const H = h(), u = window.uxa!;
+    return html`<section class="m3-card m3-hero" style="--gc:${H.gc(p.group)}">
+      ${raw(u.avatar(p, 72))}
+      <div class="m3-hero-text"><h3 class="m3-title-large">${p.alias}, ${p.title} ${raw(H.ev(p.claims.identity))}</h3>
+        <p class="m3-supporting">${icon(p.group.icon, "sm")} ${p.group.label}, ${H.num(p.visitors)} visitors, ${H.pct(p.share)} of engaged visitors</p>
+        <p>${p.summary}</p>
+        <div class="m3-actions"><md-filled-tonal-button @click=${() => this.go("personas")}>Open persona</md-filled-tonal-button>
+          <md-text-button @click=${() => this.go("overview", "all")}>Show all visitors</md-text-button></div></div>
+    </section>`;
+  }
+
+  render() {
+    const d = this.data;
+    if (!d) return nothing;
+    const p = d._persona, days = d.trends.periods.days || 30;
+    return html`
+      ${pageHeader("Overview", html`${focusLine(d)} · last ${days} days compared with the ${days} days before`)}
+      ${p ? this.personaBanner(p) : nothing}
+      ${periodStats(d)}
+      <div class="m3-feed ${p ? "single" : ""}">
+        <div class="m3-feed-main">${insightCards(d.insights)}</div>
+        ${p ? nothing : html`<aside class="m3-feed-side" aria-label="Persona groups">${this.groupsPane(d)}</aside>`}
+      </div>
+      <h3 class="m3-section-title">Who they are</h3>
+      ${raw(h().whoCards(d, p))}`;
+  }
+}
+customElements.define("uxa-overview", UxaOverview);

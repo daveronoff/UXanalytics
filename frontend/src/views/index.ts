@@ -1,0 +1,13 @@
+// Sections rebuilt as Material 3 views. The plain-JS dashboard renders these elements instead of its
+// own markup for the sections listed here (see render() in uxa/web/app.js).
+import "./views.css";
+import "./overview";
+import "./personas";
+import "./journeys";
+
+declare global { interface Window { uxaViews?: Record<string, string> } }
+
+window.uxaViews = { overview: "uxa-overview", personas: "uxa-personas", journeys: "uxa-journeys" };
+// the dashboard may already have drawn its own version of the current section: draw it again
+const b = window.uxa;
+if (b && b.data()) { const s = b.state(); b.navigate(s.tab, s.scope); }
