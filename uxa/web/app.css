@@ -37,11 +37,8 @@
   --ev-measured: var(--md-sys-color-on-surface); --ev-derived: var(--md-sys-color-primary); --ev-assumed: var(--md-sys-color-warning);
   --ev-validated: var(--md-sys-color-success); --ev-google: var(--md-sys-color-on-surface-variant);
 
-  /* Data visualisation: categorical colors stay hand-picked (validated for distinguishability and contrast
-     in both themes). M3 dynamic color has no categorical palette, and harmonizing would pull them together. */
-  --series-2: #f47230;
-  --g1: #257de0; --g2: #f47230; --g3: #00b894; --g4: #f2a600;
-  --emo-1: #7b3fe4; --emo-2: #257de0; --emo-3: #00a37a; --emo-4: #e0611f; --emo-5: #d6338a; --emo-6: #a87f00; --emo-7: #0f8fa6; --emo-8: #5b6b75; --emo-9: #8a5a2b; --emo-10: #2f3e9e;
+  /* Data colors (--g1..4 for persona groups, --series-2, --emo-1..10 for persona lines) are the brand
+     colors, generated into m3-tokens.css at 3:1 contrast against the cards in light and dark. */
 
   --font: var(--md-ref-typeface-plain);
   --r-lg: var(--md-sys-shape-corner-extra-large);
@@ -51,15 +48,11 @@
   :root:not([data-theme="light"]) {
     --page: var(--md-sys-color-surface); --card: var(--md-sys-color-surface-container);
     --inset: var(--md-sys-color-surface-container-high); --inset-high: var(--md-sys-color-surface-container-highest);
-    --series-2: #e76624; --g1: #338ced; --g2: #e76624; --g3: #00a888; --g4: #d28e05;
-    --emo-1: #a37bff; --emo-2: #4ea0f5; --emo-3: #2fcf9c; --emo-4: #f2854a; --emo-5: #f06bb0; --emo-6: #e0b23a; --emo-7: #3cc0d6; --emo-8: #a9b6be; --emo-9: #c9976a; --emo-10: #8f9cff;
   }
 }
 :root[data-theme="dark"] {
   --page: var(--md-sys-color-surface); --card: var(--md-sys-color-surface-container);
   --inset: var(--md-sys-color-surface-container-high); --inset-high: var(--md-sys-color-surface-container-highest);
-  --series-2: #e76624; --g1: #338ced; --g2: #e76624; --g3: #00a888; --g4: #d28e05;
-  --emo-1: #a37bff; --emo-2: #4ea0f5; --emo-3: #2fcf9c; --emo-4: #f2854a; --emo-5: #f06bb0; --emo-6: #e0b23a; --emo-7: #3cc0d6; --emo-8: #a9b6be; --emo-9: #c9976a; --emo-10: #8f9cff;
 }
 
 /* ---------------------------------------------------------------- type scale helpers */

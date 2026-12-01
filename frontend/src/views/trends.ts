@@ -2,7 +2,7 @@
 // personas, pains, searches, channels and tasks. The old tables become lists with trailing numbers.
 import { html, nothing } from "lit";
 import { legacy } from "../legacy";
-import { LightView, cardHead, focusLine, h, icon, pageHeader, raw, type Data } from "./ui";
+import { LightView, cardHead, filterRow, h, icon, pageHeader, raw, type Data } from "./ui";
 import { periodStats } from "./overview";
 
 export class UxaTrends extends LightView {
@@ -17,7 +17,7 @@ export class UxaTrends extends LightView {
     const friction = { basis: d.available.click_signals ? "measured" : "derived", confidence: "medium",
       why: d.available.click_signals ? "Click-level friction from session analytics plus GA4 behaviour." : "Derived from GA4 behaviour only." };
     return html`
-      ${pageHeader("Trends", html`${focusLine(d)} · weekly, last ${w.length} weeks; a dashed line is the week in progress`)}
+      ${pageHeader("Trends", `Weekly, last ${w.length} weeks; a dashed line is the week in progress`, undefined, filterRow(this, "trends"))}
       ${periodStats(d)}
       ${ann.length ? html`<section class="m3-card">${cardHead("flag", "Logged events", html`<span class="m3-hint">Marked on every chart</span>`)}
         <div class="m3-chips-inline">${ann.map((a: Data) => html`<span class="m3-assist">${icon(H.KIND_ICON[a.kind] || "flag", "sm")}

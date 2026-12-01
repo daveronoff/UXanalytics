@@ -1,10 +1,14 @@
 // Generates uxa/web/m3-tokens.css: the Material 3 Expressive design tokens the UI is built on.
 //
-//   cd tools/m3 && npm install && npm run tokens            (seed from SEED below)
-//   node generate-tokens.mjs '#8a4fff'                       (try another seed color)
+//   cd tools/m3 && npm install && npm run tokens
 //
-// Color: Material Color Utilities, dynamic color spec 2025 (the M3 Expressive color spec),
-//        tonal-spot scheme, light and dark, plus harmonized custom colors for success and warning.
+// Color: Material Color Utilities, dynamic color spec 2025 (the M3 Expressive color spec), the same
+//        engine as the Material Theme Builder. One color scheme per theme in THEMES below, each in light
+//        and dark and in three contrast levels, plus harmonized custom colors for success and warning.
+//        The themes come from the brand colors: "brand" sets primary, secondary and tertiary key colors
+//        the way the Theme Builder's custom colors do; the others are tonal-spot schemes from one seed.
+//        Data colors (persona groups, chart series, persona lines) are the brand colors at a tone that
+//        keeps 3:1 contrast against the cards in light and dark; they do not change with the theme.
 // Motion: the M3 Expressive spring tokens (spatial and effects, fast/default/slow) turned into
 //        CSS linear() easings with matching durations, so CSS transitions follow the real springs.
 // Shape, type, elevation and state layers: the M3 token tables, written out as custom properties.
@@ -22,10 +26,17 @@ register("data:text/javascript," + encodeURIComponent(`
     catch (e) { if (spec.startsWith(".") && !spec.endsWith(".js")) return next(spec + ".js", ctx); throw e; }
   }`));
 const {
-  argbFromHex, hexFromArgb, Hct, SchemeTonalSpot, MaterialDynamicColors, TonalPalette, Blend,
+  argbFromHex, hexFromArgb, Hct, SchemeTonalSpot, MaterialDynamicColors, TonalPalette, Blend, DynamicScheme, Variant,
 } = await import("@material/material-color-utilities");
 
-const SEED = process.argv[2] || "#1b5e86"; // the product's existing accent blue
+const BRAND = { violet: "#3c1192", orange: "#ff7d00", blue: "#4A96D2", teal: "#4BBECF", lime: "#C8D400",
+  magenta: "#DB5197", amber: "#F7A600", yellow: "#FFDD00" };
+// name: [label, seed, secondary key color, tertiary key color]; the first one is the default
+const THEMES = {
+  brand: ["Brand", BRAND.violet, null, BRAND.orange],   // violet with orange accents; secondary from violet
+  blue: ["Blue", BRAND.blue], teal: ["Teal", BRAND.teal], magenta: ["Magenta", BRAND.magenta],
+  orange: ["Orange", BRAND.orange], lime: ["Lime", BRAND.lime],
+};
 const OUT = fileURLToPath(new URL("../../uxa/web/m3-tokens.css", import.meta.url));
 
 // ---------------------------------------------------------------- color
@@ -45,8 +56,15 @@ const ROLES = [
 const kebab = (s) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 const mdc = typeof MaterialDynamicColors.primary === "object" ? MaterialDynamicColors : new MaterialDynamicColors();
 
-function scheme(isDark, contrast = 0) {
-  const s = new SchemeTonalSpot(Hct.fromInt(argbFromHex(SEED)), isDark, contrast, "2025");
+function scheme(theme, isDark, contrast = 0) {
+  const [, SEED, sec, ter] = THEMES[theme];
+  const base = new SchemeTonalSpot(Hct.fromInt(argbFromHex(SEED)), isDark, contrast, "2025");
+  const s = !ter ? base : new DynamicScheme({
+    sourceColorHct: Hct.fromInt(argbFromHex(SEED)), variant: Variant.TONAL_SPOT, contrastLevel: contrast, isDark, specVersion: "2025",
+    primaryPalette: TonalPalette.fromInt(argbFromHex(SEED)), secondaryPalette: sec ? TonalPalette.fromInt(argbFromHex(sec)) : base.secondaryPalette,
+    tertiaryPalette: TonalPalette.fromInt(argbFromHex(ter)), neutralPalette: base.neutralPalette,
+    neutralVariantPalette: base.neutralVariantPalette, errorPalette: base.errorPalette,
+  });
   const out = {};
   for (const r of ROLES) {
     const dc = mdc[r];
@@ -180,30 +198,73 @@ const shapesJs = `/* Material 3 Expressive shapes (polar approximations) for SVG
 const M3_SHAPES = ${JSON.stringify(Object.fromEntries(Object.entries(SHAPES).map(([k, s]) => [k, svgPath(s)])), null, 0).replace(/","/g, '",\n  "').replace("{", "{\n  ").replace(/}$/, "\n}")};
 `;
 
+// ---------------------------------------------------------------- data colors
+// WCAG contrast of two colors; a brand color is moved in HCT tone (hue and chroma kept) until it
+// reaches 3:1 against the card surface, the minimum for graphics.
+const lum = (argb) => { const c = [16, 8, 0].map((sh) => { const v = ((argb >> sh) & 255) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+function onCard(hex, card, dark, min = 3) {
+  const h = Hct.fromInt(argbFromHex(hex));
+  let tone = h.tone;
+  for (let i = 0; i < 100 && ratio(Hct.from(h.hue, h.chroma, tone).toInt(), argbFromHex(card)) < min; i++) tone += dark ? 1 : -1;
+  return hexFromArgb(Hct.from(h.hue, h.chroma, tone).toInt());
+}
+const B = BRAND;
+const DATA = { // persona groups, a second chart series, and the persona lines of the emotion curve
+  g1: B.violet, g2: B.orange, g3: B.teal, g4: B.magenta, "series-2": B.orange,
+  "emo-1": B.violet, "emo-2": B.blue, "emo-3": B.lime, "emo-4": B.orange, "emo-5": B.magenta,
+  "emo-6": B.amber, "emo-7": B.teal, "emo-8": "#6f7a85", "emo-9": "#9c5a1c", "emo-10": "#2b3a9e",
+};
+function dataColors(dark) {
+  const card = scheme("brand", dark)[dark ? "--md-sys-color-surface-container" : "--md-sys-color-surface-container-lowest"];
+  return Object.fromEntries(Object.entries(DATA).map(([k, hex]) => [`--${k}`, onCard(hex, card, dark)]));
+}
+
 // ---------------------------------------------------------------- write
 const block = (sel, obj) => `${sel} {\n${Object.entries(obj).map(([k, v]) => `  ${k}: ${v};`).join("\n")}\n}\n`;
-const light = scheme(false), dark = scheme(true);
+const light = scheme("brand", false), dark = scheme("brand", true);
 // M3 contrast levels: standard (0), medium (0.5), high (1). Chosen in the app's theme settings
-// (data-contrast on <html>); data-theme forces light or dark, otherwise the system setting applies.
+// (data-contrast on <html>); data-theme forces light or dark, otherwise the system setting applies;
+// data-palette picks one of THEMES (none = the first). Each theme repeats the full cascade with one
+// more attribute in its selectors, so it wins over the default at every step.
 const LEVELS = { medium: 0.5, high: 1 };
 const diff = (a, b) => Object.fromEntries(Object.entries(a).filter(([k, v]) => b[k] !== v));
-const lightC = Object.entries(LEVELS).map(([n, c]) => block(`:root[data-contrast="${n}"]`, diff(scheme(false, c), light))).join("\n");
-const darkC = (sel) => Object.entries(LEVELS).map(([n, c]) => block(`${sel}[data-contrast="${n}"]`, diff(scheme(true, c), dark))).join("\n");
 const indent = (t) => t.replace(/^(?=.)/gm, "  ").trimEnd();
-const css = `/* Material 3 Expressive design tokens. GENERATED by tools/m3/generate-tokens.mjs, do not edit by hand.
-   Seed color ${SEED}, tonal-spot scheme, dynamic color spec 2025, standard, medium and high contrast. */
-
-${block(":root", { ...shape, ...type, ...motion, ...elevation })}
-${block(":root", { "color-scheme": "light", ...light })}
+function themeCss(name, first) {
+  const r = first ? ":root" : `:root[data-palette="${name}"]`;
+  const L = scheme(name, false), D = scheme(name, true);
+  const lightC = Object.entries(LEVELS).map(([n, c]) => block(`${r}[data-contrast="${n}"]`, diff(scheme(name, false, c), L))).join("\n");
+  const darkC = (sel) => Object.entries(LEVELS).map(([n, c]) => block(`${sel}[data-contrast="${n}"]`, diff(scheme(name, true, c), D))).join("\n");
+  return `/* theme "${name}": ${THEMES[name].slice(1).filter(Boolean).join(", ")} */
+${block(r, first ? { "color-scheme": "light", ...L } : L)}
 ${lightC}
 @media (prefers-color-scheme: dark) {
-${indent(block(':root:not([data-theme="light"])', { "color-scheme": "dark", ...dark }))}
-${indent(darkC(':root:not([data-theme="light"])'))}
+${indent(block(`${r}:not([data-theme="light"])`, first ? { "color-scheme": "dark", ...D } : D))}
+${indent(darkC(`${r}:not([data-theme="light"])`))}
 }
-${block(':root[data-theme="dark"]', { "color-scheme": "dark", ...dark })}
-${darkC(':root[data-theme="dark"]')}
+${block(`${r}[data-theme="dark"]`, first ? { "color-scheme": "dark", ...D } : D)}
+${darkC(`${r}[data-theme="dark"]`)}`;
+}
+const names = Object.keys(THEMES);
+const themesJs = `/* The color themes in m3-tokens.css, for the theme menu. GENERATED by tools/m3/generate-tokens.mjs. */
+export const THEMES = ${JSON.stringify(names.map((n) => ({ id: n, label: THEMES[n][0], colors: THEMES[n].slice(1).filter(Boolean) })), null, 2)};
+`;
+const css = `/* Material 3 Expressive design tokens. GENERATED by tools/m3/generate-tokens.mjs, do not edit by hand.
+   Color themes from the brand colors (${names.join(", ")}), dynamic color spec 2025, light and dark,
+   standard, medium and high contrast. */
+
+${block(":root", { ...shape, ...type, ...motion, ...elevation })}
+/* data colors: brand colors at 3:1 or more against the cards */
+${block(":root", dataColors(false))}
+@media (prefers-color-scheme: dark) {
+${indent(block(':root:not([data-theme="light"])', dataColors(true)))}
+}
+${block(':root[data-theme="dark"]', dataColors(true))}
+${names.map((n, i) => themeCss(n, i === 0)).join("\n")}
 ${block(":root", shapeVars)}
 ${loadingKeyframes}`;
 writeFileSync(OUT, css);
 writeFileSync(fileURLToPath(new URL("../../uxa/web/m3-shapes.js", import.meta.url)), shapesJs);
-console.log(`wrote ${OUT} and m3-shapes.js (seed ${SEED})`);
+writeFileSync(fileURLToPath(new URL("../../frontend/src/themes.gen.ts", import.meta.url)), themesJs);
+console.log(`wrote ${OUT}, m3-shapes.js and frontend/src/themes.gen.ts (themes: ${names.join(", ")})`);

@@ -236,8 +236,16 @@ cd frontend && npm install && npm run build     # or: npm run watch while workin
   (96 dp) up to 1199 px, expanded rail with grouped sections from 1200 px (collapsible).
 - Real URLs for every section, with the persona focus in the URL: `/trends?persona=charlie`,
   `/personas/charlie`. Back and forward work, links can be shared.
-- Top app bar with the persona focus as a filter chip and menu, and theme settings: system, light or
-  dark, and the three M3 contrast levels (standard, medium, high).
+- The persona focus is a filter chip in a filter row directly under each page headline, next to the
+  page's own filters (dropdown chips like Google Drive); the Personas page keeps its list-detail.
+- Theme settings in the top app bar: six color themes generated from the brand colors with Material
+  Color Utilities (the Theme Builder engine; Brand is violet #3c1192 with orange #ff7d00, plus Blue,
+  Teal, Magenta, Orange and Lime), system, light or dark, and the three M3 contrast levels.
+  Regenerate with `node tools/m3/generate-tokens.mjs`.
+- Journey map: one column per stage with reach bars, a mood curve tinted above and below neutral, the
+  main problem per stage, and where visitors go next; stage cards on phones.
+- Jobs to be done: an opportunity landscape with the three zones (underserved, appropriately served,
+  overserved), bubbles sized by visitors and colored by job dimension, numbered like the list.
 - Every section is a Lit view in `frontend/src/views` on M3 canonical layouts (feed, list-detail,
   supporting pane): cards, lists, filter and assist chips, tabs, banners, buttons. Data loading, charts and
   uploads stay in `uxa/web/app.js`, which reaches the views through `window.uxa`.

@@ -472,33 +472,6 @@ function journeyMap(jm) {
   return `<section class="card jmap-wrap"><div class="jmap" style="--cols:${st.length}">${cells.join("")}</div></section>`;
 }
 
-function scatter(tasks) {
-  const W = 720, H = 380, L = 44, R = 20, T = 16, B = 40;
-  const x = (v) => L + (v / 10) * (W - L - R);
-  const y = (v) => H - B - (v / 10) * (H - T - B);
-  const ticks = [0, 2, 4, 6, 8, 10];
-  const zone = `<polygon class="zone" points="${x(0)},${y(10)} ${x(0)},${y(0)} ${x(10)},${y(10)}"/>`;
-  const grid = ticks.map((t) => `<line class="grid" x1="${x(t)}" x2="${x(t)}" y1="${y(0)}" y2="${y(10)}"/><line class="grid" x1="${x(0)}" x2="${x(10)}" y1="${y(t)}" y2="${y(t)}"/>
-    <text x="${x(t)}" y="${H - B + 16}" text-anchor="middle">${t}</text><text x="${L - 8}" y="${y(t) + 4}" text-anchor="end">${t}</text>`).join("");
-  const top = new Set(tasks.slice(0, 3).map((t) => t.id));
-  const dots = tasks.map((t) => {
-    const tip = `${t.label}\nimportance ${t.importance}, satisfaction ${t.satisfaction}, opportunity ${t.opportunity}`;
-    const cx = x(t.satisfaction), cy = y(t.importance);
-    const labelW = 7 * t.label.length;
-    const blocked = (dir) => tasks.some((o) => o !== t && Math.abs(y(o.importance) - cy) < 14 &&
-      (dir > 0 ? x(o.satisfaction) > cx && x(o.satisfaction) < cx + labelW + 14 : x(o.satisfaction) < cx && x(o.satisfaction) > cx - labelW - 14));
-    const anchor = cx + labelW > W - R || (blocked(1) && !blocked(-1)) ? "end" : "start", dx = anchor === "end" ? -10 : 10;
-    return `<circle class="dot" cx="${cx}" cy="${cy}" r="6" fill="var(--series-1)" tabindex="0" role="img" data-tip="${esc(tip)}" aria-label="${esc(tip)}"/>
-      ${top.has(t.id) ? `<text class="dlabel" x="${cx + dx}" y="${cy + 4}" text-anchor="${anchor}">${esc(t.label)}</text>` : ""}`;
-  }).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Importance versus satisfaction per job">
-    ${zone}${grid}
-    <line class="axis" x1="${x(0)}" x2="${x(10)}" y1="${y(0)}" y2="${y(0)}"/><line class="axis" x1="${x(0)}" x2="${x(0)}" y1="${y(0)}" y2="${y(10)}"/>
-    <text x="${x(5)}" y="${H - 6}" text-anchor="middle">Satisfaction</text>
-    <text x="12" y="${y(5)}" transform="rotate(-90 12 ${y(5)})" text-anchor="middle">Importance</text>
-    <text x="${x(0.3)}" y="${y(9.4)}">Underserved</text>${dots}</svg>`;
-}
-
 // ---------------------------------------------------------------- shell: evidence legend and rendering
 
 // The navigation, persona filter and theme settings live in the Material 3 app shell
@@ -688,7 +661,7 @@ window.uxa = {
   avatar: (p, size) => avatar(p, size),
   // building blocks the Lit views reuse (charts and evidence markers stay one implementation)
   h: { ev, bars, dist, sparkline, delta, whoCards, journeyMap, draftPanel, historyPanel, teamCardPanel, continuityCard,
-    lineChart, scatter, statusFor, dedupeTerms, connectorName, short, pct, num, cap, fmtDate, fmtDateTime, gc, gshape, scopeName,
+    lineChart, statusFor, dedupeTerms, connectorName, short, pct, num, cap, fmtDate, fmtDateTime, gc, gshape, scopeName,
     uploadSummary, persona,
     SIGNAL_ICON, STAGE_ICON, FEEL_ICON, TONE_ICON, CHANNEL_ICON, KIND_ICON, DIM_ICON, AREA_LABEL },
 };

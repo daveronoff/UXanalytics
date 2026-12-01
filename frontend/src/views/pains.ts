@@ -1,9 +1,8 @@
 // Pains and needs: filter chips by signal over cards of pains, then what people need and can't find.
 import { html, nothing } from "lit";
-import "@material/web/chips/chip-set.js";
-import "@material/web/chips/filter-chip.js";
+import "../components/select-chip";
 import "@material/web/button/text-button.js";
-import { LightView, cardHead, focusLine, h, icon, pageHeader, raw, type Data } from "./ui";
+import { LightView, cardHead, filterRow, h, icon, pageHeader, raw, type Data } from "./ui";
 
 let signalFilter = "all";   // kept across re-renders (changing the persona focus redraws the view)
 
@@ -23,15 +22,13 @@ export class UxaPains extends LightView {
     const trend = Object.fromEntries(d.trends.pains.map((p: Data) => [p.signal + p.where, p]));
     const shown = Object.entries(bySignal).filter(([s]) => this.filter === "all" || s === this.filter);
     return html`
-      ${pageHeader("Pains and needs", html`${focusLine(d)} · severity = share of visitors affected × signal weight`)}
+      ${pageHeader("Pains and needs", "Severity = share of visitors affected × signal weight", undefined, filterRow(this, "pains",
+        Object.keys(bySignal).length > 1 ? html`<uxa-select-chip label="Signal" icon="triangle-alert" .value=${this.filter}
+          .options=${Object.entries(bySignal).map(([s, rows]) => ({ value: s, label: H.short(rows[0].signal_label), count: rows.length, icon: H.SIGNAL_ICON[s] || "triangle-alert" }))}
+          @change=${(e: CustomEvent<string>) => this.setFilter(e.detail)}></uxa-select-chip>` : nothing))}
       ${!d.available.click_signals ? html`<section class="m3-card m3-banner">${icon("info")}<p>Only Google Analytics is connected, so frustration is read from behaviour:
         going straight back, forms started but not sent or started twice, reworded searches, 404 pages and very short visits. Rage clicks, dead clicks and errors need a session analytics tool.</p>
         <md-text-button @click=${() => this.go("connectors")}>See connectors</md-text-button></section>` : nothing}
-      ${Object.keys(bySignal).length > 1 ? html`<md-chip-set class="m3-filters" aria-label="Filter by signal">
-        <md-filter-chip label="All signals" ?selected=${this.filter === "all"} @click=${() => this.setFilter("all")}></md-filter-chip>
-        ${Object.entries(bySignal).map(([s, rows]) => html`<md-filter-chip label=${`${H.short(rows[0].signal_label)} (${rows.length})`} ?selected=${this.filter === s}
-          @click=${() => this.setFilter(this.filter === s ? "all" : s)}></md-filter-chip>`)}
-      </md-chip-set>` : nothing}
       <div class="m3-grid-2">${shown.map(([sig, rows]) => html`<section class="m3-card">
         ${cardHead(H.SIGNAL_ICON[sig] || "triangle-alert", H.short(rows[0].signal_label), raw(H.ev(rows[0].claims.signal)))}
         <ul class="m3-list divided">${rows.map((p: Data) => { const tr = trend[p.signal + p.where]; return html`<li class="m3-list-item">

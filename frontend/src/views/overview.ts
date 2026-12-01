@@ -1,7 +1,7 @@
 // Overview, as an M3 feed with a supporting pane: headline numbers, then what changed and why
 // (insight cards with lists), and beside it the persona groups as a list to focus on.
 import { html, nothing } from "lit";
-import { LightView, cardHead, focusLine, h, icon, pageHeader, raw, statRow, type Data } from "./ui";
+import { LightView, cardHead, filterRow, h, icon, pageHeader, raw, statRow, type Data } from "./ui";
 
 export function periodStats(d: Data) {
   const per = d.trends.periods, H = h();
@@ -68,7 +68,7 @@ export class UxaOverview extends LightView {
     if (!d) return nothing;
     const p = d._persona, days = d.trends.periods.days || 30;
     return html`
-      ${pageHeader("Overview", html`${focusLine(d)} · last ${days} days compared with the ${days} days before`)}
+      ${pageHeader("Overview", `Last ${days} days compared with the ${days} days before`, undefined, filterRow(this, "overview"))}
       ${p ? this.personaBanner(p) : nothing}
       ${periodStats(d)}
       <div class="m3-feed ${p ? "single" : ""}">
