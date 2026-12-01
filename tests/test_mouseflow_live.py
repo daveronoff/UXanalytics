@@ -169,3 +169,15 @@ def test_daily_sync_pulls_mouseflow_when_configured(eng, monkeypatch):
     entry = eng.run_sync("test")
     assert entry["ok"] and entry["mouseflow"]["ok"] and entry["mouseflow"]["recordings"] == 2
     assert eng.data_mode == "uploaded"                       # real recordings replace the demo data
+
+
+def test_pull_runs_in_the_background_once(eng, monkeypatch):
+    import threading
+    gate = threading.Event()
+    monkeypatch.setattr(Engine, "sync_mouseflow", lambda self, trigger="manual", connector=None: gate.wait(5) or {"ok": True})
+    assert eng.start_mouseflow_pull()["started"] is True
+    assert eng.start_mouseflow_pull() == {"started": False, "running": True}   # no second pull while one runs
+    assert eng.mouseflow_status()["running"] is True
+    gate.set()
+    eng._mf_thread.join(5)
+    assert eng.mouseflow_status()["running"] is False

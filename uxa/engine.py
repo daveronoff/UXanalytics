@@ -82,6 +82,7 @@ class Engine:
                                         own_domain=self.taxonomy.site.get("domain"))
         self._cache: dict[str, Any] | None = None
         self._lock = threading.Lock()
+        self._mf_thread: threading.Thread | None = None
 
     # ------------------------------------------------------------------ ingest
 
@@ -273,6 +274,7 @@ class Engine:
         st = self.store.get_kv("mouseflow_sync", {}) or {}
         month = self.clock().strftime("%Y-%m")
         return {"configured": MouseflowConnector.configured(), "region": os.environ.get("MOUSEFLOW_REGION", "eu"),
+                "running": self._mf_thread is not None and self._mf_thread.is_alive(),
                 "website": st.get("website"), "last": st.get("last"), "backfilled": bool(st.get("backfilled")),
                 "calls_this_month": (st.get("calls") or {}).get(month, 0), "monthly_quota": MONTHLY_QUOTA,
                 "per_day": int(os.environ.get("MOUSEFLOW_PER_DAY", 200))}
@@ -297,6 +299,15 @@ class Engine:
         self._count_calls(st, getattr(conn, "calls", 0) if conn else 0)
         self.store.set_kv("mouseflow_sync", st)
         return out
+
+    def start_mouseflow_pull(self, trigger: str = "manual") -> dict:
+        """Run sync_mouseflow in the background. The first pull loads weeks of data and can take
+        longer than a browser or proxy keeps a request open; the page polls mouseflow_status()."""
+        if self._mf_thread is not None and self._mf_thread.is_alive():
+            return {"started": False, "running": True}
+        self._mf_thread = threading.Thread(target=self.sync_mouseflow, args=(trigger,), name="uxa-mouseflow-pull", daemon=True)
+        self._mf_thread.start()
+        return {"started": True, "running": True}
 
     def sync_mouseflow(self, trigger: str = "manual", connector=None) -> dict:
         """Pull sampled recordings from the Mouseflow API: the last MOUSEFLOW_BACKFILL_DAYS on the

@@ -4907,13 +4907,13 @@ var Hi = {
       <div class="m3-list-headline">Live API not set up</div>
       <div class="m3-list-supporting">Set <code>MOUSEFLOW_EMAIL</code>, <code>MOUSEFLOW_API_KEY</code>, <code>MOUSEFLOW_WEBSITE_ID</code> and <code>MOUSEFLOW_REGION=eu</code> on the server,
         then the daily sync pulls recordings by itself. Until then, upload an export.</div></div></div>`;
-		let i = n ? n.ok ? `Last pull ${t.fmtDateTime(n.at)}: ${t.num(n.recordings)} recordings from ${n.days} day${n.days === 1 ? "" : "s"}, ${t.num(n.joined_to_ga4_visits)} joined to GA4 visits, ${t.num(n.own_visits)} as separate visits.` : `Last pull ${t.fmtDateTime(n.at)} failed: ${n.error}` : "Not pulled yet. The first pull loads the last 65 days.";
+		let i = e.running ? "Pulling from Mouseflow right now…" : n ? n.ok ? `Last pull ${t.fmtDateTime(n.at)}: ${t.num(n.recordings)} recordings from ${n.days} day${n.days === 1 ? "" : "s"}, ${t.num(n.joined_to_ga4_visits)} joined to GA4 visits, ${t.num(n.own_visits)} as separate visits.` : `Last pull ${t.fmtDateTime(n.at)} failed: ${n.error}` : "Not pulled yet. The first pull loads the last 65 days.";
 		return w`<div class="m3-sync">${q("cloud-sync")}<div class="m3-list-text">
       <div class="m3-list-headline">Live API${r ? `: ${r}` : ""} (${String(e.region).toUpperCase()})</div>
       <div class="m3-list-supporting">${i} ${t.num(e.per_day)} recordings sampled per day, runs with the daily sync.
         ${t.num(e.calls_this_month)} of ${t.num(e.monthly_quota)} API calls used this month.</div></div>
       <md-text-button data-mf-test>Test connection</md-text-button>
-      <md-text-button data-mf-sync>Pull now</md-text-button></div>`;
+      <md-text-button data-mf-sync ?disabled=${e.running}>Pull now</md-text-button></div>`;
 	}
 	sync(e) {
 		let t = G(), n = e.last;
