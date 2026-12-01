@@ -61,8 +61,8 @@ class Store:
         self.db.commit()
         return cur.rowcount
 
-    def purge_older_than(self, days: int) -> int:
-        cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+    def purge_older_than(self, days: int, now: datetime | None = None) -> int:
+        cutoff = ((now or datetime.now(timezone.utc)) - timedelta(days=days)).isoformat()
         cur = self.db.execute("DELETE FROM sessions WHERE started_at < ?", (cutoff,))
         self.db.commit()
         return cur.rowcount
