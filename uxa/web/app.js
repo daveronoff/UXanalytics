@@ -1041,7 +1041,8 @@ window.uxa = {
   avatar: (p, size) => avatar(p, size),
   // building blocks the Lit views reuse (charts and evidence markers stay one implementation)
   h: { ev, bars, dist, sparkline, delta, whoCards, journeyMap, draftPanel, historyPanel, teamCardPanel, continuityCard,
-    lineChart, pct, num, cap, fmtDate, gc, gshape, scopeName, SIGNAL_ICON, STAGE_ICON, FEEL_ICON, TONE_ICON, CHANNEL_ICON },
+    lineChart, scatter, statusFor, dedupeTerms, connectorName, short, pct, num, cap, fmtDate, gc, gshape, scopeName,
+    SIGNAL_ICON, STAGE_ICON, FEEL_ICON, TONE_ICON, CHANNEL_ICON, KIND_ICON, DIM_ICON, AREA_LABEL },
 };
 // The URL says where to start: /trends?persona=charlie, or /personas/charlie
 {
