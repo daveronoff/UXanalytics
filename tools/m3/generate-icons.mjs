@@ -113,7 +113,11 @@ const ICONS = {
   "share": "ios_share",
   "x": "close",
   "file": "draft",
-  "type": "title"
+  "type": "title",
+  // app shell
+  "menu": "menu", "menu-open": "menu_open", "check": "check", "theme-auto": "brightness_auto",
+  "light-mode": "light_mode", "dark-mode": "dark_mode", "contrast": "contrast", "arrow-drop-down": "arrow_drop_down",
+  "settings": "settings"
 };
 
 // Filled variants, for icons that can show a selected state (the section tabs).

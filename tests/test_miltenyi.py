@@ -177,3 +177,14 @@ def test_api_connectors_cards_and_scope(engine, monkeypatch):
     assert client.post("/api/persona-cards", json={"content": "not: [valid"}).status_code == 400
     assert client.delete("/api/persona-cards").json()["cards"] == 0
     assert client.get("/").status_code == 200
+
+
+def test_ui_sections_have_their_own_urls(engine, monkeypatch):
+    monkeypatch.setenv("UXA_DEMO", "0")
+    client = TestClient(create_app(engine))
+    for path in ("/", "/trends", "/personas", "/personas/charlie", "/connectors"):
+        r = client.get(path)
+        assert r.status_code == 200 and "uxa-app-shell" in r.text, path
+    assert client.get("/not-a-section").status_code == 404
+    assert client.get("/static/app/shell.js").status_code == 200
+    assert client.get("/healthz").status_code == 200

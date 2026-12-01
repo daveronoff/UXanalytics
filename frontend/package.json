@@ -1,0 +1,19 @@
+{
+  "name": "uxa-frontend",
+  "private": true,
+  "type": "module",
+  "description": "Material 3 app shell for UX Analytics (Lit + Material Web). Built into uxa/web/app/, which is committed, so running the server needs no Node.",
+  "scripts": {
+    "build": "vite build",
+    "watch": "vite build --watch",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@material/web": "2.5.0",
+    "lit": "3.3.3"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vite": "8.4.0"
+  }
+}
