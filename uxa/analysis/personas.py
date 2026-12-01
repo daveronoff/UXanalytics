@@ -116,8 +116,12 @@ def build_personas(profiles: dict[str, Profile], tax: Taxonomy, k_anon: int, log
             title = f"unexplained group, mostly {tax.role_titles.get(top_role, (top_role or 'visitors').lower())}"
             alias = _alias(title, used_names)
         validation = _survey_validation(members, h["role"] if h else None, tax)
+        drafted = bool(h and str(h.get("origin", "")).startswith("accepted draft"))
         identity = hyp.identity_claim(h, f, sig, role_label, validation,
-                                      cap=tax.evidence_caps.get(h["role"], 0.7) if h else 0.45)
+                                      cap=0.45 if drafted else tax.evidence_caps.get(h["role"], 0.7) if h else 0.45)
+        if drafted and identity["basis"] != "validated":
+            identity["why"] += (" This hypothesis was drafted from this same group's data, so its fit is circular "
+                                "and cannot raise confidence; it stays low until checked with people or a survey.")
         tasks = agg.task_stats(members, tax, k_anon, log)
         pains = agg.pain_stats(members, tax, k_anon, log, limit=12)
         needs = agg.need_stats(members, k_anon, log)

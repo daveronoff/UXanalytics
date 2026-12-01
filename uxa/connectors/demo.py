@@ -98,6 +98,9 @@ class DemoConnector:
         return ev.get("end", 0) <= d <= ev["start"]
 
     def _volume(self, arch: str, t: datetime) -> float:
+        active = self.cfg["archetypes"][arch].get("active_days")
+        if active and self._days_ago(t) > active:
+            return 0.0                    # this group only exists in the most recent days
         m = 1 + (self.growth.get(arch, 1.0) - 1) * self._progress(t)
         for ev in self.timeline:
             if self._active(ev, t):

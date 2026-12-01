@@ -76,6 +76,19 @@ CONNECTORS = [
         "privacy": "Research consent required; free text is scrubbed; never asks for special-category data.",
     },
     {
+        "id": "ai_drafts", "name": "AI drafting with Claude (optional)", "icon": "sparkles", "category": "Assistant",
+        "implemented": True,
+        "provides": ["Drafted persona hypotheses for behaviour groups nothing explains yet"],
+        "helps": ["Turns an unexplained group into a named, testable hypothesis within minutes",
+                  "Without it, drafts are written by rules from the same data"],
+        "improves": ["persona"],
+        "setup": ["Python 3.10 or newer: pip install anthropic",
+                  "Set ANTHROPIC_API_KEY (or run `ant auth login`) and UXA_AI_DRAFTS=1, then restart"],
+        "privacy": "Only the group's aggregated, k-anonymous profile is sent to Anthropic (shares of content, tasks, "
+                   "channels, roles, and searches used by at least 5 visitors). Needs a data processing agreement "
+                   "and an entry in the record of processing.",
+    },
+    {
         "id": "search_console", "name": "Google Search Console", "icon": "search", "category": "Intent",
         "implemented": False,
         "provides": ["Google searches that led to each page (aggregated)", "Impressions and click-through per query"],

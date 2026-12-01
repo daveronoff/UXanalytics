@@ -3,14 +3,17 @@ from __future__ import annotations
 
 import os
 import threading
+import time
 from collections import Counter
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable, Optional
 
 from .analysis import aggregate as agg
 from .analysis.confidence import CAUSE_CAP, SIGNAL_RELIABILITY, claim
+from .analysis.continuity import faded, fingerprint, update_registry
+from .analysis.drafting import ai_enabled, draft
 from .analysis.hypotheses import compare_card, group_signature, load_hypotheses
 from .analysis.insights import headline_insights
 from .analysis.organizations import org_stats
@@ -63,7 +66,7 @@ class Engine:
             Path(s.db_path).parent.mkdir(parents=True, exist_ok=True)
         self.store = Store(s.db_path)
         self.taxonomy = Taxonomy.load(s.taxonomy_path)
-        self.hypotheses = load_hypotheses(s.site_dir)
+        self.base_hypotheses = load_hypotheses(s.site_dir)
         self.pseudo = Pseudonymizer(s.secret, s.rotation)
         if resolver is None:
             resolver = IPinfoResolver() if os.environ.get("IPINFO_TOKEN") else NullResolver()
@@ -116,7 +119,10 @@ class Engine:
         self.store.set_kv("demographics", None)
         self.pipeline.stats = type(self.pipeline.stats)()
         self.pipeline.resolver = demo_resolver(self.settings.site)
-        return self.sync(DemoConnector(self.settings.site, visitors=visitors, sources=sources))
+        out = self.sync(DemoConnector(self.settings.site, visitors=visitors, sources=sources))
+        if not self.store.get_kv("persona_registry"):
+            self.backfill_continuity()
+        return out
 
     def set_source(self, source: str, enabled: bool) -> dict:
         from .connectors.demo import ALL_SOURCES
@@ -127,8 +133,117 @@ class Engine:
         self.store.audit("connector", {"source": source, "enabled": enabled, "mode": "demo"})
         return self.load_demo(src)
 
+    @property
+    def hypotheses(self) -> list[dict]:
+        """Hypotheses from personas.yaml plus drafts a person accepted in the app."""
+        return self.base_hypotheses + (self.store.get_kv("accepted_hypotheses", []) or [])
+
+    def accept_draft(self, key: str) -> dict:
+        drafts = self.store.get_kv("drafts", {}) or {}
+        d = drafts.get(key)
+        if not d:
+            raise KeyError(key)
+        h = {"id": f"draft_{key}", "alias": d["alias"], "title": d["title"], "role": d.get("role"),
+             "summary": d.get("summary", ""), "topics": d.get("topics", {}), "tasks": [],
+             "rationale": d.get("rationale", ""), "validate": d.get("validate", ""),
+             "source": "assumption", "origin": f"accepted draft ({d.get('drafted_by', 'rules')})",
+             "accepted_on": date.today().isoformat()}
+        accepted = [x for x in (self.store.get_kv("accepted_hypotheses", []) or []) if x["id"] != h["id"]] + [h]
+        self.store.set_kv("accepted_hypotheses", accepted)
+        self.store.audit("draft_accepted", {"key": key, "drafted_by": d.get("drafted_by")})
+        self._cache = None
+        return h
+
+    def remove_accepted(self, hypothesis_id: str) -> None:
+        accepted = [x for x in (self.store.get_kv("accepted_hypotheses", []) or []) if x["id"] != hypothesis_id]
+        self.store.set_kv("accepted_hypotheses", accepted)
+        self._cache = None
+
+    def redraft(self, key: str) -> None:
+        drafts = self.store.get_kv("drafts", {}) or {}
+        drafts.pop(key, None)
+        self.store.set_kv("drafts", drafts)
+        self._cache = None
+
+    def backfill_continuity(self, days_back: Iterable[int] = (42, 28, 14)) -> None:
+        """Seed the persona registry with snapshots from earlier dates (on a fresh database), so
+        persona history and emerging groups are visible from the first day."""
+        sessions = self.store.all()
+        today = date.today()
+        for d in sorted(days_back, reverse=True):
+            cutoff = datetime.now(timezone.utc) - timedelta(days=d)
+            subset = [s for s in sessions if cutoff - timedelta(days=90) <= s.started_at < cutoff]
+            profiles = build_profiles(subset, self.taxonomy)
+            built = build_personas(profiles, self.taxonomy, self.settings.k_anon, SuppressionLog(), self.hypotheses)
+            self._apply_continuity(built, today - timedelta(days=d))
+
+    def _apply_continuity(self, built: dict, day: date) -> dict:
+        personas = built["personas"]
+        groups = [{"id": p["id"], "fp": fingerprint(p["_sig"]), "alias": p["alias"], "title": p["title"],
+                   "identity_source": p["identity_source"], "visitors": p["visitors"], "share": p["share"]}
+                  for p in personas]
+        registry, recs = update_registry(self.store.get_kv("persona_registry"), groups, day)
+        self.store.set_kv("persona_registry", registry)
+        id_map = {}
+        for p in personas:
+            rec = recs[p["id"]]
+            id_map[p["id"]] = rec["key"]
+            if p["identity_source"] == "unexplained" and rec["alias"] != p["alias"]:
+                p["summary"] = p["summary"].replace(p["alias"], rec["alias"], 1)
+                p["alias"], p["title"] = rec["alias"], rec["title"]
+                p["name"] = rec["title"][0].upper() + rec["title"][1:]
+            p["id"] = rec["key"]
+            p["continuity"] = {k: rec[k] for k in ("first_seen", "emerging", "match_score", "history")}
+        cards = built["cards"]
+        for m in cards["matched"]:
+            m["persona"] = id_map.get(m["persona"], m["persona"])
+        cards["suggested_new"] = [id_map.get(x, x) for x in cards["suggested_new"]]
+        for h in built["unsupported"]:
+            if h.get("overlaps_persona"):
+                h["overlaps_persona"] = id_map.get(h["overlaps_persona"], h["overlaps_persona"])
+        return registry
+
+    # ------------------------------------------------------------------ daily sync
+
+    def run_sync(self, trigger: str = "manual") -> dict:
+        """Pull the latest data. With GA4 credentials: the last 3 days from the BigQuery export
+        (idempotent, visits are upserted). Without: refresh the demo data to today."""
+        started = datetime.now(timezone.utc)
+        status = self.store.get_kv("sync_status", {}) or {}
+        try:
+            if os.environ.get("GA4_BQ_PROJECT") and os.environ.get("GA4_BQ_DATASET"):
+                from .connectors.ga4 import GA4BigQueryConnector
+                conn = GA4BigQueryConnector(os.environ["GA4_BQ_PROJECT"], os.environ["GA4_BQ_DATASET"],
+                                            key_events=self.taxonomy.key_conversions or ())
+                stats, mode = self.sync(conn, days=3), "GA4 BigQuery export, last 3 days"
+            else:
+                stats, mode = self.load_demo(self.sources | {"ga4"}), "demo data refreshed to today"
+            entry = {"at": started.isoformat(), "trigger": trigger, "ok": True, "mode": mode,
+                     "stored": stats.get("stored"), "seconds": round((datetime.now(timezone.utc) - started).total_seconds(), 1)}
+        except Exception as e:                       # a failed sync must not take the app down
+            entry = {"at": started.isoformat(), "trigger": trigger, "ok": False, "error": str(e)[:300]}
+        status["last"] = entry
+        status["history"] = ([entry] + status.get("history", []))[:14]
+        self.store.set_kv("sync_status", status)
+        self.store.audit("sync", entry)
+        self._cache = None
+        return entry
+
+    def sync_status(self) -> dict:
+        status = self.store.get_kv("sync_status", {}) or {}
+        return {**status, "schedule": os.environ.get("UXA_SYNC_TIME", "06:30"),
+                "enabled": os.environ.get("UXA_DAILY_SYNC", "1") == "1",
+                "next": _next_run(os.environ.get("UXA_SYNC_TIME", "06:30")).isoformat()}
+
     def connectors(self) -> list[dict]:
-        return connector_status(self.sources, len(self.store.get_kv("persona_cards", []) or []))
+        out = connector_status(self.sources, len(self.store.get_kv("persona_cards", []) or []))
+        for c in out:
+            if c["id"] == "ga4":
+                c["sync"] = self.sync_status()
+            if c["id"] == "ai_drafts":
+                c["status"] = "connected" if ai_enabled() else "available"
+                c["mode"] = None
+        return out
 
     def set_cards(self, cards: list[dict]) -> None:
         self.store.set_kv("persona_cards", cards)
@@ -159,6 +274,7 @@ class Engine:
         cards = self.store.get_kv("persona_cards", []) or []
 
         built = build_personas(profiles, tax, k, log, self.hypotheses, cards)
+        registry = self._apply_continuity(built, date.today())
         personas = built["personas"]
         result: dict[str, Any] = {
             "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -171,11 +287,19 @@ class Engine:
             "unsupported_hypotheses": built["unsupported"],
             "cards": {**built["cards"], "uploaded": len(cards)},
             "organizations": org_stats(profiles, tax, k, log) if has_orgs else {"coverage": 0, "organizations": []},
+            "faded_personas": faded(registry, date.today(), {p["id"] for p in personas}),
+            "snapshots": registry["snapshots"],
+            "sync": self.sync_status(),
+            "ai_drafts": ai_enabled(),
         }
         change = {r["id"]: r for r in result["trends"]["personas"]}
         for p in personas:
             members = {vid: profiles[vid] for vid in p.pop("_members")}
-            p.pop("_sig", None)
+            sig = p.pop("_sig", None)
+            if sig:   # aggregated content mix, used by drafting and shown nowhere per visitor
+                total = sum(sig["topics"].values()) or 1
+                p["content_mix"] = [{"topic": t, "share": round(v / total, 3)}
+                                    for t, v in sorted(sig["topics"].items(), key=lambda kv: -kv[1])[:10]]
             p["trend"] = {"weekly": change[p["id"]]["weekly"], "change": change[p["id"]]["change"]}
             view = self._view(list(members.values()), tax, k, log, annotations, demographics, has_clicks)
             p["trends"] = view["trends"]
@@ -187,6 +311,22 @@ class Engine:
             if "_card" in p:
                 card_h, f = p.pop("_card")
                 p["team_card"] = compare_card(card_h, p, group_signature(list(members.values())), f, tax)
+        # drafted hypotheses for groups nothing explains (cached: drafted once per persona key)
+        drafts = self.store.get_kv("drafts", {}) or {}
+        used = {p["alias"] for p in personas} | {h["alias"] for h in self.hypotheses}
+        existing = [f"{p['alias']}, {p['title']}" for p in personas if p["identity_source"] != "unexplained"]
+        for p in personas:
+            if p["identity_source"] == "unexplained":
+                if p["id"] not in drafts:
+                    drafts[p["id"]] = draft(p, tax, existing, used)
+                    used.add(drafts[p["id"]]["alias"])
+                    self.store.audit("draft_created", {"key": p["id"], "drafted_by": drafts[p["id"]]["drafted_by"]})
+                p["draft"] = drafts[p["id"]]
+        self.store.set_kv("drafts", drafts)
+        for p in personas:
+            if p.get("hypothesis"):
+                h = next((x for x in self.hypotheses if x["id"] == p["hypothesis"]["id"]), {})
+                p["hypothesis"]["origin"] = h.get("origin", "written before looking at the data")
         result["groups"] = _persona_groups(personas)
         result["insights"] = headline_insights({**result, "personas": personas})
         result["assumptions"] = _assumption_register(result, has_clicks)
@@ -334,6 +474,33 @@ def _estimate_demographics(members: Iterable[Profile], demo: dict, k: int) -> Op
     return out
 
 
+def _next_run(hhmm: str) -> datetime:
+    """Next local occurrence of HH:MM."""
+    h, m = (int(x) for x in hhmm.split(":"))
+    now = datetime.now().astimezone()
+    nxt = now.replace(hour=h, minute=m, second=0, microsecond=0)
+    return nxt if nxt > now else nxt + timedelta(days=1)
+
+
+def start_daily_sync(engine: "Engine") -> Optional[threading.Thread]:
+    """Background thread that runs engine.run_sync() once a day at UXA_SYNC_TIME (local time).
+    Disable with UXA_DAILY_SYNC=0, e.g. when a cron job runs `python -m uxa sync` instead."""
+    if os.environ.get("UXA_DAILY_SYNC", "1") != "1":
+        return None
+    hhmm = os.environ.get("UXA_SYNC_TIME", "06:30")
+
+    def loop() -> None:
+        while True:
+            wait = (_next_run(hhmm) - datetime.now().astimezone()).total_seconds()
+            time.sleep(max(1.0, min(wait, 3600)))     # wake at least hourly; survives sleep/clock changes
+            if (_next_run(hhmm) - datetime.now().astimezone()).total_seconds() > 23.9 * 3600:
+                engine.run_sync("schedule")
+
+    t = threading.Thread(target=loop, name="uxa-daily-sync", daemon=True)
+    t.start()
+    return t
+
+
 def _persona_groups(personas: list[dict]) -> list[dict]:
     groups: dict[str, dict] = {}
     for p in personas:
@@ -367,6 +534,14 @@ def _assumption_register(r: dict, has_clicks: bool) -> list[dict]:
             d = p["demographics_estimate"]
             add("demographics", who, p["id"], f"Most likely aged {d['age'][0]['label']}"
                 + (f", {d['gender'][0]['label']} slightly more often" if d.get("gender") else "") + ".", d["claim"])
+    for p in r["personas"]:
+        if p.get("draft"):
+            d = p["draft"]
+            add("persona", f"{p['alias']}, {p['title']}", p["id"],
+                f"Draft: this group could be “{d['alias']}, {d['title']}”. {d.get('summary', '')}",
+                claim("assumption", 0.25, why=f"Drafted by {d['drafted_by']} from the group's aggregated behaviour. "
+                                              "Not reviewed by a person yet.",
+                      validate=d.get("validate", ""), improve_with=["persona_cards", "survey"]))
     for h in r["unsupported_hypotheses"]:
         add("persona", f"{h['alias']}, {h['title']}", None,
             f"Hypothesis “{h['title']}” is not supported as a separate group"

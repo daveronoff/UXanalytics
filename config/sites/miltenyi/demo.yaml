@@ -369,6 +369,35 @@ archetypes:
       feedback: ["We need higher throughput for tumor dissociation.",
                  "Show MACSima Platform data on FFPE samples."]
 
+  organoid_newcomer:        # EMERGING: appears only in the last 24 days, mostly referred by AI assistants.
+    weight: 0.35            # No persona hypothesis describes it, so it shows up as an unexplained group.
+    active_days: 24
+    device: [0.8, 0.18]
+    weekday: 0.8
+    orgish: 0.5
+    org_industries: [Biotech, Academic research, Pharma]
+    referrers: [["https://chatgpt.com/", 5], ["https://www.perplexity.ai/", 2], ["https://www.google.com/", 2]]
+    entry: [/products/tumor-dissociation-kit-human.html, /products/stemmacs-msc-expansion-medium-human.html,
+            /applications/pluripotent-stem-cells.html]
+    pages:
+      - [/products/tumor-dissociation-kit-human.html, 3]
+      - [/products/stemmacs-msc-expansion-medium-human.html, 2]
+      - [/products/pluripotent-stem-cell-microbeads-human.html, 2]
+      - [/applications/pluripotent-stem-cells.html, 3]
+      - [/products/macs-sample-preparation/tissue-dissociation-kits.html, 2]
+      - [/resources/miltenyi-university/automated-closed-manufacturing-and-sorting-of-pscs-and-their-derivatives.html, 1]
+      - [/products/macs-imaging-and-spatial-biology/macsima-platform.html, 1]
+    searches: [[organoid dissociation, 7], [3d cell culture, 5], [organoid, 6], [intestinal organoid protocol, 0],
+               [organoid single cell suspension, 0], [matrigel removal, 0]]
+    friction:
+      - [/applications/pluripotent-stem-cells.html, u_turn, 0.35]
+      - [/products/tumor-dissociation-kit-human.html, form_abandon, 0.1]
+    conversions: [[purchase, 0.15, /shop/checkout/confirmation]]
+    download: true
+    download_file: protocol.pdf
+    sessions: [1, 3]
+    depth: [2, 7]
+
   job_seeker:
     weight: 0.06
     device: [0.45, 0.53]

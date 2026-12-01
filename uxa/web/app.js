@@ -187,7 +187,7 @@ function sedcard(p, pressed = false) {
   return `<button class="sed" data-scope="${p.id}" aria-pressed="${pressed}" style="--gc:${gc(p.group)}">
     <div class="sed-top">${avatar(p)}<div><h3>${esc(p.alias)}</h3><div class="title">${esc(cap(p.title))}</div></div>
       <span class="share" data-tip="${esc(`${num(p.visitors)} visitors`)}">${pct(p.share)}</span></div>
-    <div>${ev(p.claims.identity)}</div>
+    <div class="actions">${ev(p.claims.identity)}${p.continuity && p.continuity.emerging ? `<span class="tag-new" data-tip="${esc(`First seen ${fmtDate(p.continuity.first_seen)}. A group of this kind did not exist in earlier snapshots.`)}">${ICON("sparkles", "sm")} Emerging since ${fmtDate(p.continuity.first_seen)}</span>` : ""}</div>
     <div class="sed-stats">
       <div>Converts<b>${pct(p.metrics.conversion_rate)}</b></div>
       <div>Task success<b>${pct(p.metrics.task_success_rate)}</b></div>
@@ -318,6 +318,7 @@ const views = {
       <ul class="ins-list">${d.unsupported_hypotheses.map((h) => `<li><span class="tone-neutral">${ICON("user")}</span><div>
         <div class="t">${esc(h.alias)}, ${esc(h.title)} ${ev({ basis: "assumption", confidence: "low", why: h.rationale, validate: h.validate })}</div>
         <div class="x">${esc(h.summary || "")} ${h.overlaps_with ? `Its expected behaviour overlaps with ${esc(h.overlaps_with)}, who explains that group better.` : "No behaviour group fits it."}</div></div></li>`).join("")}</ul></section>` : ""}
+    ${continuityCard(d)}
     ${sedcardUpload(d)}`;
   },
 
@@ -537,6 +538,7 @@ function connectorCard(c) {
       <div><h4>How it helps</h4><ul>${c.helps.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div></div>
     <div><h4>Makes more certain</h4>${c.improves_labels.map((x) => `<span class="link-chip">${esc(x)}</span>`).join("")}</div>
     <details><summary>Setup and privacy</summary><ul style="margin-top:6px">${c.setup.map((x) => `<li>${esc(x)}</li>`).join("")}</ul><p style="margin-top:6px">${ICON("shield-check", "sm")} ${esc(c.privacy)}</p></details>
+    ${c.sync ? syncBox(c.sync) : ""}
     ${actions ? `<div class="actions">${actions}</div>` : ""}
   </article>`;
 }
@@ -575,14 +577,17 @@ function personaDetail(p) {
   return `
   <article class="card pdetail" aria-label="Persona ${esc(p.alias)}" style="--gc:${col}">
     <div class="head">${avatar(p, 76)}<div style="flex:1;min-width:240px"><h2>${esc(p.alias)}, ${esc(p.title)} ${ev(p.claims.identity)}</h2>
-      <p class="muted small">${ICON(p.group.icon, "sm")} ${esc(p.group.label)}, ${num(p.visitors)} visitors, ${pct(p.share)} of engaged visitors
-      ${p.identity_source === "team" ? ", named from your sedcard" : p.identity_source === "unexplained" ? ", not explained by any hypothesis" : ""}</p></div>
+      <p class="muted small">${ICON(p.group.icon, "sm")} ${esc(p.group.label)}, ${num(p.visitors)} visitors, ${pct(p.share)} of engaged visitors${p.identity_source === "team" ? ", named from your sedcard" : p.identity_source === "unexplained" ? ", not explained by any hypothesis" : ""}</p></div>
       <button class="btn secondary" data-scope="all">Show all visitors</button></div>
     <p style="max-width:80ch">${esc(p.summary)}</p>
     ${p.hypothesis ? `<div class="hypo"><strong>${ICON("lightbulb", "sm")} Our hypothesis: ${esc(p.hypothesis.alias)}, ${esc(p.hypothesis.title)}</strong>
       <span>${esc(p.hypothesis.summary || "")}</span><span class="muted">Why we assumed it: ${esc(p.hypothesis.rationale || "")}</span>
       <span class="muted">How to check: ${esc(p.hypothesis.validate || "")}</span>
-      <span class="muted">Fit with the data: ${p.hypothesis.fit.score.toFixed(2)} (content mix ${p.hypothesis.fit.topic.toFixed(2)}, role ${pct(p.hypothesis.fit.role)}, tasks ${p.hypothesis.fit.tasks.toFixed(2)})</span></div>` : ""}
+      <span class="muted">Fit with the data: ${p.hypothesis.fit.score.toFixed(2)} (content mix ${p.hypothesis.fit.topic.toFixed(2)}, role ${pct(p.hypothesis.fit.role)}, tasks ${p.hypothesis.fit.tasks.toFixed(2)})</span>
+      <span class="muted">Origin: ${esc(p.hypothesis.origin || "")}</span>
+      ${String(p.hypothesis.id).startsWith("draft_") ? `<div class="actions"><button class="btn secondary" data-remove-hyp="${esc(p.hypothesis.id)}">Remove this accepted draft</button></div>` : ""}</div>` : ""}
+    ${p.draft ? draftPanel(p) : ""}
+    ${historyPanel(p)}
     ${tc && tc.checks ? `<section><div class="section-title">${ICON("id-card", "sm")} Your sedcard compared with the data</div>
       <div class="table-wrap"><table><thead><tr><th>Field</th><th>Your card</th><th>What the data shows</th><th>Verdict</th><th>Evidence</th></tr></thead><tbody>
       ${tc.checks.map((c) => `<tr><td><strong>${esc(c.field)}</strong></td><td>${esc(c.card)}</td><td class="muted">${esc(c.data)}</td>
@@ -607,6 +612,82 @@ function personaDetail(p) {
       <div class="chain">${jm.map((s) => `<span class="pill" data-tip="${esc(`${pct(s.share)} reach this stage, feels ${s.feeling}`)}">${ICON(STAGE_ICON[s.stage] || "flag", "sm")}${esc(s.stage)} <span class="feel ${s.feeling}">${ICON(FEEL_ICON[s.feeling], "sm")}</span></span>`).join(ICON("arrow-right", "sm"))}</div>
       <p class="note"><a href="#" data-tab-link="journeys">Open ${esc(p.alias)}'s full journey map</a></p></section>
   </article>`;
+}
+
+function fmtDateTime(iso) {
+  return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
+function syncBox(sy) {
+  const last = sy.last;
+  return `<div class="hypo"><strong>${ICON("repeat", "sm")} Daily sync ${sy.enabled ? `at ${esc(sy.schedule)}` : "is off"}</strong>
+    <span class="muted">${last ? `Last run ${fmtDateTime(last.at)}: ${last.ok ? `${esc(last.mode)}, ${num(last.stored)} visits stored in ${last.seconds} s` : `failed (${esc(last.error)})`}` : "Not run yet."}</span>
+    ${sy.enabled ? `<span class="muted">Next run ${fmtDateTime(sy.next)}.</span>` : `<span class="muted">Turn it on with UXA_DAILY_SYNC=1, or run <code>python -m uxa sync --source ga4</code> from cron.</span>`}
+    <div class="actions"><button class="btn secondary" data-sync-now>${ICON("repeat", "sm")} Sync now</button></div></div>`;
+}
+
+function draftPanel(p) {
+  const d = p.draft;
+  return `<div class="hypo draft"><strong>${ICON("sparkles", "sm")} Drafted hypothesis: ${esc(d.alias)}, ${esc(d.title)}
+      ${ev({ basis: "assumption", confidence: "low", why: `Drafted by ${d.drafted_by} from this group's aggregated behaviour. Not reviewed by a person.`, validate: d.validate })}</strong>
+    <span>${esc(d.summary)}</span>
+    ${d.jobs && d.jobs.length ? `<span class="muted">Jobs: ${d.jobs.map(esc).join("; ")}</span>` : ""}
+    <span class="muted">Why: ${esc(d.rationale)}</span>
+    ${d.uncertainties ? `<span class="muted">What could make this wrong: ${esc(d.uncertainties)}</span>` : ""}
+    <span class="muted">How to check: ${esc(d.validate)}</span>
+    ${d.note ? `<span class="muted">${esc(d.note)}</span>` : ""}
+    <details><summary>What the drafter saw (aggregated, no individual visitors)</summary>
+      <pre class="profile">${esc(JSON.stringify(d.profile, null, 2))}</pre></details>
+    <div class="actions">
+      <button class="btn" data-accept-draft="${p.id}">${ICON("circle-check", "sm")} Accept as hypothesis</button>
+      <button class="btn secondary" data-redraft="${p.id}">Draft again</button>
+      <button class="btn secondary" data-download-draft="${p.id}">Download as YAML</button>
+    </div>
+    <span class="note">Accepting adds it to the hypotheses the data is tested against. Because it was drafted from this group's own data, it stays low confidence until you check it with people.</span></div>`;
+}
+
+function historyPanel(p) {
+  const c = p.continuity;
+  if (!c) return "";
+  const hist = c.history || [];
+  return `<section><div class="section-title">${ICON("clock", "sm")} History</div>
+    <p class="small muted">First seen ${fmtDate(c.first_seen)}${c.emerging ? ", emerging" : ""}. Share of engaged visitors at each snapshot:</p>
+    <div class="chain" style="margin-top:6px">${hist.map((h) => `<span class="pill plain" data-tip="${esc(`${num(h.visitors)} visitors`)}">${fmtDate(h.date)}: ${pct(h.share, 1)}</span>`).join(ICON("arrow-right", "sm"))}</div></section>`;
+}
+
+function continuityCard(d) {
+  const emerging = d.personas.filter((p) => p.continuity && p.continuity.emerging);
+  return `<section class="card">${cardHead("clock", "Persona history", `${d.snapshots.length} snapshots since ${d.snapshots.length ? fmtDate(d.snapshots[0]) : "today"}`)}
+    <p class="explain" style="margin-bottom:12px"><span>Each recalculation regroups visitors from scratch. Groups are matched to earlier snapshots by their content and role mix, so personas keep their names and history.
+      New groups are flagged as emerging; groups that disappear are listed as faded.</span></p>
+    <div class="grid g2">
+      <div><h4>Emerging</h4>${emerging.length ? `<div class="mini-avatars">${emerging.map((p) => `<button class="mini" data-scope="${p.id}" style="--gc:${gc(p.group)}">${avatar(p, 24)}${esc(p.alias)} <span class="muted">since ${fmtDate(p.continuity.first_seen)}, ${pct(p.share)}</span></button>`).join("")}</div>` : `<p class="muted small">No new groups in the last three weeks.</p>`}</div>
+      <div><h4>Faded</h4>${d.faded_personas.length ? `<ul class="ins-list">${d.faded_personas.map((f) => `<li><span class="tone-neutral">${ICON("trending-down", "sm")}</span><div class="x"><strong>${esc(f.alias)}</strong>, ${esc(f.title)}: last seen ${fmtDate(f.last_seen)}${f.last_share != null ? ` at ${pct(f.last_share, 1)}` : ""}</div></li>`).join("")}</ul>` : `<p class="muted small">No persona has disappeared.</p>`}</div>
+    </div></section>`;
+}
+
+async function post(url, body, busyText) {
+  busy(busyText);
+  try {
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+    if (!r.ok) throw new Error((await r.json()).detail || r.status);
+    await load();
+    render();
+  } catch (err) { alert(err.message); } finally { busy(null); }
+}
+
+function downloadDraft(key) {
+  const p = persona(key);
+  const d = p && p.draft;
+  if (!d) return;
+  const q = (v) => JSON.stringify(v ?? "");
+  const yaml = [`  - id: ${d.alias.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`, `    alias: ${d.alias}`, `    title: ${d.title}`,
+    `    role: ${d.role || "research_scientist"}`, `    summary: ${q(d.summary)}`, `    tasks: []`,
+    `    topics: {${Object.entries(d.topics || {}).map(([t, w]) => `${q(t)}: ${w}`).join(", ")}}`,
+    `    rationale: ${q(d.rationale)}`, `    validate: ${q(d.validate)}`, ""].join("\n");
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([yaml], { type: "text/yaml" })), download: `persona-${d.alias.toLowerCase()}.yaml` });
+  a.click();
+  URL.revokeObjectURL(a.href);
 }
 
 function dedupeTerms(rows) {
@@ -719,7 +800,9 @@ async function load() {
   if (!r.ok) throw new Error(`The server answered ${r.status}`);
   DATA = await r.json();
   if (scope !== "all" && !persona(scope)) scope = "all";
-  document.getElementById("site-name").textContent = `${DATA.site.name || "Your site"}, people rather than page views`;
+  const last = DATA.sync && DATA.sync.last;
+  document.getElementById("site-name").textContent = `${DATA.site.name || "Your site"}, people rather than page views`
+    + (last && last.ok ? `. Data synced ${fmtDateTime(last.at)}` : "");
 }
 
 async function toggleDemo(source, enabled) {
@@ -770,6 +853,15 @@ document.addEventListener("click", (e) => {
   const dm = e.target.closest("[data-demo]");
   if (dm) { toggleDemo(dm.dataset.demo, dm.dataset.enable === "true"); return; }
   if (e.target.closest("[data-download-template]")) { downloadTemplate(); return; }
+  if (e.target.closest("[data-sync-now]")) { post("/api/sync/run", null, "Syncing the latest data and rebuilding the analysis…"); return; }
+  const ad = e.target.closest("[data-accept-draft]");
+  if (ad) { const k = ad.dataset.acceptDraft; post(`/api/drafts/${k}/accept`, null, "Adding the draft to your hypotheses and testing it against the data…").then(() => setScope(k)); return; }
+  const rd = e.target.closest("[data-redraft]");
+  if (rd) { post(`/api/drafts/${rd.dataset.redraft}/redraft`, null, "Drafting again…"); return; }
+  const dd = e.target.closest("[data-download-draft]");
+  if (dd) { downloadDraft(dd.dataset.downloadDraft); return; }
+  const rh = e.target.closest("[data-remove-hyp]");
+  if (rh) { fetch(`/api/hypotheses/${rh.dataset.removeHyp}`, { method: "DELETE" }).then(load).then(() => render()); return; }
   if (e.target.closest("[data-remove-cards]")) removeCards();
 });
 document.addEventListener("change", (e) => {

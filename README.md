@@ -65,6 +65,28 @@ the signal is). Job roles inferred from reading behaviour are capped at medium u
 is unambiguous (careers, purchase-order upload); motivations and causes are capped too. The
 **Assumptions** tab lists every interpretation, least certain first.
 
+## Persona continuity, daily sync and drafted hypotheses
+
+- **Continuity.** Each recalculation regroups visitors from scratch, then matches every group to
+  the persona registry by its content and role mix (`uxa/analysis/continuity.py`). Personas keep a
+  stable key (`pk…`), their name and a history of their share per snapshot. New groups are flagged
+  as **emerging**, disappeared ones as **faded**. On a fresh database the history is seeded from
+  earlier dates (6, 4 and 2 weeks back). The demo includes a group that only appears in the last
+  ~3 weeks (organoid researchers, mostly referred by AI assistants) to show this.
+- **Daily sync.** A background job runs once a day at `UXA_SYNC_TIME` (default `06:30`, local
+  time). With `GA4_BQ_PROJECT` and `GA4_BQ_DATASET` set it pulls the last 3 days from the GA4
+  BigQuery export (visits are upserted, so overlaps are harmless); without them it refreshes the
+  demo data. "Sync now" on the Connectors page runs it on demand. Turn the built-in schedule off
+  with `UXA_DAILY_SYNC=0` if you prefer cron (`python -m uxa sync --source ga4`).
+- **Drafted hypotheses.** Every unexplained group gets a draft: by rules by default, or by Claude
+  when you opt in (`pip install anthropic` on Python 3.10+, an Anthropic credential, and
+  `UXA_AI_DRAFTS=1`). The drafter only sees the group's aggregated, k-anonymous profile, shown in
+  the app under "What the drafter saw". Claude requests use `claude-opus-5-5` with structured JSON
+  output and Anthropic's server-side fallback on refusals; any failure falls back to the rule draft.
+  You can accept a draft (it becomes a hypothesis the data is tested against), draft again, or
+  download it as YAML for `personas.yaml`. Accepted drafts stay **low confidence**: they were written
+  from the same group's data, so their fit is circular until people confirm them.
+
 ## Connectors
 
 The **Connectors** tab lists every source with what it adds, how it helps and which assumptions it

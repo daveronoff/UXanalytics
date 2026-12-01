@@ -17,7 +17,7 @@ import yaml
 
 from .analysis.hypotheses import CARD_TEMPLATE, parse_cards
 from .connectors.demo import DEFAULT_SOURCES, DemoConnector, demo_resolver
-from .engine import Engine, Settings
+from .engine import Engine, Settings, start_daily_sync
 from .model import Consent, Event, RawSession
 
 WEB = Path(__file__).parent / "web"
@@ -37,7 +37,7 @@ class CardsUpload(BaseModel):
     content: str = Field(..., max_length=500_000, description="JSON or YAML text of the persona cards")
 
 
-DEMO_VERSION = 3   # bump when the demo data format changes, so old databases are rebuilt
+DEMO_VERSION = 4   # bump when the demo data format changes, so old databases are rebuilt
 
 
 class DSARRequest(BaseModel):
@@ -79,6 +79,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     if demo and (eng.store.count() == 0 or eng.store.get_kv("demo_version") != DEMO_VERSION):
         eng.load_demo(eng.store.get_kv("sources") or DEFAULT_SOURCES)
         eng.store.set_kv("demo_version", DEMO_VERSION)
+    app.state.sync_thread = start_daily_sync(eng)
 
     def require_admin(authorization: Optional[str] = Header(default=None)) -> None:
         if not admin_token:
@@ -115,6 +116,33 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         except ValueError as e:
             raise HTTPException(400, str(e))
         return {"sources": sorted(eng.sources), "ingest": stats}
+
+    # ------------------------------------------------------------------ sync, drafts, continuity
+
+    @app.get("/api/sync")
+    def sync_status() -> dict:
+        return eng.sync_status()
+
+    @app.post("/api/sync/run", dependencies=[Depends(require_admin)])
+    def sync_now() -> dict:
+        return eng.run_sync("manual")
+
+    @app.post("/api/drafts/{key}/accept", dependencies=[Depends(require_admin)])
+    def accept_draft(key: str) -> dict:
+        try:
+            return eng.accept_draft(key)
+        except KeyError:
+            raise HTTPException(404, "No draft for this persona")
+
+    @app.post("/api/drafts/{key}/redraft", dependencies=[Depends(require_admin)])
+    def redraft(key: str) -> dict:
+        eng.redraft(key)
+        return {"ok": True}
+
+    @app.delete("/api/hypotheses/{hypothesis_id}", dependencies=[Depends(require_admin)])
+    def remove_hypothesis(hypothesis_id: str) -> dict:
+        eng.remove_accepted(hypothesis_id)
+        return {"ok": True}
 
     @app.get("/api/persona-cards/template")
     def cards_template() -> dict:

@@ -301,3 +301,10 @@ svg .hit-g:hover .guide { opacity: 1; }
   .kpi { border-right: 0; border-bottom: 1px solid var(--line); }
 }
 .pdetail, #sedcards { scroll-margin-top: 170px; }
+
+.tag-new { display: inline-flex; gap: 5px; align-items: center; font-size: 11.5px; font-weight: 600; color: var(--ink); background: color-mix(in srgb, var(--g4) 30%, var(--surface));
+  border-radius: 99px; padding: 3px 8px; cursor: help; }
+.actions .ev { vertical-align: 0; }
+.hypo.draft { border: 1px dashed var(--ev-assumed); background: color-mix(in srgb, var(--ev-assumed) 6%, var(--surface)); }
+.hypo details summary { cursor: pointer; color: var(--ink-2); }
+pre.profile { max-height: 260px; overflow: auto; background: var(--surface-2); padding: 10px; border-radius: 6px; font-size: 11.5px; white-space: pre-wrap; }

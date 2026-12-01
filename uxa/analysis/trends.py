@@ -110,12 +110,16 @@ def trend_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, personas: l
             "pages_per_session": _rate(sum(len(s.pageviews) for _, s in ss), len(ss)),
         }
 
-    cur, prev = period_metrics("current"), period_metrics("previous")
+    def safe(m: dict) -> dict:
+        # a period with fewer than k visitors would describe a handful of people: report nothing
+        return m if m["visitors"] >= k else {key: (0 if key in ("visitors", "sessions") else None) for key in m}
+
+    cur, prev = safe(period_metrics("current")), safe(period_metrics("previous"))
     periods = {
         "days": period_days,
         "current": {"from": cur_start.date().isoformat(), "to": now.date().isoformat(), **cur},
         "previous": {"from": prev_start.date().isoformat(), "to": cur_start.date().isoformat(), **prev},
-        "change": {key: _pct_change(cur[key] or 0, prev[key] or 0) for key in cur},
+        "change": {key: (_pct_change(cur[key] or 0, prev[key] or 0) if cur["visitors"] and prev["visitors"] else None) for key in cur},
     }
 
     # ------------------------------------------------ personas over time
