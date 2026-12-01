@@ -15,6 +15,8 @@ site:
   domain: miltenyibiotec.com
   locale_prefix: "^/[A-Z]{2}-[a-z]{2}(?=/|$)"
 
+# evidence_cap: the highest confidence a role can reach from behaviour alone (default 0.7).
+# Only unambiguous content (careers, purchase-order upload) justifies more.
 # Role order matters for matching self-declared job titles: specific roles first,
 # the generic research scientist last.
 roles:
@@ -26,12 +28,14 @@ roles:
     synonyms: [process development, manufacturing, cmc, car t, cell therapy, gmp, production]
   qa_regulatory:
     title: quality and regulatory specialist
+    evidence_cap: 0.75
     icon: shield-check
     label: Quality and regulatory
     noun: a quality or regulatory affairs professional
     synonyms: [quality, qa , qc , regulatory, qualified person, compliance]
   procurement:
     title: procurement specialist
+    evidence_cap: 0.8
     icon: receipt
     label: Purchasing and procurement
     noun: a purchasing or procurement professional
@@ -62,6 +66,7 @@ roles:
     synonyms: [principal investigator, group leader, head of lab, lab head, professor]
   job_seeker:
     title: job seeker
+    evidence_cap: 0.85
     icon: briefcase
     label: Job seeker
     noun: a job seeker
@@ -80,7 +85,7 @@ role_groups:
   business: {label: Purchasing, color: 3, icon: receipt, roles: [procurement]}
   other: {label: Other visitors, color: 4, icon: users, roles: [job_seeker]}
 
-key_conversions: [order_placed, lead_submitted, po_uploaded, training_registered, event_registered, application]
+key_conversions: [purchase, generate_lead, po_upload, training_registration, event_registration, job_application]
 
 topic_groups:
   decision: [quote or demo request, instrument product page, service contracts, contact and sales reps, cell manufacturing platform]
@@ -172,7 +177,7 @@ pages:
   - {pattern: "^/resources/newsletter",       topic: newsletter, stage: awareness}
   - {pattern: "^/resources",                  topic: resource finder, stage: consideration, roles: {research_scientist: 0.5, lab_head: 1.5}, needs: [find data that proves the method works]}
   - {pattern: "^/services/(cdmo-services|services-for-point-of-care)", topic: CDMO and point-of-care services, stage: consideration, roles: {cgt_manufacturing: 2, qa_regulatory: 0.5}, needs: [outsource vector or cell production]}
-  - {pattern: "^/services",                   topic: application and instrument services, stage: consideration, roles: {drug_discovery: 1, core_facility: 0.5, lab_head: 0.5}, needs: [get custom assays done by experts]}
+  - {pattern: "^/services",                   topic: job_application and instrument services, stage: consideration, roles: {drug_discovery: 1, core_facility: 0.5, lab_head: 0.5}, needs: [get custom assays done by experts]}
   # --- company
   - {pattern: "^/about-us/careers|^/job_detail_page", topic: careers, stage: awareness, roles: {job_seeker: 4}}
   - {pattern: "^/about-us/conferences-and-events", topic: conferences and events, stage: awareness, roles: {lab_head: 1.5, cgt_manufacturing: 0.5}, needs: [meet experts and peers]}
@@ -203,24 +208,24 @@ tasks:
   - id: order_online
     label: Order products in the webshop
     start: ["^/shop/cart"]
-    success_events: ["conversion:order_placed"]
+    success_events: ["conversion:purchase"]
     job: {motivation: "reorder consumables quickly", outcome: "keep my experiments on schedule", dimension: functional}
   - id: request_quote_demo
     label: Request a quote or demo for an instrument
     start: ["request-a-quote|request-further-information|contact-local-[a-z-]*specialist|contact-your-local|contact-info-demo"]
     success_pages: ["thank-you"]
-    success_events: ["conversion:lead_submitted"]
+    success_events: ["conversion:generate_lead"]
     job: {motivation: "get a quote and a demo tailored to my lab", outcome: "make a convincing case for a capital purchase", dimension: social}
   - id: evaluate_gmp_platform
     label: Evaluate a GMP cell manufacturing solution
     start: ["^/products/cell-manufacturing-platform", "^/products/cell-therapy", "^/services/cdmo-services", "^/applications/(by-research-area/)?cell-and-gene-therapy"]
     success_pages: ["thank-you"]
-    success_events: ["conversion:lead_submitted"]
+    success_events: ["conversion:generate_lead"]
     job: {motivation: "find a closed, automated process that scales from research to the clinic", outcome: "bring a cell therapy to patients with a compliant, reproducible process", dimension: functional}
   - id: troubleshoot
     label: Troubleshoot an experiment
     start: ["^/support/technical-support"]
-    success_events: ["conversion:support_request_sent", "conversion:faq_helpful"]
+    success_events: ["conversion:support_request", "conversion:faq_helpful"]
     job: {motivation: "find out why my separation or staining did not work", outcome: "rescue the experiment and my timeline", dimension: emotional}
   - id: get_compliance_documents
     label: Get certificates, SDS, and manuals
@@ -230,17 +235,17 @@ tasks:
   - id: procurement_order
     label: Order through procurement
     start: ["^/support/ordering"]
-    success_events: ["conversion:po_uploaded"]
+    success_events: ["conversion:po_upload"]
     job: {motivation: "place orders through our purchasing system and terms", outcome: "stay compliant with our procurement rules", dimension: functional}
   - id: book_training
     label: Register for training or an event
     start: ["^/resources/miltenyi-university", "/registration"]
-    success_events: ["conversion:training_registered", "conversion:event_registered"]
+    success_events: ["conversion:training_registration", "conversion:event_registration"]
     job: {motivation: "learn from experts and peers", outcome: "use the technology confidently and grow my skills", dimension: emotional}
   - id: find_job
     label: Find and apply for a job
     start: ["^/about-us/careers", "^/job_detail_page"]
-    success_events: ["conversion:application"]
+    success_events: ["conversion:job_application"]
     job: {motivation: "see whether Miltenyi Biotec is a place I want to work", outcome: "take the next step in my career", dimension: emotional}
 
 situations:

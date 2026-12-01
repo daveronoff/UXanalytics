@@ -31,7 +31,7 @@ EVENT_MAP = {
     "form_start": "form_start",
     "form_submit": "form_submit",
     "video_start": "video_play",
-    "exception": "error",
+    "user_engagement": "engagement",
     # Typical conversion events - extend with your own key events:
     "sign_up": "conversion", "generate_lead": "conversion", "purchase": "conversion",
     "book_demo": "conversion", "begin_checkout": "conversion",
@@ -44,6 +44,9 @@ SELECT
   TIMESTAMP_MICROS(event_timestamp) AS ts,
   event_name,
   (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'page_location') AS page_location,
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'page_title') AS page_title,
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'file_name') AS file_name,
+  (SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'engagement_time_msec') AS engagement_time_msec,
   (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'page_referrer') AS page_referrer,
   (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'search_term') AS search_term,
   (SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'percent_scrolled') AS percent_scrolled,
@@ -60,8 +63,9 @@ ORDER BY user_pseudo_id, session_id, ts
 class GA4BigQueryConnector:
     name = "ga4"
 
-    def __init__(self, project: str, dataset: str, enrichment_consent_param: str | None = None):
+    def __init__(self, project: str, dataset: str, key_events: Iterable[str] = ()):
         self.project, self.dataset = project, dataset
+        self.key_events = set(key_events)
 
     def fetch(self, since: datetime, until: datetime) -> Iterable[RawSession]:
         from google.cloud import bigquery  # optional dependency
@@ -73,10 +77,13 @@ class GA4BigQueryConnector:
                 bigquery.ScalarQueryParameter("start", "STRING", since.strftime("%Y%m%d")),
                 bigquery.ScalarQueryParameter("end", "STRING", until.strftime("%Y%m%d")),
             ]))
-        yield from self.rows_to_sessions(dict(r) for r in job.result())
+        yield from self.rows_to_sessions((dict(r) for r in job.result()), key_events=self.key_events)
 
     @staticmethod
-    def rows_to_sessions(rows: Iterable[dict]) -> Iterable[RawSession]:
+    def rows_to_sessions(rows: Iterable[dict], key_events: Iterable[str] = ()) -> Iterable[RawSession]:
+        """Group export rows into visits. `key_events` are the events marked as key events
+        (conversions) in GA4 admin, including custom ones."""
+        key_events = set(key_events)
         groups: dict[tuple, list[dict]] = defaultdict(list)
         for r in rows:
             groups[(r["user_pseudo_id"], r.get("session_id"))].append(r)
@@ -85,14 +92,20 @@ class GA4BigQueryConnector:
             first = evs[0]
             events = []
             for r in evs:
-                t = EVENT_MAP.get(r["event_name"])
+                t = "conversion" if r["event_name"] in key_events else EVENT_MAP.get(r["event_name"])
                 if not t:
                     continue
                 props = {}
-                if t == "search":
-                    props = {"query": r.get("search_term") or "", "results": -1}
+                if t == "pageview" and r.get("page_title"):
+                    props = {"title": r["page_title"]}
+                elif t == "search":
+                    props = {"query": r.get("search_term") or ""}      # GA4 does not know the result count
                 elif t == "scroll":
                     props = {"depth": r.get("percent_scrolled")}
+                elif t == "download":
+                    props = {"file": r.get("file_name") or ""}
+                elif t == "engagement":
+                    props = {"seconds": round((r.get("engagement_time_msec") or 0) / 1000)}
                 elif t == "conversion":
                     props = {"goal": r["event_name"]}
                 ts = r["ts"] if r["ts"].tzinfo else r["ts"].replace(tzinfo=timezone.utc)

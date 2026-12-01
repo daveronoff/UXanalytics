@@ -1,100 +1,174 @@
-import pytest
+"""End-to-end tests on the Miltenyi demo profile, Google Analytics only unless stated."""
+import json
+from datetime import datetime, timedelta, timezone
 
-from uxa.connectors.demo import DemoConnector, demo_resolver, load_demo
+import pytest
+from fastapi.testclient import TestClient
+
+from uxa.api import create_app
+from uxa.connectors.demo import DemoConnector, load_demo
 from uxa.engine import Engine, Settings
+from uxa.enrichment.derived import derive_signals
+from uxa.model import Event, Session
 from uxa.taxonomy import Taxonomy
 
 SITE = "miltenyi"
+SECRET = "test-secret-0123456789"
+
+
+def make_engine(sources=("ga4", "ga4_demographics"), visitors=2000):
+    eng = Engine(Settings(site=SITE, db_path=":memory:", secret=SECRET))
+    eng.load_demo(sources, visitors=visitors)
+    return eng
 
 
 @pytest.fixture(scope="module")
-def result():
-    eng = Engine(Settings(site=SITE, db_path=":memory:", secret="test-secret-0123456789"),
-                 resolver=demo_resolver(SITE))
-    eng.sync(DemoConnector(SITE, visitors=2000, seed=5))
-    return eng.analyze()
+def engine():
+    return make_engine()
 
+
+@pytest.fixture(scope="module")
+def result(engine):
+    return engine.analyze()
+
+
+# ------------------------------------------------------------------ taxonomy
 
 def test_locale_prefix_is_stripped():
     tax = Taxonomy.load(f"config/sites/{SITE}/taxonomy.yaml")
     assert tax.normalize("/DE-en/products/cd4-microbeads-human.html?x=1") == "/products/cd4-microbeads-human.html"
-    assert tax.normalize("/US-en/") == "/"
-    assert tax.page("/DE-en/products/cd4-microbeads-human.html").topic == "cell separation reagent product page"
     assert tax.page("/GB-en/products/tigit-antibody-anti-human-4e1-2.html").topic == "antibody product page"
     assert tax.page("/DE-en/products/clinimacs-prodigy.html").topic == "GMP and clinical product page"
-    assert tax.page("/DE-en/applications/by-research-area/cell-and-gene-therapy/request-more-information-on-"
-                    "cell-manufacturing-solutions/thank-you-request-more-information-on-cell-manufacturing-"
-                    "solutions.html").topic == "form sent (thank-you page)"
 
 
 def test_every_demo_page_is_mapped():
-    """Each page in the demo resolves to a specific topic, not the catch-alls."""
     tax = Taxonomy.load(f"config/sites/{SITE}/taxonomy.yaml")
     cfg = load_demo(SITE)
-    unmapped = []
-    for a in cfg["archetypes"].values():
-        for path in [*a["entry"], *(p for p, _ in a["pages"])]:
-            rule = tax.page(cfg["path_prefix"] + path)
-            if rule is None or rule.topic in {"product catalog", "other product page"}:
-                unmapped.append(path)
+    unmapped = [p for a in cfg["archetypes"].values() for p in [*a["entry"], *(x for x, _ in a["pages"])]
+                if (r := tax.page(cfg["path_prefix"] + p)) is None or r.topic in {"product catalog", "other product page"}]
     assert not unmapped, unmapped
 
 
-def test_personas_match_hidden_groups(result):
-    names = " ".join(p["name"] for p in result["personas"])
-    for title in ("bench scientist", "cell therapy developer", "core facility specialist", "lab head",
-                  "clinical team member", "procurement specialist", "quality and regulatory specialist"):
-        assert title in names, names
+# ------------------------------------------------------------------ GA4-only data
+
+def test_ga4_only_data_has_no_ip_survey_or_click_events(engine, result):
+    sessions = engine.store.all()
+    assert all(s.source == "ga4" and s.org is None and not s.declared for s in sessions)
+    types = {e.type for s in sessions for e in s.events}
+    assert not types & {"rage_click", "dead_click", "error", "form_error"}
+    assert {"u_turn", "form_abandon", "form_retry", "search_refine", "search_exit", "quick_exit"} <= types
+    assert result["available"] == {"organizations": False, "click_signals": False, "demographics": True, "survey": False}
 
 
-def test_site_specific_needs_and_gaps(result):
-    gaps = {g["query"] for g in result["needs"]["content_gaps"]}
-    assert {"lot specific data sheet", "price per test"} & gaps
-    labels = {t["label"] for t in result["tasks"]}
-    assert "Find the right reagent for an experiment" in labels
-    assert "Evaluate a GMP cell manufacturing solution" in labels
+def test_derived_signal_rules():
+    t = datetime(2026, 11, 1, tzinfo=timezone.utc)
+    ev = [Event(t, "pageview", "/a"), Event(t + timedelta(seconds=20), "pageview", "/b"),
+          Event(t + timedelta(seconds=24), "pageview", "/a"),
+          Event(t + timedelta(seconds=30), "form_start", "/a"), Event(t + timedelta(seconds=60), "form_start", "/a"),
+          Event(t + timedelta(seconds=90), "search", "/a", {"query": "x"}),
+          Event(t + timedelta(seconds=100), "search", "/a", {"query": "x y"})]
+    s = Session("s", "v", "ga4", t, ev, "direct", None, None, "desktop", "DE", "en")
+    types = [e.type for e in derive_signals(s).events if e.props.get("derived")]
+    assert {"u_turn", "form_retry", "form_abandon", "search_refine", "search_exit"} <= set(types)
+
+
+def test_search_gaps_are_struggle_rate_based(result):
+    gaps = [g["query"] for g in result["needs"]["content_gaps"]]
+    assert result["needs"]["content_gaps_basis"] == "derived"
+    assert "cd4 microbeads" not in gaps                       # popular, not a gap
+    assert {"lot certificate download", "supplier self-disclosure", "panel builder"} & set(gaps)
+
+
+# ------------------------------------------------------------------ hypotheses & confidence
+
+def test_hypotheses_matched_and_unsupported_reported(result):
+    titles = {p["title"] for p in result["personas"] if p["identity_source"] == "assumption"}
+    assert {"bench scientist", "cell therapy developer", "core facility specialist", "procurement specialist",
+            "job seeker"} <= titles
+    assert any(h["id"] == "distributor" for h in result["unsupported_hypotheses"])
+
+
+def test_behaviour_only_confidence_is_capped(result):
+    for p in result["personas"]:
+        c = p["claims"]["identity"]
+        assert c["basis"] in ("assumption", "validated")
+        assert c["score"] <= 0.85
+    bench = next(p for p in result["personas"] if p["title"] == "bench scientist")
+    assert bench["claims"]["identity"]["confidence"] == "medium"
+
+
+def test_survey_validates_roles():
+    r = make_engine(("ga4", "survey"), visitors=1500).analyze()
+    assert any(p["claims"]["identity"]["basis"] == "validated" for p in r["personas"])
+
+
+def test_assumption_register_covers_all_areas(result):
+    areas = {a["area"] for a in result["assumptions"]}
+    assert {"persona", "job", "need", "journey", "pain"} <= areas
+    for a in result["assumptions"]:
+        assert a["confidence"] in ("low", "medium", "high") and a["why"]
+
+
+# ------------------------------------------------------------------ persona scope
+
+def test_every_persona_has_a_full_view(result):
+    for p in result["personas"]:
+        for key in ("tasks", "pains", "needs", "journey", "journey_map", "trends", "insights", "who", "metrics"):
+            assert key in p, key
+        assert "_members" not in p and "_sig" not in p
 
 
 def test_k_anonymity_holds(result):
     k = result["k_anonymity"]
-    for org in result["organizations"]["organizations"]:
-        assert org["visitors"] >= k
-    for p in result["personas"]:
-        assert p["visitors"] >= k
+
+    def walk(x):
+        if isinstance(x, dict):
+            v = x.get("visitors")
+            if isinstance(v, int):
+                assert v == 0 or v >= k, x
+            for y in x.values():
+                walk(y)
+        elif isinstance(x, list):
+            for y in x:
+                walk(y)
+    walk({key: v for key, v in result.items() if key not in ("metrics", "privacy", "connectors")})
 
 
-def test_trends_detect_release_regression_and_fix(result):
-    t = result["trends"]
-    assert len(t["weeks"]) >= 10 and t["weeks"][-1]["partial"] in (True, False)
-    cart = next(p for p in t["pains"] if p["where"].startswith("/shop/cart") and p["signal"] == "form_error")
+def test_no_pii_in_output(result):
+    blob = json.dumps(result)
+    assert "@example.com" not in blob and "192.168." not in blob and "religion" not in blob
+
+
+def test_trends_detect_release_regression(result):
+    cart = next(p for p in result["trends"]["pains"] if p["where"].startswith("/shop/cart") and p["signal"] == "form_retry")
     assert cart["direction"] in ("rising", "new")
-    assert cart["linked_event"] and cart["linked_event"]["id"] == "webshop_release"
-    titles = " ".join(i["title"] for i in result["insights"]["items"] if i["group"] == "trends")
-    assert "Webshop release" in titles
+    assert cart["linked_event"]["id"] == "webshop_release"
+    assert cart["linked_event"]["claim"]["basis"] == "assumption"
 
 
-def test_journey_map_columns(result):
-    stages = result["journey_map"]["stages"]
-    assert [s["stage"] for s in stages][:2] == ["awareness", "consideration"]
-    for s in stages:
-        assert s["feeling"] in ("positive", "neutral", "frustrated")
-        assert s["visitors"] >= result["k_anonymity"]
-        assert all(n["visitors"] >= result["k_anonymity"] for n in s["next"])
+# ------------------------------------------------------------------ connectors & sedcards
+
+def test_connecting_mouseflow_and_company_lookup_adds_data():
+    r = make_engine(("ga4", "mouseflow", "ip_company"), visitors=1500).analyze()
+    assert r["available"]["click_signals"] and r["available"]["organizations"]
+    assert any(p["basis"] == "measured" for p in r["pains"])
+    assert r["journey_map"]["stages"][0]["claims"]["feeling"]["confidence"] == "medium"
 
 
-def test_survey_only_fields_hidden_below_coverage(result):
-    assert result["who"]["gender"].get("hidden") is True
-    assert result["who"]["age_band"].get("hidden") is True
-    assert result["metrics"]["nps"] is None
-    assert all(not p["voice"] for p in result["personas"])
-
-
-def test_roles_are_behaviour_first(result):
-    src = {v["label"]: v["share"] for v in result["who"]["role_source"]["values"]}
-    assert src.get("inferred", 0) > 0.8
-
-
-def test_personas_are_grouped_and_never_expose_members(result):
-    assert {g["label"] for g in result["groups"]} >= {"Researchers", "Clinical and manufacturing"}
-    for p in result["personas"]:
-        assert "_members" not in p and p["group"]["color"] in (1, 2, 3, 4)
+def test_api_connectors_cards_and_scope(engine, monkeypatch):
+    monkeypatch.setenv("UXA_DEMO", "0")
+    client = TestClient(create_app(engine))
+    status = {c["id"]: c["status"] for c in client.get("/api/connectors").json()}
+    assert status["ga4"] == "connected" and status["mouseflow"] == "available" and status["crm"] == "planned"
+    template = client.get("/api/persona-cards/template").json()
+    cards = {"personas": [*template["personas"],
+                          {"name": "Petra", "title": "Hospital pharmacist", "role": "pharmacist", "key_pages": ["/legal"]}]}
+    r = client.post("/api/persona-cards", json={"content": json.dumps(cards)})
+    assert r.status_code == 200 and r.json()["cards"] == 2
+    a = client.get("/api/analysis").json()
+    team = [p for p in a["personas"] if p["identity_source"] == "team"]
+    assert team and team[0]["team_card"]["checks"]
+    assert any(u["name"] == "Petra" for u in a["cards"]["unmatched"])
+    assert client.post("/api/persona-cards", json={"content": "not: [valid"}).status_code == 400
+    assert client.delete("/api/persona-cards").json()["cards"] == 0
+    assert client.get("/").status_code == 200

@@ -52,6 +52,8 @@ class Taxonomy:
                 if r in self.roles:
                     self.role_groups[self.roles[r]] = {"id": gid, "label": g["label"], "color": g.get("color", 1),
                                                       "icon": g.get("icon", "users")}
+        self.evidence_caps: dict[str, float] = {k: float(v.get("evidence_cap", 0.7))
+                                                for k, v in data.get("roles", {}).items()}
         self.role_synonyms: dict[str, list[str]] = {k: [x.lower() for x in v.get("synonyms", [])]
                                                     for k, v in data.get("roles", {}).items()}
         # Which topics signal deciding / gatekeeping / using (buying-committee role), depth of

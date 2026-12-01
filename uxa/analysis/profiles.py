@@ -15,7 +15,10 @@ from typing import Any
 from ..model import Event, Organization, Session
 from ..taxonomy import STAGES, Taxonomy
 
-FRICTION_TYPES = ("rage_click", "dead_click", "u_turn", "form_abandon", "form_error", "error")
+FRICTION_TYPES = ("rage_click", "dead_click", "u_turn", "form_abandon", "form_error", "error",
+                  # derived from GA4 behaviour (enrichment/derived.py)
+                  "form_retry", "search_refine", "search_exit", "not_found", "quick_exit")
+SEARCH_SIGNALS = ("search_refine", "search_exit")
 
 
 @dataclass
@@ -47,6 +50,7 @@ class Profile:
     tasks: list[TaskAttempt] = field(default_factory=list)
     friction: Counter = field(default_factory=Counter)
     searches: list[tuple[str, int]] = field(default_factory=list)
+    search_problems: list[str] = field(default_factory=list)   # queries followed by rewording or leaving
     declared: dict[str, Any] = field(default_factory=dict)
     org: Organization | None = None
     converted: bool = False
@@ -151,6 +155,8 @@ def build_profiles(sessions: list[Session], tax: Taxonomy) -> dict[str, Profile]
                     p.needs.update(r.needs)
                 elif e.type in FRICTION_TYPES:
                     p.friction[e.type] += 1
+                    if e.type in SEARCH_SIGNALS and e.props.get("query"):
+                        p.search_problems.append(e.props["query"])
                 elif e.type == "search" and e.props.get("query"):
                     p.searches.append((e.props["query"], int(e.props.get("results", -1) or 0)))
                 elif e.type == "conversion" and (tax.key_conversions is None

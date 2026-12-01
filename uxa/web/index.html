@@ -4,25 +4,43 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>UX Analytics</title>
+<link rel="preload" href="/static/fonts/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <pattern id="hatch" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="1.4" height="3" fill="currentColor"/>
+    </pattern>
+  </defs>
+</svg>
 <header class="top">
-  <div class="brand">
-    <span class="logo" aria-hidden="true"></span>
-    <div>
-      <h1>UX Analytics</h1>
-      <p class="sub" id="site-name">People, not pageviews</p>
+  <div class="top-inner">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"></span>
+      <div>
+        <h1>UX Analytics</h1>
+        <p class="sub" id="site-name">People, not page views</p>
+      </div>
+      <div class="legend-ev" id="legend-ev" aria-label="Evidence markers"></div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Sections"></nav>
+  </div>
+  <div class="scope">
+    <div class="scope-inner">
+      <span class="scope-label" id="scope-label">Showing</span>
+      <div class="scope-chips" id="scope-chips" role="group" aria-labelledby="scope-label"></div>
     </div>
   </div>
-  <nav class="tabs" role="tablist" aria-label="Sections"></nav>
 </header>
 
 <main id="app" aria-live="polite">
-  <p class="loading">Loading analysis…</p>
+  <p class="loading">Loading the analysis. The first start builds the demo data and takes about 30 seconds.</p>
 </main>
 
 <div id="tip" role="tooltip" hidden></div>
+<div id="busy" hidden><div class="box"><span class="spin" aria-hidden="true"></span><span id="busy-text">Working…</span></div></div>
 <script src="/static/icons.js"></script>
 <script src="/static/app.js"></script>
 </body>

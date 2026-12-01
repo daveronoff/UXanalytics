@@ -37,8 +37,9 @@ def _short(label: str) -> str:
 def headline_insights(r: dict) -> dict:
     out: list[dict] = []
 
-    def add(group, tone, icon, title, text):
-        out.append({"group": group, "tone": tone, "icon": icon, "title": title, "text": text})
+    def add(group, tone, icon, title, text, basis="derived", score=0.7):
+        out.append({"group": group, "tone": tone, "icon": icon, "title": title, "text": text,
+                    "basis": basis, "confidence": "high" if score >= 0.75 else "medium" if score >= 0.5 else "low"})
 
     t = r.get("trends", {})
     per = t.get("periods", {})
@@ -49,18 +50,18 @@ def headline_insights(r: dict) -> dict:
     if ch.get("visitors") is not None:
         add("trends", "positive" if ch["visitors"] >= 0 else "negative", "users",
             f"Visitors {_signed(ch['visitors'])}",
-            f"{per['current']['visitors']:,} visitors in the last {days} days vs {per['previous']['visitors']:,} before.")
+            f"{per['current']['visitors']:,} visitors in the last {days} days vs {per['previous']['visitors']:,} before.", "measured", 0.9)
     if per and per["current"]["conversion_rate"] is not None and per["previous"]["conversion_rate"] is not None:
         c, pv = per["current"]["conversion_rate"], per["previous"]["conversion_rate"]
         add("trends", "positive" if c >= pv else "negative", "target",
             f"Conversion {_pct(c)} ({'+' if c >= pv else '−'}{abs(round(100 * (c - pv), 1))} pts)",
-            f"Share of visitors reaching a key conversion, last {days} days vs the {days} days before.")
+            f"Share of visitors reaching a key conversion, last {days} days vs the {days} days before.", "measured", 0.9)
     for pain in t.get("pains", []):
         ev = pain.get("linked_event")
         if pain["direction"] in ("rising", "new") and ev and ev["effect"] == "up" and _solid(pain):
             add("trends", "negative", "triangle-alert", f"{_short(pain['signal_label'])} up after “{ev['label']}”",
                 f"{pain['statement']} Affected share of visitors on that page went from {_pct(pain['previous_share'])} "
-                f"to {_pct(pain['current_share'])}; the rise starts with the event on {ev['start']}.")
+                f"to {_pct(pain['current_share'])}; the rise starts with the event on {ev['start']}.", "assumption", 0.5)
             break
     for pain in t.get("pains", []):
         ev = pain.get("linked_event")
@@ -68,31 +69,31 @@ def headline_insights(r: dict) -> dict:
                 and ev["kind"] == "release":
             add("trends", "positive", "circle-check", f"“{ev['label']}” worked",
                 f"{_short(pain['signal_label'])} on {pain['where']} fell from {_pct(pain['previous_share'])} "
-                f"to {_pct(pain['current_share'])} of visitors on that page.")
+                f"to {_pct(pain['current_share'])} of visitors on that page.", "assumption", 0.5)
             break
     growing = [c for c in t.get("channels", []) if (c["change"] or 0) > 0.15 and c["current_share"] >= 0.02]
     if growing:
         c = max(growing, key=lambda c: c["change"])
         add("trends", "neutral", "bot" if c["channel"] == "ai_assistant" else "share-2",
-            f"{c['channel'].replace('_', ' ').capitalize()} traffic {_signed(c['change'])}",
-            f"Now {_pct(c['current_share'])} of visitors (was {_pct(c['previous_share'])}).")
+            f"{c['channel'].replace('_', ' ').capitalize().replace('Ai ', 'AI ')} traffic {_signed(c['change'])}",
+            f"Now {_pct(c['current_share'])} of visitors (was {_pct(c['previous_share'])}).", "measured", 0.9)
 
     # ---------------------------------------------------------------- audience
     personas = r.get("personas", [])
     if personas:
         big = max(personas, key=lambda p: p["visitors"])
         add("audience", "neutral", big.get("icon", "user"), f"{big['alias']} is the largest group",
-            f"{big['name']}: {_pct(big['share'])} of engaged visitors.")
+            f"{big['name']}: {_pct(big['share'])} of engaged visitors.", "assumption", big.get("claims", {}).get("identity", {}).get("score", 0.5))
         movers = [p for p in personas if p.get("trend", {}).get("change") is not None]
         if movers:
             up = max(movers, key=lambda p: p["trend"]["change"])
             if up["trend"]["change"] > 0.1:
                 add("audience", "positive", "trending-up", f"{up['alias']} is growing fastest",
-                    f"{up['name']}: {_signed(up['trend']['change'])} active visitors vs the previous {days} days.")
+                    f"{up['name']}: {_signed(up['trend']['change'])} active visitors vs the previous {days} days.", "assumption", 0.55)
             down = min(movers, key=lambda p: p["trend"]["change"])
             if down["trend"]["change"] < -0.1:
                 add("audience", "negative", "trending-down", f"{down['alias']} is shrinking",
-                    f"{down['name']}: {_signed(down['trend']['change'])} vs the previous {days} days.")
+                    f"{down['name']}: {_signed(down['trend']['change'])} vs the previous {days} days.", "assumption", 0.55)
     orgs = r.get("organizations", {}).get("organizations", [])
     hot = [o for o in orgs if not o["converted"] and o["furthest_stage"] in ("decision", "onboarding")
            and o["committee_breadth"] >= 2]
@@ -121,7 +122,8 @@ def headline_insights(r: dict) -> dict:
         add("pains", "negative", "triangle-alert", f"Top pain: {_pct(p['share'])} of visitors", p["statement"])
     gaps = r.get("needs", {}).get("content_gaps", [])
     if gaps:
-        add("pains", "negative", "search-x", "Searches with no results",
+        add("pains", "negative", "search-x", "Searches that find nothing" if r["needs"].get("content_gaps_basis") == "measured"
+            else "Searches people struggle with",
             ", ".join(f"“{g['query']}”" for g in gaps[:4]) + ".")
 
     # ---------------------------------------------------------------- journeys
@@ -132,7 +134,7 @@ def headline_insights(r: dict) -> dict:
             f"Roughest stage: {worst['stage']}",
             f"{worst['friction_rate']:.2f} friction signals per page"
             + (f"; main issue: {_short(worst['pain']['signal_label']).lower()} on {worst['pain']['where']}."
-               if worst["pain"] else "."))
+               if worst["pain"] else "."), "assumption", worst.get("claims", {}).get("feeling", {}).get("score", 0.4))
         leaving = [(s, next((n["share"] for n in s["next"] if n["to"] == "left the site"), 0)) for s in jm]
         st, share = max(leaving, key=lambda x: x[1])
         add("journeys", "neutral", "log-out", f"Most leave after {st['stage']}",
@@ -140,6 +142,6 @@ def headline_insights(r: dict) -> dict:
     j = r.get("journeys", {})
     if j.get("median_sessions_to_convert"):
         add("journeys", "neutral", "clock", f"{j['median_sessions_to_convert']:g} visits to convert",
-            f"Median across converting visitors, over {j['median_days_to_convert']:g} days.")
+            f"Median across converting visitors, over {j['median_days_to_convert']:g} days.", "measured", 0.9)
 
     return {"groups": GROUPS, "items": out}

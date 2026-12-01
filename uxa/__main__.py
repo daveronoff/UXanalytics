@@ -7,7 +7,7 @@ import json
 
 def main() -> None:
     ap = argparse.ArgumentParser(prog="uxa")
-    ap.add_argument("--site", help="site profile in config/sites/ (default: $UXA_SITE or flowboard)")
+    ap.add_argument("--site", help="site profile in config/sites/ (default: $UXA_SITE or miltenyi)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("serve")
     s.add_argument("--host", default="127.0.0.1")
@@ -34,9 +34,9 @@ def main() -> None:
     if args.cmd == "sync":
         import os
         if args.source == "demo":
-            from .connectors.demo import DemoConnector, demo_resolver
-            eng.pipeline.resolver = demo_resolver(eng.settings.site)
-            conn = DemoConnector(eng.settings.site)
+            from .connectors.demo import DEFAULT_SOURCES
+            print(json.dumps(eng.load_demo(eng.store.get_kv("sources") or DEFAULT_SOURCES), indent=2))
+            return
         elif args.source == "file":
             from .connectors.file import FileConnector
             conn = FileConnector(args.path)

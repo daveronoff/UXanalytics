@@ -17,6 +17,9 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 CREATE INDEX IF NOT EXISTS ix_sessions_visitor ON sessions(visitor_id);
 CREATE INDEX IF NOT EXISTS ix_sessions_started ON sessions(started_at);
+CREATE TABLE IF NOT EXISTS kv (
+  key TEXT PRIMARY KEY, data TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS annotations (
   source TEXT PRIMARY KEY, data TEXT NOT NULL
 );
@@ -66,6 +69,18 @@ class Store:
 
     def clear(self) -> None:
         self.db.execute("DELETE FROM sessions")
+        self.db.commit()
+
+    def set_kv(self, key: str, value) -> None:
+        self.db.execute("INSERT OR REPLACE INTO kv VALUES (?, ?)", (key, json.dumps(value)))
+        self.db.commit()
+
+    def get_kv(self, key: str, default=None):
+        row = self.db.execute("SELECT data FROM kv WHERE key = ?", (key,)).fetchone()
+        return json.loads(row[0]) if row else default
+
+    def clear_annotations(self) -> None:
+        self.db.execute("DELETE FROM annotations")
         self.db.commit()
 
     def set_annotations(self, source: str, items: list[dict]) -> None:

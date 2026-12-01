@@ -27,6 +27,9 @@ EVENT_TYPES = {
     "conversion",      # props: {"goal": str}
     "download",
     "video_play",
+    "engagement",      # props: {"seconds": n} (GA4 user_engagement)
+    # derived from GA4 behaviour (see enrichment/derived.py)
+    "form_retry", "search_refine", "search_exit", "not_found", "quick_exit",
 }
 
 

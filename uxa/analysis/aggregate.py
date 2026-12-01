@@ -13,15 +13,34 @@ from .profiles import FRICTION_TYPES, Profile, med
 FRICTION_LABELS = {
     "rage_click": "Rage clicks (repeated clicking out of frustration)",
     "dead_click": "Dead clicks (clicking things that aren't interactive)",
-    "u_turn": "U-turns (bouncing straight back to the previous page)",
+    "u_turn": "U-turns (straight back to the previous page)",
     "form_abandon": "Form abandonment",
     "form_error": "Form validation errors",
     "error": "Errors (4xx/5xx/JS)",
     "zero_results": "Searches with no results",
+    "form_retry": "Forms started twice (input likely rejected)",
+    "search_refine": "Searches reworded within a minute",
+    "search_exit": "Visits ending right after a search",
+    "not_found": "Pages not found (404)",
+    "quick_exit": "One-page visits under 10 seconds",
     "task_fail": "Task given up",
 }
 FRICTION_WEIGHT = {"rage_click": 1.0, "dead_click": 0.6, "u_turn": 0.5, "form_abandon": 1.0,
-                   "form_error": 0.7, "error": 1.0, "zero_results": 0.8, "task_fail": 0.7}
+                   "form_error": 0.7, "error": 1.0, "zero_results": 0.8, "task_fail": 0.7,
+                   "form_retry": 0.7, "search_refine": 0.6, "search_exit": 0.8, "not_found": 1.0, "quick_exit": 0.3}
+# Which source observes each signal directly. Everything else is derived from GA4 behaviour.
+NEEDS_SOURCE = {"rage_click": "mouseflow", "dead_click": "mouseflow", "error": "mouseflow", "form_error": "mouseflow"}
+
+
+def pain_key(e, tax: Taxonomy):
+    """(signal, where) for a frustration event, or None."""
+    if e.type in FRICTION_TYPES:
+        if e.type in ("search_refine", "search_exit"):
+            return (e.type, f"search: “{e.props.get('query', '')}”")
+        return (e.type, _page_key(e.url, tax))
+    if e.type == "search" and e.props.get("results") == 0:
+        return ("zero_results", f"search: “{e.props.get('query', '')}”")
+    return None
 
 # Survey-only attributes (gender, age, seniority, goals, NPS) are shown only when at least this
 # share of a cohort answered; below that they are hidden instead of over-read.
@@ -104,25 +123,33 @@ def pain_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionL
     """Rank (signal, page) pairs by share of affected visitors x signal weight."""
     affected: dict[tuple[str, str], set] = defaultdict(set)
     count: Counter = Counter()
+    rules: dict[tuple[str, str], str] = {}
+    measured: set = set()
     for p in profiles:
         for s in p.sessions:
             for e in s.events:
-                if e.type in FRICTION_TYPES:
-                    key = (e.type, _page_key(e.url, tax))
+                key = pain_key(e, tax)
+                if key:
                     affected[key].add(p.visitor_id)
                     count[key] += 1
-                elif e.type == "search" and e.props.get("results") == 0:
-                    key = ("zero_results", f"search: “{e.props.get('query', '')}”")
-                    affected[key].add(p.visitor_id)
-                    count[key] += 1
+                    if e.props.get("derived"):
+                        rules[key] = e.props.get("rule", "")
+                    else:
+                        measured.add(key)
         for a in p.tasks:
             if not a.success and a.exit_url:
                 key = ("task_fail", f"{_task_label(a.task_id, tax)} → left at {_page_key(a.exit_url, tax)}")
                 affected[key].add(p.visitor_id)
                 count[key] += 1
+    searchers: dict[str, set] = defaultdict(set)
+    for p in profiles:
+        for q, _ in p.searches:
+            searchers[f"search: “{q}”"].add(p.visitor_id)
     n = len(profiles) or 1
     rows = []
     for (sig, where), vis in affected.items():
+        if sig in ("search_refine", "search_exit") and len(vis) / max(1, len(searchers.get(where, ()))) < 0.5:
+            continue
         if len(vis) < k:
             if log:
                 log.add("pain", len(vis))
@@ -133,8 +160,21 @@ def pain_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionL
             "visitors": len(vis), "share": round(share, 3), "events": count[(sig, where)],
             "severity": round(100 * share * FRICTION_WEIGHT[sig], 1),
             "statement": pain_statement(sig, where),
+            # how we know: measured by a tool, or derived from GA4 behaviour by a rule
+            "basis": "measured" if (sig, where) in measured else "derived",
+            "source": NEEDS_SOURCE.get(sig, "ga4"),
+            "rule": rules.get((sig, where)) or ("task started but its success page or event never came"
+                                                 if sig == "task_fail" else None),
         })
-    return sorted(rows, key=lambda r: -r["severity"])[:limit]
+    rows.sort(key=lambda r: -r["severity"])
+    # keep the list varied: at most 3 entries per signal type
+    per_signal: Counter = Counter()
+    varied = []
+    for r in rows:
+        per_signal[r["signal"]] += 1
+        if per_signal[r["signal"]] <= 3:
+            varied.append(r)
+    return varied[:limit]
 
 
 def _page_key(url: str, tax: Taxonomy) -> str:
@@ -156,6 +196,11 @@ def pain_statement(sig: str, where: str) -> str:
         "form_error": f"The form on {where} rejects input people think is valid.",
         "error": f"People hit errors on {where}.",
         "zero_results": f"People search for {where.removeprefix('search: ')} and find nothing: a content or product gap.",
+        "form_retry": f"People start the form on {where} a second time, which suggests it rejected their input.",
+        "search_refine": f"People reword their search for {where.removeprefix('search: ')}: the first results probably didn't match.",
+        "search_exit": f"People search for {where.removeprefix('search: ')} and then leave: they likely didn't find it.",
+        "not_found": f"Links lead to a page that no longer exists: {where}.",
+        "quick_exit": f"Visitors landing on {where} leave within seconds; the page may not match what they expected.",
         "task_fail": f"People don't complete “{where.split(' → ')[0]}” and leave from {where.split('left at ')[-1]}.",
     }[sig]
 
@@ -168,14 +213,20 @@ def need_stats(profiles: list[Profile], k: int, log: SuppressionLog | None = Non
     term_vis: dict[str, set] = defaultdict(set)
     gap_vis: dict[str, set] = defaultdict(set)
     goal_vis: dict[str, set] = defaultdict(set)
+    zero_vis: dict[str, set] = defaultdict(set)
+    searched_vis: dict[str, set] = defaultdict(set)
     for p in profiles:
         for nd in p.needs:
             need_vis[nd].add(p.visitor_id)
         for q, res in p.searches:
             for term in _terms(q):
                 term_vis[term].add(p.visitor_id)
-                if res == 0:
-                    gap_vis[q].add(p.visitor_id)
+            if res == 0:
+                zero_vis[q].add(p.visitor_id)
+        for q in p.search_problems:
+            gap_vis[q].add(p.visitor_id)
+        for q, _ in p.searches:
+            searched_vis[q].add(p.visitor_id)
         if g := p.declared.get("goal"):
             goal_vis[str(g).lower()].add(p.visitor_id)
     n = len(profiles) or 1
@@ -188,10 +239,33 @@ def need_stats(profiles: list[Profile], k: int, log: SuppressionLog | None = Non
     return {
         "content_needs": table(need_vis, "need")[:12],
         "search_terms": table(term_vis, "search_term", "term")[:15],
-        "content_gaps": table(gap_vis, "content_gap", "query")[:10],
+        # with a result count (site search tracking) we know a search found nothing; with plain
+        # GA4 we only see people rewording the search or leaving after it
+        "content_gaps": table(zero_vis, "content_gap", "query")[:10] if zero_vis
+        else _search_gaps(gap_vis, searched_vis, k, n, log),
+        "content_gaps_basis": "measured" if zero_vis else "derived",
         "declared_goals": table(goal_vis, "declared_goal")[:10]
         if len({v for vs in goal_vis.values() for v in vs}) >= min_coverage * n else [],
     }
+
+
+def _search_gaps(problem: dict, searched: dict, k: int, n: int, log) -> list[dict]:
+    """Queries that unusually often end in rewording or leaving. Popular queries are not gaps
+    just because many people search them, so rank by the share of searchers who struggle."""
+    rows = []
+    for q, vis in problem.items():
+        total = len(searched.get(q, ())) or len(vis)
+        rate = len(vis) / total
+        if len(vis) >= k and rate >= 0.5:
+            rows.append({"query": q, "visitors": len(vis), "share": round(len(vis) / n, 3),
+                         "struggle_rate": round(rate, 2)})
+        elif vis and log:
+            log.add("content_gap", len(vis))
+    rows.sort(key=lambda r: (-r["struggle_rate"], -r["visitors"]))
+    # "lot certificate download protocol" is a rewording of "lot certificate download": keep the original
+    queries = [r["query"] for r in rows]
+    rows = [r for r in rows if not any(o != r["query"] and r["query"].startswith(o + " ") for o in queries)]
+    return rows[:10]
 
 
 def _terms(q: str) -> list[str]:

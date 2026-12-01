@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
 from ..enrichment.channel import classify_channel, referrer_domain
+from ..enrichment.derived import derive_signals
 from ..enrichment.firmographics import NullResolver, OrgResolver
 from ..model import Event, RawSession, Session
 from .core import Pseudonymizer, scrub_search_query, scrub_text, scrub_url, truncate_ip
@@ -90,7 +91,7 @@ class PrivacyPipeline:
         events = [ev for ev in (self._scrub_event(e) for e in sorted(raw.events, key=lambda e: e.ts)) if ev]
         utm = {k: scrub_text(v) for k, v in raw.utm.items() if k.startswith("utm_")}
         self.stats.stored += 1
-        return Session(
+        return derive_signals(Session(
             session_id=self.pseudo("s", f"{raw.source}:{raw.raw_session_id}", started),
             visitor_id=self.pseudo("v", f"{raw.source}:{raw.raw_visitor_id}", started),
             source=raw.source,
@@ -105,4 +106,4 @@ class PrivacyPipeline:
             org=org,
             declared=declared,
             vendor_scores={k: float(v) for k, v in raw.vendor_scores.items()},
-        )
+        ))

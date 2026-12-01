@@ -11,7 +11,12 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from .connectors.demo import DemoConnector, demo_resolver
+import json
+
+import yaml
+
+from .analysis.hypotheses import CARD_TEMPLATE, parse_cards
+from .connectors.demo import DEFAULT_SOURCES, DemoConnector, demo_resolver
 from .engine import Engine, Settings
 from .model import Consent, Event, RawSession
 
@@ -22,6 +27,17 @@ class SyncRequest(BaseModel):
     source: Literal["demo", "mouseflow", "ga4", "file"]
     days: int = Field(90, ge=1, le=400)
     options: dict[str, Any] = {}
+
+
+class SourceToggle(BaseModel):
+    enabled: bool
+
+
+class CardsUpload(BaseModel):
+    content: str = Field(..., max_length=500_000, description="JSON or YAML text of the persona cards")
+
+
+DEMO_VERSION = 3   # bump when the demo data format changes, so old databases are rebuilt
 
 
 class DSARRequest(BaseModel):
@@ -60,8 +76,9 @@ def create_app(engine: Engine | None = None) -> FastAPI:
                   description="User-centred, GDPR-first analytics: personas, journeys, JTBD, pains.")
     app.state.engine = eng
 
-    if demo and eng.store.count() == 0:
-        eng.sync(DemoConnector(eng.settings.site))
+    if demo and (eng.store.count() == 0 or eng.store.get_kv("demo_version") != DEMO_VERSION):
+        eng.load_demo(eng.store.get_kv("sources") or DEFAULT_SOURCES)
+        eng.store.set_kv("demo_version", DEMO_VERSION)
 
     def require_admin(authorization: Optional[str] = Header(default=None)) -> None:
         if not admin_token:
@@ -76,13 +93,54 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         return eng.analyze()
 
     for key in ("personas", "groups", "tasks", "pains", "needs", "journeys", "journey_map", "trends", "who",
-                "organizations", "insights", "metrics", "privacy"):
+                "organizations", "insights", "metrics", "privacy", "assumptions", "unsupported_hypotheses"):
         app.add_api_route(f"/api/{key}", (lambda k=key: eng.analyze()[k]), methods=["GET"], name=key)
 
     @app.get("/api/jtbd")
     def jtbd() -> list[dict]:
         return [{"task": t["label"], **t["job"], "dimension": t["job_dimension"], "importance": t["importance"],
                  "satisfaction": t["satisfaction"], "opportunity": t["opportunity"]} for t in eng.analyze()["tasks"]]
+
+    # ------------------------------------------------------------------ connectors & persona cards
+
+    @app.get("/api/connectors")
+    def connectors() -> list[dict]:
+        return eng.connectors()
+
+    @app.post("/api/connectors/{source}/demo", dependencies=[Depends(require_admin)])
+    def toggle_demo_source(source: str, req: SourceToggle) -> dict:
+        """Rebuild the demo data as if this source were (dis)connected."""
+        try:
+            stats = eng.set_source(source, req.enabled)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        return {"sources": sorted(eng.sources), "ingest": stats}
+
+    @app.get("/api/persona-cards/template")
+    def cards_template() -> dict:
+        return CARD_TEMPLATE
+
+    @app.get("/api/persona-cards")
+    def get_cards() -> list[dict]:
+        return eng.store.get_kv("persona_cards", []) or []
+
+    @app.post("/api/persona-cards", dependencies=[Depends(require_admin)])
+    def upload_cards(req: CardsUpload) -> dict:
+        try:
+            try:
+                data = json.loads(req.content)
+            except json.JSONDecodeError:
+                data = yaml.safe_load(req.content)
+            cards = parse_cards(data)
+        except (ValueError, yaml.YAMLError) as e:
+            raise HTTPException(400, f"Could not read the persona cards: {e}")
+        eng.set_cards(cards)
+        return {"cards": len(cards), "report": eng.analyze()["cards"]}
+
+    @app.delete("/api/persona-cards", dependencies=[Depends(require_admin)])
+    def delete_cards() -> dict:
+        eng.set_cards([])
+        return {"cards": 0}
 
     @app.get("/api/privacy/ropa")
     def ropa() -> dict:

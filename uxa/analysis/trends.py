@@ -3,12 +3,13 @@ pains, searches, channels, and personas are rising or falling. Every cell is k-a
 (weekly cells below k are reported as null)."""
 from __future__ import annotations
 
+import math
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
 from typing import Optional
 
 from ..taxonomy import Taxonomy
-from .aggregate import FRICTION_LABELS, _page_key, _terms, pain_statement
+from .aggregate import FRICTION_LABELS, _page_key, _terms, pain_key, pain_statement
 from .profiles import FRICTION_TYPES, Profile
 
 
@@ -156,11 +157,7 @@ def trend_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, personas: l
                 expo_week[ek][wk].add(p.visitor_id)
                 if which_p:
                     expo_period[ek][which_p].add(p.visitor_id)
-            key = None
-            if e.type in FRICTION_TYPES:
-                key = (e.type, _page_key(e.url, tax))
-            elif e.type == "search" and e.props.get("results") == 0:
-                key = ("zero_results", f"search: “{e.props.get('query', '')}”")
+            key = pain_key(e, tax)
             if key:
                 pain_week[key][_week(s.started_at)].add(p.visitor_id)
                 for which in ("current", "previous"):
@@ -171,7 +168,7 @@ def trend_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, personas: l
         c, pv = len(per["current"]), len(per["previous"])
         if max(c, pv) < k:
             continue
-        ek = "__search__" if key[0] == "zero_results" else key[1]
+        ek = "__search__" if key[1].startswith("search: ") else key[1]
         c_exp, p_exp = len(expo_period[ek]["current"]), len(expo_period[ek]["previous"])
         if min(c_exp, p_exp) < k:
             continue
@@ -188,7 +185,7 @@ def trend_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, personas: l
                          "rising" if (change or 0) > 0.25 else "falling" if (change or 0) < -0.25 else "stable",
             "weekly": weekly,
             "exposed_visitors": {"current": c_exp, "previous": p_exp},
-            "linked_event": _link_event(weekly, weeks, annotations),
+            "linked_event": _link_event([(len(pain_week[key][wk]), len(expo_week[ek][wk])) for wk in weeks], weeks, annotations),
         })
     pains.sort(key=lambda r: -abs((r["current_share"] - r["previous_share"])))
 
@@ -242,27 +239,32 @@ def trend_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, personas: l
             "searches": searches[:10], "channels": channels, "tasks": task_rows, "annotations": annotations}
 
 
-def _link_event(weekly: list, weeks: list[date], annotations: list[dict]) -> Optional[dict]:
-    """Find the week where a weekly series shifts most (change point), then the logged
-    release/campaign that starts closest to it (within 10 days). Correlation, not proof."""
-    pts = [(wk, v) for wk, v in zip(weeks, weekly) if v is not None]
-    if len(pts) < 6 or not annotations:
-        return None
-    best_i, best_gap, ratio = None, 0.0, 1.0
-    for i in range(2, len(pts) - 1):
-        before = [v for _, v in pts[max(0, i - 5):i]]
-        after = [v for _, v in pts[i:i + 5]]
-        b, af = sum(before) / len(before), sum(after) / len(after)
-        gap = abs(af - b) / max(b, af, 1e-4)
-        if gap > best_gap:
-            best_i, best_gap, ratio = i, gap, (af + 1e-4) / (b + 1e-4)
-    if best_i is None or best_gap < 0.35:
-        return None
-    change_week = pts[best_i][0]
-    near = [(abs((date.fromisoformat(a["start"]) - change_week).days - 3), a) for a in annotations]
-    near = [x for x in near if x[0] <= 10]
-    if not near:
-        return None
-    a = min(near, key=lambda x: x[0])[1]
-    return {"id": a["id"], "label": a["label"], "kind": a["kind"], "start": a["start"],
-            "change_week": change_week.isoformat(), "effect": "up" if ratio > 1 else "down", "ratio": round(ratio, 2)}
+def _link_event(counts: list[tuple[int, int]], weeks: list[date], annotations: list[dict]) -> Optional[dict]:
+    """Test each logged event: split the weekly series at the event and compare the rate before
+    and after with a two-proportion z-test. Link the event with the clearest step change, if the
+    change is both significant (|z| >= 3) and large (at least 1.5x either way). Correlation in
+    time, not proof of cause."""
+    best = None
+    for a in annotations:
+        start = date.fromisoformat(a["start"])
+        # weeks fully before the event vs weeks starting from the event's week (skip the week it happens in)
+        before = [c for wk, c in zip(weeks, counts) if wk + timedelta(days=6) < start]
+        after = [c for wk, c in zip(weeks, counts) if wk > start]
+        if len(before) < 2 or len(after) < 2:
+            continue
+        x1, n1 = sum(c[0] for c in before), sum(c[1] for c in before)
+        x2, n2 = sum(c[0] for c in after), sum(c[1] for c in after)
+        if min(n1, n2) < 30:
+            continue
+        p1, p2 = x1 / n1, x2 / n2
+        pool = (x1 + x2) / (n1 + n2)
+        se = math.sqrt(pool * (1 - pool) * (1 / n1 + 1 / n2)) or 1e-9
+        z = (p2 - p1) / se
+        ratio = (p2 + 1e-4) / (p1 + 1e-4)
+        if abs(z) >= 3 and (ratio >= 1.5 or ratio <= 1 / 1.5):
+            if not best or abs(z) > best[0]:
+                best = (abs(z), {"id": a["id"], "label": a["label"], "kind": a["kind"], "start": a["start"],
+                                 "change_week": a["start"], "effect": "up" if ratio > 1 else "down",
+                                 "ratio": round(ratio, 2), "z": round(z, 1),
+                                 "before": round(p1, 3), "after": round(p2, 3)})
+    return best[1] if best else None
