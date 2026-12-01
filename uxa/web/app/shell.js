@@ -8,27 +8,27 @@ var e = [
 	{
 		id: "blue",
 		label: "Blue",
-		colors: ["#4A96D2"]
+		colors: ["#3c1192", "#4A96D2"]
 	},
 	{
 		id: "teal",
 		label: "Teal",
-		colors: ["#4BBECF"]
+		colors: ["#3c1192", "#4BBECF"]
 	},
 	{
 		id: "magenta",
 		label: "Magenta",
-		colors: ["#DB5197"]
+		colors: ["#3c1192", "#DB5197"]
 	},
 	{
-		id: "orange",
-		label: "Orange",
-		colors: ["#ff7d00"]
+		id: "amber",
+		label: "Amber",
+		colors: ["#3c1192", "#F7A600"]
 	},
 	{
 		id: "lime",
 		label: "Lime",
-		colors: ["#C8D400"]
+		colors: ["#3c1192", "#C8D400"]
 	}
 ], t = (e, t) => {
 	try {
@@ -2569,7 +2569,7 @@ var Xn = [
         ${e.map((e) => w`<md-menu-item ?selected=${e.id === this.palette} @click=${() => {
 			r.setPalette(e.id), this.palette = e.id;
 		}}>
-          <span slot="start" class="swatch" style=${`--a:${e.colors[0]};--b:${e.colors[1] || e.colors[0]};--c:${e.colors[2] || e.colors[1] || e.colors[0]}`}></span>
+          <span slot="start" class="swatch" style=${`--a:${e.colors[0]};--b:${e.colors[1]};--c:${e.colors[1]}`}></span>
           <div slot="headline">${e.label}</div>${e.id === this.palette ? w`<span slot="end" class="check">${O(ICON("check"))}</span>` : E}</md-menu-item>`)}
         <md-divider role="separator" tabindex="-1"></md-divider>
         <div class="menu-label" role="presentation">Appearance</div>
@@ -2636,7 +2636,7 @@ var Xn = [
     .check { width: 24px; display: inline-flex; }
     .menu-label { padding: 12px 16px 4px; color: var(--md-sys-color-on-surface-variant); font-size: var(--md-sys-typescale-label-medium-size);
       font-weight: var(--md-sys-typescale-emphasized-label-medium-weight); letter-spacing: var(--md-sys-typescale-label-medium-tracking); }
-    /* the theme's key colors in one round swatch: primary on top, secondary and tertiary below */
+    /* the theme in one round swatch: the violet for what you click, the accent color for decoration */
     .swatch { width: 24px; height: 24px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12);
       background: conic-gradient(from -90deg, var(--a) 0 50%, var(--b) 0 75%, var(--c) 0); }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -3155,11 +3155,30 @@ var gr = class extends D {
 	}
 };
 customElements.define("uxa-feedback", gr), document.body.append(document.createElement("uxa-feedback"));
+// node_modules/@material/web/button/internal/filled-button.js
+var _r = class extends W {
+	renderElevationOrOutline() {
+		return w`<md-elevation part="elevation"></md-elevation>`;
+	}
+}, vr = d`:host{--_container-color: var(--md-filled-button-container-color, var(--md-sys-color-primary, #6750a4));--_container-elevation: var(--md-filled-button-container-elevation, 0);--_container-height: var(--md-filled-button-container-height, 40px);--_container-shadow-color: var(--md-filled-button-container-shadow-color, var(--md-sys-color-shadow, #000));--_disabled-container-color: var(--md-filled-button-disabled-container-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-container-elevation: var(--md-filled-button-disabled-container-elevation, 0);--_disabled-container-opacity: var(--md-filled-button-disabled-container-opacity, 0.12);--_disabled-label-text-color: var(--md-filled-button-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-label-text-opacity: var(--md-filled-button-disabled-label-text-opacity, 0.38);--_focus-container-elevation: var(--md-filled-button-focus-container-elevation, 0);--_focus-label-text-color: var(--md-filled-button-focus-label-text-color, var(--md-sys-color-on-primary, #fff));--_hover-container-elevation: var(--md-filled-button-hover-container-elevation, 1);--_hover-label-text-color: var(--md-filled-button-hover-label-text-color, var(--md-sys-color-on-primary, #fff));--_hover-state-layer-color: var(--md-filled-button-hover-state-layer-color, var(--md-sys-color-on-primary, #fff));--_hover-state-layer-opacity: var(--md-filled-button-hover-state-layer-opacity, 0.08);--_label-text-color: var(--md-filled-button-label-text-color, var(--md-sys-color-on-primary, #fff));--_label-text-font: var(--md-filled-button-label-text-font, var(--md-sys-typescale-label-large-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-filled-button-label-text-line-height, var(--md-sys-typescale-label-large-line-height, 1.25rem));--_label-text-size: var(--md-filled-button-label-text-size, var(--md-sys-typescale-label-large-size, 0.875rem));--_label-text-weight: var(--md-filled-button-label-text-weight, var(--md-sys-typescale-label-large-weight, var(--md-ref-typeface-weight-medium, 500)));--_pressed-container-elevation: var(--md-filled-button-pressed-container-elevation, 0);--_pressed-label-text-color: var(--md-filled-button-pressed-label-text-color, var(--md-sys-color-on-primary, #fff));--_pressed-state-layer-color: var(--md-filled-button-pressed-state-layer-color, var(--md-sys-color-on-primary, #fff));--_pressed-state-layer-opacity: var(--md-filled-button-pressed-state-layer-opacity, 0.12);--_disabled-icon-color: var(--md-filled-button-disabled-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-icon-opacity: var(--md-filled-button-disabled-icon-opacity, 0.38);--_focus-icon-color: var(--md-filled-button-focus-icon-color, var(--md-sys-color-on-primary, #fff));--_hover-icon-color: var(--md-filled-button-hover-icon-color, var(--md-sys-color-on-primary, #fff));--_icon-color: var(--md-filled-button-icon-color, var(--md-sys-color-on-primary, #fff));--_icon-size: var(--md-filled-button-icon-size, 18px);--_pressed-icon-color: var(--md-filled-button-pressed-icon-color, var(--md-sys-color-on-primary, #fff));--_container-shape-start-start: var(--md-filled-button-container-shape-start-start, var(--md-filled-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-start-end: var(--md-filled-button-container-shape-start-end, var(--md-filled-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-end: var(--md-filled-button-container-shape-end-end, var(--md-filled-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-start: var(--md-filled-button-container-shape-end-start, var(--md-filled-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_leading-space: var(--md-filled-button-leading-space, 24px);--_trailing-space: var(--md-filled-button-trailing-space, 24px);--_with-leading-icon-leading-space: var(--md-filled-button-with-leading-icon-leading-space, 16px);--_with-leading-icon-trailing-space: var(--md-filled-button-with-leading-icon-trailing-space, 24px);--_with-trailing-icon-leading-space: var(--md-filled-button-with-trailing-icon-leading-space, 24px);--_with-trailing-icon-trailing-space: var(--md-filled-button-with-trailing-icon-trailing-space, 16px)}
+`;
+vr.styleSheet;
+// node_modules/@material/web/button/internal/shared-elevation-styles.cssresult.js
+var yr = d`md-elevation{transition-duration:280ms}:host(:is([disabled],[soft-disabled])) md-elevation{transition:none}md-elevation{--md-elevation-level: var(--_container-elevation);--md-elevation-shadow-color: var(--_container-shadow-color)}:host(:focus-within) md-elevation{--md-elevation-level: var(--_focus-container-elevation)}:host(:hover) md-elevation{--md-elevation-level: var(--_hover-container-elevation)}:host(:active) md-elevation{--md-elevation-level: var(--_pressed-container-elevation)}:host(:is([disabled],[soft-disabled])) md-elevation{--md-elevation-level: var(--_disabled-container-elevation)}
+`;
+yr.styleSheet;
+// node_modules/@material/web/button/filled-button.js
+var br = class extends _r {};
+br.styles = [
+	or,
+	yr,
+	vr
+], br = k([A("md-filled-button")], br);
 // src/motion.ts
-var _r = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-function vr(e, t, n) {
+var xr = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function Sr(e, t, n) {
 	let r = document;
-	if (!(e instanceof HTMLElement) || !r.startViewTransition || _r()) {
+	if (!(e instanceof HTMLElement) || !r.startViewTransition || xr()) {
 		t();
 		return;
 	}
@@ -3175,7 +3194,7 @@ function vr(e, t, n) {
 	});
 }
 // src/components/persona-filter.ts
-var yr = d`
+var Cr = d`
     :host { display: inline-flex; }
     .anchor { position: relative; display: inline-flex; align-items: center; }
     /* M3 filter chip: 32dp high (48dp touch target from the row's padding), small corners, outlined */
@@ -3205,7 +3224,7 @@ var yr = d`
     .gav { width: 20px; height: 20px; flex: none; display: grid; place-items: center; color: #fff; background: var(--gc);
       -webkit-mask: var(--gs) center / contain no-repeat; mask: var(--gs) center / contain no-repeat; }
     .gav .ico { width: 12px; height: 12px; }
-`, br = class extends D {
+`, wr = class extends D {
 	constructor(...e) {
 		super(...e), this.data = null, this.scope = "all", this.tab = "overview";
 	}
@@ -3256,10 +3275,10 @@ var yr = d`
       </md-menu></span>`;
 	}
 	static {
-		this.styles = [Kn, yr];
+		this.styles = [Kn, Cr];
 	}
 };
-customElements.define("uxa-persona-filter", br);
+customElements.define("uxa-persona-filter", wr);
 // src/views/ui.ts
 var G = () => H().h, K = (e) => e ? O(e) : E, q = (e, t = "", n = !1) => O(ICON(e, t, n)), J = class extends D {
 	constructor(...e) {
@@ -3275,7 +3294,7 @@ var G = () => H().h, K = (e) => e ? O(e) : E, q = (e, t = "", n = !1) => O(ICON(
 		return this;
 	}
 	go(e, t, n) {
-		vr(n, () => {
+		Sr(n, () => {
 			H()?.navigate(e, t), window.scrollTo(0, 0);
 		}, ".m3-detail .m3-hero");
 	}
@@ -3287,7 +3306,7 @@ function Y(e, t, n, r) {
     ${t ? w`<p class="m3-supporting">${t}</p>` : E}
   </header>`;
 }
-function xr(e, t, n) {
+function Tr(e, t, n) {
 	return w`<div class="m3-filter-row" role="group" aria-label="Filters">
     <uxa-persona-filter .data=${e.data} .scope=${e.scope} tab=${t}></uxa-persona-filter>
     ${n ? w`<span class="m3-filter-divider" aria-hidden="true"></span>${n}` : E}
@@ -3296,17 +3315,17 @@ function xr(e, t, n) {
 function X(e, t, n) {
 	return w`<div class="m3-card-head"><span class="m3-icon-box">${q(e)}</span><h2>${t}</h2>${n ?? E}</div>`;
 }
-function Sr(e, t = "") {
+function Er(e, t = "") {
 	return w`<div class="m3-stats ${t}">${e.map((e) => w`<div class="m3-stat">
     <div class="m3-stat-label">${q(e.icon)}<span>${e.label}</span></div>
     <div class="m3-stat-value">${e.value}</div>${K(e.delta)}</div>`)}</div>`;
 }
 // src/views/overview.ts
-function Cr(e) {
+function Dr(e) {
 	let t = e.trends.periods, n = G();
 	if (!t || !t.current) return E;
 	let r = t.current, i = t.previous, a = (e, t, r) => e == null || t == null ? n.delta(null) : n.delta(e - t, r, { points: !0 });
-	return Sr([
+	return Er([
 		{
 			icon: "users",
 			label: `Visitors, last ${t.days} days`,
@@ -3339,7 +3358,7 @@ function Cr(e) {
 		}
 	]);
 }
-function wr(e) {
+function Or(e) {
 	let t = G();
 	return e.groups.map((n) => {
 		let r = e.items.filter((e) => e.group === n.id);
@@ -3355,7 +3374,7 @@ function wr(e) {
       </li>`)}</ul></section>` : E;
 	});
 }
-var Tr = class extends J {
+var kr = class extends J {
 	groupsPane(e) {
 		let t = G(), n = window.uxa;
 		return w`<section class="m3-card m3-pane">
@@ -3383,7 +3402,7 @@ var Tr = class extends J {
       <div class="m3-hero-text"><h2 class="m3-title-large">${e.alias}, ${e.title} ${K(t.ev(e.claims.identity))}</h2>
         <p class="m3-supporting">${q(e.group.icon, "sm")} ${e.group.label}, ${t.num(e.visitors)} visitors, ${t.pct(e.share)} of engaged visitors</p>
         <p>${e.summary}</p>
-        <div class="m3-actions"><md-filled-tonal-button @click=${() => this.go("personas")}>Open persona</md-filled-tonal-button>
+        <div class="m3-actions"><md-filled-button @click=${() => this.go("personas")}>Open persona</md-filled-button>
           <md-text-button @click=${() => this.go("overview", "all")}>Show all visitors</md-text-button></div></div>
     </section>`;
 	}
@@ -3392,47 +3411,47 @@ var Tr = class extends J {
 		if (!e) return E;
 		let t = e._persona, n = e.trends.periods.days || 30;
 		return w`
-      ${Y("Overview", `Last ${n} days compared with the ${n} days before`, void 0, xr(this, "overview"))}
+      ${Y("Overview", `Last ${n} days compared with the ${n} days before`, void 0, Tr(this, "overview"))}
       ${t ? this.personaBanner(t) : E}
-      ${Cr(e)}
+      ${Dr(e)}
       <div class="m3-feed ${t ? "single" : ""}">
-        <div class="m3-feed-main">${wr(e.insights)}</div>
+        <div class="m3-feed-main">${Or(e.insights)}</div>
         ${t ? E : w`<aside class="m3-feed-side" aria-label="Persona groups">${this.groupsPane(e)}</aside>`}
       </div>
       <h2 class="m3-section-title">Who they are</h2>
       ${K(G().whoCards(e, t))}`;
 	}
 };
-customElements.define("uxa-overview", Tr);
+customElements.define("uxa-overview", kr);
 // node_modules/@material/web/labs/behaviors/focusable.js
-var Er = Symbol("isFocusable"), Dr = Symbol("privateIsFocusable"), Or = Symbol("externalTabIndex"), kr = Symbol("isUpdatingTabIndex"), Ar = Symbol("updateTabIndex");
-function jr(e) {
+var Ar = Symbol("isFocusable"), jr = Symbol("privateIsFocusable"), Mr = Symbol("externalTabIndex"), Nr = Symbol("isUpdatingTabIndex"), Pr = Symbol("updateTabIndex");
+function Fr(e) {
 	var t, n, r;
 	class i extends e {
 		constructor() {
 			super(...arguments), this[t] = !0, this[n] = null, this[r] = !1;
 		}
-		get [Er]() {
-			return this[Dr];
+		get [Ar]() {
+			return this[jr];
 		}
-		set [Er](e) {
-			this[Er] !== e && (this[Dr] = e, this[Ar]());
+		set [Ar](e) {
+			this[Ar] !== e && (this[jr] = e, this[Pr]());
 		}
 		connectedCallback() {
-			super.connectedCallback(), this[Ar]();
+			super.connectedCallback(), this[Pr]();
 		}
 		attributeChangedCallback(e, t, n) {
-			e === "tabindex" ? (this.requestUpdate("tabIndex", Number(t ?? -1)), this[kr] || (this.hasAttribute("tabindex") ? this[Or] = this.tabIndex : (this[Or] = null, this[Ar]()))) : super.attributeChangedCallback(e, t, n);
+			e === "tabindex" ? (this.requestUpdate("tabIndex", Number(t ?? -1)), this[Nr] || (this.hasAttribute("tabindex") ? this[Mr] = this.tabIndex : (this[Mr] = null, this[Pr]()))) : super.attributeChangedCallback(e, t, n);
 		}
-		[(t = Dr, n = Or, r = kr, Ar)]() {
-			let e = this[Er] ? 0 : -1, t = this[Or] ?? e;
-			this[kr] = !0, this.tabIndex = t, this[kr] = !1;
+		[(t = jr, n = Mr, r = Nr, Pr)]() {
+			let e = this[Ar] ? 0 : -1, t = this[Mr] ?? e;
+			this[Nr] = !0, this.tabIndex = t, this[Nr] = !1;
 		}
 	}
 	return k([j({ noAccessor: !0 })], i.prototype, "tabIndex", void 0), i;
 }
 // node_modules/@material/web/tabs/internal/tab.js
-var Mr = Symbol("animateIndicator"), Nr = jr(D), Z = class extends Nr {
+var Ir = Symbol("animateIndicator"), Lr = Fr(D), Z = class extends Lr {
 	get selected() {
 		return this.active;
 	}
@@ -3476,7 +3495,7 @@ var Mr = Symbol("animateIndicator"), Nr = jr(D), Z = class extends Nr {
 	handleContentClick(e) {
 		e.stopPropagation(), this.click();
 	}
-	[Mr](e) {
+	[Ir](e) {
 		if (!this.indicator) return;
 		this.indicator.getAnimations().forEach((e) => {
 			e.cancel();
@@ -3488,7 +3507,7 @@ var Mr = Symbol("animateIndicator"), Nr = jr(D), Z = class extends Nr {
 		});
 	}
 	getKeyframes(e) {
-		let t = Pr();
+		let t = Rr();
 		if (!this.active) return t ? [{ opacity: 1 }, { transform: "none" }] : null;
 		let n = {}, r = e.indicator?.getBoundingClientRect() ?? {}, i = r.left, a = r.width, o = this.indicator.getBoundingClientRect(), s = o.left, c = a / o.width;
 		return !t && i !== void 0 && s !== void 0 && !isNaN(c) ? n.transform = `translateX(${(i - s).toFixed(4)}px) scaleX(${c.toFixed(4)})` : n.opacity = 0, [n, { transform: "none" }];
@@ -3522,11 +3541,11 @@ k([j({
 	slot: "icon",
 	flatten: !0
 })], Z.prototype, "assignedIcons", void 0);
-function Pr() {
+function Rr() {
 	return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 // node_modules/@material/web/tabs/internal/tabs.js
-var Fr = class extends D {
+var zr = class extends D {
 	get activeTab() {
 		return this.tabs.find((e) => e.active) ?? null;
 	}
@@ -3573,7 +3592,7 @@ var Fr = class extends D {
 	}
 	async handleTabClick(e) {
 		let t = e.target;
-		await 0, e.defaultPrevented || !Ir(t) || t.active || this.activateTab(t);
+		await 0, e.defaultPrevented || !Br(t) || t.active || this.activateTab(t);
 	}
 	activateTab(e) {
 		let { tabs: t } = this, n = this.activeTab;
@@ -3587,7 +3606,7 @@ var Fr = class extends D {
 					for (let e of t) e.active = e === n;
 					return;
 				}
-				e[Mr](n);
+				e[Ir](n);
 			}
 			this.updateFocusableTab(e), this.scrollToTab(e);
 		}
@@ -3631,57 +3650,38 @@ var Fr = class extends D {
 k([Qe({
 	flatten: !0,
 	selector: "[md-tab]"
-})], Fr.prototype, "tabs", void 0), k([j({
+})], zr.prototype, "tabs", void 0), k([j({
 	type: Number,
 	attribute: "active-tab-index"
-})], Fr.prototype, "activeTabIndex", null), k([j({
+})], zr.prototype, "activeTabIndex", null), k([j({
 	type: Boolean,
 	attribute: "auto-activate"
-})], Fr.prototype, "autoActivate", void 0), k([N(".tabs")], Fr.prototype, "tabsScrollerElement", void 0), k([N("slot")], Fr.prototype, "slotElement", void 0);
-function Ir(e) {
+})], zr.prototype, "autoActivate", void 0), k([N(".tabs")], zr.prototype, "tabsScrollerElement", void 0), k([N("slot")], zr.prototype, "slotElement", void 0);
+function Br(e) {
 	return e instanceof HTMLElement && e.hasAttribute("md-tab");
 }
 // node_modules/@material/web/tabs/internal/tabs-styles.cssresult.js
-var Lr = d`:host{box-sizing:border-box;display:flex;flex-direction:column;overflow:auto;scroll-behavior:smooth;scrollbar-width:none;position:relative}:host([hidden]){display:none}:host::-webkit-scrollbar{display:none}.tabs{align-items:end;display:flex;height:100%;overflow:inherit;scroll-behavior:inherit;scrollbar-width:inherit;justify-content:space-between;width:100%}::slotted(*){flex:1}::slotted([active]){z-index:1}
+var Vr = d`:host{box-sizing:border-box;display:flex;flex-direction:column;overflow:auto;scroll-behavior:smooth;scrollbar-width:none;position:relative}:host([hidden]){display:none}:host::-webkit-scrollbar{display:none}.tabs{align-items:end;display:flex;height:100%;overflow:inherit;scroll-behavior:inherit;scrollbar-width:inherit;justify-content:space-between;width:100%}::slotted(*){flex:1}::slotted([active]){z-index:1}
 `;
-Lr.styleSheet;
+Vr.styleSheet;
 // node_modules/@material/web/tabs/tabs.js
-var Rr = class extends Fr {};
-Rr.styles = [Lr], Rr = k([A("md-tabs")], Rr);
+var Hr = class extends zr {};
+Hr.styles = [Vr], Hr = k([A("md-tabs")], Hr);
 // node_modules/@material/web/tabs/internal/secondary-tab.js
-var zr = class extends Z {
+var Ur = class extends Z {
 	constructor() {
 		super(...arguments), this.fullWidthIndicator = !0;
 	}
-}, Br = d`:host{--_active-indicator-color: var(--md-secondary-tab-active-indicator-color, var(--md-sys-color-primary, #6750a4));--_active-indicator-height: var(--md-secondary-tab-active-indicator-height, 2px);--_active-label-text-color: var(--md-secondary-tab-active-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_container-color: var(--md-secondary-tab-container-color, var(--md-sys-color-surface, #fef7ff));--_container-elevation: var(--md-secondary-tab-container-elevation, 0);--_container-height: var(--md-secondary-tab-container-height, 48px);--_focus-label-text-color: var(--md-secondary-tab-focus-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-label-text-color: var(--md-secondary-tab-hover-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-state-layer-color: var(--md-secondary-tab-hover-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-state-layer-opacity: var(--md-secondary-tab-hover-state-layer-opacity, 0.08);--_label-text-font: var(--md-secondary-tab-label-text-font, var(--md-sys-typescale-title-small-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-secondary-tab-label-text-line-height, var(--md-sys-typescale-title-small-line-height, 1.25rem));--_label-text-size: var(--md-secondary-tab-label-text-size, var(--md-sys-typescale-title-small-size, 0.875rem));--_label-text-weight: var(--md-secondary-tab-label-text-weight, var(--md-sys-typescale-title-small-weight, var(--md-ref-typeface-weight-medium, 500)));--_pressed-label-text-color: var(--md-secondary-tab-pressed-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_pressed-state-layer-color: var(--md-secondary-tab-pressed-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--_pressed-state-layer-opacity: var(--md-secondary-tab-pressed-state-layer-opacity, 0.12);--_active-focus-icon-color: var(--md-secondary-tab-active-focus-icon-color, );--_active-focus-label-text-color: var(--md-secondary-tab-active-focus-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_active-hover-icon-color: var(--md-secondary-tab-active-hover-icon-color, );--_active-hover-label-text-color: var(--md-secondary-tab-active-hover-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_active-hover-state-layer-color: var(--md-secondary-tab-active-hover-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--_active-hover-state-layer-opacity: var(--md-secondary-tab-active-hover-state-layer-opacity, 0.08);--_active-icon-color: var(--md-secondary-tab-active-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_active-indicator-shape: var(--md-secondary-tab-active-indicator-shape, 0);--_active-pressed-icon-color: var(--md-secondary-tab-active-pressed-icon-color, );--_active-pressed-label-text-color: var(--md-secondary-tab-active-pressed-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_active-pressed-state-layer-color: var(--md-secondary-tab-active-pressed-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--_active-pressed-state-layer-opacity: var(--md-secondary-tab-active-pressed-state-layer-opacity, 0.12);--_label-text-color: var(--md-secondary-tab-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_focus-icon-color: var(--md-secondary-tab-focus-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-icon-color: var(--md-secondary-tab-hover-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_icon-size: var(--md-secondary-tab-icon-size, 24px);--_icon-color: var(--md-secondary-tab-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_pressed-icon-color: var(--md-secondary-tab-pressed-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_container-shape-start-start: var(--md-secondary-tab-container-shape-start-start, var(--md-secondary-tab-container-shape, var(--md-sys-shape-corner-none, 0px)));--_container-shape-start-end: var(--md-secondary-tab-container-shape-start-end, var(--md-secondary-tab-container-shape, var(--md-sys-shape-corner-none, 0px)));--_container-shape-end-end: var(--md-secondary-tab-container-shape-end-end, var(--md-secondary-tab-container-shape, var(--md-sys-shape-corner-none, 0px)));--_container-shape-end-start: var(--md-secondary-tab-container-shape-end-start, var(--md-secondary-tab-container-shape, var(--md-sys-shape-corner-none, 0px)))}
-`;
-Br.styleSheet;
-// node_modules/@material/web/tabs/internal/tab-styles.cssresult.js
-var Vr = d`:host{display:inline-flex;align-items:center;justify-content:center;outline:none;padding:0 16px;position:relative;-webkit-tap-highlight-color:rgba(0,0,0,0);vertical-align:middle;user-select:none;font-family:var(--_label-text-font);font-size:var(--_label-text-size);line-height:var(--_label-text-line-height);font-weight:var(--_label-text-weight);color:var(--_label-text-color);z-index:0;--md-ripple-hover-color: var(--_hover-state-layer-color);--md-ripple-hover-opacity: var(--_hover-state-layer-opacity);--md-ripple-pressed-color: var(--_pressed-state-layer-color);--md-ripple-pressed-opacity: var(--_pressed-state-layer-opacity);--md-elevation-level: var(--_container-elevation)}md-focus-ring{--md-focus-ring-shape: 8px}:host([active]) md-focus-ring{margin-bottom:calc(var(--_active-indicator-height) + 1px)}.button::before{background:var(--_container-color);content:"";inset:0;position:absolute;z-index:-1}.button::before,md-ripple,md-elevation{border-start-start-radius:var(--_container-shape-start-start);border-start-end-radius:var(--_container-shape-start-end);border-end-end-radius:var(--_container-shape-end-end);border-end-start-radius:var(--_container-shape-end-start)}.content{position:relative;box-sizing:border-box;display:inline-flex;flex-direction:row;align-items:center;justify-content:center;height:var(--_container-height);gap:8px}.indicator{position:absolute;box-sizing:border-box;z-index:-1;transform-origin:bottom left;background:var(--_active-indicator-color);border-radius:var(--_active-indicator-shape);height:var(--_active-indicator-height);inset:auto 0 0 0;opacity:0}::slotted([slot=icon]){display:inline-flex;position:relative;writing-mode:horizontal-tb;fill:currentColor;color:var(--_icon-color);font-size:var(--_icon-size);width:var(--_icon-size);height:var(--_icon-size)}:host(:hover){color:var(--_hover-label-text-color);cursor:pointer}:host(:hover) ::slotted([slot=icon]){color:var(--_hover-icon-color)}:host(:focus){color:var(--_focus-label-text-color)}:host(:focus) ::slotted([slot=icon]){color:var(--_focus-icon-color)}:host(:active){color:var(--_pressed-label-text-color)}:host(:active) ::slotted([slot=icon]){color:var(--_pressed-icon-color)}:host([active]) .indicator{opacity:1}:host([active]){color:var(--_active-label-text-color);--md-ripple-hover-color: var(--_active-hover-state-layer-color);--md-ripple-hover-opacity: var(--_active-hover-state-layer-opacity);--md-ripple-pressed-color: var(--_active-pressed-state-layer-color);--md-ripple-pressed-opacity: var(--_active-pressed-state-layer-opacity)}:host([active]) ::slotted([slot=icon]){color:var(--_active-icon-color)}:host([active]:hover){color:var(--_active-hover-label-text-color)}:host([active]:hover) ::slotted([slot=icon]){color:var(--_active-hover-icon-color)}:host([active]:focus){color:var(--_active-focus-label-text-color)}:host([active]:focus) ::slotted([slot=icon]){color:var(--_active-focus-icon-color)}:host([active]:active){color:var(--_active-pressed-label-text-color)}:host([active]:active) ::slotted([slot=icon]){color:var(--_active-pressed-icon-color)}:host,::slotted(*){white-space:nowrap}@media(forced-colors: active){.indicator{background:CanvasText}}
-`;
-Vr.styleSheet;
-// node_modules/@material/web/tabs/secondary-tab.js
-var Hr = class extends zr {};
-Hr.styles = [Vr, Br], Hr = k([A("md-secondary-tab")], Hr);
-// node_modules/@material/web/button/internal/filled-tonal-button.js
-var Ur = class extends W {
-	renderElevationOrOutline() {
-		return w`<md-elevation part="elevation"></md-elevation>`;
-	}
-}, Wr = d`:host{--_container-color: var(--md-filled-tonal-button-container-color, var(--md-sys-color-secondary-container, #e8def8));--_container-elevation: var(--md-filled-tonal-button-container-elevation, 0);--_container-height: var(--md-filled-tonal-button-container-height, 40px);--_container-shadow-color: var(--md-filled-tonal-button-container-shadow-color, var(--md-sys-color-shadow, #000));--_disabled-container-color: var(--md-filled-tonal-button-disabled-container-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-container-elevation: var(--md-filled-tonal-button-disabled-container-elevation, 0);--_disabled-container-opacity: var(--md-filled-tonal-button-disabled-container-opacity, 0.12);--_disabled-label-text-color: var(--md-filled-tonal-button-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-label-text-opacity: var(--md-filled-tonal-button-disabled-label-text-opacity, 0.38);--_focus-container-elevation: var(--md-filled-tonal-button-focus-container-elevation, 0);--_focus-label-text-color: var(--md-filled-tonal-button-focus-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-container-elevation: var(--md-filled-tonal-button-hover-container-elevation, 1);--_hover-label-text-color: var(--md-filled-tonal-button-hover-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-state-layer-color: var(--md-filled-tonal-button-hover-state-layer-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-state-layer-opacity: var(--md-filled-tonal-button-hover-state-layer-opacity, 0.08);--_label-text-color: var(--md-filled-tonal-button-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_label-text-font: var(--md-filled-tonal-button-label-text-font, var(--md-sys-typescale-label-large-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-filled-tonal-button-label-text-line-height, var(--md-sys-typescale-label-large-line-height, 1.25rem));--_label-text-size: var(--md-filled-tonal-button-label-text-size, var(--md-sys-typescale-label-large-size, 0.875rem));--_label-text-weight: var(--md-filled-tonal-button-label-text-weight, var(--md-sys-typescale-label-large-weight, var(--md-ref-typeface-weight-medium, 500)));--_pressed-container-elevation: var(--md-filled-tonal-button-pressed-container-elevation, 0);--_pressed-label-text-color: var(--md-filled-tonal-button-pressed-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_pressed-state-layer-color: var(--md-filled-tonal-button-pressed-state-layer-color, var(--md-sys-color-on-secondary-container, #1d192b));--_pressed-state-layer-opacity: var(--md-filled-tonal-button-pressed-state-layer-opacity, 0.12);--_disabled-icon-color: var(--md-filled-tonal-button-disabled-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-icon-opacity: var(--md-filled-tonal-button-disabled-icon-opacity, 0.38);--_focus-icon-color: var(--md-filled-tonal-button-focus-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-icon-color: var(--md-filled-tonal-button-hover-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_icon-color: var(--md-filled-tonal-button-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_icon-size: var(--md-filled-tonal-button-icon-size, 18px);--_pressed-icon-color: var(--md-filled-tonal-button-pressed-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_container-shape-start-start: var(--md-filled-tonal-button-container-shape-start-start, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-start-end: var(--md-filled-tonal-button-container-shape-start-end, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-end: var(--md-filled-tonal-button-container-shape-end-end, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-start: var(--md-filled-tonal-button-container-shape-end-start, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_leading-space: var(--md-filled-tonal-button-leading-space, 24px);--_trailing-space: var(--md-filled-tonal-button-trailing-space, 24px);--_with-leading-icon-leading-space: var(--md-filled-tonal-button-with-leading-icon-leading-space, 16px);--_with-leading-icon-trailing-space: var(--md-filled-tonal-button-with-leading-icon-trailing-space, 24px);--_with-trailing-icon-leading-space: var(--md-filled-tonal-button-with-trailing-icon-leading-space, 24px);--_with-trailing-icon-trailing-space: var(--md-filled-tonal-button-with-trailing-icon-trailing-space, 16px)}
+}, Wr = d`:host{--_active-indicator-color: var(--md-secondary-tab-active-indicator-color, var(--md-sys-color-primary, #6750a4));--_active-indicator-height: var(--md-secondary-tab-active-indicator-height, 2px);--_active-label-text-color: var(--md-secondary-tab-active-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_container-color: var(--md-secondary-tab-container-color, var(--md-sys-color-surface, #fef7ff));--_container-elevation: var(--md-secondary-tab-container-elevation, 0);--_container-height: var(--md-secondary-tab-container-height, 48px);--_focus-label-text-color: var(--md-secondary-tab-focus-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-label-text-color: var(--md-secondary-tab-hover-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-state-layer-color: var(--md-secondary-tab-hover-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-state-layer-opacity: var(--md-secondary-tab-hover-state-layer-opacity, 0.08);--_label-text-font: var(--md-secondary-tab-label-text-font, var(--md-sys-typescale-title-small-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-secondary-tab-label-text-line-height, var(--md-sys-typescale-title-small-line-height, 1.25rem));--_label-text-size: var(--md-secondary-tab-label-text-size, var(--md-sys-typescale-title-small-size, 0.875rem));--_label-text-weight: var(--md-secondary-tab-label-text-weight, var(--md-sys-typescale-title-small-weight, var(--md-ref-typeface-weight-medium, 500)));--_pressed-label-text-color: var(--md-secondary-tab-pressed-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_pressed-state-layer-color: var(--md-secondary-tab-pressed-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--_pressed-state-layer-opacity: var(--md-secondary-tab-pressed-state-layer-opacity, 0.12);--_active-focus-icon-color: var(--md-secondary-tab-active-focus-icon-color, );--_active-focus-label-text-color: var(--md-secondary-tab-active-focus-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_active-hover-icon-color: var(--md-secondary-tab-active-hover-icon-color, );--_active-hover-label-text-color: var(--md-secondary-tab-active-hover-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_active-hover-state-layer-color: var(--md-secondary-tab-active-hover-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--_active-hover-state-layer-opacity: var(--md-secondary-tab-active-hover-state-layer-opacity, 0.08);--_active-icon-color: var(--md-secondary-tab-active-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_active-indicator-shape: var(--md-secondary-tab-active-indicator-shape, 0);--_active-pressed-icon-color: var(--md-secondary-tab-active-pressed-icon-color, );--_active-pressed-label-text-color: var(--md-secondary-tab-active-pressed-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_active-pressed-state-layer-color: var(--md-secondary-tab-active-pressed-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--_active-pressed-state-layer-opacity: var(--md-secondary-tab-active-pressed-state-layer-opacity, 0.12);--_label-text-color: var(--md-secondary-tab-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_focus-icon-color: var(--md-secondary-tab-focus-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-icon-color: var(--md-secondary-tab-hover-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_icon-size: var(--md-secondary-tab-icon-size, 24px);--_icon-color: var(--md-secondary-tab-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_pressed-icon-color: var(--md-secondary-tab-pressed-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_container-shape-start-start: var(--md-secondary-tab-container-shape-start-start, var(--md-secondary-tab-container-shape, var(--md-sys-shape-corner-none, 0px)));--_container-shape-start-end: var(--md-secondary-tab-container-shape-start-end, var(--md-secondary-tab-container-shape, var(--md-sys-shape-corner-none, 0px)));--_container-shape-end-end: var(--md-secondary-tab-container-shape-end-end, var(--md-secondary-tab-container-shape, var(--md-sys-shape-corner-none, 0px)));--_container-shape-end-start: var(--md-secondary-tab-container-shape-end-start, var(--md-secondary-tab-container-shape, var(--md-sys-shape-corner-none, 0px)))}
 `;
 Wr.styleSheet;
-// node_modules/@material/web/button/internal/shared-elevation-styles.cssresult.js
-var Gr = d`md-elevation{transition-duration:280ms}:host(:is([disabled],[soft-disabled])) md-elevation{transition:none}md-elevation{--md-elevation-level: var(--_container-elevation);--md-elevation-shadow-color: var(--_container-shadow-color)}:host(:focus-within) md-elevation{--md-elevation-level: var(--_focus-container-elevation)}:host(:hover) md-elevation{--md-elevation-level: var(--_hover-container-elevation)}:host(:active) md-elevation{--md-elevation-level: var(--_pressed-container-elevation)}:host(:is([disabled],[soft-disabled])) md-elevation{--md-elevation-level: var(--_disabled-container-elevation)}
+// node_modules/@material/web/tabs/internal/tab-styles.cssresult.js
+var Gr = d`:host{display:inline-flex;align-items:center;justify-content:center;outline:none;padding:0 16px;position:relative;-webkit-tap-highlight-color:rgba(0,0,0,0);vertical-align:middle;user-select:none;font-family:var(--_label-text-font);font-size:var(--_label-text-size);line-height:var(--_label-text-line-height);font-weight:var(--_label-text-weight);color:var(--_label-text-color);z-index:0;--md-ripple-hover-color: var(--_hover-state-layer-color);--md-ripple-hover-opacity: var(--_hover-state-layer-opacity);--md-ripple-pressed-color: var(--_pressed-state-layer-color);--md-ripple-pressed-opacity: var(--_pressed-state-layer-opacity);--md-elevation-level: var(--_container-elevation)}md-focus-ring{--md-focus-ring-shape: 8px}:host([active]) md-focus-ring{margin-bottom:calc(var(--_active-indicator-height) + 1px)}.button::before{background:var(--_container-color);content:"";inset:0;position:absolute;z-index:-1}.button::before,md-ripple,md-elevation{border-start-start-radius:var(--_container-shape-start-start);border-start-end-radius:var(--_container-shape-start-end);border-end-end-radius:var(--_container-shape-end-end);border-end-start-radius:var(--_container-shape-end-start)}.content{position:relative;box-sizing:border-box;display:inline-flex;flex-direction:row;align-items:center;justify-content:center;height:var(--_container-height);gap:8px}.indicator{position:absolute;box-sizing:border-box;z-index:-1;transform-origin:bottom left;background:var(--_active-indicator-color);border-radius:var(--_active-indicator-shape);height:var(--_active-indicator-height);inset:auto 0 0 0;opacity:0}::slotted([slot=icon]){display:inline-flex;position:relative;writing-mode:horizontal-tb;fill:currentColor;color:var(--_icon-color);font-size:var(--_icon-size);width:var(--_icon-size);height:var(--_icon-size)}:host(:hover){color:var(--_hover-label-text-color);cursor:pointer}:host(:hover) ::slotted([slot=icon]){color:var(--_hover-icon-color)}:host(:focus){color:var(--_focus-label-text-color)}:host(:focus) ::slotted([slot=icon]){color:var(--_focus-icon-color)}:host(:active){color:var(--_pressed-label-text-color)}:host(:active) ::slotted([slot=icon]){color:var(--_pressed-icon-color)}:host([active]) .indicator{opacity:1}:host([active]){color:var(--_active-label-text-color);--md-ripple-hover-color: var(--_active-hover-state-layer-color);--md-ripple-hover-opacity: var(--_active-hover-state-layer-opacity);--md-ripple-pressed-color: var(--_active-pressed-state-layer-color);--md-ripple-pressed-opacity: var(--_active-pressed-state-layer-opacity)}:host([active]) ::slotted([slot=icon]){color:var(--_active-icon-color)}:host([active]:hover){color:var(--_active-hover-label-text-color)}:host([active]:hover) ::slotted([slot=icon]){color:var(--_active-hover-icon-color)}:host([active]:focus){color:var(--_active-focus-label-text-color)}:host([active]:focus) ::slotted([slot=icon]){color:var(--_active-focus-icon-color)}:host([active]:active){color:var(--_active-pressed-label-text-color)}:host([active]:active) ::slotted([slot=icon]){color:var(--_active-pressed-icon-color)}:host,::slotted(*){white-space:nowrap}@media(forced-colors: active){.indicator{background:CanvasText}}
 `;
 Gr.styleSheet;
-// node_modules/@material/web/button/filled-tonal-button.js
+// node_modules/@material/web/tabs/secondary-tab.js
 var Kr = class extends Ur {};
-Kr.styles = [
-	or,
-	Gr,
-	Wr
-], Kr = k([A("md-filled-tonal-button")], Kr);
+Kr.styles = [Gr, Wr], Kr = k([A("md-secondary-tab")], Kr);
 // src/views/personas.ts
 var qr = [
 	"Profile",
@@ -3753,11 +3753,11 @@ var qr = [
           <p class="m3-supporting">${q(t.group.icon, "sm")} ${t.group.label}, ${n.num(t.visitors)} visitors, ${n.pct(t.share)} of engaged visitors${o}</p>
           <p class="m3-body-large">${t.summary}</p>
           <div class="m3-actions">
-            <md-filled-tonal-button @click=${() => this.go("journeys")}>Journey map</md-filled-tonal-button>
+            <md-filled-button @click=${() => this.go("journeys")}>Journey map</md-filled-button>
             <md-text-button @click=${() => this.go("personas", "all")}>Show all visitors</md-text-button></div>
         </div>
       </section>
-      ${Sr([
+      ${Er([
 			{
 				icon: "target",
 				label: "Converts",
@@ -3824,7 +3824,7 @@ var qr = [
           <span class="m3-list-headline">${n.cap(e.stage)}</span>
           <span class="m3-list-supporting">${n.pct(e.share)} reach it</span>
           <span class="feel ${e.feeling}">${q(n.FEEL_ICON[e.feeling], "sm")} ${n.cap(e.feeling)}</span></li>`)}</ol>
-        <div class="m3-actions"><md-filled-tonal-button @click=${() => this.go("journeys")}>Open ${t.alias}'s journey map</md-filled-tonal-button></div></section>`;
+        <div class="m3-actions"><md-filled-button @click=${() => this.go("journeys")}>Open ${t.alias}'s journey map</md-filled-button></div></section>`;
 			default: return w`<div class="m3-stack">
         ${t.hypothesis ? w`<section class="m3-card">${X("lightbulb", t.identity_source === "team" ? `Original hypothesis: ${t.hypothesis.alias}, ${t.hypothesis.title}` : `Our hypothesis: ${t.hypothesis.alias}, ${t.hypothesis.title}`)}
           ${t.identity_source === "team" ? w`<p class="m3-supporting">Your sedcard's name is used instead.</p>` : E}
@@ -3995,8 +3995,8 @@ var ii = class extends J {
 		if (!e) return E;
 		let t = G(), n = e.journeys, r = (n.top_paths || [])[0];
 		return w`
-      ${Y("Journeys", "Each column is a stage, from first contact to using the product and getting support", void 0, xr(this, "journeys"))}
-      ${Sr([
+      ${Y("Journeys", "Each column is a stage, from first contact to using the product and getting support", void 0, Tr(this, "journeys"))}
+      ${Er([
 			{
 				icon: "target",
 				label: "Visitors converting",
@@ -4142,7 +4142,7 @@ var fi = class extends J {
 		if (!e) return E;
 		let t = G(), n = e.tasks[0] && e.tasks[0].claims, r = Object.fromEntries(e.trends.tasks.map((e) => [e.id, e]));
 		return w`
-      ${Y("Jobs to be done", "Opportunity = importance + max(importance − satisfaction, 0)", void 0, xr(this, "jobs"))}
+      ${Y("Jobs to be done", "Opportunity = importance + max(importance − satisfaction, 0)", void 0, Tr(this, "jobs"))}
       <section class="m3-card">${X("chart-line", "Opportunity landscape", w`${n ? K(t.ev(n.success)) : E}`)}
         ${di(e.tasks, this.hl, (e) => {
 			this.hl = e;
@@ -4218,7 +4218,7 @@ var pi = class extends D {
       </md-menu></span>`;
 	}
 	static {
-		this.styles = [Kn, yr];
+		this.styles = [Kn, Cr];
 	}
 };
 customElements.define("uxa-select-chip", pi);
@@ -4245,7 +4245,7 @@ var mi = "all", hi = class extends J {
 		}), this.filter !== "all" && !r[this.filter] && (this.filter = "all");
 		let i = Object.fromEntries(e.trends.pains.map((e) => [e.signal + e.where, e])), a = Object.entries(r).filter(([e]) => this.filter === "all" || e === this.filter);
 		return w`
-      ${Y("Pains and needs", "Severity = share of visitors affected × signal weight", void 0, xr(this, "pains", Object.keys(r).length > 1 ? w`<uxa-select-chip label="Signal" icon="triangle-alert" .value=${this.filter}
+      ${Y("Pains and needs", "Severity = share of visitors affected × signal weight", void 0, Tr(this, "pains", Object.keys(r).length > 1 ? w`<uxa-select-chip label="Signal" icon="triangle-alert" .value=${this.filter}
           .options=${Object.entries(r).map(([e, n]) => ({
 			value: e,
 			label: t.short(n[0].signal_label),
@@ -4304,8 +4304,8 @@ var gi = class extends J {
 			why: e.available.click_signals ? "Click-level friction from session analytics plus GA4 behaviour." : "Derived from GA4 behaviour only."
 		};
 		return w`
-      ${Y("Trends", `Weekly, last ${r.length} weeks; a dashed line is the week in progress`, void 0, xr(this, "trends"))}
-      ${Cr(e)}
+      ${Y("Trends", `Weekly, last ${r.length} weeks; a dashed line is the week in progress`, void 0, Tr(this, "trends"))}
+      ${Dr(e)}
       ${i.length ? w`<section class="m3-card">${X("flag", "Logged events", w`<span class="m3-hint">Marked on every chart</span>`)}
         <div class="m3-chips-inline">${i.map((e) => w`<span class="m3-assist">${q(t.KIND_ICON[e.kind] || "flag", "sm")}
           <strong>${e.label}</strong>&nbsp;${t.fmtDate(e.start)}${e.end ? ` to ${t.fmtDate(e.end)}` : " onward"}</span>`)}</div></section>` : E}
@@ -4720,7 +4720,7 @@ var Mi = {
 		});
 		let u = (e) => t.AREA_LABEL[e] || t.cap(e);
 		return w`
-      ${Y("Assumptions", "Everything interpreted rather than counted, least certain first", void 0, xr(this, "assumptions", w`
+      ${Y("Assumptions", "Everything interpreted rather than counted, least certain first", void 0, Tr(this, "assumptions", w`
         <uxa-select-chip label="Topic" icon="tag" .value=${this.area}
           .options=${s.map((e) => ({
 			value: e,
@@ -4794,21 +4794,21 @@ var Fi = class extends J {
 	}
 };
 customElements.define("uxa-orgs", Fi);
-// node_modules/@material/web/button/internal/filled-button.js
+// node_modules/@material/web/button/internal/filled-tonal-button.js
 var Ii = class extends W {
 	renderElevationOrOutline() {
 		return w`<md-elevation part="elevation"></md-elevation>`;
 	}
-}, Li = d`:host{--_container-color: var(--md-filled-button-container-color, var(--md-sys-color-primary, #6750a4));--_container-elevation: var(--md-filled-button-container-elevation, 0);--_container-height: var(--md-filled-button-container-height, 40px);--_container-shadow-color: var(--md-filled-button-container-shadow-color, var(--md-sys-color-shadow, #000));--_disabled-container-color: var(--md-filled-button-disabled-container-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-container-elevation: var(--md-filled-button-disabled-container-elevation, 0);--_disabled-container-opacity: var(--md-filled-button-disabled-container-opacity, 0.12);--_disabled-label-text-color: var(--md-filled-button-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-label-text-opacity: var(--md-filled-button-disabled-label-text-opacity, 0.38);--_focus-container-elevation: var(--md-filled-button-focus-container-elevation, 0);--_focus-label-text-color: var(--md-filled-button-focus-label-text-color, var(--md-sys-color-on-primary, #fff));--_hover-container-elevation: var(--md-filled-button-hover-container-elevation, 1);--_hover-label-text-color: var(--md-filled-button-hover-label-text-color, var(--md-sys-color-on-primary, #fff));--_hover-state-layer-color: var(--md-filled-button-hover-state-layer-color, var(--md-sys-color-on-primary, #fff));--_hover-state-layer-opacity: var(--md-filled-button-hover-state-layer-opacity, 0.08);--_label-text-color: var(--md-filled-button-label-text-color, var(--md-sys-color-on-primary, #fff));--_label-text-font: var(--md-filled-button-label-text-font, var(--md-sys-typescale-label-large-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-filled-button-label-text-line-height, var(--md-sys-typescale-label-large-line-height, 1.25rem));--_label-text-size: var(--md-filled-button-label-text-size, var(--md-sys-typescale-label-large-size, 0.875rem));--_label-text-weight: var(--md-filled-button-label-text-weight, var(--md-sys-typescale-label-large-weight, var(--md-ref-typeface-weight-medium, 500)));--_pressed-container-elevation: var(--md-filled-button-pressed-container-elevation, 0);--_pressed-label-text-color: var(--md-filled-button-pressed-label-text-color, var(--md-sys-color-on-primary, #fff));--_pressed-state-layer-color: var(--md-filled-button-pressed-state-layer-color, var(--md-sys-color-on-primary, #fff));--_pressed-state-layer-opacity: var(--md-filled-button-pressed-state-layer-opacity, 0.12);--_disabled-icon-color: var(--md-filled-button-disabled-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-icon-opacity: var(--md-filled-button-disabled-icon-opacity, 0.38);--_focus-icon-color: var(--md-filled-button-focus-icon-color, var(--md-sys-color-on-primary, #fff));--_hover-icon-color: var(--md-filled-button-hover-icon-color, var(--md-sys-color-on-primary, #fff));--_icon-color: var(--md-filled-button-icon-color, var(--md-sys-color-on-primary, #fff));--_icon-size: var(--md-filled-button-icon-size, 18px);--_pressed-icon-color: var(--md-filled-button-pressed-icon-color, var(--md-sys-color-on-primary, #fff));--_container-shape-start-start: var(--md-filled-button-container-shape-start-start, var(--md-filled-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-start-end: var(--md-filled-button-container-shape-start-end, var(--md-filled-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-end: var(--md-filled-button-container-shape-end-end, var(--md-filled-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-start: var(--md-filled-button-container-shape-end-start, var(--md-filled-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_leading-space: var(--md-filled-button-leading-space, 24px);--_trailing-space: var(--md-filled-button-trailing-space, 24px);--_with-leading-icon-leading-space: var(--md-filled-button-with-leading-icon-leading-space, 16px);--_with-leading-icon-trailing-space: var(--md-filled-button-with-leading-icon-trailing-space, 24px);--_with-trailing-icon-leading-space: var(--md-filled-button-with-trailing-icon-leading-space, 24px);--_with-trailing-icon-trailing-space: var(--md-filled-button-with-trailing-icon-trailing-space, 16px)}
+}, Li = d`:host{--_container-color: var(--md-filled-tonal-button-container-color, var(--md-sys-color-secondary-container, #e8def8));--_container-elevation: var(--md-filled-tonal-button-container-elevation, 0);--_container-height: var(--md-filled-tonal-button-container-height, 40px);--_container-shadow-color: var(--md-filled-tonal-button-container-shadow-color, var(--md-sys-color-shadow, #000));--_disabled-container-color: var(--md-filled-tonal-button-disabled-container-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-container-elevation: var(--md-filled-tonal-button-disabled-container-elevation, 0);--_disabled-container-opacity: var(--md-filled-tonal-button-disabled-container-opacity, 0.12);--_disabled-label-text-color: var(--md-filled-tonal-button-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-label-text-opacity: var(--md-filled-tonal-button-disabled-label-text-opacity, 0.38);--_focus-container-elevation: var(--md-filled-tonal-button-focus-container-elevation, 0);--_focus-label-text-color: var(--md-filled-tonal-button-focus-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-container-elevation: var(--md-filled-tonal-button-hover-container-elevation, 1);--_hover-label-text-color: var(--md-filled-tonal-button-hover-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-state-layer-color: var(--md-filled-tonal-button-hover-state-layer-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-state-layer-opacity: var(--md-filled-tonal-button-hover-state-layer-opacity, 0.08);--_label-text-color: var(--md-filled-tonal-button-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_label-text-font: var(--md-filled-tonal-button-label-text-font, var(--md-sys-typescale-label-large-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-filled-tonal-button-label-text-line-height, var(--md-sys-typescale-label-large-line-height, 1.25rem));--_label-text-size: var(--md-filled-tonal-button-label-text-size, var(--md-sys-typescale-label-large-size, 0.875rem));--_label-text-weight: var(--md-filled-tonal-button-label-text-weight, var(--md-sys-typescale-label-large-weight, var(--md-ref-typeface-weight-medium, 500)));--_pressed-container-elevation: var(--md-filled-tonal-button-pressed-container-elevation, 0);--_pressed-label-text-color: var(--md-filled-tonal-button-pressed-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_pressed-state-layer-color: var(--md-filled-tonal-button-pressed-state-layer-color, var(--md-sys-color-on-secondary-container, #1d192b));--_pressed-state-layer-opacity: var(--md-filled-tonal-button-pressed-state-layer-opacity, 0.12);--_disabled-icon-color: var(--md-filled-tonal-button-disabled-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-icon-opacity: var(--md-filled-tonal-button-disabled-icon-opacity, 0.38);--_focus-icon-color: var(--md-filled-tonal-button-focus-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-icon-color: var(--md-filled-tonal-button-hover-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_icon-color: var(--md-filled-tonal-button-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_icon-size: var(--md-filled-tonal-button-icon-size, 18px);--_pressed-icon-color: var(--md-filled-tonal-button-pressed-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_container-shape-start-start: var(--md-filled-tonal-button-container-shape-start-start, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-start-end: var(--md-filled-tonal-button-container-shape-start-end, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-end: var(--md-filled-tonal-button-container-shape-end-end, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-start: var(--md-filled-tonal-button-container-shape-end-start, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_leading-space: var(--md-filled-tonal-button-leading-space, 24px);--_trailing-space: var(--md-filled-tonal-button-trailing-space, 24px);--_with-leading-icon-leading-space: var(--md-filled-tonal-button-with-leading-icon-leading-space, 16px);--_with-leading-icon-trailing-space: var(--md-filled-tonal-button-with-leading-icon-trailing-space, 24px);--_with-trailing-icon-leading-space: var(--md-filled-tonal-button-with-trailing-icon-leading-space, 24px);--_with-trailing-icon-trailing-space: var(--md-filled-tonal-button-with-trailing-icon-trailing-space, 16px)}
 `;
 Li.styleSheet;
-// node_modules/@material/web/button/filled-button.js
+// node_modules/@material/web/button/filled-tonal-button.js
 var Ri = class extends Ii {};
 Ri.styles = [
 	or,
-	Gr,
+	yr,
 	Li
-], Ri = k([A("md-filled-button")], Ri);
+], Ri = k([A("md-filled-tonal-button")], Ri);
 // node_modules/@material/web/button/internal/outlined-button.js
 var zi = class extends W {
 	renderElevationOrOutline() {
@@ -5011,7 +5011,7 @@ var Ki = class extends J {
       ${Y("Privacy and compliance", "How visits are filtered, pseudonymised and aggregated before anything is shown.")}
       ${n.using_dev_secret ? w`<section class="m3-card m3-banner error">${q("triangle-alert")}<p><strong>Development secret in use.</strong>
         Set <code>UXA_PSEUDONYM_SECRET</code> before processing real data.</p></section>` : E}
-      ${Sr([
+      ${Er([
 			{
 				icon: "download",
 				label: "Visits received",
