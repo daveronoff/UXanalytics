@@ -181,6 +181,10 @@ just not interpreted.
 
 ### Configuration
 
+Put local settings and secrets in a `.env` file in the project folder (copy `.env.example`).
+It is ignored by Git and read at startup; variables already set in your shell take precedence.
+Never commit API keys.
+
 | Variable | Default | |
 |---|---|---|
 | `UXA_PSEUDONYM_SECRET` | dev secret (warning shown) | **Required in production**, ≥ 16 chars, keep it out of the analytics DB |

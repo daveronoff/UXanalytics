@@ -6,6 +6,10 @@ import json
 
 
 def main() -> None:
+    from .settings_env import load_env_file
+    loaded = load_env_file()          # local .env (ignored by Git) for keys and settings
+    if loaded:
+        print(f"Loaded from .env: {', '.join(sorted(loaded))}")
     ap = argparse.ArgumentParser(prog="uxa")
     ap.add_argument("--site", help="site profile in config/sites/ (default: $UXA_SITE or miltenyi)")
     sub = ap.add_subparsers(dest="cmd", required=True)
