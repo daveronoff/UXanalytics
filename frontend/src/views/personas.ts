@@ -18,12 +18,12 @@ export class UxaPersonas extends LightView {
   private list(d: Data) {
     const H = h(), u = window.uxa!;
     return html`<nav class="m3-card m3-list-pane" aria-label="Personas">
-      ${d.groups.map((g: Data) => html`<h3 class="m3-list-subheader" style="--gc:${H.gc(g)};--gshape:var(--md-shape-${H.gshape(g)})">
-          <span class="m3-swatch sm">${icon(g.icon)}</span>${g.label}<span class="m3-trailing">${H.pct(g.share)}</span></h3>
+      ${d.groups.map((g: Data) => html`<h2 class="m3-list-subheader" style="--gc:${H.gc(g)};--gshape:var(--md-shape-${H.gshape(g)})">
+          <span class="m3-swatch sm">${icon(g.icon)}</span>${g.label}<span class="m3-trailing">${H.pct(g.share)}</span></h2>
         <ul class="m3-list">${g.personas.map((id: string) => {
           const p = d.personas.find((x: Data) => x.id === id), on = id === this.scope;
           return html`<li><button class="m3-list-item interactive ${on ? "selected" : ""}" aria-current=${on ? "true" : "false"}
-              style="--gc:${H.gc(p.group)}" @click=${() => { this.tab = 0; this.go("personas", on ? "all" : p.id); }}>
+              style="--gc:${H.gc(p.group)}" @click=${(e: Event) => { this.tab = 0; this.go("personas", on ? "all" : p.id, on ? null : (e.currentTarget as Element)); }}>
             <span class="m3-lead">${raw(u.avatar(p, 40))}</span>
             <span class="m3-list-text"><span class="m3-list-headline">${p.alias}
               ${p.continuity && p.continuity.emerging ? html`<span class="m3-badge-new">New</span>` : nothing}</span>
@@ -37,7 +37,7 @@ export class UxaPersonas extends LightView {
     const H = h();
     return html`<div class="m3-detail-empty">
       <section class="m3-card m3-empty">${icon("users", "lg")}
-        <h3 class="m3-title-large">Choose a persona</h3>
+        <h2 class="m3-title-large">Choose a persona</h2>
         <p class="m3-supporting">Personas start as written hypotheses about who uses the site. Visitors are grouped by behaviour, and each group is
           matched to the hypothesis it fits best. The marker next to each name shows how sure that match is.</p></section>
       ${d.unsupported_hypotheses.length ? html`<section class="m3-card outlined">${cardHead("circle-x", "Hypotheses the data does not support")}
@@ -61,7 +61,7 @@ export class UxaPersonas extends LightView {
       <section class="m3-card m3-hero">
         ${raw(u.avatar(p, 88))}
         <div class="m3-hero-text">
-          <h3 class="m3-headline-small">${p.alias}, ${p.title} ${raw(H.ev(p.claims.identity))}</h3>
+          <h2 class="m3-headline-small">${p.alias}, ${p.title} ${raw(H.ev(p.claims.identity))}</h2>
           <p class="m3-supporting">${icon(p.group.icon, "sm")} ${p.group.label}, ${H.num(p.visitors)} visitors, ${H.pct(p.share)} of engaged visitors${source}</p>
           <p class="m3-body-large">${p.summary}</p>
           <div class="m3-actions">

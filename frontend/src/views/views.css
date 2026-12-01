@@ -30,7 +30,7 @@ uxa-overview, uxa-personas, uxa-journeys, uxa-jobs, uxa-pains, uxa-trends, uxa-a
 .m3-card { background: var(--card); color: var(--md-sys-color-on-surface); border-radius: var(--md-sys-shape-corner-large-increased); padding: 20px 24px; min-width: 0; }
 .m3-card.outlined { background: transparent; border: 1px solid var(--md-sys-color-outline-variant); }
 .m3-card-head { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
-.m3-card-head h3 { margin: 0; font-size: var(--md-sys-typescale-title-medium-size); line-height: var(--md-sys-typescale-title-medium-line-height);
+.m3-card-head h2 { margin: 0; font-size: var(--md-sys-typescale-title-medium-size); line-height: var(--md-sys-typescale-title-medium-line-height);
   font-weight: var(--md-sys-typescale-emphasized-title-medium-weight); letter-spacing: var(--md-sys-typescale-title-medium-tracking); }
 .m3-icon-box { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: var(--md-sys-shape-corner-medium);
   background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
@@ -239,7 +239,20 @@ button.m3-assist .avatar, button.m3-assist svg.avatar { flex: none; }
   background: var(--md-sys-color-surface-container); font-size: var(--md-sys-typescale-body-medium-size); line-height: var(--md-sys-typescale-body-medium-line-height); max-width: 90ch; }
 .m3-check .ico { color: var(--md-sys-color-primary); flex: none; margin-top: 2px; }
 
-@media (prefers-reduced-motion: reduce) { .m3-detail, .m3-progress > span, .m3-conf-bar > span { animation: none; } }
+/* ---------------------------------------------------------------- motion */
+/* fade through between top-level sections: the incoming section fades in and settles from 96 % */
+.m3-fade-through { animation: md-fade-through var(--md-sys-motion-spring-spatial-default-duration) var(--md-sys-motion-spring-spatial-default) both; }
+@keyframes md-fade-through { from { opacity: 0; transform: scale(.96); transform-origin: 50% 0; } }
+/* container transform (View Transitions): the list item grows into the detail hero */
+::view-transition-group(uxa-container) { animation-duration: var(--md-sys-motion-spring-spatial-default-duration); animation-timing-function: var(--md-sys-motion-spring-spatial-default); }
+::view-transition-old(uxa-container) { animation: md-vt-out 90ms linear both; }
+::view-transition-new(uxa-container) { animation: md-vt-in var(--md-sys-motion-spring-effects-default-duration) var(--md-sys-motion-spring-effects-default) 60ms both; height: 100%; object-fit: cover; object-position: top; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 200ms; }
+@keyframes md-vt-out { to { opacity: 0; } }
+@keyframes md-vt-in { from { opacity: 0; } }
+[data-vt] .m3-detail, [data-vt] .m3-fade-through { animation: none; }
+
+@media (prefers-reduced-motion: reduce) { .m3-fade-through, .m3-detail, .m3-progress > span, .m3-conf-bar > span { animation: none; } }
 /* ---------------------------------------------------------------- connectors, organisations, privacy */
 .m3-banner.tonal { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
 .m3-banner.tonal > .ico { color: inherit; }
@@ -261,7 +274,7 @@ button.m3-assist .avatar, button.m3-assist svg.avatar { flex: none; }
 @keyframes md-fresh { 0%, 40% { box-shadow: 0 0 0 3px var(--md-sys-color-primary); } 100% { box-shadow: 0 0 0 3px transparent; } }
 .m3-conn-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-items: center; }
 .m3-conn-head .m3-status { grid-column: 2; justify-self: start; }
-.m3-conn-name { margin: 0; font-size: var(--md-sys-typescale-title-medium-size); line-height: var(--md-sys-typescale-title-medium-line-height);
+.m3-conn-name { margin: 0; color: inherit; font-size: var(--md-sys-typescale-title-medium-size); line-height: var(--md-sys-typescale-title-medium-line-height);
   font-weight: var(--md-sys-typescale-emphasized-title-medium-weight); }
 .m3-status { display: inline-flex; gap: 4px; align-items: center; height: 24px; padding: 0 10px 0 6px; border-radius: var(--md-sys-shape-corner-full);
   font-size: var(--md-sys-typescale-label-medium-size); font-weight: var(--md-sys-typescale-emphasized-label-medium-weight);
@@ -308,3 +321,4 @@ md-filled-button [slot="icon"], md-filled-tonal-button [slot="icon"], md-outline
 @media (max-width: 839px) { .m3-org { grid-template-columns: auto minmax(0, 1fr) auto; } .m3-org .m3-metric:not(.strong) { display: none; } }
 
 .m3-list.no-lead .m3-list-item { grid-template-columns: minmax(0, 1fr) auto; }
+.m3-headline:focus { outline: none; }

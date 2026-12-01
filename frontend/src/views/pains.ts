@@ -39,7 +39,7 @@ export class UxaPains extends LightView {
           <div class="m3-list-text"><div class="m3-list-headline wrap">${p.statement} ${raw(H.ev(p.claims.cause, { compact: true }))}</div>
             <div class="m3-list-supporting">${H.num(p.visitors)} visitors (${H.pct(p.share, 1)}) ${tr ? raw(H.delta(tr.change, false, { note: "vs previous 30 days" })) : nothing}</div></div>
           <span class="m3-metric strong" title="Severity">${p.severity}</span></li>`; })}</ul></section>`)}</div>
-      <h3 class="m3-section-title">Needs</h3>
+      <h2 class="m3-section-title">Needs</h2>
       <div class="m3-grid-3">
         <section class="m3-card">${cardHead("book-open", "What people read up on", raw(H.ev({ basis: "assumption", confidence: "medium", why: "Needs are attached to pages in taxonomy.yaml; reading a page suggests the need." })))}${raw(H.bars(n.content_needs, { icon: () => "book-open" }))}</section>
         <section class="m3-card">${cardHead("search-x", "Searches that don't find anything", raw(H.ev(n.claim)))}${raw(H.bars(n.content_gaps, { label: "query", icon: () => "search-x", color: "var(--bad)",

@@ -37,7 +37,7 @@ export class UxaConnectors extends LightView {
       ${SECTIONS.map(([status, title, hint]) => {
         const list = cs.filter((c) => c.status === status);
         return list.length ? html`<section class="m3-conn-section" aria-labelledby=${`sec-${status}`}>
-          <div class="m3-section-head"><h3 class="m3-section-title" id=${`sec-${status}`}>${title} <span class="m3-count">${list.length}</span></h3><p class="m3-supporting">${hint}</p></div>
+          <div class="m3-section-head"><h2 class="m3-section-title" id=${`sec-${status}`}>${title} <span class="m3-count">${list.length}</span></h2><p class="m3-supporting">${hint}</p></div>
           <div class="m3-conn-grid">${list.map((c) => this.card(c, own))}</div></section>` : nothing;
       })}`;
   }
@@ -58,14 +58,14 @@ export class UxaConnectors extends LightView {
         ${cr.uploaded ? html`<md-text-button data-remove-cards>Remove uploaded cards</md-text-button>` : nothing}
       </div>
       ${cr.uploaded ? html`<div class="m3-grid-2 m3-sedcard-result">
-        <div><h4 class="m3-subhead">Matched to the data</h4>${cr.matched.length ? html`<ul class="m3-list dense">${cr.matched.map((m: Data) => { const p = H.persona(m.persona); return p ? html`<li class="m3-list-item">
+        <div><h3 class="m3-subhead">Matched to the data</h3>${cr.matched.length ? html`<ul class="m3-list dense">${cr.matched.map((m: Data) => { const p = H.persona(m.persona); return p ? html`<li class="m3-list-item">
             <span class="m3-lead tone-positive">${icon("circle-check")}</span><div class="m3-list-text"><div>${chip(p)}</div></div><span class="m3-trailing">fit ${m.fit.toFixed(2)}</span></li>` : nothing; })}</ul>`
           : html`<p class="m3-supporting">None.</p>`}</div>
-        <div><h4 class="m3-subhead">Not found in the data</h4>${unmatched.length ? html`<ul class="m3-list dense">${unmatched.map((x) => html`<li class="m3-list-item">
+        <div><h3 class="m3-subhead">Not found in the data</h3>${unmatched.length ? html`<ul class="m3-list dense">${unmatched.map((x) => html`<li class="m3-list-item">
             <span class="m3-lead tone-negative">${icon("circle-x")}</span><div class="m3-list-text"><div class="m3-list-headline wrap"><strong>${x.name}</strong>${x.title ? `, ${x.title}` : ""}</div>
             <div class="m3-list-supporting">No behaviour group fits (best fit ${x.best_fit.toFixed(2)}). Check whether this persona uses the website at all.</div></div></li>`)}</ul>`
           : html`<p class="m3-supporting">Every card matches a group.</p>`}</div>
-        ${suggested.length ? html`<div><h4 class="m3-subhead">Groups your cards don't describe yet</h4>
+        ${suggested.length ? html`<div><h3 class="m3-subhead">Groups your cards don't describe yet</h3>
           <div class="m3-chips-inline">${suggested.map((p) => chip(p, `, ${p.title}, ${H.pct(p.share)}`))}</div>
           <p class="m3-note">Consider writing new sedcards for these groups.</p></div>` : nothing}
       </div>` : nothing}
@@ -87,13 +87,13 @@ export class UxaConnectors extends LightView {
     const hasActions = !!(c.export || demo || c.upload);
     return html`<article class="m3-card m3-conn ${c.status}" id=${`conn-${c.id}`}>
       <header class="m3-conn-head"><span class="m3-icon-box">${icon(c.icon)}</span>
-        <div class="m3-list-text"><h4 class="m3-conn-name">${c.name}</h4><div class="m3-list-supporting">${c.category}</div></div>
+        <div class="m3-list-text"><h3 class="m3-conn-name">${c.name}</h3><div class="m3-list-supporting">${c.category}</div></div>
         <span class="m3-status ${c.status}">${icon(STATE_ICON[c.status], "sm")}${H.cap(c.status)}${c.mode ? `, ${c.mode}` : ""}</span></header>
       <div class="m3-conn-cols">
-        <div><h5 class="m3-overline">Adds</h5><ul class="m3-bullets">${c.provides.map((x: string) => html`<li>${x}</li>`)}</ul></div>
-        <div><h5 class="m3-overline">How it helps</h5><ul class="m3-bullets">${c.helps.map((x: string) => html`<li>${x}</li>`)}</ul></div>
+        <div><h4 class="m3-overline">Adds</h4><ul class="m3-bullets">${c.provides.map((x: string) => html`<li>${x}</li>`)}</ul></div>
+        <div><h4 class="m3-overline">How it helps</h4><ul class="m3-bullets">${c.helps.map((x: string) => html`<li>${x}</li>`)}</ul></div>
       </div>
-      <div><h5 class="m3-overline">Makes more certain</h5><div class="m3-chips-inline tight">${c.improves_labels.map((x: string) => html`<span class="m3-assist plain">${x}</span>`)}</div></div>
+      <div><h4 class="m3-overline">Makes more certain</h4><div class="m3-chips-inline tight">${c.improves_labels.map((x: string) => html`<span class="m3-assist plain">${x}</span>`)}</div></div>
       ${last ? html`<div class="m3-upload-log">${icon("file-check")}<div class="m3-list-text"><div class="m3-list-headline">${last.file}<span class="m3-hint">${H.fmtDateTime(last.at)}</span></div>
         <div class="m3-list-supporting">${H.uploadSummary(c.id, last.summary)}${uploads.length > 1 ? html`<br>${uploads.length - 1} earlier upload${uploads.length > 2 ? "s" : ""}` : nothing}</div></div></div>` : nothing}
       ${c.sync ? this.sync(c.sync) : nothing}
