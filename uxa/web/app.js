@@ -42,6 +42,9 @@ function S() {
   return { ...DATA, metrics: p.metrics, who: p.who, tasks: p.tasks, pains: p.pains, needs: p.needs,
     journeys: p.journey, journey_map: p.journey_map, trends: p.trends, insights: p.insights, _persona: p };
 }
+// Tabs whose content doesn't change with the persona: the scope bar is hidden there.
+const UNSCOPED_TABS = new Set(["orgs", "connectors", "privacy"]);
+const scoped = () => !UNSCOPED_TABS.has(currentTab);
 function scopeName() { const p = scope !== "all" && persona(scope); return p ? `${p.alias}, ${p.title}` : "All visitors"; }
 
 // ---------------------------------------------------------------- evidence markers
@@ -125,7 +128,7 @@ function cardHead(icon, title, hint = "", extra = "") {
 function pageHead(icon, title, right = "") {
   const p = S()._persona;
   return `<div class="page-head"><div><h2>${esc(title)}</h2>
-    <p class="context">${p ? `Showing ${esc(p.alias)}, ${esc(p.title)} ${ev(p.claims.identity)}` : "Showing all visitors"}</p></div>
+    ${!scoped() ? "" : `<p class="context">${p ? `Showing ${esc(p.alias)}, ${esc(p.title)} ${ev(p.claims.identity)}` : "Showing all visitors"}</p>`}</div>
     ${right ? `<span class="small muted">${right}</span>` : ""}</div>`;
 }
 
@@ -838,6 +841,7 @@ function renderShell() {
     ev({ basis: b, why: b === "measured" ? "Numbers without a marker are measured." : "" })).join("");
   const p = scope !== "all" && persona(scope);
   const bar = document.querySelector(".scope");
+  bar.hidden = !scoped();
   bar.classList.toggle("scoped", !!p);
   bar.style.setProperty("--gc", p ? gc(p.group) : "transparent");
   document.getElementById("scope-label").textContent = p ? "Focused on" : "Showing";
@@ -854,6 +858,7 @@ function render(tab = currentTab) {
 
 function setScope(id) {
   scope = id;
+  if (!scoped()) currentTab = "personas";   // e.g. a persona chip on Connectors opens that persona
   render();
   if (currentTab === "personas" && scope !== "all") document.querySelector(".pdetail")?.scrollIntoView({ block: "start" });
 }
