@@ -709,14 +709,23 @@ function continuityCard(d) {
     </div></section>`;
 }
 
-async function post(url, body, busyText) {
+// Material 3 feedback from the app shell (frontend/src/components/feedback.ts): dialogs and snackbars.
+// Falls back to the browser's own dialogs if the shell has not loaded.
+const ui = {
+  confirm: (o) => (window.uxaUI ? window.uxaUI.confirm(o) : Promise.resolve(window.confirm(`${o.title}\n\n${o.text}`))),
+  alert: (title, text) => (window.uxaUI ? window.uxaUI.alert(title, text) : Promise.resolve(window.alert(`${title}\n\n${text}`))),
+  snackbar: (text, o) => { if (window.uxaUI) window.uxaUI.snackbar(text, o); },
+};
+
+async function post(url, body, busyText, done = "") {
   busy(busyText);
   try {
     const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
     if (!r.ok) throw new Error((await r.json()).detail || r.status);
     await load();
     render();
-  } catch (err) { alert(err.message); } finally { busy(null); }
+    if (done) ui.snackbar(done);
+  } catch (err) { ui.alert("That didn't work", err.message); } finally { busy(null); }
 }
 
 function downloadDraft(key) {
@@ -888,6 +897,9 @@ function render(tab = currentTab) {
   window.dispatchEvent(new CustomEvent("uxa:render", { detail: { tab: currentTab, scope } }));
 }
 
+// the Lit views draw asynchronously: run fn once the current section has drawn
+const afterRender = (fn) => Promise.resolve($app.firstElementChild && $app.firstElementChild.updateComplete).then(fn);
+
 function setScope(id) {
   scope = id;
   if (!scoped()) currentTab = "personas";   // e.g. a persona chip on Connectors opens that persona
@@ -918,7 +930,9 @@ async function toggleDemo(source, enabled) {
     if (!r.ok) throw new Error((await r.json()).detail || r.status);
     await load();
     render("connectors");
-  } catch (err) { alert(`Could not change the connector: ${err.message}`); } finally { busy(null); }
+    ui.snackbar(`${c ? c.name : source} ${enabled ? "connected with demo data" : "disconnected"}`,
+      { action: "Undo", onAction: () => toggleDemo(source, !enabled) });
+  } catch (err) { ui.alert("Could not change the connector", err.message); } finally { busy(null); }
 }
 
 async function uploadCards(file) {
@@ -929,14 +943,16 @@ async function uploadCards(file) {
     if (!r.ok) throw new Error((await r.json()).detail || r.status);
     await load();
     render("connectors");
-    document.getElementById("sedcards")?.scrollIntoView({ block: "start" });
-  } catch (err) { alert(err.message); } finally { busy(null); }
+    afterRender(() => document.getElementById("sedcards")?.scrollIntoView({ block: "start" }));
+    const cr = DATA.cards;
+    ui.snackbar(`${cr.uploaded} sedcard${cr.uploaded === 1 ? "" : "s"} checked: ${cr.matched.length} matched to the data`);
+  } catch (err) { ui.alert(`Could not read “${file.name}”`, err.message); document.getElementById("cards-file").value = ""; } finally { busy(null); }
 }
 
 async function uploadExport(id, file, input) {
   const c = DATA.connectors.find((x) => x.id === id);
-  if (DATA.data_mode !== "uploaded" && UPLOAD_REPLACES.has(id)
-      && !confirm(`Upload “${file.name}”?\n\nYour data replaces the demo data, so synthetic and real visitors never mix. You can go back to the demo data at any time.`)) {
+  if (DATA.data_mode !== "uploaded" && UPLOAD_REPLACES.has(id) && !(await ui.confirm({ icon: "upload", title: `Replace the demo data with “${file.name}”?`,
+      text: "Your data replaces the demo data, so synthetic and real visitors never mix. You can go back to the demo data at any time.", confirm: "Upload" }))) {
     input.value = ""; return;
   }
   const mb = file.size / 1048576;
@@ -947,20 +963,22 @@ async function uploadExport(id, file, input) {
     if (!r.ok) { let msg = `The server answered ${r.status}`; try { msg = (await r.json()).detail || msg; } catch (_) { /* not JSON */ } throw new Error(msg); }
     await load();
     render("connectors");
-    const card = document.getElementById(`conn-${id}`);
-    if (card) { card.scrollIntoView({ block: "center" }); card.classList.add("fresh"); }
-  } catch (err) { alert(`Could not read “${file.name}”: ${err.message}`); input.value = ""; } finally { busy(null); }
+    afterRender(() => { const card = document.getElementById(`conn-${id}`); if (card) { card.scrollIntoView({ block: "center" }); card.classList.add("fresh"); } });
+    const cc = DATA.connectors.find((x) => x.id === id), last = cc && (cc.uploads || [])[0];
+    ui.snackbar(last ? `${file.name}: ${uploadSummary(id, last.summary)}` : `${file.name} uploaded`);
+  } catch (err) { ui.alert(`Could not read “${file.name}”`, err.message); input.value = ""; } finally { busy(null); }
 }
 
 async function backToDemo() {
-  if (!confirm("Go back to the demo data? Everything you uploaded is removed.")) return;
+  if (!(await ui.confirm({ icon: "database", title: "Go back to the demo data?", text: "Everything you uploaded is removed. This can't be undone.", confirm: "Remove uploads" }))) return;
   busy("Removing your uploads and rebuilding the demo data. This takes about 30 seconds.");
-  try { await fetch("/api/uploads", { method: "DELETE" }); await load(); render("connectors"); window.scrollTo(0, 0); } finally { busy(null); }
+  try { await fetch("/api/uploads", { method: "DELETE" }); await load(); render("connectors"); window.scrollTo(0, 0); ui.snackbar("Back to the demo data"); } finally { busy(null); }
 }
 
 async function removeCards() {
+  if (!(await ui.confirm({ icon: "id-card", title: "Remove the uploaded sedcards?", text: "The personas go back to the names the analysis gave them. You can upload the cards again at any time.", confirm: "Remove" }))) return;
   busy("Removing the uploaded sedcards…");
-  try { await fetch("/api/persona-cards", { method: "DELETE" }); await load(); render("connectors"); document.getElementById("sedcards")?.scrollIntoView({ block: "start" }); } finally { busy(null); }
+  try { await fetch("/api/persona-cards", { method: "DELETE" }); await load(); render("connectors"); afterRender(() => document.getElementById("sedcards")?.scrollIntoView({ block: "start" })); ui.snackbar("Sedcards removed"); } finally { busy(null); }
 }
 
 async function downloadTemplate() {
@@ -977,8 +995,8 @@ document.addEventListener("click", (e) => {
   const s = e.target.closest("[data-scope]");
   if (s) { setScope(s.dataset.scope); return; }
   const l = e.target.closest("[data-tab-link]");
-  if (l) { e.preventDefault(); render(l.dataset.tabLink); const a = l.dataset.anchor && document.getElementById(l.dataset.anchor);
-    if (a) a.scrollIntoView({ block: "start" }); else window.scrollTo(0, 0); return; }
+  if (l) { e.preventDefault(); render(l.dataset.tabLink); afterRender(() => { const a = l.dataset.anchor && document.getElementById(l.dataset.anchor);
+    if (a) a.scrollIntoView({ block: "start" }); else window.scrollTo(0, 0); }); return; }
   const f = e.target.closest("[data-afilter]");
   if (f) { const [k, v] = f.dataset.afilter.split(":"); assumptionFilter[k] = v; render("assumptions"); return; }
   const dm = e.target.closest("[data-demo]");
@@ -987,15 +1005,15 @@ document.addEventListener("click", (e) => {
   if (em) { emoMode = em.dataset.emo; store.set("uxa-emo", emoMode); render(); return; }
   if (e.target.closest("[data-reset-demo]")) { backToDemo(); return; }
   if (e.target.closest("[data-download-template]")) { downloadTemplate(); return; }
-  if (e.target.closest("[data-sync-now]")) { post("/api/sync/run", null, "Syncing the latest data and rebuilding the analysis…"); return; }
+  if (e.target.closest("[data-sync-now]")) { post("/api/sync/run", null, "Syncing the latest data and rebuilding the analysis…", "Sync finished"); return; }
   const ad = e.target.closest("[data-accept-draft]");
-  if (ad) { const k = ad.dataset.acceptDraft; post(`/api/drafts/${k}/accept`, null, "Adding the draft to your hypotheses and testing it against the data…").then(() => setScope(k)); return; }
+  if (ad) { const k = ad.dataset.acceptDraft; post(`/api/drafts/${k}/accept`, null, "Adding the draft to your hypotheses and testing it against the data…", "Added to your hypotheses").then(() => setScope(k)); return; }
   const rd = e.target.closest("[data-redraft]");
-  if (rd) { post(`/api/drafts/${rd.dataset.redraft}/redraft`, null, "Drafting again…"); return; }
+  if (rd) { post(`/api/drafts/${rd.dataset.redraft}/redraft`, null, "Drafting again…", "New draft ready"); return; }
   const dd = e.target.closest("[data-download-draft]");
   if (dd) { downloadDraft(dd.dataset.downloadDraft); return; }
   const rh = e.target.closest("[data-remove-hyp]");
-  if (rh) { fetch(`/api/hypotheses/${rh.dataset.removeHyp}`, { method: "DELETE" }).then(load).then(() => render()); return; }
+  if (rh) { fetch(`/api/hypotheses/${rh.dataset.removeHyp}`, { method: "DELETE" }).then(load).then(() => { render(); ui.snackbar("Hypothesis removed"); }); return; }
   if (e.target.closest("[data-remove-cards]")) removeCards();
 });
 document.addEventListener("change", (e) => {
@@ -1041,7 +1059,8 @@ window.uxa = {
   avatar: (p, size) => avatar(p, size),
   // building blocks the Lit views reuse (charts and evidence markers stay one implementation)
   h: { ev, bars, dist, sparkline, delta, whoCards, journeyMap, draftPanel, historyPanel, teamCardPanel, continuityCard,
-    lineChart, scatter, statusFor, dedupeTerms, connectorName, short, pct, num, cap, fmtDate, gc, gshape, scopeName,
+    lineChart, scatter, statusFor, dedupeTerms, connectorName, short, pct, num, cap, fmtDate, fmtDateTime, gc, gshape, scopeName,
+    uploadSummary, persona,
     SIGNAL_ICON, STAGE_ICON, FEEL_ICON, TONE_ICON, CHANNEL_ICON, KIND_ICON, DIM_ICON, AREA_LABEL },
 };
 // The URL says where to start: /trends?persona=charlie, or /personas/charlie
