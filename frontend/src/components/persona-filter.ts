@@ -84,7 +84,7 @@ export class UxaPersonaFilter extends LitElement {
           <div slot="supporting-text">The whole audience</div></md-menu-item>
         ${groups.length ? groups.map((g: any) => html`<md-divider role="separator" tabindex="-1"></md-divider>
             <div class="group" role="presentation" style="--gc:var(--g${g.color});--gs:var(--md-shape-${({ 1: "cookie-9", 2: "clover-4", 3: "triangle", 4: "pentagon" } as Record<number, string>)[g.color] || "circle"})"><span class="gav">${unsafeHTML(ICON(g.icon))}</span>${g.label}
-              <span class="share">· ${Math.round(100 * g.share)}% of visitors</span></div>
+              <span class="share">· ${Math.round(100 * g.share)}% of engaged visitors</span></div>
             ${g.personas.map((id: string) => d.personas.find((x: any) => x.id === id)).filter(Boolean).map(item)}`)
           : d.personas.map(item)}
       </md-menu></span>`;
