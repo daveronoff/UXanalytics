@@ -44,6 +44,14 @@ class Taxonomy:
         # Optional short persona title per role ("cell therapy developer"), keyed by label.
         self.role_titles: dict[str, str] = {v.get("label", k): v["title"]
                                             for k, v in data.get("roles", {}).items() if v.get("title")}
+        self.role_icons: dict[str, str] = {v.get("label", k): v.get("icon", "user")
+                                           for k, v in data.get("roles", {}).items()}
+        self.role_groups: dict[str, dict] = {}     # role label -> group info
+        for gid, g in data.get("role_groups", {}).items():
+            for r in g.get("roles", []):
+                if r in self.roles:
+                    self.role_groups[self.roles[r]] = {"id": gid, "label": g["label"], "color": g.get("color", 1),
+                                                      "icon": g.get("icon", "users")}
         self.role_synonyms: dict[str, list[str]] = {k: [x.lower() for x in v.get("synonyms", [])]
                                                     for k, v in data.get("roles", {}).items()}
         # Which topics signal deciding / gatekeeping / using (buying-committee role), depth of

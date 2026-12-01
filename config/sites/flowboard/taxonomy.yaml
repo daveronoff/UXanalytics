@@ -16,15 +16,21 @@ site:
   domain: flowboard.example
 
 roles:
-  developer:        {label: Developer / Engineer, noun: a developer or engineer}
-  it_security:      {label: IT & Security, noun: an IT or security professional}
-  marketing:        {label: Marketing, noun: a marketer}
-  operations:       {label: Operations / Project Lead, noun: an operations or project lead}
-  executive:        {label: Founder / Executive, noun: a founder or executive}
-  finance_procurement: {label: Finance & Procurement, noun: a finance or procurement professional}
-  people_hr:        {label: People / HR, noun: an HR professional}
-  job_seeker:       {label: Job seeker, noun: a job seeker}
-  student_researcher: {label: Student / Researcher, noun: a student or researcher}
+  developer:        {label: Developer / Engineer, noun: a developer or engineer, icon: code}
+  it_security:      {label: IT & Security, noun: an IT or security professional, icon: shield-check}
+  marketing:        {label: Marketing, noun: a marketer, icon: megaphone}
+  operations:       {label: Operations / Project Lead, noun: an operations or project lead, icon: workflow}
+  executive:        {label: Founder / Executive, noun: a founder or executive, icon: award}
+  finance_procurement: {label: Finance & Procurement, noun: a finance or procurement professional, icon: receipt}
+  people_hr:        {label: People / HR, noun: an HR professional, icon: users}
+  job_seeker:       {label: Job seeker, noun: a job seeker, icon: briefcase}
+  student_researcher: {label: Student / Researcher, noun: a student or researcher, icon: graduation-cap}
+
+role_groups:
+  builders: {label: Builders and gatekeepers, color: 1, icon: code, roles: [developer, it_security]}
+  buyers: {label: Business buyers, color: 2, icon: presentation, roles: [executive, marketing, finance_procurement]}
+  users: {label: Teams using the product, color: 3, icon: workflow, roles: [operations, people_hr]}
+  other: {label: Other visitors, color: 4, icon: users, roles: [job_seeker, student_researcher]}
 
 # Only these conversion goals count as "converted" (business outcomes). Other conversion
 # events (e.g. article_helpful) still count as task success.

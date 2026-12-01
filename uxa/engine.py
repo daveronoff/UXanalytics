@@ -13,6 +13,7 @@ from .analysis.insights import headline_insights
 from .analysis.organizations import org_stats
 from .analysis.personas import build_personas
 from .analysis.profiles import build_profiles
+from .analysis.trends import trend_stats
 from .connectors.base import Connector
 from .enrichment.firmographics import IPinfoResolver, NullResolver, OrgResolver
 from .model import RawSession
@@ -83,6 +84,8 @@ class Engine:
     def sync(self, connector: Connector, days: int = 90) -> dict:
         until = datetime.now(timezone.utc) + timedelta(days=1)
         since = until - timedelta(days=days + 1)
+        if hasattr(connector, "annotations"):
+            self.store.set_annotations(connector.name, connector.annotations())
         return self.ingest(connector.fetch(since, until))
 
     # ------------------------------------------------------------------ analysis
@@ -107,9 +110,16 @@ class Engine:
                 "pains": agg.pain_stats(plist, tax, k, log),
                 "needs": agg.need_stats(plist, k, log),
                 "journeys": agg.journey_stats(plist, k, log),
+                "journey_map": agg.journey_map(plist, tax, k, log),
                 "personas": build_personas(profiles, tax, k, log),
                 "organizations": org_stats(profiles, tax, k, log),
             }
+            result["trends"] = trend_stats(profiles, tax, k, result["personas"], self.store.annotations())
+            change = {r["id"]: r for r in result["trends"]["personas"]}
+            for p in result["personas"]:
+                p.pop("_members", None)                     # never expose membership
+                p["trend"] = {"weekly": change[p["id"]]["weekly"], "change": change[p["id"]]["change"]}
+            result["groups"] = _persona_groups(result["personas"])
             result["insights"] = headline_insights(result)
             result["privacy"] = {
                 "k_anonymity": k,
@@ -125,6 +135,7 @@ class Engine:
             return result
 
     # ------------------------------------------------------------------ data subject rights
+
 
     def _candidate_ids(self, source: str, raw_visitor_id: str) -> list[str]:
         """All pseudonyms a raw id may have had inside the retention window."""
@@ -149,3 +160,13 @@ class Engine:
 
     def ropa(self) -> dict:
         return record_of_processing(self.settings, self.taxonomy)
+
+
+def _persona_groups(personas: list[dict]) -> list[dict]:
+    groups: dict[str, dict] = {}
+    for p in personas:
+        g = groups.setdefault(p["group"]["id"], {**p["group"], "personas": [], "visitors": 0, "share": 0.0})
+        g["personas"].append(p["id"])
+        g["visitors"] += p["visitors"]
+        g["share"] = round(g["share"] + p["share"], 3)
+    return sorted(groups.values(), key=lambda g: g["color"])

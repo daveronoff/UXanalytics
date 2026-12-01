@@ -89,7 +89,8 @@ def build_personas(profiles: dict[str, Profile], tax: Taxonomy, k_anon: int, log
     personas = []
     used_names: set[str] = set()
     for lab, members in sorted(clusters.items(), key=lambda kv: -len(kv[1])):
-        if len(members) < k_anon:
+        # tiny clusters are noise, not personas: need k visitors and at least 2% of the audience
+        if len(members) < max(k_anon, 0.02 * len(plist)):
             log.add("persona", len(members))
             continue
         who = agg.who_stats(members, tax, k_anon, log)
@@ -105,6 +106,7 @@ def build_personas(profiles: dict[str, Profile], tax: Taxonomy, k_anon: int, log
         pains = agg.pain_stats(members, tax, k_anon, log, limit=5)
         needs = agg.need_stats(members, k_anon, log)
         journey = agg.journey_stats(members, k_anon, log)
+        jmap = agg.journey_map(members, tax, k_anon, log)
         metrics = agg.metric_stats(members, k_anon)
         personas.append({
             "id": f"p{lab}",
@@ -122,6 +124,11 @@ def build_personas(profiles: dict[str, Profile], tax: Taxonomy, k_anon: int, log
             "journey": journey,
             "metrics": metrics,
             "voice": _voice(members, k_anon),
+            "journey_map": jmap,
+            "role": top_role,
+            "icon": tax.role_icons.get(top_role, "user"),
+            "group": tax.role_groups.get(top_role, {"id": "other", "label": "Other visitors", "color": 4, "icon": "users"}),
+            "_members": [m.visitor_id for m in members],   # internal: removed before the API responds
         })
     return personas
 
@@ -157,7 +164,8 @@ def _narrative(alias, role, buying, arch, tasks, needs, pains, journey, metrics,
 
 def _voice(members: list[Profile], k: int) -> list[str]:
     """Up to 3 scrubbed, self-declared feedback snippets (research consent only, cohort >= k)."""
-    if len(members) < k:
-        return []
     fb = [str(p.declared["feedback"]) for p in members if p.declared.get("feedback")]
+    # quotes are survey data: only with enough coverage to be representative
+    if len(members) < k or len(fb) < agg.DECLARED_MIN_COVERAGE * len(members):
+        return []
     return sorted(set(fb), key=len)[:3]

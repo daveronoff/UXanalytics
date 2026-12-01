@@ -815,3 +815,29 @@ archetypes:
       - 25-34
       feedback:
       - Please publish the methodology.
+
+# ---------------------------------------------------------------- time dynamics (invented)
+growth:
+  integrator: 1.4
+  job_seeker: 0.7
+referrer_growth:
+  "https://chatgpt.com/": 3.0
+timeline:
+  - id: pricing_page_redesign
+    label: Pricing page redesign (monthly/yearly toggle)
+    kind: release
+    start: 50
+    end: 0
+    friction: [[/pricing, rage_click, 2.0]]
+  - id: dev_launch
+    label: "Campaign: developer launch week"
+    kind: campaign
+    start: 35
+    end: 28
+    volume: {integrator: 2.5}
+  - id: import_fix
+    label: Excel import fix
+    kind: release
+    start: 18
+    end: 0
+    friction: [[/app/onboarding/import, form_error, 0.2], [/app/onboarding/import, error, 0.1]]

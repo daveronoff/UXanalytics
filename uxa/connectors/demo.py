@@ -51,6 +51,58 @@ class DemoConnector:
         self.now = now or datetime.now(timezone.utc)
         self.prefix = self.cfg.get("path_prefix", "")
         self.orgs = self.cfg["orgs"]
+        self.window_days = 90      # the reporting window the dynamics refer to
+        self.runin_days = 30       # extra history so returning visitors exist from day one
+        self.timeline = self.cfg.get("timeline", [])
+        self.growth = self.cfg.get("growth", {})
+        self.referrer_growth = self.cfg.get("referrer_growth", {})
+
+    # ------------------------------------------------------------------ time dynamics
+
+    def _days_ago(self, t: datetime) -> float:
+        return (self.now - t).total_seconds() / 86400
+
+    def _progress(self, t: datetime) -> float:
+        """0 at the start of the window, 1 at 'now'."""
+        return max(0.0, min(1.0, 1 - self._days_ago(t) / self.window_days))
+
+
+    def _active(self, ev: dict, t: datetime) -> bool:
+        d = self._days_ago(t)
+        return ev.get("end", 0) <= d <= ev["start"]
+
+    def _volume(self, arch: str, t: datetime) -> float:
+        m = 1 + (self.growth.get(arch, 1.0) - 1) * self._progress(t)
+        for ev in self.timeline:
+            if self._active(ev, t):
+                m *= ev.get("volume", {}).get(arch, 1.0)
+        return m
+
+    def _friction_factor(self, page: str, ftype: str, t: datetime) -> float:
+        f = 1.0
+        for ev in self.timeline:
+            if self._active(ev, t):
+                for pg, ft, mult in ev.get("friction", []):
+                    if pg == page and ft == ftype:
+                        f *= mult
+        return f
+
+    def _conversion_factor(self, goal: str, t: datetime) -> float:
+        f = 1.0
+        for ev in self.timeline:
+            if self._active(ev, t):
+                f *= ev.get("conversions", {}).get(goal, 1.0)
+        return f
+
+    def annotations(self) -> list[dict]:
+        """Timeline events as dated annotations (what a team would note: releases, campaigns)."""
+        out = []
+        for ev in self.timeline:
+            out.append({"id": ev["id"], "label": ev["label"], "kind": ev.get("kind", "event"),
+                        "start": (self.now - timedelta(days=ev["start"])).date().isoformat(),
+                        "end": (self.now - timedelta(days=ev.get("end", 0))).date().isoformat()
+                        if ev.get("end", 0) > 0 else None})
+        return out
 
     def _p(self, path: str) -> str:
         return path if path.startswith("http") else f"{self.prefix}{path}"
@@ -60,9 +112,20 @@ class DemoConnector:
         archetypes = self.cfg["archetypes"]
         names = list(archetypes)
         weights = [archetypes[a]["weight"] for a in names]
-        for v in range(self.n):
-            a = archetypes[rng.choices(names, weights=weights, k=1)[0]]
+        # upper bound of the volume multiplier, for rejection sampling over (day, archetype)
+        span = self.window_days + self.runin_days
+        peak = max(self._volume(a, self.now - timedelta(days=d)) for a in names for d in range(0, span + 1))
+        # scale the visitor count so the reporting window still holds about self.n first visits
+        total = int(self.n * span / self.window_days)
+        v = 0
+        while v < total:
+            arch = rng.choices(names, weights=weights, k=1)[0]
+            first_start = self.now - timedelta(days=rng.uniform(0.2, span), hours=rng.uniform(0, 10))
+            if rng.random() > self._volume(arch, first_start) / peak:
+                continue
+            a = archetypes[arch]
             vid = f"demo-v{v}"
+            v += 1
             consent = Consent(analytics=rng.random() < 0.82)
             if consent.analytics:
                 consent.enrichment = rng.random() < 0.7
@@ -77,7 +140,6 @@ class DemoConnector:
             r = rng.random()
             device = "desktop" if r < a["device"][0] else "mobile" if r < a["device"][0] + a["device"][1] else "tablet"
             n_sessions = rng.randint(*a["sessions"])
-            first_start = self.now - timedelta(days=rng.uniform(1, 88), hours=rng.uniform(0, 10))
             declared = self._survey(rng, a) if a.get("survey") and rng.random() < 0.2 else {}
             language = _wchoice(rng, self.cfg.get("languages", [["en", 1]]))
             t = first_start
@@ -98,7 +160,8 @@ class DemoConnector:
         t = start
         ref, utm = "", {}
         if idx == 0 or rng.random() < 0.3:
-            ref = _wchoice(rng, a["referrers"])
+            prog = self._progress(start)
+            ref = _wchoice(rng, [(r, w * (1 + (self.referrer_growth.get(r, 1.0) - 1) * prog)) for r, w in a["referrers"]])
             for camp, p in a.get("campaigns", []):
                 if rng.random() < p:
                     utm = {"utm_source": "linkedin" if "linkedin" in ref else "newsletter", "utm_campaign": camp,
@@ -117,7 +180,7 @@ class DemoConnector:
             if rng.random() < 0.5:
                 events.append(Event(t, "scroll", url, {"depth": rng.choice([25, 50, 75, 90, 100])}))
             for page, ftype, p in a["friction"]:
-                if url.startswith(self._p(page)) and rng.random() < p:
+                if url.startswith(self._p(page)) and rng.random() < min(0.95, p * self._friction_factor(page, ftype, t)):
                     for _ in range(3 if ftype == "rage_click" else 1):
                         events.append(Event(t, ftype, url, {"element": "button" if ftype != "u_turn" else ""}))
                         t += timedelta(seconds=1)
@@ -134,7 +197,7 @@ class DemoConnector:
                     url = self._p(page)
         for goal, p, page in a["conversions"]:
             boost = 1.6 if idx > 0 else 0.8
-            if rng.random() < p * boost / 3:
+            if rng.random() < p * boost / 3 * self._conversion_factor(goal, t):
                 events.append(Event(t, "pageview", self._p(page)))
                 t += timedelta(seconds=20)
                 events.append(Event(t, "conversion", self._p(page), {"goal": goal}))

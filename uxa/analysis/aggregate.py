@@ -23,6 +23,10 @@ FRICTION_LABELS = {
 FRICTION_WEIGHT = {"rage_click": 1.0, "dead_click": 0.6, "u_turn": 0.5, "form_abandon": 1.0,
                    "form_error": 0.7, "error": 1.0, "zero_results": 0.8, "task_fail": 0.7}
 
+# Survey-only attributes (gender, age, seniority, goals, NPS) are shown only when at least this
+# share of a cohort answered; below that they are hidden instead of over-read.
+DECLARED_MIN_COVERAGE = 0.3
+
 STOPWORDS = set("""a an the and or of to in on for with how what is are can i my we our do does
 vs versus from by at be it this that your you me de der die das und mit für wie""".split())
 
@@ -39,10 +43,6 @@ def task_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionL
     for p in profiles:
         for a in p.tasks:
             per_task[a.task_id].append(a)
-    declared_success = defaultdict(list)
-    for p in profiles:
-        if "task_success" in p.declared and p.tasks:
-            declared_success[p.tasks[-1].task_id].append({"yes": 1, "partly": 0.5, "no": 0}[p.declared["task_success"]])
 
     out = []
     for t in tax.tasks:
@@ -58,9 +58,6 @@ def task_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionL
         # Ulwick opportunity score on a 0-10 scale: importance + max(importance - satisfaction, 0)
         imp10 = min(10.0, 10 * importance / max(0.0001, _max_importance(per_task, n_total)))
         sat10 = 10 * success_rate
-        ds = declared_success.get(t.id, [])
-        if len(ds) >= k:
-            sat10 = 0.6 * sat10 + 0.4 * 10 * mean(ds)
         failed = [a for a in atts if not a.success]
         exit_pages = k_anonymize(dict(Counter(a.exit_url for a in failed if a.exit_url)), k, "task_exit", log)
         win_topics = Counter(tp for a in atts if a.success for tp in a.topics_before)
@@ -165,7 +162,8 @@ def pain_statement(sig: str, where: str) -> str:
 
 # ------------------------------------------------------------------ needs
 
-def need_stats(profiles: list[Profile], k: int, log: SuppressionLog | None = None) -> dict:
+def need_stats(profiles: list[Profile], k: int, log: SuppressionLog | None = None,
+               min_coverage: float = DECLARED_MIN_COVERAGE) -> dict:
     need_vis: dict[str, set] = defaultdict(set)
     term_vis: dict[str, set] = defaultdict(set)
     gap_vis: dict[str, set] = defaultdict(set)
@@ -191,7 +189,8 @@ def need_stats(profiles: list[Profile], k: int, log: SuppressionLog | None = Non
         "content_needs": table(need_vis, "need")[:12],
         "search_terms": table(term_vis, "search_term", "term")[:15],
         "content_gaps": table(gap_vis, "content_gap", "query")[:10],
-        "declared_goals": table(goal_vis, "declared_goal")[:10],
+        "declared_goals": table(goal_vis, "declared_goal")[:10]
+        if len({v for vs in goal_vis.values() for v in vs}) >= min_coverage * n else [],
     }
 
 
@@ -213,7 +212,9 @@ def journey_stats(profiles: list[Profile], k: int, log: SuppressionLog | None = 
         path = ["entry", *p.stages, "converted" if p.converted else "exit"]
         for a, b in zip(path, path[1:]):
             transitions[(a, b)] += 1
-        paths[" → ".join(p.stages[:6]) + (" → …" if len(p.stages) > 6 else "")] += 1
+        # stages in order of first visit; "↺" marks back-and-forth between them
+        firsts = list(dict.fromkeys(p.stages))
+        paths[" → ".join(firsts) + (" ↺" if len(p.stages) > len(firsts) else "")] += 1
     conv = [p for p in profiles if p.converted]
     safe_paths = k_anonymize(dict(paths), k, "journey_path", log, other_label="")
     safe_paths.pop("", None)
@@ -239,7 +240,16 @@ def journey_stats(profiles: list[Profile], k: int, log: SuppressionLog | None = 
 
 # ------------------------------------------------------------------ who
 
-def who_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionLog | None = None) -> dict:
+def _declared_only(d: dict, min_coverage: float) -> dict:
+    if d["coverage"] < min_coverage:
+        return {"hidden": True, "coverage": d["coverage"], "n": 0, "values": [],
+                "reason": f"Only {round(100 * d['coverage'])}% of this group answered; "
+                          f"shown from {round(100 * min_coverage)}%."}
+    return d
+
+
+def who_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionLog | None = None,
+              min_coverage: float = DECLARED_MIN_COVERAGE) -> dict:
     by = lambda f: {p.visitor_id: f(p) for p in profiles}  # noqa: E731
     role_label = lambda p: tax.roles.get(p.role) if p.role else None  # noqa: E731
     return {
@@ -247,10 +257,10 @@ def who_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionLo
         "role_source": distribution(by(lambda p: p.role_source), k, "role_source", log),
         "buying_role": distribution(by(lambda p: p.buying_role if p.buying_role != "unknown" else None), k, "buying_role", log),
         "expertise": distribution(by(lambda p: p.expertise), k, "expertise", log),
-        "seniority": distribution(by(lambda p: p.declared.get("seniority")), k, "seniority", log),
-        # Sensitive: self-declared only, never inferred. Coverage is reported so nobody over-reads it.
-        "gender": distribution(by(lambda p: p.declared.get("gender")), k, "gender", log),
-        "age_band": distribution(by(lambda p: p.declared.get("age_band")), k, "age_band", log),
+        # Survey-only attributes: never inferred, and hidden below the coverage threshold.
+        "seniority": _declared_only(distribution(by(lambda p: p.declared.get("seniority")), k, "seniority", log), min_coverage),
+        "gender": _declared_only(distribution(by(lambda p: p.declared.get("gender")), k, "gender", log), min_coverage),
+        "age_band": _declared_only(distribution(by(lambda p: p.declared.get("age_band")), k, "age_band", log), min_coverage),
         "industry": distribution(by(lambda p: (p.org.industry if p.org else None) or p.declared.get("industry")), k, "industry", log),
         "company_size": distribution(by(lambda p: (p.org.size_band if p.org else None) or p.declared.get("company_size")), k, "company_size", log),
         "country": distribution(by(lambda p: p.country), k, "country", log),
@@ -260,7 +270,7 @@ def who_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionLo
     }
 
 
-def metric_stats(profiles: list[Profile], k: int) -> dict:
+def metric_stats(profiles: list[Profile], k: int, min_coverage: float = DECLARED_MIN_COVERAGE) -> dict:
     n = len(profiles) or 1
     sess = sum(len(p.sessions) for p in profiles) or 1
     atts = [a for p in profiles for a in p.tasks]
@@ -276,8 +286,80 @@ def metric_stats(profiles: list[Profile], k: int) -> dict:
         "pages_per_session": round(sum(p.pageviews for p in profiles) / sess, 1),
         "nps": None, "csat": None,
     }
-    if len(nps) >= k:
+    if len(nps) >= k and len(nps) >= min_coverage * len(profiles):
         out["nps"] = round(100 * (sum(x >= 9 for x in nps) - sum(x <= 6 for x in nps)) / len(nps))
-    if len(csat) >= k:
+    if len(csat) >= k and len(csat) >= min_coverage * len(profiles):
         out["csat"] = round(mean(csat), 2)
     return out
+
+
+# ------------------------------------------------------------------ journey map
+
+EMOTION = [(0.06, "positive"), (0.14, "neutral"), (9e9, "frustrated")]
+
+
+def journey_map(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionLog | None = None) -> dict:
+    """Classic UX journey map: one column per stage with what people do, how it feels,
+    what goes wrong and where they go next. All cells are k-anonymous."""
+    n = len(profiles) or 1
+    reach: dict[str, set] = defaultdict(set)
+    topic_vis: dict[str, dict[str, set]] = defaultdict(lambda: defaultdict(set))
+    pageviews: Counter = Counter()
+    friction: Counter = Counter()
+    pain_vis: dict[str, dict[tuple, set]] = defaultdict(lambda: defaultdict(set))
+    next_vis: dict[str, dict[str, set]] = defaultdict(lambda: defaultdict(set))
+    dwell: dict[str, list] = defaultdict(list)
+    converted_after: dict[str, set] = defaultdict(set)
+
+    for p in profiles:
+        for s in p.sessions:
+            current = None
+            last_pv = None
+            for e in s.events:
+                rule = tax.page(e.url) if e.url else None
+                if e.type == "pageview":
+                    if last_pv is not None and current:
+                        dwell[current].append(min(600.0, (e.ts - last_pv).total_seconds()))
+                    last_pv = e.ts
+                    if rule:
+                        current = rule.stage
+                        reach[current].add(p.visitor_id)
+                        topic_vis[current][rule.topic].add(p.visitor_id)
+                        pageviews[current] += 1
+                elif e.type in FRICTION_TYPES and current:
+                    friction[current] += 1
+                    pain_vis[current][(e.type, _page_key(e.url, tax))].add(p.visitor_id)
+        path = [*p.stages, "converted" if p.converted else "left the site"]
+        for a, b in zip(path, path[1:]):
+            next_vis[a][b].add(p.visitor_id)
+        if p.converted:
+            for st in set(p.stages):
+                converted_after[st].add(p.visitor_id)
+
+    stages = []
+    for st in STAGES:
+        vis = reach.get(st, set())
+        if len(vis) < k:
+            continue
+        rate = friction[st] / max(1, pageviews[st])
+        feeling = next(label for limit, label in EMOTION if rate < limit)
+        topics = k_anonymize({t: len(v) for t, v in topic_vis[st].items()}, k, "journey_topic", log, other_label="")
+        topics.pop("", None)
+        pains = sorted(((sig, where, len(v)) for (sig, where), v in pain_vis[st].items() if len(v) >= k),
+                       key=lambda x: -x[2])
+        nxt = sorted(((b, len(v)) for b, v in next_vis[st].items() if len(v) >= k), key=lambda x: -x[1])
+        nxt_total = sum(len(v) for v in next_vis[st].values()) or 1
+        stages.append({
+            "stage": st,
+            "visitors": len(vis),
+            "share": round(len(vis) / n, 3),
+            "doing": [{"topic": t, "visitors": c, "share": round(c / len(vis), 3)} for t, c in list(topics.items())[:3]],
+            "friction_rate": round(rate, 3),
+            "feeling": feeling,
+            "median_seconds_per_page": round(sorted(dwell[st])[len(dwell[st]) // 2]) if dwell[st] else None,
+            "pain": {"signal": pains[0][0], "signal_label": FRICTION_LABELS[pains[0][0]], "where": pains[0][1],
+                     "visitors": pains[0][2], "statement": pain_statement(pains[0][0], pains[0][1])} if pains else None,
+            "next": [{"to": b, "visitors": c, "share": round(c / nxt_total, 3)} for b, c in nxt[:3]],
+            "converted_later": round(len(converted_after[st]) / len(vis), 3),
+        })
+    return {"stages": stages, "visitors": len(profiles)}

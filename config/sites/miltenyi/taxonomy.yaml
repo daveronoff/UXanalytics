@@ -20,49 +20,65 @@ site:
 roles:
   cgt_manufacturing:
     title: cell therapy developer
+    icon: factory
     label: Cell therapy development
     noun: a cell and gene therapy process development or manufacturing professional
     synonyms: [process development, manufacturing, cmc, car t, cell therapy, gmp, production]
   qa_regulatory:
     title: quality and regulatory specialist
+    icon: shield-check
     label: Quality and regulatory
     noun: a quality or regulatory affairs professional
     synonyms: [quality, qa , qc , regulatory, qualified person, compliance]
   procurement:
     title: procurement specialist
+    icon: receipt
     label: Purchasing and procurement
     noun: a purchasing or procurement professional
     synonyms: [purchas, procure, buyer, accounts payable, ordering, finance]
   clinical_team:
     title: clinical team member
+    icon: hospital
     label: Clinical team
     noun: a member of a clinical transplant, apheresis, or cell processing team
     synonyms: [physician, clinician, transplant, apheresis, stem cell lab, cell processing, nurse]
   core_facility:
     title: core facility specialist
+    icon: microscope
     label: Core facility specialist
     noun: a core facility or flow cytometry specialist
     synonyms: [core facility, flow cytometry, cytometry, sorter, facility]
   drug_discovery:
     title: drug discovery scientist
+    icon: dna
     label: Drug discovery (pharma, biotech)
     noun: a drug discovery scientist in pharma or biotech
     synonyms: [drug discovery, assay development, translational, pharmacology, screening]
   lab_head:
     title: lab head
+    icon: graduation-cap
     label: PI or lab head
     noun: a principal investigator or lab head
     synonyms: [principal investigator, group leader, head of lab, lab head, professor]
   job_seeker:
     title: job seeker
+    icon: briefcase
     label: Job seeker
     noun: a job seeker
     synonyms: [applicant, candidate, job seeker]
   research_scientist:
     title: bench scientist
+    icon: pipette
     label: Research scientist
     noun: a research scientist (bench scientist, postdoc, or PhD student)
     synonyms: [scientist, researcher, postdoc, phd, student, technician, technical assistant, mta]
+
+# Persona groups: color is a slot in the dashboard's categorical palette (1-4).
+role_groups:
+  research: {label: Researchers, color: 1, icon: flask-conical, roles: [research_scientist, lab_head, core_facility, drug_discovery]}
+  clinical: {label: Clinical and manufacturing, color: 2, icon: factory, roles: [cgt_manufacturing, clinical_team, qa_regulatory]}
+  business: {label: Purchasing, color: 3, icon: receipt, roles: [procurement]}
+  other: {label: Other visitors, color: 4, icon: users, roles: [job_seeker]}
 
 key_conversions: [order_placed, lead_submitted, po_uploaded, training_registered, event_registered, application]
 
@@ -95,7 +111,7 @@ campaign_role_signals:
 
 pages:
   # --- conversions and forms (first, so they win over section rules)
-  - {pattern: "thank-you",                    topic: form confirmation, stage: decision}
+  - {pattern: "thank-you",                    topic: form sent (thank-you page), stage: decision}
   - {pattern: "request-a-quote|request-further-information|request-more-information|contact-local-[a-z-]*specialist|contact-your-local|contact-info-demo|us-lead-form",
      topic: quote or demo request, stage: decision, roles: {lab_head: 1.5, core_facility: 0.5, cgt_manufacturing: 0.5}, needs: [get a quote or demo tailored to my lab]}
   # --- shop and account (assumed paths, see header)

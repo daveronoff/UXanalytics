@@ -1,0 +1,268 @@
+"""How things develop over time: weekly series, period-over-period changes, and which
+pains, searches, channels, and personas are rising or falling. Every cell is k-anonymous
+(weekly cells below k are reported as null)."""
+from __future__ import annotations
+
+from collections import Counter, defaultdict
+from datetime import date, datetime, timedelta, timezone
+from typing import Optional
+
+from ..taxonomy import Taxonomy
+from .aggregate import FRICTION_LABELS, _page_key, _terms, pain_statement
+from .profiles import FRICTION_TYPES, Profile
+
+
+def _week(d: datetime) -> date:
+    d = d.date()
+    return d - timedelta(days=d.weekday())
+
+
+def _pct_change(new: float, old: float) -> Optional[float]:
+    if old == 0:
+        return None if new == 0 else 1.0
+    return round((new - old) / old, 3)
+
+
+def _rate(a: float, b: float) -> Optional[float]:
+    return round(a / b, 4) if b else None
+
+
+def trend_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, personas: list[dict],
+                annotations: list[dict], now: Optional[datetime] = None, period_days: int = 30) -> dict:
+    now = now or datetime.now(timezone.utc)
+    plist = list(profiles.values())
+    sessions = [(p, s) for p in plist for s in p.sessions]
+    if not sessions:
+        return {"weeks": [], "periods": {}, "personas": [], "pains": [], "searches": [], "channels": [],
+                "tasks": [], "annotations": annotations}
+
+    # ------------------------------------------------ weekly series
+    first_week = _week(min(s.started_at for _, s in sessions))
+    this_week = _week(now)
+    weeks: list[date] = []
+    w = first_week + timedelta(days=7)          # skip the first (partial) week
+    while w <= this_week:
+        weeks.append(w)
+        w += timedelta(days=7)
+
+    first_seen = {p.visitor_id: p.sessions[0].started_at for p in plist}
+    active: dict[date, set] = defaultdict(set)
+    new: dict[date, set] = defaultdict(set)
+    conv: dict[date, set] = defaultdict(set)
+    n_sess: Counter = Counter()
+    fric: Counter = Counter()
+    att: Counter = Counter()
+    succ: Counter = Counter()
+    for p, s in sessions:
+        wk = _week(s.started_at)
+        active[wk].add(p.visitor_id)
+        n_sess[wk] += 1
+        if s.started_at == first_seen[p.visitor_id]:
+            new[wk].add(p.visitor_id)
+        fric[wk] += sum(e.type in FRICTION_TYPES for e in s.events)
+        if any(e.type == "conversion" and (tax.key_conversions is None or e.props.get("goal") in tax.key_conversions)
+               for e in s.events):
+            conv[wk].add(p.visitor_id)
+    for p in plist:
+        sess_week = {s.session_id: _week(s.started_at) for s in p.sessions}
+        for a in p.tasks:
+            wk = sess_week.get(a.session_id)
+            att[wk] += 1
+            succ[wk] += a.success
+
+    def cell(v: int) -> Optional[int]:
+        return v if v >= k or v == 0 else None
+
+    series = []
+    for wk in weeks:
+        series.append({
+            "week": wk.isoformat(),
+            "partial": wk == this_week,
+            "visitors": cell(len(active[wk])),
+            "new_visitors": cell(len(new[wk])),
+            "conversion_rate": _rate(len(conv[wk]), len(active[wk])) if len(active[wk]) >= k else None,
+            "task_success_rate": _rate(succ[wk], att[wk]) if att[wk] >= k else None,
+            "friction_per_session": _rate(fric[wk], n_sess[wk]) if n_sess[wk] >= k else None,
+        })
+
+    # ------------------------------------------------ period over period
+    cur_start = now - timedelta(days=period_days)
+    prev_start = cur_start - timedelta(days=period_days)
+
+    def in_period(t: datetime, which: str) -> bool:
+        return cur_start <= t <= now if which == "current" else prev_start <= t < cur_start
+
+    def period_metrics(which: str) -> dict:
+        ss = [(p, s) for p, s in sessions if in_period(s.started_at, which)]
+        vis = {p.visitor_id for p, _ in ss}
+        conv_v = {p.visitor_id for p, s in ss if any(
+            e.type == "conversion" and (tax.key_conversions is None or e.props.get("goal") in tax.key_conversions)
+            for e in s.events)}
+        sids = {s.session_id for _, s in ss}
+        atts = [a for p in plist for a in p.tasks if a.session_id in sids]
+        return {
+            "visitors": len(vis),
+            "sessions": len(ss),
+            "conversion_rate": _rate(len(conv_v), len(vis)),
+            "task_success_rate": _rate(sum(a.success for a in atts), len(atts)),
+            "friction_per_session": _rate(sum(sum(e.type in FRICTION_TYPES for e in s.events) for _, s in ss), len(ss)),
+            "pages_per_session": _rate(sum(len(s.pageviews) for _, s in ss), len(ss)),
+        }
+
+    cur, prev = period_metrics("current"), period_metrics("previous")
+    periods = {
+        "days": period_days,
+        "current": {"from": cur_start.date().isoformat(), "to": now.date().isoformat(), **cur},
+        "previous": {"from": prev_start.date().isoformat(), "to": cur_start.date().isoformat(), **prev},
+        "change": {key: _pct_change(cur[key] or 0, prev[key] or 0) for key in cur},
+    }
+
+    # ------------------------------------------------ personas over time
+    persona_rows = []
+    sess_by_v = {p.visitor_id: p.sessions for p in plist}
+    for pr in personas:
+        members = pr.get("_members", [])
+        wk_counts: dict[date, set] = defaultdict(set)
+        cur_n = prev_n = 0
+        for vid in members:
+            ss = sess_by_v.get(vid, [])
+            for s in ss:
+                wk_counts[_week(s.started_at)].add(vid)
+            if any(in_period(s.started_at, "current") for s in ss):
+                cur_n += 1
+            if any(in_period(s.started_at, "previous") for s in ss):
+                prev_n += 1
+        persona_rows.append({
+            "id": pr["id"], "alias": pr["alias"], "name": pr["name"],
+            "weekly": [cell(len(wk_counts[wk])) for wk in weeks],
+            "current": cur_n if cur_n >= k else None,
+            "previous": prev_n if prev_n >= k else None,
+            "change": _pct_change(cur_n, prev_n) if cur_n >= k and prev_n >= k else None,
+        })
+
+    # ------------------------------------------------ pains over time
+    # Pains are measured against exposure (visitors who saw that page, or who searched), so a
+    # campaign that brings more visitors to a page does not look like a UX regression.
+    pain_week: dict[tuple, dict[date, set]] = defaultdict(lambda: defaultdict(set))
+    pain_period: dict[tuple, dict[str, set]] = defaultdict(lambda: {"current": set(), "previous": set()})
+    expo_week: dict[str, dict[date, set]] = defaultdict(lambda: defaultdict(set))
+    expo_period: dict[str, dict[str, set]] = defaultdict(lambda: {"current": set(), "previous": set()})
+    for p, s in sessions:
+        wk = _week(s.started_at)
+        which_p = "current" if in_period(s.started_at, "current") else "previous" if in_period(s.started_at, "previous") else None
+        for e in s.events:
+            ek = _page_key(e.url, tax) if e.type == "pageview" else "__search__" if e.type == "search" else None
+            if ek:
+                expo_week[ek][wk].add(p.visitor_id)
+                if which_p:
+                    expo_period[ek][which_p].add(p.visitor_id)
+            key = None
+            if e.type in FRICTION_TYPES:
+                key = (e.type, _page_key(e.url, tax))
+            elif e.type == "search" and e.props.get("results") == 0:
+                key = ("zero_results", f"search: “{e.props.get('query', '')}”")
+            if key:
+                pain_week[key][_week(s.started_at)].add(p.visitor_id)
+                for which in ("current", "previous"):
+                    if in_period(s.started_at, which):
+                        pain_period[key][which].add(p.visitor_id)
+    pains = []
+    for key, per in pain_period.items():
+        c, pv = len(per["current"]), len(per["previous"])
+        if max(c, pv) < k:
+            continue
+        ek = "__search__" if key[0] == "zero_results" else key[1]
+        c_exp, p_exp = len(expo_period[ek]["current"]), len(expo_period[ek]["previous"])
+        if min(c_exp, p_exp) < k:
+            continue
+        c_rate, p_rate = c / c_exp, pv / p_exp
+        change = _pct_change(c_rate, p_rate)
+        weekly = [_rate(len(pain_week[key][wk]), len(expo_week[ek][wk])) if len(expo_week[ek][wk]) >= k and
+                  (len(pain_week[key][wk]) >= k or not pain_week[key][wk]) else None for wk in weeks]
+        pains.append({
+            "signal": key[0], "signal_label": FRICTION_LABELS[key[0]], "where": key[1],
+            "statement": pain_statement(*key),
+            "current_share": round(c_rate, 4), "previous_share": round(p_rate, 4),   # of exposed visitors
+            "change": change,
+            "direction": "new" if pv == 0 else "resolved" if c == 0 else
+                         "rising" if (change or 0) > 0.25 else "falling" if (change or 0) < -0.25 else "stable",
+            "weekly": weekly,
+            "exposed_visitors": {"current": c_exp, "previous": p_exp},
+            "linked_event": _link_event(weekly, weeks, annotations),
+        })
+    pains.sort(key=lambda r: -abs((r["current_share"] - r["previous_share"])))
+
+    # ------------------------------------------------ searches and channels
+    term_period: dict[str, dict[str, set]] = defaultdict(lambda: {"current": set(), "previous": set()})
+    ch_period: dict[str, dict[str, set]] = defaultdict(lambda: {"current": set(), "previous": set()})
+    for p, s in sessions:
+        for which in ("current", "previous"):
+            if in_period(s.started_at, which):
+                ch_period[s.channel][which].add(p.visitor_id)
+                for e in s.events:
+                    if e.type == "search" and e.props.get("query"):
+                        for t in _terms(e.props["query"]):
+                            term_period[t][which].add(p.visitor_id)
+    searches = []
+    for t, per in term_period.items():
+        c, pv = len(per["current"]), len(per["previous"])
+        if c >= k and (pv >= k or pv == 0):
+            searches.append({"term": t, "current": c, "previous": pv if pv >= k else 0,
+                             "change": _pct_change(c / max(1, cur["visitors"]), pv / max(1, prev["visitors"]))})
+    searches.sort(key=lambda r: -(r["change"] or 0))
+    channels = []
+    for ch, per in ch_period.items():
+        c, pv = len(per["current"]), len(per["previous"])
+        if c >= k or pv >= k:
+            cs, ps = c / max(1, cur["visitors"]), pv / max(1, prev["visitors"])
+            channels.append({"channel": ch, "current_share": round(cs, 3), "previous_share": round(ps, 3),
+                             "change": _pct_change(cs, ps)})
+    channels.sort(key=lambda r: -r["current_share"])
+
+    # ------------------------------------------------ tasks
+    task_rows = []
+    sess_period = {s.session_id: ("current" if in_period(s.started_at, "current") else
+                                  "previous" if in_period(s.started_at, "previous") else None) for _, s in sessions}
+    by_task: dict[str, dict[str, list]] = defaultdict(lambda: {"current": [], "previous": []})
+    for p in plist:
+        for a in p.tasks:
+            which = sess_period.get(a.session_id)
+            if which:
+                by_task[a.task_id][which].append(a.success)
+    for t in tax.tasks:
+        per = by_task.get(t.id)
+        if not per or len(per["current"]) < k or len(per["previous"]) < k:
+            continue
+        c = sum(per["current"]) / len(per["current"])
+        pv = sum(per["previous"]) / len(per["previous"])
+        task_rows.append({"id": t.id, "label": t.label, "current": round(c, 3), "previous": round(pv, 3),
+                          "change_points": round(c - pv, 3)})
+
+    return {"weeks": series, "periods": periods, "personas": persona_rows, "pains": pains[:12],
+            "searches": searches[:10], "channels": channels, "tasks": task_rows, "annotations": annotations}
+
+
+def _link_event(weekly: list, weeks: list[date], annotations: list[dict]) -> Optional[dict]:
+    """Find the week where a weekly series shifts most (change point), then the logged
+    release/campaign that starts closest to it (within 10 days). Correlation, not proof."""
+    pts = [(wk, v) for wk, v in zip(weeks, weekly) if v is not None]
+    if len(pts) < 6 or not annotations:
+        return None
+    best_i, best_gap, ratio = None, 0.0, 1.0
+    for i in range(2, len(pts) - 1):
+        before = [v for _, v in pts[max(0, i - 5):i]]
+        after = [v for _, v in pts[i:i + 5]]
+        b, af = sum(before) / len(before), sum(after) / len(after)
+        gap = abs(af - b) / max(b, af, 1e-4)
+        if gap > best_gap:
+            best_i, best_gap, ratio = i, gap, (af + 1e-4) / (b + 1e-4)
+    if best_i is None or best_gap < 0.35:
+        return None
+    change_week = pts[best_i][0]
+    near = [(abs((date.fromisoformat(a["start"]) - change_week).days - 3), a) for a in annotations]
+    near = [x for x in near if x[0] <= 10]
+    if not near:
+        return None
+    a = min(near, key=lambda x: x[0])[1]
+    return {"id": a["id"], "label": a["label"], "kind": a["kind"], "start": a["start"],
+            "change_week": change_week.isoformat(), "effect": "up" if ratio > 1 else "down", "ratio": round(ratio, 2)}

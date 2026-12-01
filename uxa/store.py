@@ -17,6 +17,9 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 CREATE INDEX IF NOT EXISTS ix_sessions_visitor ON sessions(visitor_id);
 CREATE INDEX IF NOT EXISTS ix_sessions_started ON sessions(started_at);
+CREATE TABLE IF NOT EXISTS annotations (
+  source TEXT PRIMARY KEY, data TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS audit_log (
   ts TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL
 );
@@ -64,6 +67,16 @@ class Store:
     def clear(self) -> None:
         self.db.execute("DELETE FROM sessions")
         self.db.commit()
+
+    def set_annotations(self, source: str, items: list[dict]) -> None:
+        self.db.execute("INSERT OR REPLACE INTO annotations VALUES (?, ?)", (source, json.dumps(items)))
+        self.db.commit()
+
+    def annotations(self) -> list[dict]:
+        out: list[dict] = []
+        for (d,) in self.db.execute("SELECT data FROM annotations"):
+            out.extend(json.loads(d))
+        return sorted(out, key=lambda a: a["start"])
 
     def audit(self, action: str, detail: dict) -> None:
         self.db.execute("INSERT INTO audit_log VALUES (?,?,?)",

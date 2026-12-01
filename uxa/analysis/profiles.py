@@ -167,21 +167,23 @@ def build_profiles(sessions: list[Session], tax: Taxonomy) -> dict[str, Profile]
         # ---- role: declared beats inferred
         total = sum(scores.values())
         p.role_scores = {r: round(v / total, 3) for r, v in scores.items()} if total else {}
-        declared_role = _normalise_role(p.declared.get("role"), tax)
-        if declared_role:
-            p.role, p.role_confidence, p.role_source = declared_role, 1.0, "declared"
-        elif total >= 2:
+        # Behaviour first. A self-declared role only fills in where behaviour is not conclusive.
+        if total >= 2:
             role, v = scores.most_common(1)[0]
             conf = v / total
             if conf >= 0.4:
                 p.role, p.role_confidence, p.role_source = role, round(conf, 2), "inferred"
+        if p.role is None:
+            declared_role = _normalise_role(p.declared.get("role"), tax)
+            if declared_role:
+                p.role, p.role_confidence, p.role_source = declared_role, 1.0, "declared"
 
         # ---- buying-committee role (B2B)
         tg = tax.topic_groups
         dec = sum(p.topics[t] for t in tg["decision"])
         gate = sum(p.topics[t] for t in tg["gatekeeper"])
         use = sum(p.topics[t] for t in tg["user"])
-        if p.declared.get("seniority") in {"director", "executive"} or (dec >= 2 and dec >= use):
+        if dec >= 2 and dec >= use:
             p.buying_role = "decision maker"
         elif gate >= 2 and gate >= use:
             p.buying_role = "gatekeeper"
@@ -196,8 +198,6 @@ def build_profiles(sessions: list[Session], tax: Taxonomy) -> dict[str, Profile]
             p.expertise = "expert"
         elif len(ss) >= 3 or depth >= 1:
             p.expertise = "intermediate"
-        if p.declared.get("experience") in {"new", "intermediate", "expert"}:
-            p.expertise = p.declared["experience"]
 
         # ---- purchase/usage intent 0..100
         fs = p.furthest_stage

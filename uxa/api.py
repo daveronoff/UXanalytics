@@ -75,7 +75,8 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def analysis() -> dict:
         return eng.analyze()
 
-    for key in ("personas", "tasks", "pains", "needs", "journeys", "who", "organizations", "insights", "metrics", "privacy"):
+    for key in ("personas", "groups", "tasks", "pains", "needs", "journeys", "journey_map", "trends", "who",
+                "organizations", "insights", "metrics", "privacy"):
         app.add_api_route(f"/api/{key}", (lambda k=key: eng.analyze()[k]), methods=["GET"], name=key)
 
     @app.get("/api/jtbd")

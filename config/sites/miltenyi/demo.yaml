@@ -85,7 +85,7 @@ archetypes:
     weekday: 0.6
     orgish: 0.7
     org_industries: [Academic research, Public research institute, University hospital]
-    referrers: [["https://www.linkedin.com/", 2], ["https://www.google.com/", 3], ["", 3], ["https://pubmed.ncbi.nlm.nih.gov/", 1]]
+    referrers: [["https://www.linkedin.com/", 2], ["https://www.google.com/", 3], ["", 3], ["https://pubmed.ncbi.nlm.nih.gov/", 1], ["https://chatgpt.com/", 0.5]]
     entry: [/resources/resource-finder/app-notes-scientific-reports.html, /about-us/conferences-and-events/cimt-annual-meeting.html,
             /products/macs-flow-cytometry/flow-cytometers/macsquant-x.html, /products/macs-imaging-and-spatial-biology/macsima-platform.html]
     pages:
@@ -124,7 +124,7 @@ archetypes:
     weekday: 0.9
     orgish: 0.75
     org_industries: [Academic research, Public research institute, University hospital]
-    referrers: [["https://www.google.com/", 3], ["https://www.fpbase.org/", 2], ["", 3], ["https://www.linkedin.com/", 1]]
+    referrers: [["https://www.google.com/", 3], ["https://www.fpbase.org/", 2], ["", 3], ["https://www.linkedin.com/", 1], ["https://chatgpt.com/", 0.7]]
     campaigns: [[tyto-nomination-awards, 0.15]]
     entry: [/products/macs-flow-cytometry/flow-cytometers.html, /products/macs-flow-cytometry/cell-sorter/macsquant-tyto-cell-sorter.html,
             /resources/tools/spectra-viewer.html, /products/macs-antibodies/vio-dye-fluorophores.html]
@@ -170,7 +170,7 @@ archetypes:
     orgish: 0.85
     org_industries: [Biotech, CDMO, University hospital, Pharma]
     referrers: [["https://www.google.com/", 3], ["", 3], ["https://www.linkedin.com/", 2], ["https://clinicaltrials.gov/", 1],
-                ["https://www.isct-global.org/", 1]]
+                ["https://www.isct-global.org/", 1], ["https://chatgpt.com/", 0.7]]
     campaigns: [[european-event-series-car-t-translation, 0.2], [point-of-care-retreats-eu, 0.1]]
     entry: [/products/cell-manufacturing-platform/clinimacs-prodigy-platform.html, /applications/by-research-area/cell-and-gene-therapy.html,
             /services/cdmo-services.html, /lp/shaping-the-future-of-cell-and-gene-therapy.html]
@@ -387,3 +387,43 @@ archetypes:
     conversions: [[application, 0.2, /job_detail_page/thank-you.html]]
     sessions: [1, 3]
     depth: [2, 6]
+
+# ---------------------------------------------------------------- time dynamics (invented)
+# Volume at the end of the 90-day window relative to its start (linear ramp).
+growth:
+  cgt_manufacturing: 1.5
+  drug_discovery: 1.3
+  job_seeker: 0.6
+# AI assistants send more visitors over time (weight multiplier at the end of the window).
+referrer_growth:
+  "https://chatgpt.com/": 5.0
+# Dated events. start/end are days before today. They change behaviour in the data and
+# appear as annotations on the trend charts, the way a team would log releases and campaigns.
+timeline:
+  - id: webshop_release
+    label: Webshop release with new VAT number validation
+    kind: release
+    start: 34
+    end: 0
+    friction: [[/shop/cart, form_error, 2.4]]
+    conversions: {order_placed: 0.75}
+  - id: car_t_series
+    label: "Campaign: European CAR T event series"
+    kind: campaign
+    start: 56
+    end: 42
+    volume: {cgt_manufacturing: 2.2}
+    conversions: {event_registered: 2.5}
+  - id: spectra_viewer_fix
+    label: Spectra Viewer fix released
+    kind: release
+    start: 20
+    end: 0
+    friction: [[/resources/tools/spectra-viewer.html, dead_click, 0.15], [/resources/tools/spectra-viewer.html, error, 0.1]]
+  - id: year_end_budget
+    label: Year-end budget spending
+    kind: season
+    start: 14
+    end: 0
+    volume: {procurement: 1.8, lab_head: 1.4}
+    conversions: {po_uploaded: 1.3, lead_submitted: 1.2}

@@ -61,6 +61,24 @@ against real analytics data.
 
 ## What you get
 
+The dashboard has eight tabs: **Overview** (insights grouped by theme), **Trends**, **Personas**
+(grouped sedcards), **Journeys** (journey map), **Jobs to be done**, **Pains & needs**,
+**Organisations** and **Privacy**.
+
+- **Trends over time.** Weekly charts with logged events (releases, campaigns, seasons) as
+  markers; last 30 days vs the 30 days before; how each persona, pain, search term, channel and
+  task develops. Pain trends are measured against the visitors who saw that page, so a campaign
+  that brings more people does not look like a UX regression. When a pain shifts, the nearest
+  logged event is shown next to it (a correlation, not proof).
+- **Journey map.** One column per stage: how many reach it, what they do, how it feels (from
+  friction per page), the main problem, and where they go next. Filter by persona.
+- **Behaviour first.** Roles are inferred from behaviour; survey answers only fill gaps.
+  Survey-only attributes (gender, age, seniority, NPS, quotes) are hidden unless at least 30% of
+  a group answered (`DECLARED_MIN_COVERAGE` in `uxa/analysis/aggregate.py`).
+- **Persona groups.** Roles belong to families (`role_groups` in the taxonomy), each with a color
+  and icon; every persona gets a compact card with an illustrated avatar.
+
+
 | View | What it answers | How it's derived |
 |---|---|---|
 | **Personas** | Who are our distinct user groups? | K-means on behaviour (role evidence, content interests, journey depth, engagement, friction), number of clusters picked by silhouette score. Each cluster becomes a persona with a gender-neutral alias, a narrative, and everything below. |
