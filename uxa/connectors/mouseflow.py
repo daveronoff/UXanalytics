@@ -21,9 +21,13 @@ from .base import device_from
 # Mouseflow friction / behaviour tags -> canonical event types
 TAG_MAP = {
     "click-rage": "rage_click",
+    "rage-click": "rage_click",
     "click-error": "dead_click",
+    "error-click": "dead_click",
+    "dead-click": "dead_click",   # the name Mouseflow's API actually returns
     "click-dead": "dead_click",
     "u-turn": "u_turn",
+    "uturn": "u_turn",
     "form-interact": "form_start",
     "form-submit": "form_submit",
     "submit-failure": "form_error",

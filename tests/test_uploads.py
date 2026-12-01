@@ -103,3 +103,15 @@ def test_full_flow_joins_mouseflow_and_survey_to_ga4(eng, tmp_path):
 def test_company_lookup_has_no_upload(eng, tmp_path):
     with pytest.raises(up.UploadError, match="IP address"):
         eng.upload("ip_company", write(tmp_path, "x.csv", "a\n1\n"), "x.csv")
+
+
+def test_mouseflow_api_tag_names_map_to_friction(tmp_path):
+    # Shape and tag names as Mouseflow's EU API returns them (recordings.json from the export script)
+    rec = {"id": "r2", "created": NOW.isoformat(), "visitorId": "v2", "device": "Desktop", "pages": 1,
+           "tags": ["dead-click", "mouse-out"],
+           "pageViews": [{"uri": "https://www.miltenyibiotec.com/US-en/products.html",
+                          "startTime": (NOW + timedelta(seconds=5)).isoformat(),
+                          "tags": ["dead-click", "click-rage", "productDetailView"]}]}
+    recs = up.mouseflow_recordings(write(tmp_path, "recordings.json", [rec]))
+    s = up.mouseflow_session(recs[0])
+    assert sorted(e.type for e in s.events if e.props.get("source") == "mouseflow") == ["dead_click", "rage_click"]
