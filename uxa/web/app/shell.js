@@ -3199,8 +3199,12 @@ var yr = d`
     .av .badge { display: none; }
     md-menu { --md-menu-container-shape: var(--md-sys-shape-corner-large); min-width: 280px; max-height: min(70vh, 640px); }
     md-menu-item .ico { width: 24px; height: 24px; }
-    .group { padding: 12px 16px 4px; color: var(--md-sys-color-on-surface-variant); font-size: var(--md-sys-typescale-label-medium-size);
-      font-weight: var(--md-sys-typescale-emphasized-label-medium-weight); letter-spacing: var(--md-sys-typescale-label-medium-tracking); }
+    .group { display: flex; align-items: center; gap: 8px; padding: 12px 16px 6px; font-size: var(--md-sys-typescale-label-medium-size);
+      font-weight: var(--md-sys-typescale-emphasized-label-medium-weight); letter-spacing: var(--md-sys-typescale-label-medium-tracking); color: var(--md-sys-color-on-surface); }
+    .group .share { color: var(--md-sys-color-on-surface-variant); font-weight: 400; }
+    .gav { width: 20px; height: 20px; flex: none; display: grid; place-items: center; color: #fff; background: var(--gc);
+      -webkit-mask: var(--gs) center / contain no-repeat; mask: var(--gs) center / contain no-repeat; }
+    .gav .ico { width: 12px; height: 12px; }
 `, br = class extends D {
 	constructor(...e) {
 		super(...e), this.data = null, this.scope = "all", this.tab = "overview";
@@ -3241,7 +3245,13 @@ var yr = d`
           <span slot="start" class="av">${O(ICON("users"))}</span><div slot="headline">All visitors</div>
           <div slot="supporting-text">The whole audience</div></md-menu-item>
         ${i.length ? i.map((e) => w`<md-divider role="separator" tabindex="-1"></md-divider>
-            <div class="group" role="presentation">${e.label}</div>
+            <div class="group" role="presentation" style="--gc:var(--g${e.color});--gs:var(--md-shape-${{
+			1: "cookie-9",
+			2: "clover-4",
+			3: "triangle",
+			4: "pentagon"
+		}[e.color] || "circle"})"><span class="gav">${O(ICON(e.icon))}</span>${e.label}
+              <span class="share">· ${Math.round(100 * e.share)}% of visitors</span></div>
             ${e.personas.map((e) => t.personas.find((t) => t.id === e)).filter(Boolean).map(r)}`) : t.personas.map(r)}
       </md-menu></span>`;
 	}
@@ -3689,9 +3699,11 @@ var qr = [
 	list(e) {
 		let t = G(), n = window.uxa;
 		return w`<nav class="m3-card m3-list-pane" aria-label="Personas">
-      ${e.groups.map((r) => w`<h2 class="m3-list-subheader" style="--gc:${t.gc(r)};--gshape:var(--md-shape-${t.gshape(r)})">
-          <span class="m3-swatch sm">${q(r.icon)}</span>${r.label}<span class="m3-trailing">${t.pct(r.share)}</span></h2>
-        <ul class="m3-list">${r.personas.map((r) => {
+      ${e.groups.map((r) => w`<section class="m3-pgroup" aria-labelledby=${`pg-${r.id}`}>
+        <h2 class="m3-pgroup-head" id=${`pg-${r.id}`} style="--gc:${t.gc(r)};--gshape:var(--md-shape-${t.gshape(r)})">
+          <span class="m3-swatch sm">${q(r.icon)}</span><span class="m3-pgroup-name">${r.label}</span>
+          <span class="m3-pgroup-share">${t.pct(r.share)} of visitors</span></h2>
+        <ul class="m3-list m3-pgroup-list">${r.personas.map((r) => {
 			let i = e.personas.find((e) => e.id === r), a = r === this.scope;
 			return w`<li><button class="m3-list-item interactive ${a ? "selected" : ""}" aria-current=${a ? "true" : "false"}
               style="--gc:${t.gc(i.group)}" @click=${(e) => {
@@ -3702,7 +3714,7 @@ var qr = [
               ${i.continuity && i.continuity.emerging ? w`<span class="m3-badge-new">New</span>` : E}</span>
               <span class="m3-list-supporting">${i.title}</span></span>
             <span class="m3-trailing">${t.pct(i.share)}</span></button></li>`;
-		})}</ul>`)}
+		})}</ul></section>`)}
     </nav>`;
 	}
 	empty(e) {
