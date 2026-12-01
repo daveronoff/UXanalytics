@@ -4,7 +4,7 @@ import os
 import secrets
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse
@@ -44,7 +44,7 @@ class CollectRequest(BaseModel):
     referrer: str = ""
     utm: dict[str, str] = {}
     device: str = "desktop"
-    language: str | None = None
+    language: Optional[str] = None
     declared: dict[str, Any] = {}
 
 
@@ -60,7 +60,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     if demo and eng.store.count() == 0:
         eng.sync(DemoConnector())
 
-    def require_admin(authorization: str | None = Header(default=None)) -> None:
+    def require_admin(authorization: Optional[str] = Header(default=None)) -> None:
         if not admin_token:
             return  # local/dev mode
         if not authorization or not secrets.compare_digest(authorization, f"Bearer {admin_token}"):
