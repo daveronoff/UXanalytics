@@ -1,0 +1,283 @@
+"""Cohort-level aggregations. Every function takes a list of profiles and returns
+k-anonymous, JSON-serialisable results. Used both site-wide and per persona."""
+from __future__ import annotations
+
+import re
+from collections import Counter, defaultdict
+from statistics import mean
+
+from ..privacy.policy import SuppressionLog, distribution, k_anonymize
+from ..taxonomy import STAGES, Taxonomy
+from .profiles import FRICTION_TYPES, Profile, med
+
+FRICTION_LABELS = {
+    "rage_click": "Rage clicks (repeated clicking out of frustration)",
+    "dead_click": "Dead clicks (clicking things that aren't interactive)",
+    "u_turn": "U-turns (bouncing straight back to the previous page)",
+    "form_abandon": "Form abandonment",
+    "form_error": "Form validation errors",
+    "error": "Errors (4xx/5xx/JS)",
+    "zero_results": "Searches with no results",
+    "task_fail": "Task given up",
+}
+FRICTION_WEIGHT = {"rage_click": 1.0, "dead_click": 0.6, "u_turn": 0.5, "form_abandon": 1.0,
+                   "form_error": 0.7, "error": 1.0, "zero_results": 0.8, "task_fail": 0.7}
+
+STOPWORDS = set("""a an the and or of to in on for with how what is are can i my we our do does
+vs versus from by at be it this that your you me de der die das und mit für wie""".split())
+
+
+def visitors(profiles: list[Profile]) -> int:
+    return len(profiles)
+
+
+# ------------------------------------------------------------------ tasks & JTBD
+
+def task_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionLog | None = None) -> list[dict]:
+    n_total = len(profiles) or 1
+    per_task: dict[str, list] = defaultdict(list)
+    for p in profiles:
+        for a in p.tasks:
+            per_task[a.task_id].append(a)
+    declared_success = defaultdict(list)
+    for p in profiles:
+        if "task_success" in p.declared and p.tasks:
+            declared_success[p.tasks[-1].task_id].append({"yes": 1, "partly": 0.5, "no": 0}[p.declared["task_success"]])
+
+    out = []
+    for t in tax.tasks:
+        atts = per_task.get(t.id, [])
+        vis = {a.visitor_id for a in atts}
+        if len(vis) < k:
+            if vis and log:
+                log.add("task", len(vis))
+            continue
+        succ_vis = {a.visitor_id for a in atts if a.success}
+        success_rate = len(succ_vis) / len(vis)
+        importance = len(vis) / n_total
+        # Ulwick opportunity score on a 0-10 scale: importance + max(importance - satisfaction, 0)
+        imp10 = min(10.0, 10 * importance / max(0.0001, _max_importance(per_task, n_total)))
+        sat10 = 10 * success_rate
+        ds = declared_success.get(t.id, [])
+        if len(ds) >= k:
+            sat10 = 0.6 * sat10 + 0.4 * 10 * mean(ds)
+        failed = [a for a in atts if not a.success]
+        exit_pages = k_anonymize(dict(Counter(a.exit_url for a in failed if a.exit_url)), k, "task_exit", log)
+        win_topics = Counter(tp for a in atts if a.success for tp in a.topics_before)
+        lose_topics = Counter(tp for a in atts if not a.success for tp in a.topics_before)
+        n_s, n_f = max(1, len([a for a in atts if a.success])), max(1, len(failed))
+        drivers = sorted(((tp, win_topics[tp] / n_s - lose_topics[tp] / n_f) for tp in win_topics),
+                         key=lambda x: -x[1])
+        situation_channel = Counter(a.channel for a in atts).most_common(1)[0][0]
+        out.append({
+            "id": t.id, "label": t.label,
+            "visitors": len(vis), "attempts": len(atts),
+            "importance": round(imp10, 1), "satisfaction": round(sat10, 1),
+            "opportunity": round(imp10 + max(imp10 - sat10, 0), 1),
+            "success_rate": round(success_rate, 3),
+            "median_steps": med([a.steps for a in atts]),
+            "median_seconds": med([a.seconds for a in atts]),
+            "friction_per_attempt": round(mean(a.friction for a in atts), 2),
+            "top_exit_pages": [{"url": u, "visitors": n} for u, n in list(exit_pages.items())[:5]],
+            "success_drivers": [{"topic": tp, "lift": round(l, 2)} for tp, l in drivers[:4] if l > 0.05],
+            "job": jtbd_statement(t.job, tax.situations.get(situation_channel, "")),
+            "job_dimension": t.job.get("dimension", "functional"),
+        })
+    return sorted(out, key=lambda x: -x["opportunity"])
+
+
+def _max_importance(per_task: dict, n_total: int) -> float:
+    return max((len({a.visitor_id for a in v}) / n_total for v in per_task.values()), default=1)
+
+
+def jtbd_statement(job: dict[str, str], situation: str) -> dict[str, str]:
+    situation = situation or "I have a need"
+    return {
+        "situation": situation,
+        "motivation": job.get("motivation", ""),
+        "outcome": job.get("outcome", ""),
+        "text": f"When {situation}, I want to {job.get('motivation', '…')}, so I can {job.get('outcome', '…')}.",
+    }
+
+
+# ------------------------------------------------------------------ pains
+
+def pain_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionLog | None = None,
+               limit: int = 15) -> list[dict]:
+    """Rank (signal, page) pairs by share of affected visitors x signal weight."""
+    affected: dict[tuple[str, str], set] = defaultdict(set)
+    count: Counter = Counter()
+    for p in profiles:
+        for s in p.sessions:
+            for e in s.events:
+                if e.type in FRICTION_TYPES:
+                    key = (e.type, _page_key(e.url, tax))
+                    affected[key].add(p.visitor_id)
+                    count[key] += 1
+                elif e.type == "search" and e.props.get("results") == 0:
+                    key = ("zero_results", f"search: “{e.props.get('query', '')}”")
+                    affected[key].add(p.visitor_id)
+                    count[key] += 1
+        for a in p.tasks:
+            if not a.success and a.exit_url:
+                key = ("task_fail", f"{_task_label(a.task_id, tax)} → left at {_page_key(a.exit_url, tax)}")
+                affected[key].add(p.visitor_id)
+                count[key] += 1
+    n = len(profiles) or 1
+    rows = []
+    for (sig, where), vis in affected.items():
+        if len(vis) < k:
+            if log:
+                log.add("pain", len(vis))
+            continue
+        share = len(vis) / n
+        rows.append({
+            "signal": sig, "signal_label": FRICTION_LABELS[sig], "where": where,
+            "visitors": len(vis), "share": round(share, 3), "events": count[(sig, where)],
+            "severity": round(100 * share * FRICTION_WEIGHT[sig], 1),
+            "statement": pain_statement(sig, where),
+        })
+    return sorted(rows, key=lambda r: -r["severity"])[:limit]
+
+
+def _page_key(url: str, tax: Taxonomy) -> str:
+    path = url.split("?")[0]
+    r = tax.page(path)
+    return f"{path} ({r.topic})" if r else path
+
+
+def _task_label(task_id: str, tax: Taxonomy) -> str:
+    return next((t.label for t in tax.tasks if t.id == task_id), task_id)
+
+
+def pain_statement(sig: str, where: str) -> str:
+    return {
+        "rage_click": f"Something on {where} doesn't respond the way people expect, so they click repeatedly.",
+        "dead_click": f"People on {where} expect elements to be clickable that aren't.",
+        "u_turn": f"{where} isn't what people expected when they clicked through, so they go straight back.",
+        "form_abandon": f"The form on {where} asks for more effort or trust than people are willing to give.",
+        "form_error": f"The form on {where} rejects input people think is valid.",
+        "error": f"People hit errors on {where}.",
+        "zero_results": f"People search for {where.removeprefix('search: ')} and find nothing: a content or product gap.",
+        "task_fail": f"People don't complete “{where.split(' → ')[0]}” and leave from {where.split('left at ')[-1]}.",
+    }[sig]
+
+
+# ------------------------------------------------------------------ needs
+
+def need_stats(profiles: list[Profile], k: int, log: SuppressionLog | None = None) -> dict:
+    need_vis: dict[str, set] = defaultdict(set)
+    term_vis: dict[str, set] = defaultdict(set)
+    gap_vis: dict[str, set] = defaultdict(set)
+    goal_vis: dict[str, set] = defaultdict(set)
+    for p in profiles:
+        for nd in p.needs:
+            need_vis[nd].add(p.visitor_id)
+        for q, res in p.searches:
+            for term in _terms(q):
+                term_vis[term].add(p.visitor_id)
+                if res == 0:
+                    gap_vis[q].add(p.visitor_id)
+        if g := p.declared.get("goal"):
+            goal_vis[str(g).lower()].add(p.visitor_id)
+    n = len(profiles) or 1
+
+    def table(d, dim, key="label"):
+        safe = k_anonymize({kk: len(v) for kk, v in d.items()}, k, dim, log, other_label="")
+        safe.pop("", None)
+        return [{key: kk, "visitors": vv, "share": round(vv / n, 3)} for kk, vv in safe.items()]
+
+    return {
+        "content_needs": table(need_vis, "need")[:12],
+        "search_terms": table(term_vis, "search_term", "term")[:15],
+        "content_gaps": table(gap_vis, "content_gap", "query")[:10],
+        "declared_goals": table(goal_vis, "declared_goal")[:10],
+    }
+
+
+def _terms(q: str) -> list[str]:
+    words = [w for w in re.findall(r"[a-zäöüß0-9]+", q.lower()) if w not in STOPWORDS and len(w) > 2]
+    return words + [f"{a} {b}" for a, b in zip(words, words[1:])]
+
+
+# ------------------------------------------------------------------ journeys
+
+def journey_stats(profiles: list[Profile], k: int, log: SuppressionLog | None = None) -> dict:
+    n = len(profiles) or 1
+    reach = Counter()
+    transitions: Counter = Counter()
+    paths: Counter = Counter()
+    for p in profiles:
+        for st in set(p.stages):
+            reach[st] += 1
+        path = ["entry", *p.stages, "converted" if p.converted else "exit"]
+        for a, b in zip(path, path[1:]):
+            transitions[(a, b)] += 1
+        paths[" → ".join(p.stages[:6]) + (" → …" if len(p.stages) > 6 else "")] += 1
+    conv = [p for p in profiles if p.converted]
+    safe_paths = k_anonymize(dict(paths), k, "journey_path", log, other_label="")
+    safe_paths.pop("", None)
+    entry_topics = Counter()
+    for p in profiles:
+        first_pv = next((e for e in p.first.events if e.type == "pageview"), None)
+        if first_pv:
+            entry_topics[first_pv.url.split("?")[0]] += 1
+    return {
+        "funnel": [{"stage": st, "visitors": reach[st], "share": round(reach[st] / n, 3)} for st in STAGES
+                   if reach[st] == 0 or reach[st] >= k],
+        "transitions": [{"from": a, "to": b, "visitors": c} for (a, b), c in transitions.most_common()
+                        if c >= k],
+        "top_paths": [{"path": pth, "visitors": c, "share": round(c / n, 3)} for pth, c in list(safe_paths.items())[:8]],
+        "entry_pages": [{"url": u, "visitors": c} for u, c in
+                        k_anonymize(dict(entry_topics), k, "entry_page", log, other_label="").items() if u][:8],
+        "conversion_rate": round(len(conv) / n, 3),
+        "median_sessions_to_convert": med([len(p.sessions) for p in conv]),
+        "median_days_to_convert": med([p.active_days for p in conv]),
+        "median_sessions": med([len(p.sessions) for p in profiles]),
+    }
+
+
+# ------------------------------------------------------------------ who
+
+def who_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionLog | None = None) -> dict:
+    by = lambda f: {p.visitor_id: f(p) for p in profiles}  # noqa: E731
+    role_label = lambda p: tax.roles.get(p.role) if p.role else None  # noqa: E731
+    return {
+        "role": distribution(by(role_label), k, "role", log),
+        "role_source": distribution(by(lambda p: p.role_source), k, "role_source", log),
+        "buying_role": distribution(by(lambda p: p.buying_role if p.buying_role != "unknown" else None), k, "buying_role", log),
+        "expertise": distribution(by(lambda p: p.expertise), k, "expertise", log),
+        "seniority": distribution(by(lambda p: p.declared.get("seniority")), k, "seniority", log),
+        # Sensitive: self-declared only, never inferred. Coverage is reported so nobody over-reads it.
+        "gender": distribution(by(lambda p: p.declared.get("gender")), k, "gender", log),
+        "age_band": distribution(by(lambda p: p.declared.get("age_band")), k, "age_band", log),
+        "industry": distribution(by(lambda p: (p.org.industry if p.org else None) or p.declared.get("industry")), k, "industry", log),
+        "company_size": distribution(by(lambda p: (p.org.size_band if p.org else None) or p.declared.get("company_size")), k, "company_size", log),
+        "country": distribution(by(lambda p: p.country), k, "country", log),
+        "device": distribution(by(lambda p: p.device), k, "device", log),
+        "channel": distribution(by(lambda p: p.channel), k, "channel", log),
+        "work_context": distribution(by(lambda p: "mostly weekdays" if p.weekday_share >= 0.7 else "mixed / weekends"), k, "work_context", log),
+    }
+
+
+def metric_stats(profiles: list[Profile], k: int) -> dict:
+    n = len(profiles) or 1
+    sess = sum(len(p.sessions) for p in profiles) or 1
+    atts = [a for p in profiles for a in p.tasks]
+    nps = [int(p.declared["nps"]) for p in profiles if str(p.declared.get("nps", "")).isdigit()]
+    csat = [int(p.declared["satisfaction"]) for p in profiles if str(p.declared.get("satisfaction", "")).isdigit()]
+    out = {
+        "visitors": len(profiles),
+        "sessions": sess,
+        "conversion_rate": round(sum(p.converted for p in profiles) / n, 3),
+        "avg_intent": round(mean(p.intent for p in profiles), 1) if profiles else 0,
+        "task_success_rate": round(sum(a.success for a in atts) / len(atts), 3) if atts else None,
+        "friction_per_session": round(sum(sum(p.friction.values()) for p in profiles) / sess, 2),
+        "pages_per_session": round(sum(p.pageviews for p in profiles) / sess, 1),
+        "nps": None, "csat": None,
+    }
+    if len(nps) >= k:
+        out["nps"] = round(100 * (sum(x >= 9 for x in nps) - sum(x <= 6 for x in nps)) / len(nps))
+    if len(csat) >= k:
+        out["csat"] = round(mean(csat), 2)
+    return out

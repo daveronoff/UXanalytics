@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UX Analytics</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">◎</span>
+    <div>
+      <h1>UX Analytics</h1>
+      <p class="sub" id="site-name">People, not pageviews</p>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+    <button role="tab" data-tab="personas">Personas</button>
+    <button role="tab" data-tab="journeys">Journeys</button>
+    <button role="tab" data-tab="jobs">Jobs to be done</button>
+    <button role="tab" data-tab="pains">Pains &amp; needs</button>
+    <button role="tab" data-tab="orgs">Organisations</button>
+    <button role="tab" data-tab="privacy">Privacy</button>
+  </nav>
+</header>
+
+<main id="app" aria-live="polite">
+  <p class="loading">Loading analysis…</p>
+</main>
+
+<div id="tip" role="tooltip" hidden></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

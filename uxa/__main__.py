@@ -1,0 +1,54 @@
+"""CLI:  python -m uxa serve | sync --source demo|file --path x.jsonl | analyze | ropa"""
+from __future__ import annotations
+
+import argparse
+import json
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(prog="uxa")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("serve")
+    s.add_argument("--host", default="127.0.0.1")
+    s.add_argument("--port", type=int, default=8000)
+    y = sub.add_parser("sync")
+    y.add_argument("--source", choices=["demo", "file", "mouseflow", "ga4"], required=True)
+    y.add_argument("--path")
+    y.add_argument("--days", type=int, default=90)
+    sub.add_parser("analyze")
+    sub.add_parser("ropa")
+    args = ap.parse_args()
+
+    if args.cmd == "serve":
+        import uvicorn
+        from .api import create_app
+        uvicorn.run(create_app(), host=args.host, port=args.port)
+        return
+
+    from .engine import Engine
+    eng = Engine()
+    if args.cmd == "sync":
+        import os
+        if args.source == "demo":
+            from .connectors.demo import DemoConnector, demo_resolver
+            eng.pipeline.resolver = demo_resolver()
+            conn = DemoConnector()
+        elif args.source == "file":
+            from .connectors.file import FileConnector
+            conn = FileConnector(args.path)
+        elif args.source == "mouseflow":
+            from .connectors.mouseflow import MouseflowConnector
+            conn = MouseflowConnector(os.environ["MOUSEFLOW_EMAIL"], os.environ["MOUSEFLOW_API_KEY"],
+                                      os.environ["MOUSEFLOW_WEBSITE_ID"], os.environ.get("MOUSEFLOW_REGION", "eu"))
+        else:
+            from .connectors.ga4 import GA4BigQueryConnector
+            conn = GA4BigQueryConnector(os.environ["GA4_BQ_PROJECT"], os.environ["GA4_BQ_DATASET"])
+        print(json.dumps(eng.sync(conn, days=args.days), indent=2))
+    elif args.cmd == "analyze":
+        print(json.dumps(eng.analyze(), indent=2, default=str))
+    elif args.cmd == "ropa":
+        print(json.dumps(eng.ropa(), indent=2))
+
+
+if __name__ == "__main__":
+    main()

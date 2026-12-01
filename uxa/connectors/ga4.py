@@ -1,0 +1,135 @@
+"""Google Analytics 4.
+
+Two complementary paths:
+
+1. **BigQuery export** (`GA4BigQueryConnector`) - event-level data, needed for journeys,
+   tasks and personas. Enable "BigQuery linking" in GA4 admin. Uses
+   `privacy_info.analytics_storage` from Consent Mode as the consent gate.
+2. **Data API** (`GA4DemographicsConnector`) - Google's own *aggregated and thresholded*
+   demographics/interest reports (requires Google Signals). These are cohort-level by
+   construction and are the only place gender/age come from besides self-declaration.
+
+GA4 never exports IP addresses, so organisation enrichment is not possible from GA4 data;
+use the first-party collector (`POST /api/collect`) for that.
+"""
+from __future__ import annotations
+
+from collections import defaultdict
+from datetime import datetime, timezone
+from typing import Iterable
+
+from ..model import Consent, Event, RawSession
+from .base import device_from
+
+EVENT_MAP = {
+    "page_view": "pageview",
+    "scroll": "scroll",
+    "click": "click",
+    "file_download": "download",
+    "view_search_results": "search",
+    "search": "search",
+    "form_start": "form_start",
+    "form_submit": "form_submit",
+    "video_start": "video_play",
+    "exception": "error",
+    # Typical conversion events - extend with your own key events:
+    "sign_up": "conversion", "generate_lead": "conversion", "purchase": "conversion",
+    "book_demo": "conversion", "begin_checkout": "conversion",
+}
+
+QUERY = """
+SELECT
+  user_pseudo_id,
+  (SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'ga_session_id') AS session_id,
+  TIMESTAMP_MICROS(event_timestamp) AS ts,
+  event_name,
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'page_location') AS page_location,
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'page_referrer') AS page_referrer,
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'search_term') AS search_term,
+  (SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'percent_scrolled') AS percent_scrolled,
+  traffic_source.source AS utm_source, traffic_source.medium AS utm_medium, traffic_source.name AS utm_campaign,
+  device.category AS device, device.language AS language, geo.country AS country,
+  privacy_info.analytics_storage AS analytics_storage
+FROM `{project}.{dataset}.events_*`
+WHERE _TABLE_SUFFIX BETWEEN @start AND @end
+  AND user_pseudo_id IS NOT NULL
+ORDER BY user_pseudo_id, session_id, ts
+"""
+
+
+class GA4BigQueryConnector:
+    name = "ga4"
+
+    def __init__(self, project: str, dataset: str, enrichment_consent_param: str | None = None):
+        self.project, self.dataset = project, dataset
+
+    def fetch(self, since: datetime, until: datetime) -> Iterable[RawSession]:
+        from google.cloud import bigquery  # optional dependency
+
+        client = bigquery.Client(project=self.project)
+        job = client.query(
+            QUERY.format(project=self.project, dataset=self.dataset),
+            job_config=bigquery.QueryJobConfig(query_parameters=[
+                bigquery.ScalarQueryParameter("start", "STRING", since.strftime("%Y%m%d")),
+                bigquery.ScalarQueryParameter("end", "STRING", until.strftime("%Y%m%d")),
+            ]))
+        yield from self.rows_to_sessions(dict(r) for r in job.result())
+
+    @staticmethod
+    def rows_to_sessions(rows: Iterable[dict]) -> Iterable[RawSession]:
+        groups: dict[tuple, list[dict]] = defaultdict(list)
+        for r in rows:
+            groups[(r["user_pseudo_id"], r.get("session_id"))].append(r)
+        for (uid, sid), evs in groups.items():
+            evs.sort(key=lambda r: r["ts"])
+            first = evs[0]
+            events = []
+            for r in evs:
+                t = EVENT_MAP.get(r["event_name"])
+                if not t:
+                    continue
+                props = {}
+                if t == "search":
+                    props = {"query": r.get("search_term") or "", "results": -1}
+                elif t == "scroll":
+                    props = {"depth": r.get("percent_scrolled")}
+                elif t == "conversion":
+                    props = {"goal": r["event_name"]}
+                ts = r["ts"] if r["ts"].tzinfo else r["ts"].replace(tzinfo=timezone.utc)
+                events.append(Event(ts=ts, type=t, url=r.get("page_location") or "", props=props))
+            if not events:
+                continue
+            yield RawSession(
+                source="ga4", raw_session_id=f"{uid}.{sid}", raw_visitor_id=uid,
+                started_at=events[0].ts, events=events,
+                consent=Consent(analytics=(first.get("analytics_storage") or "").lower() == "yes"),
+                referrer=first.get("page_referrer") or "",
+                utm={k: v for k, v in {"utm_source": first.get("utm_source"), "utm_medium": first.get("utm_medium"),
+                                       "utm_campaign": first.get("utm_campaign")}.items()
+                     if v and v not in {"(direct)", "(none)", "(not set)"}},
+                device=device_from(first.get("device")), country=first.get("country"),
+                language=first.get("language"))
+
+
+class GA4DemographicsConnector:
+    """Aggregated demographics via the GA4 Data API (google-analytics-data package)."""
+
+    DIMENSIONS = ["userGender", "userAgeBracket", "brandingInterest", "country", "language"]
+
+    def __init__(self, property_id: str):
+        self.property_id = property_id
+
+    def fetch_aggregate(self, since: datetime, until: datetime) -> dict[str, dict[str, int]]:
+        from google.analytics.data_v1beta import BetaAnalyticsDataClient
+        from google.analytics.data_v1beta.types import DateRange, Dimension, Metric, RunReportRequest
+
+        client = BetaAnalyticsDataClient()
+        out: dict[str, dict[str, int]] = {}
+        for dim in self.DIMENSIONS:
+            resp = client.run_report(RunReportRequest(
+                property=f"properties/{self.property_id}",
+                dimensions=[Dimension(name=dim)], metrics=[Metric(name="activeUsers")],
+                date_ranges=[DateRange(start_date=since.date().isoformat(), end_date=until.date().isoformat())]))
+            out[dim] = {row.dimension_values[0].value: int(row.metric_values[0].value) for row in resp.rows
+                        if row.dimension_values[0].value not in {"unknown", "(other)"}}
+        return out
