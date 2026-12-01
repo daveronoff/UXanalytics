@@ -30,6 +30,14 @@ roles:
 # events (e.g. article_helpful) still count as task success.
 key_conversions: [signup, demo_booked, api_key_created, team_invited, application]
 
+# Topics that signal buying-committee role, depth of use (expertise) and commercial intent.
+topic_groups:
+  decision: [pricing, competitor comparison, social proof, talk to sales]
+  gatekeeper: [security & compliance, data protection terms, legal]
+  user: [API docs, documentation, product usage, onboarding, help center, guides & templates]
+  expertise: [API docs, documentation, product usage]
+  intent: [pricing]
+
 # Referrer domains and UTM campaigns are role evidence too.
 referrer_role_signals:
   github.com: {developer: 2}

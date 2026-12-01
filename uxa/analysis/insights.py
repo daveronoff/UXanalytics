@@ -6,10 +6,11 @@ def headline_insights(overview: dict) -> list[dict]:
     out: list[dict] = []
     tasks = overview["tasks"]
     if tasks:
-        t = tasks[0]
+        # the highest-opportunity job that is actually underserved (satisfaction below importance)
+        t = next((x for x in tasks if x["satisfaction"] < x["importance"]), tasks[0])
         out.append({"kind": "opportunity",
-                    "text": f"Biggest opportunity: “{t['label']}”. {t['visitors']} visitors try it, "
-                            f"only {round(100 * t['success_rate'])}% succeed (opportunity score {t['opportunity']}).",
+                    "text": f"Biggest opportunity: “{t['label']}”. {t['visitors']} visitors try it and "
+                            f"{round(100 * t['success_rate'])}% succeed (opportunity score {t['opportunity']}).",
                     })
     if overview["pains"]:
         p = overview["pains"][0]
@@ -20,7 +21,9 @@ def headline_insights(overview: dict) -> list[dict]:
                     + ", ".join(f"“{g['query']}”" for g in gaps[:3]) + " and get no results."})
     personas = overview["personas"]
     if personas:
-        worst = min(personas, key=lambda p: p["metrics"]["conversion_rate"])
+        # personas that never convert (e.g. QA staff) have no conversion goal; compare the rest
+        converting = [p for p in personas if p["metrics"]["conversion_rate"] > 0] or personas
+        worst = min(converting, key=lambda p: p["metrics"]["conversion_rate"])
         best = max(personas, key=lambda p: p["metrics"]["conversion_rate"])
         if worst is not best:
             out.append({"kind": "persona",

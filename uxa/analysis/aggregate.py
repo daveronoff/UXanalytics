@@ -141,7 +141,7 @@ def pain_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionL
 
 
 def _page_key(url: str, tax: Taxonomy) -> str:
-    path = url.split("?")[0]
+    path = tax.normalize(url)
     r = tax.page(path)
     return f"{path} ({r.topic})" if r else path
 

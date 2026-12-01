@@ -99,13 +99,13 @@ def detect_tasks(s: Session, tax: Taxonomy) -> list[TaskAttempt]:
     attempts = []
     for t in tax.tasks:
         start_i = next((i for i, e in enumerate(s.events)
-                        if e.type == "pageview" and any(p.search(e.url) for p in t.start)), None)
+                        if e.type == "pageview" and any(p.search(tax.normalize(e.url)) for p in t.start)), None)
         if start_i is None:
             continue
         success_i = None
         for j in range(start_i, len(s.events)):
             e = s.events[j]
-            if (j > start_i and e.type == "pageview" and any(p.search(e.url) for p in t.success_pages)) or \
+            if (j > start_i and e.type == "pageview" and any(p.search(tax.normalize(e.url)) for p in t.success_pages)) or \
                any(_event_matches(e, spec) for spec in t.success_events):
                 success_i = j
                 break
@@ -127,9 +127,6 @@ def detect_tasks(s: Session, tax: Taxonomy) -> list[TaskAttempt]:
     return attempts
 
 
-DECISION_TOPICS = {"pricing", "competitor comparison", "social proof", "talk to sales"}
-GATEKEEPER_TOPICS = {"security & compliance", "data protection terms", "legal"}
-USER_TOPICS = {"API docs", "documentation", "product usage", "onboarding", "help center", "guides & templates"}
 
 
 def build_profiles(sessions: list[Session], tax: Taxonomy) -> dict[str, Profile]:
@@ -180,9 +177,10 @@ def build_profiles(sessions: list[Session], tax: Taxonomy) -> dict[str, Profile]
                 p.role, p.role_confidence, p.role_source = role, round(conf, 2), "inferred"
 
         # ---- buying-committee role (B2B)
-        dec = sum(p.topics[t] for t in DECISION_TOPICS)
-        gate = sum(p.topics[t] for t in GATEKEEPER_TOPICS)
-        use = sum(p.topics[t] for t in USER_TOPICS)
+        tg = tax.topic_groups
+        dec = sum(p.topics[t] for t in tg["decision"])
+        gate = sum(p.topics[t] for t in tg["gatekeeper"])
+        use = sum(p.topics[t] for t in tg["user"])
         if p.declared.get("seniority") in {"director", "executive"} or (dec >= 2 and dec >= use):
             p.buying_role = "decision maker"
         elif gate >= 2 and gate >= use:
@@ -193,9 +191,10 @@ def build_profiles(sessions: list[Session], tax: Taxonomy) -> dict[str, Profile]
             p.buying_role = "influencer"
 
         # ---- expertise: docs depth, returning usage
-        if p.topics["API docs"] + p.topics["documentation"] >= 4 or p.topics["product usage"] >= 5:
+        depth = sum(p.topics[t] for t in tg["expertise"])
+        if depth >= 4:
             p.expertise = "expert"
-        elif len(ss) >= 3 or p.topics["product usage"] >= 1:
+        elif len(ss) >= 3 or depth >= 1:
             p.expertise = "intermediate"
         if p.declared.get("experience") in {"new", "intermediate", "expert"}:
             p.expertise = p.declared["experience"]
@@ -204,7 +203,7 @@ def build_profiles(sessions: list[Session], tax: Taxonomy) -> dict[str, Profile]
         fs = p.furthest_stage
         stage_pts = {"awareness": 10, "consideration": 30, "decision": 60, "onboarding": 80,
                      "adoption": 85, "support": 70, "retention": 40}.get(fs or "", 0)
-        p.intent = min(100.0, stage_pts + 5 * min(len(ss), 4) + 10 * p.topics["pricing"] ** 0.5
+        p.intent = min(100.0, stage_pts + 5 * min(len(ss), 4) + 10 * sum(p.topics[t] for t in tg["intent"]) ** 0.5
                        + (15 if p.converted else 0))
         profiles[vid] = p
     return profiles
@@ -227,6 +226,8 @@ def _normalise_role(value: Any, tax: Taxonomy) -> str | None:
     }
     if v in tax.roles:
         return v
+    if any(tax.role_synonyms.values()):
+        synonyms = tax.role_synonyms
     for role, keys in synonyms.items():
         if role in tax.roles and any(k in f"{v} " for k in keys):
             return role

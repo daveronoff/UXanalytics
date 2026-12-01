@@ -1,0 +1,238 @@
+# Site taxonomy for www.miltenyibiotec.com (DE-en locale).
+#
+# Built from the public sitemaps (sitemap-cms.xml: ~2,500 pages, sitemap-commerce.xml:
+# ~1,000 shop product pages) on December 1, 2026. Paths are matched after the locale
+# prefix (/DE-en, /US-en, ...) is stripped, so the same file works for every country site.
+#
+# ASSUMED (not in the sitemaps because robots.txt excludes them): /shop/cart,
+# /shop/checkout/..., /myaccount/..., /favorites, /search. Verify against your analytics data.
+#
+# Labels follow the Miltenyi Biotec writing guide: American English, sentence case,
+# full product names, no trademark symbols in list or table labels.
+
+site:
+  name: Miltenyi Biotec DE-en (synthetic demo data)
+  domain: miltenyibiotec.com
+  locale_prefix: "^/[A-Z]{2}-[a-z]{2}(?=/|$)"
+
+# Role order matters for matching self-declared job titles: specific roles first,
+# the generic research scientist last.
+roles:
+  cgt_manufacturing:
+    title: cell therapy developer
+    label: Cell therapy development
+    noun: a cell and gene therapy process development or manufacturing professional
+    synonyms: [process development, manufacturing, cmc, car t, cell therapy, gmp, production]
+  qa_regulatory:
+    title: quality and regulatory specialist
+    label: Quality and regulatory
+    noun: a quality or regulatory affairs professional
+    synonyms: [quality, qa , qc , regulatory, qualified person, compliance]
+  procurement:
+    title: procurement specialist
+    label: Purchasing and procurement
+    noun: a purchasing or procurement professional
+    synonyms: [purchas, procure, buyer, accounts payable, ordering, finance]
+  clinical_team:
+    title: clinical team member
+    label: Clinical team
+    noun: a member of a clinical transplant, apheresis, or cell processing team
+    synonyms: [physician, clinician, transplant, apheresis, stem cell lab, cell processing, nurse]
+  core_facility:
+    title: core facility specialist
+    label: Core facility specialist
+    noun: a core facility or flow cytometry specialist
+    synonyms: [core facility, flow cytometry, cytometry, sorter, facility]
+  drug_discovery:
+    title: drug discovery scientist
+    label: Drug discovery (pharma, biotech)
+    noun: a drug discovery scientist in pharma or biotech
+    synonyms: [drug discovery, assay development, translational, pharmacology, screening]
+  lab_head:
+    title: lab head
+    label: PI or lab head
+    noun: a principal investigator or lab head
+    synonyms: [principal investigator, group leader, head of lab, lab head, professor]
+  job_seeker:
+    title: job seeker
+    label: Job seeker
+    noun: a job seeker
+    synonyms: [applicant, candidate, job seeker]
+  research_scientist:
+    title: bench scientist
+    label: Research scientist
+    noun: a research scientist (bench scientist, postdoc, or PhD student)
+    synonyms: [scientist, researcher, postdoc, phd, student, technician, technical assistant, mta]
+
+key_conversions: [order_placed, lead_submitted, po_uploaded, training_registered, event_registered, application]
+
+topic_groups:
+  decision: [quote or demo request, instrument product page, service contracts, contact and sales reps, cell manufacturing platform]
+  gatekeeper: [e-procurement and purchase orders, ordering and webshop help, "quality, legal, and regulatory", technical documents]
+  user: [cell separation reagent product page, antibody product page, protocols and MACS Handbook, scientific FAQs,
+         tissue dissociation product page, Miltenyi University training and webinars, online tools]
+  expertise: [protocols and MACS Handbook, scientific FAQs, online tools, technical documents, clinical manufacturing training]
+  intent: [shop cart and checkout, quote or demo request, instrument product page, GMP and clinical product page]
+
+referrer_role_signals:
+  pubmed.ncbi.nlm.nih.gov: {research_scientist: 1.5, lab_head: 0.5}
+  researchgate.net: {research_scientist: 1.5}
+  protocols.io: {research_scientist: 1.5}
+  fpbase.org: {core_facility: 1.5}
+  biocompare.com: {research_scientist: 0.5, procurement: 1}
+  clinicaltrials.gov: {cgt_manufacturing: 1, clinical_team: 1.5}
+  isct-global.org: {cgt_manufacturing: 1.5}
+  supplier.ariba.com: {procurement: 3}
+  stepstone.de: {job_seeker: 3}
+  indeed.com: {job_seeker: 3}
+  linkedin.com: {job_seeker: 0.5, lab_head: 0.3, cgt_manufacturing: 0.3}
+campaign_role_signals:
+  european-event-series-car-t-translation: {cgt_manufacturing: 2}
+  point-of-care-retreats-eu: {cgt_manufacturing: 1, clinical_team: 1}
+  tyto-nomination-awards: {core_facility: 2}
+  macs-cell-separation-hero-days: {research_scientist: 1.5}
+  tissue-storage-promotion: {research_scientist: 1}
+
+pages:
+  # --- conversions and forms (first, so they win over section rules)
+  - {pattern: "thank-you",                    topic: form confirmation, stage: decision}
+  - {pattern: "request-a-quote|request-further-information|request-more-information|contact-local-[a-z-]*specialist|contact-your-local|contact-info-demo|us-lead-form",
+     topic: quote or demo request, stage: decision, roles: {lab_head: 1.5, core_facility: 0.5, cgt_manufacturing: 0.5}, needs: [get a quote or demo tailored to my lab]}
+  # --- shop and account (assumed paths, see header)
+  - {pattern: "^/shop/(cart|checkout)",       topic: shop cart and checkout, stage: decision, roles: {research_scientist: 0.5, procurement: 0.5}, needs: [order quickly]}
+  - {pattern: "^/(myaccount|favorites)",       topic: account and order history, stage: adoption, roles: {research_scientist: 0.5, procurement: 1}, needs: [reorder without searching again]}
+  - {pattern: "^/(login|register)",            topic: login and registration, stage: decision}
+  - {pattern: "^/search",                      topic: site search, stage: consideration}
+  # --- category pages whose URL looks like a product page
+  - {pattern: "^/products/therasorb",          topic: therapeutic apheresis, stage: consideration, roles: {clinical_team: 2.5}, needs: [offer apheresis treatment options]}
+  - {pattern: "^/products/(highlights-and-promotions|product-news)", topic: promotions and product news, stage: awareness, roles: {procurement: 0.5, research_scientist: 0.5}, needs: [stretch the lab budget]}
+  # --- shop product detail pages: /products/<slug>.html
+  - {pattern: "^/products/[^/]*-antibody-[^/]*\\.html$", topic: antibody product page, stage: consideration, roles: {research_scientist: 1, core_facility: 1}, needs: [find a validated antibody clone and fluorochrome]}
+  - {pattern: "^/products/service-contracts",  topic: service contracts, stage: adoption, roles: {core_facility: 1, procurement: 0.5}, needs: [keep instruments running without downtime]}
+  - {pattern: "^/products/clinimacs-(cd34|cd133|cd19|plus|tubing-set-and)[^/]*\\.html$", topic: clinical cell selection product page, stage: decision, roles: {clinical_team: 2.5, cgt_manufacturing: 0.5}, needs: [prepare stem cell grafts for transplantation]}
+  - {pattern: "^/products/(clinimacs|macs-gmp|cryomacs|t-cell-transact)[^/]*\\.html$", topic: GMP and clinical product page, stage: decision, roles: {cgt_manufacturing: 2, clinical_team: 0.5, qa_regulatory: 0.5}, needs: [source GMP-grade materials]}
+  - {pattern: "^/products/(macsquant|automacs|quadromacs|octomacs|multimacs|macsima|ultramicroscope|gentlemacs-octo)[^/]*\\.html$", topic: instrument product page, stage: decision, roles: {core_facility: 1, lab_head: 1.5}, needs: [compare instruments for the lab]}
+  - {pattern: "^/products/[^/]*(dissociation|gentlemacs)[^/]*\\.html$", topic: tissue dissociation product page, stage: consideration, roles: {research_scientist: 1, drug_discovery: 1}, needs: [get viable single cells from tissue]}
+  - {pattern: "^/products/(stemmacs|neural|pluripotent)[^/]*\\.html$", topic: stem cell culture product page, stage: consideration, roles: {research_scientist: 1, drug_discovery: 0.5}, needs: [culture stem cells reproducibly]}
+  - {pattern: "^/products/(peptivator|treg-expansion|cytostim)[^/]*\\.html$", topic: T cell stimulation product page, stage: consideration, roles: {research_scientist: 1}, needs: [stimulate and expand T cells reliably]}
+  - {pattern: "^/products/[^/]*(microbead|isolation-kit|straightfrom|macsprep|columns)[^/]*\\.html$", topic: cell separation reagent product page, stage: consideration, roles: {research_scientist: 1.5}, needs: [isolate a specific cell type with high purity]}
+  - {pattern: "^/products/[^/]+\\.html$",      topic: other product page, stage: consideration, roles: {research_scientist: 0.5}}
+  # --- product categories
+  - {pattern: "^/products/cell-therapy/clinimacs-cd34", topic: CliniMACS CD34 Reagent System, stage: consideration, roles: {clinical_team: 2.5, cgt_manufacturing: 0.5}, needs: [prepare stem cell grafts for transplantation]}
+  - {pattern: "^/products/cell-therapy/graft-engineering", topic: graft engineering, stage: consideration, roles: {clinical_team: 2.5}, needs: [prepare stem cell grafts for transplantation]}
+  - {pattern: "^/products/(cell-therapy|cell-manufacturing-platform)", topic: cell manufacturing platform, stage: consideration, roles: {cgt_manufacturing: 2.5}, needs: [scale cell manufacturing from research to the clinic, automate a closed GMP process]}
+  - {pattern: "^/products/macs-flow-cytometry/cell-sorters?", topic: cell sorting, stage: consideration, roles: {core_facility: 2}, needs: [sort sensitive cells gently and sterile]}
+  - {pattern: "^/products/macs-flow-cytometry", topic: flow cytometry instruments and software, stage: consideration, roles: {core_facility: 2, research_scientist: 0.5}, needs: [run reproducible multicolor flow cytometry]}
+  - {pattern: "^/products/macs-antibodies",     topic: antibodies and fluorophores, stage: consideration, roles: {core_facility: 1, research_scientist: 1}, needs: [design a multicolor panel]}
+  - {pattern: "^/products/(macs-imaging|ultramicroscope)", topic: imaging and spatial biology, stage: consideration, roles: {core_facility: 1, research_scientist: 0.5, drug_discovery: 1}, needs: [see cells in their spatial tissue context]}
+  - {pattern: "^/products/macs-sample-preparation", topic: sample preparation, stage: consideration, roles: {research_scientist: 1, drug_discovery: 0.5}, needs: [get viable single cells from tissue]}
+  - {pattern: "^/products/macs-cell-separation", topic: cell separation, stage: consideration, roles: {research_scientist: 1.5}, needs: [isolate a specific cell type with high purity]}
+  - {pattern: "^/products/macs-cell-culture-and-stimulation", topic: cell culture and stimulation, stage: consideration, roles: {research_scientist: 1, cgt_manufacturing: 0.5}, needs: [stimulate and expand T cells reliably]}
+  - {pattern: "^/products/macs-molecular-analysis", topic: molecular analysis, stage: consideration, roles: {research_scientist: 1}}
+  - {pattern: "^/products",                    topic: product catalog, stage: consideration}
+  # --- applications and protocols
+  - {pattern: "^/applications/all-protocols|^/support/macs-handbook", topic: protocols and MACS Handbook, stage: adoption, roles: {research_scientist: 1.5}, needs: [follow a proven protocol]}
+  - {pattern: "^/applications/(by-research-area/)?(cell-and-gene-therapy|cell-manufacturing)", topic: cell and gene therapy applications, stage: consideration, roles: {cgt_manufacturing: 2}, needs: [scale cell manufacturing from research to the clinic]}
+  - {pattern: "^/applications/([Dd]rug-discovery|by-research-area/drug-discovery)", topic: drug discovery applications, stage: consideration, roles: {drug_discovery: 2.5}, needs: [build predictive assays faster]}
+  - {pattern: "^/applications/by-research-area/(oncology|immuno)", topic: oncology and immuno-oncology, stage: consideration, roles: {research_scientist: 1, drug_discovery: 1}}
+  - {pattern: "^/applications/(by-research-area/)?neuroscience", topic: neuroscience, stage: consideration, roles: {research_scientist: 1.5}}
+  - {pattern: "^/applications/(pluripotent|mesenchymal|hematopoietic|by-research-area/stem)", topic: stem cell research, stage: consideration, roles: {research_scientist: 0.5, clinical_team: 1.5}}
+  - {pattern: "^/applications/flow-cytometry-applications", topic: flow cytometry applications, stage: consideration, roles: {core_facility: 1.5}}
+  - {pattern: "^/applications",                topic: applications by cell type and research area, stage: consideration, roles: {research_scientist: 1}, needs: [find the right method for my research question]}
+  # --- support and ordering
+  - {pattern: "^/support/technical-support/contact", topic: contact technical support, stage: support, roles: {research_scientist: 0.5}, needs: [get expert help with a failed experiment]}
+  - {pattern: "^/support/technical-support",  topic: scientific FAQs, stage: support, roles: {research_scientist: 1}, needs: [troubleshoot my experiment quickly]}
+  - {pattern: "^/support/ordering/(eprocurement|purchase-order-upload|b2b-webshop)", topic: e-procurement and purchase orders, stage: decision, roles: {procurement: 3}, needs: [order through our purchasing system]}
+  - {pattern: "^/support/(ordering|ways-to-order)", topic: ordering and webshop help, stage: decision, roles: {procurement: 1.5, research_scientist: 0.5}, needs: [understand how to order]}
+  - {pattern: "^/support/live-chat",          topic: live chat, stage: support}
+  - {pattern: "^/(support|resources)/blog",   topic: blog, stage: awareness, needs: [stay up to date with methods]}
+  - {pattern: "^/support",                    topic: support overview, stage: support}
+  # --- resources, training, services
+  - {pattern: "^/resources/technical-documents", topic: technical documents, stage: adoption, roles: {qa_regulatory: 2.5, cgt_manufacturing: 0.5}, needs: [get certificates and SDS for compliance documentation]}
+  - {pattern: "^/resources/miltenyi-university/clinimacs-plus", topic: clinical manufacturing training, stage: onboarding, roles: {clinical_team: 2.5}, needs: [train staff on the manufacturing process]}
+  - {pattern: "^/resources/miltenyi-university/(clinimacs|clinical|cell-manufacturing)", topic: clinical manufacturing training, stage: onboarding, roles: {cgt_manufacturing: 1.5, clinical_team: 1}, needs: [train staff on the manufacturing process]}
+  - {pattern: "^/resources/miltenyi-university", topic: Miltenyi University training and webinars, stage: onboarding, roles: {core_facility: 1, research_scientist: 0.5}, needs: [learn to use the technology confidently]}
+  - {pattern: "^/resources/tools",            topic: online tools, stage: adoption, roles: {core_facility: 2}, needs: [design a multicolor panel]}
+  - {pattern: "^/resources/newsletter",       topic: newsletter, stage: awareness}
+  - {pattern: "^/resources",                  topic: resource finder, stage: consideration, roles: {research_scientist: 0.5, lab_head: 1.5}, needs: [find data that proves the method works]}
+  - {pattern: "^/services/(cdmo-services|services-for-point-of-care)", topic: CDMO and point-of-care services, stage: consideration, roles: {cgt_manufacturing: 2, qa_regulatory: 0.5}, needs: [outsource vector or cell production]}
+  - {pattern: "^/services",                   topic: application and instrument services, stage: consideration, roles: {drug_discovery: 1, core_facility: 0.5, lab_head: 0.5}, needs: [get custom assays done by experts]}
+  # --- company
+  - {pattern: "^/about-us/careers|^/job_detail_page", topic: careers, stage: awareness, roles: {job_seeker: 4}}
+  - {pattern: "^/about-us/conferences-and-events", topic: conferences and events, stage: awareness, roles: {lab_head: 1.5, cgt_manufacturing: 0.5}, needs: [meet experts and peers]}
+  - {pattern: "^/about-us/newsroom",          topic: newsroom, stage: awareness}
+  - {pattern: "^/about-us/contact-us|^/salesrep", topic: contact and sales reps, stage: decision, roles: {procurement: 0.5, lab_head: 0.5}, needs: [reach the local sales representative]}
+  - {pattern: "^/about-us",                   topic: about Miltenyi Biotec, stage: awareness}
+  - {pattern: "^/(quality-management|regulatory-notes|legal-notes|license|general-terms)", topic: "quality, legal, and regulatory", stage: decision, roles: {qa_regulatory: 1.5, procurement: 1}}
+  - {pattern: "^/lp/[^/]*(car-t|cell-and-gene-therapy|point-of-care|empower-cells)", topic: campaign landing page (cell therapy), stage: awareness, roles: {cgt_manufacturing: 1.5}}
+  - {pattern: "^/lp",                         topic: campaign landing page, stage: awareness}
+  - {pattern: "^/$",                          topic: home, stage: awareness}
+
+tasks:
+  - id: find_reagent
+    label: Find the right reagent for an experiment
+    start: ["^/products/(macs-cell-separation|macs-antibodies|macs-sample-preparation|macs-cell-culture|by-cell-type|by-research-area|all-product-categories)", "^/applications/by-cell-type", "^/search"]
+    success_pages: ["^/products/[^/]+\\.html$"]
+    job: {motivation: "find a reagent that isolates or detects exactly the cells I need", outcome: "get clean, reproducible results without wasting precious samples", dimension: functional}
+  - id: follow_protocol
+    label: Find and follow a protocol
+    start: ["^/applications/all-protocols", "^/support/macs-handbook"]
+    success_events: ["download"]
+    job: {motivation: "follow a proven, step-by-step protocol", outcome: "run the experiment right the first time", dimension: functional}
+  - id: design_panel
+    label: Design a multicolor flow cytometry panel
+    start: ["^/resources/tools", "^/products/macs-antibodies"]
+    success_pages: ["^/products/[^/]*-antibody-[^/]*\\.html$"]
+    job: {motivation: "combine antibodies and fluorophores into a panel that works", outcome: "get clean data without endless compensation", dimension: functional}
+  - id: order_online
+    label: Order products in the webshop
+    start: ["^/shop/cart"]
+    success_events: ["conversion:order_placed"]
+    job: {motivation: "reorder consumables quickly", outcome: "keep my experiments on schedule", dimension: functional}
+  - id: request_quote_demo
+    label: Request a quote or demo for an instrument
+    start: ["request-a-quote|request-further-information|contact-local-[a-z-]*specialist|contact-your-local|contact-info-demo"]
+    success_pages: ["thank-you"]
+    success_events: ["conversion:lead_submitted"]
+    job: {motivation: "get a quote and a demo tailored to my lab", outcome: "make a convincing case for a capital purchase", dimension: social}
+  - id: evaluate_gmp_platform
+    label: Evaluate a GMP cell manufacturing solution
+    start: ["^/products/cell-manufacturing-platform", "^/products/cell-therapy", "^/services/cdmo-services", "^/applications/(by-research-area/)?cell-and-gene-therapy"]
+    success_pages: ["thank-you"]
+    success_events: ["conversion:lead_submitted"]
+    job: {motivation: "find a closed, automated process that scales from research to the clinic", outcome: "bring a cell therapy to patients with a compliant, reproducible process", dimension: functional}
+  - id: troubleshoot
+    label: Troubleshoot an experiment
+    start: ["^/support/technical-support"]
+    success_events: ["conversion:support_request_sent", "conversion:faq_helpful"]
+    job: {motivation: "find out why my separation or staining did not work", outcome: "rescue the experiment and my timeline", dimension: emotional}
+  - id: get_compliance_documents
+    label: Get certificates, SDS, and manuals
+    start: ["^/resources/technical-documents", "^/quality-management", "^/regulatory-notes"]
+    success_events: ["download"]
+    job: {motivation: "collect certificates of analysis, SDS, and manuals", outcome: "pass audits with complete documentation", dimension: functional}
+  - id: procurement_order
+    label: Order through procurement
+    start: ["^/support/ordering"]
+    success_events: ["conversion:po_uploaded"]
+    job: {motivation: "place orders through our purchasing system and terms", outcome: "stay compliant with our procurement rules", dimension: functional}
+  - id: book_training
+    label: Register for training or an event
+    start: ["^/resources/miltenyi-university", "/registration"]
+    success_events: ["conversion:training_registered", "conversion:event_registered"]
+    job: {motivation: "learn from experts and peers", outcome: "use the technology confidently and grow my skills", dimension: emotional}
+  - id: find_job
+    label: Find and apply for a job
+    start: ["^/about-us/careers", "^/job_detail_page"]
+    success_events: ["conversion:application"]
+    job: {motivation: "see whether Miltenyi Biotec is a place I want to work", outcome: "take the next step in my career", dimension: emotional}
+
+situations:
+  organic: "I'm searching for a method or reagent for my next experiment"
+  paid: "an ad appeared while I was researching methods"
+  social: "a colleague or a post in my network mentioned Miltenyi Biotec"
+  developer_community: "a scientific community pointed me to Miltenyi Biotec"
+  ai_assistant: "an AI assistant suggested a Miltenyi Biotec product for my problem"
+  referral: "a publication or protocol referenced a Miltenyi Biotec product"
+  email: "a newsletter or promotion reminded me of an open need"
+  direct: "I already work with MACS Products and come back with a concrete need"

@@ -10,8 +10,9 @@ from uxa.engine import Engine, Settings
 
 @pytest.fixture(scope="module")
 def engine():
-    eng = Engine(Settings(db_path=":memory:", secret="test-secret-0123456789"), resolver=demo_resolver())
-    eng.sync(DemoConnector(visitors=1500, seed=3))
+    eng = Engine(Settings(site="flowboard", db_path=":memory:", secret="test-secret-0123456789"),
+                 resolver=demo_resolver("flowboard"))
+    eng.sync(DemoConnector("flowboard", visitors=1500, seed=3))
     return eng
 
 

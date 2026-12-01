@@ -1,4 +1,4 @@
-"""CLI:  python -m uxa serve | sync --source demo|file --path x.jsonl | analyze | ropa"""
+"""CLI:  python -m uxa [--site miltenyi] serve | sync --source demo|file --path x.jsonl | analyze | ropa"""
 from __future__ import annotations
 
 import argparse
@@ -7,6 +7,7 @@ import json
 
 def main() -> None:
     ap = argparse.ArgumentParser(prog="uxa")
+    ap.add_argument("--site", help="site profile in config/sites/ (default: $UXA_SITE or flowboard)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("serve")
     s.add_argument("--host", default="127.0.0.1")
@@ -18,6 +19,9 @@ def main() -> None:
     sub.add_parser("analyze")
     sub.add_parser("ropa")
     args = ap.parse_args()
+    if args.site:
+        import os
+        os.environ["UXA_SITE"] = args.site
 
     if args.cmd == "serve":
         import uvicorn
@@ -31,8 +35,8 @@ def main() -> None:
         import os
         if args.source == "demo":
             from .connectors.demo import DemoConnector, demo_resolver
-            eng.pipeline.resolver = demo_resolver()
-            conn = DemoConnector()
+            eng.pipeline.resolver = demo_resolver(eng.settings.site)
+            conn = DemoConnector(eng.settings.site)
         elif args.source == "file":
             from .connectors.file import FileConnector
             conn = FileConnector(args.path)

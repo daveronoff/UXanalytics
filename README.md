@@ -18,8 +18,46 @@ python -m uxa serve          # http://127.0.0.1:8000, loads synthetic demo data 
 python -m pytest             # privacy + analysis tests
 ```
 
-The demo simulates a fictional B2B SaaS ("Flowboard") with eight hidden visitor archetypes. The
-clustering finds them again without being told, which is a quick way to check the method works.
+## Site profiles
+
+Each site lives in `config/sites/<site>/` with two files:
+
+- `taxonomy.yaml`: maps URLs to topics, journey stages, role evidence, needs, tasks and job
+  statements. This is what you adapt for a real site.
+- `demo.yaml`: synthetic visitor groups for trying the platform without real data.
+
+| Profile | What it is | Run it |
+|---|---|---|
+| `flowboard` (default) | A fictional B2B SaaS with nine hidden visitor groups | `python -m uxa serve` |
+| `miltenyi` | The structure of www.miltenyibiotec.com (DE-en) with **synthetic** visitors | `python -m uxa --site miltenyi serve` |
+
+The clustering finds the hidden groups again without being told, which is a quick way to check
+the method works. Each profile keeps its own database (`data/uxa-<site>.sqlite`); delete it to
+regenerate the demo data.
+
+### The Miltenyi Biotec profile
+
+The taxonomy was built from the site's public sitemaps (about 2,500 content pages and 1,000 shop
+product pages, December 2026). It strips the locale prefix (`/DE-en`, `/US-en`, ...) so it works
+for every country site, and maps:
+
+- **Product pages** by type: cell separation reagents, antibodies, GMP and clinical products,
+  instruments, tissue dissociation, stem cell culture, T cell stimulation.
+- **Sections**: applications and protocols, MACS Handbook, scientific FAQs, ordering and
+  e-procurement, technical documents, Miltenyi University, CDMO services, careers, campaign pages.
+- **Conversions**: the real quote, demo and information request forms and their `thank-you`
+  pages, plus orders, purchase order uploads, training and event registrations, and job applications.
+- **Roles**: bench scientist, PI or lab head, core facility specialist, cell therapy developer,
+  clinical team, drug discovery scientist, quality and regulatory, procurement, job seeker.
+- **Tasks**: find a reagent, follow a protocol, design a flow panel, order online, request a quote
+  or demo, evaluate a GMP manufacturing solution, troubleshoot, get certificates and SDS, order
+  through procurement, register for training, apply for a job.
+
+The page paths are real. The visitors, their searches, friction, conversion rates, survey answers
+and all organisations are **invented** to show what the analysis would surface. They are not
+findings about Miltenyi Biotec's actual audience. Shop and account paths (`/shop/cart`,
+`/shop/checkout`, `/myaccount`, `/search`) are not in the sitemaps and are assumed; check them
+against real analytics data.
 
 ## What you get
 

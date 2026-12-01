@@ -41,6 +41,18 @@ class Taxonomy:
         self.role_nouns: dict[str, str] = {v.get("label", k): v.get("noun", f"a {v.get('label', k).lower()}")
                                            for k, v in data.get("roles", {}).items()}
         self.key_conversions: set[str] | None = set(data["key_conversions"]) if data.get("key_conversions") else None
+        # Optional short persona title per role ("cell therapy developer"), keyed by label.
+        self.role_titles: dict[str, str] = {v.get("label", k): v["title"]
+                                            for k, v in data.get("roles", {}).items() if v.get("title")}
+        self.role_synonyms: dict[str, list[str]] = {k: [x.lower() for x in v.get("synonyms", [])]
+                                                    for k, v in data.get("roles", {}).items()}
+        # Which topics signal deciding / gatekeeping / using (buying-committee role), depth of
+        # use (expertise) and commercial intent. Unknown topic names are simply ignored.
+        groups = data.get("topic_groups", {})
+        self.topic_groups: dict[str, set[str]] = {g: set(groups.get(g, [])) for g in
+                                                  ("decision", "gatekeeper", "user", "expertise", "intent")}
+        prefix = self.site.get("locale_prefix")
+        self._prefix_re = re.compile(prefix) if prefix else None
         self.referrer_roles: dict[str, dict[str, float]] = data.get("referrer_role_signals", {})
         self.campaign_roles: dict[str, dict[str, float]] = data.get("campaign_role_signals", {})
         self.situations: dict[str, str] = data.get("situations", {})
@@ -53,7 +65,7 @@ class Taxonomy:
         self._validate()
 
     def _validate(self) -> None:
-        tags: list[str] = list(self.roles) + list(self.roles.values())
+        tags: list[str] = list(self.roles) + list(self.roles.values()) + list(self.role_nouns.values())
         for p in self.pages:
             tags += [p.topic, *p.roles, *p.needs]
         for t in self.tasks:
@@ -73,8 +85,15 @@ class Taxonomy:
 
     # ------------------------------------------------------------------ lookups
 
-    def page(self, url: str) -> PageRule | None:
+    def normalize(self, url: str) -> str:
+        """Path without query string and without the locale prefix (e.g. /DE-en)."""
         path = url.split("?")[0] or "/"
+        if self._prefix_re:
+            path = self._prefix_re.sub("", path, count=1) or "/"
+        return path
+
+    def page(self, url: str) -> PageRule | None:
+        path = self.normalize(url)
         for rule in self.pages:
             if rule.pattern.search(path):
                 return rule

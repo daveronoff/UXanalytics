@@ -51,14 +51,17 @@ class CollectRequest(BaseModel):
 
 def create_app(engine: Engine | None = None) -> FastAPI:
     demo = os.environ.get("UXA_DEMO", "1") == "1"
-    eng = engine or Engine(Settings(), resolver=demo_resolver() if demo else None)
+    if engine is None:
+        settings = Settings()
+        engine = Engine(settings, resolver=demo_resolver(settings.site) if demo else None)
+    eng = engine
     admin_token = os.environ.get("UXA_ADMIN_TOKEN")
     app = FastAPI(title="UX Analytics", version="0.1.0",
                   description="User-centred, GDPR-first analytics: personas, journeys, JTBD, pains.")
     app.state.engine = eng
 
     if demo and eng.store.count() == 0:
-        eng.sync(DemoConnector())
+        eng.sync(DemoConnector(eng.settings.site))
 
     def require_admin(authorization: Optional[str] = Header(default=None)) -> None:
         if not admin_token:
@@ -95,7 +98,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         o = req.options
         if req.source == "demo":
             from .connectors.demo import DemoConnector
-            conn = DemoConnector(visitors=int(o.get("visitors", 2500)), seed=int(o.get("seed", 42)))
+            conn = DemoConnector(eng.settings.site, visitors=o.get("visitors"), seed=int(o.get("seed", 42)))
         elif req.source == "mouseflow":
             from .connectors.mouseflow import MouseflowConnector
             conn = MouseflowConnector(os.environ["MOUSEFLOW_EMAIL"], os.environ["MOUSEFLOW_API_KEY"],

@@ -33,8 +33,14 @@ class Settings:
     k_anon: int = field(default_factory=lambda: int(os.environ.get("UXA_K_ANON", "5")))
     retention_days: int = field(default_factory=lambda: int(os.environ.get("UXA_RETENTION_DAYS", "395")))
     rotation: str = field(default_factory=lambda: os.environ.get("UXA_PSEUDONYM_ROTATION", "quarterly"))
-    db_path: str = field(default_factory=lambda: os.environ.get("UXA_DB", str(ROOT / "data" / "uxa.sqlite")))
-    taxonomy_path: str = field(default_factory=lambda: os.environ.get("UXA_TAXONOMY", str(ROOT / "config" / "taxonomy.yaml")))
+    site: str = field(default_factory=lambda: os.environ.get("UXA_SITE", "flowboard"))
+    db_path: str = ""          # default: data/uxa-<site>.sqlite
+    taxonomy_path: str = ""    # default: config/sites/<site>/taxonomy.yaml
+
+    def __post_init__(self) -> None:
+        self.db_path = self.db_path or os.environ.get("UXA_DB") or str(ROOT / "data" / f"uxa-{self.site}.sqlite")
+        self.taxonomy_path = (self.taxonomy_path or os.environ.get("UXA_TAXONOMY")
+                              or str(ROOT / "config" / "sites" / self.site / "taxonomy.yaml"))
 
     @property
     def using_dev_secret(self) -> bool:

@@ -73,7 +73,7 @@ def archetype(profiles: list[Profile]) -> str:
 
 
 def build_personas(profiles: dict[str, Profile], tax: Taxonomy, k_anon: int, log: SuppressionLog,
-                   kmin: int = 3, kmax: int = 8, seed: int = 7) -> list[dict]:
+                   kmin: int = 3, kmax: int = 10, seed: int = 7) -> list[dict]:
     plist = [p for p in profiles.values() if p.pageviews >= 2]   # ignore one-page bounces for clustering
     if len(plist) < max(kmin * k_anon, 10):
         return []
@@ -96,7 +96,10 @@ def build_personas(profiles: dict[str, Profile], tax: Taxonomy, k_anon: int, log
         top_role = next((v["label"] for v in who["role"]["values"] if v["label"] != "Other / suppressed"), None)
         top_buying = next((v["label"] for v in who["buying_role"]["values"] if v["label"] != "Other / suppressed"), None)
         arch = archetype(members)
-        title = f"The {arch} {top_role or 'Visitor'}"
+        if top_role in tax.role_titles:      # sentence case: "The hands-on cell therapy developer"
+            title = f"The {arch.lower()} {tax.role_titles[top_role]}"
+        else:
+            title = f"The {arch} {top_role or 'Visitor'}"
         alias = _alias(title, used_names)
         tasks = agg.task_stats(members, tax, k_anon, log)
         pains = agg.pain_stats(members, tax, k_anon, log, limit=5)
