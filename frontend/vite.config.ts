@@ -7,7 +7,7 @@ export default defineConfig({
     outDir: "../uxa/web/app",
     emptyOutDir: true,
     target: "es2022",
-    lib: { entry: "src/main.ts", formats: ["es"], fileName: () => "shell.js" },
+    lib: { entry: "src/main.ts", formats: ["es"], fileName: () => "shell.js", cssFileName: "shell" },
     rollupOptions: { output: { inlineDynamicImports: true } },
     minify: true,
     sourcemap: false,

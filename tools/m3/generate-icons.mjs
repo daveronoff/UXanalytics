@@ -15,6 +15,10 @@ const ICONS = {
   "users": "group",
   "user": "person",
   "flask-conical": "science",
+  "circle-dot": "adjust",
+  "circle-dashed": "radio_button_unchecked",
+  tag: "sell",
+  "filter-x": "filter_alt_off",
   "microscope": "biotech",
   "test-tube": "labs",
   "pipette": "colorize",
@@ -117,7 +121,7 @@ const ICONS = {
   // app shell
   "menu": "menu", "menu-open": "menu_open", "check": "check", "theme-auto": "brightness_auto",
   "light-mode": "light_mode", "dark-mode": "dark_mode", "contrast": "contrast", "arrow-drop-down": "arrow_drop_down",
-  "settings": "settings"
+  "settings": "settings", "arrow-back": "arrow_back"
 };
 
 // Filled variants, for icons that can show a selected state (the section tabs).
