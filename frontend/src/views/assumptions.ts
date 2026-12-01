@@ -3,10 +3,11 @@
 // how to check it, and assist chips for the connectors that would make it more certain.
 import { html, nothing } from "lit";
 import "@material/web/chips/chip-set.js";
+import "../components/select-chip";
 import "@material/web/chips/filter-chip.js";
 import "@material/web/button/text-button.js";
 import { legacy } from "../legacy";
-import { LightView, cardHead, focusLine, h, icon, pageHeader, raw, type Data } from "./ui";
+import { LightView, cardHead, filterRow, h, icon, pageHeader, raw, type Data } from "./ui";
 
 const filter = { area: "all", confidence: "all" };   // kept across re-renders
 const LEVELS = ["low", "medium", "high"];
@@ -38,23 +39,20 @@ export class UxaAssumptions extends LightView {
     shown.forEach((a) => { (groups[a.area] = groups[a.area] || []).push(a); });
     const areaName = (a: string) => H.AREA_LABEL[a] || H.cap(a);
     return html`
-      ${pageHeader("Assumptions", html`${focusLine(d)} · everything interpreted rather than counted, least certain first`)}
+      ${pageHeader("Assumptions", "Everything interpreted rather than counted, least certain first", undefined, filterRow(this, "assumptions", html`
+        <uxa-select-chip label="Topic" icon="tag" .value=${this.area}
+          .options=${areas.map((a) => ({ value: a, label: areaName(a), count: rows.filter((r) => r.area === a).length }))}
+          @change=${(e: CustomEvent<string>) => { this.area = filter.area = e.detail; }}></uxa-select-chip>
+        <md-chip-set class="m3-filters" aria-label="Filter by confidence">
+          ${LEVELS.map((c) => html`<md-filter-chip label=${`${H.cap(c)} confidence`} ?selected=${this.confidence === c} ?disabled=${!counts[c]}
+            @click=${() => this.set("confidence", c)}></md-filter-chip>`)}
+        </md-chip-set>`))}
       <section class="m3-card">
         ${cardHead("lightbulb", `${rows.length} assumptions`, html`<span class="m3-hint">${counts.low} low, ${counts.medium} medium, ${counts.high} high confidence</span>`)}
         <div class="m3-conf-bar" role="img" aria-label=${`${counts.low} low, ${counts.medium} medium, ${counts.high} high confidence`}>
           ${LEVELS.map((c) => counts[c] ? html`<span class="c-${c}" style="flex-grow:${counts[c] / total}"></span>` : nothing)}</div>
         <p class="m3-note">Each one says why we believe it, how to check it with real people, and which connector would make it more certain.</p>
       </section>
-      <div class="m3-filter-rows">
-        <md-chip-set class="m3-filters" aria-label="Filter by topic">
-          ${areas.map((a) => html`<md-filter-chip label=${`${areaName(a)} (${rows.filter((r) => r.area === a).length})`} ?selected=${this.area === a}
-            @click=${() => this.set("area", a)}></md-filter-chip>`)}
-        </md-chip-set>
-        <md-chip-set class="m3-filters" aria-label="Filter by confidence">
-          ${LEVELS.map((c) => html`<md-filter-chip label=${`${H.cap(c)} confidence`} ?selected=${this.confidence === c} ?disabled=${!counts[c]}
-            @click=${() => this.set("confidence", c)}></md-filter-chip>`)}
-        </md-chip-set>
-      </div>
       ${Object.keys(groups).length ? Object.entries(groups).map(([area, list]) => html`<section class="m3-card">
         ${cardHead(H.AREA_ICON?.[area] || "lightbulb", areaName(area), html`<span class="m3-hint">${list.length} assumption${list.length > 1 ? "s" : ""}, ${list.filter((a) => a.confidence === "low").length} low confidence</span>`)}
         <ul class="m3-list divided">${list.map((a) => { const p = a.persona && persona(a.persona); return html`<li class="m3-list-item m3-assumption">
