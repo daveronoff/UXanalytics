@@ -97,11 +97,11 @@ export class UxaAppShell extends LitElement {
     return html`<span class="anchor">
       <md-icon-button id="theme-anchor" aria-label="Theme and contrast" aria-haspopup="menu" @click=${() => this.openMenu("theme-menu")}>${unsafeHTML(ICON(icon))}</md-icon-button>
       <md-menu id="theme-menu" anchor="theme-anchor" positioning="popover" anchor-corner="end-end" menu-corner="start-end">
-        <div class="menu-label" role="presentation">Color theme</div>
+        ${THEMES.length > 1 ? html`<div class="menu-label" role="presentation">Color theme</div>
         ${THEMES.map((t) => html`<md-menu-item ?selected=${t.id === this.palette} @click=${() => { theme.setPalette(t.id); this.palette = t.id; }}>
-          <span slot="start" class="swatch" style=${`--a:${t.colors[0]};--b:${t.colors[1]};--c:${t.colors[1]}`}></span>
+          <span slot="start" class="swatch" style=${`--a:${t.colors[0]};--b:${t.colors[1] || t.colors[0]};--c:${t.colors[1] || t.colors[0]}`}></span>
           <div slot="headline">${t.label}</div>${t.id === this.palette ? html`<span slot="end" class="check">${unsafeHTML(ICON("check"))}</span>` : nothing}</md-menu-item>`)}
-        <md-divider role="separator" tabindex="-1"></md-divider>
+        <md-divider role="separator" tabindex="-1"></md-divider>` : nothing}
         <div class="menu-label" role="presentation">Appearance</div>
         ${modes.map(([m, label]) => html`<md-menu-item ?selected=${m === this.themeMode} @click=${() => { theme.setMode(m); this.themeMode = m; }}>
           ${check(m === this.themeMode)}<div slot="headline">${label}</div></md-menu-item>`)}

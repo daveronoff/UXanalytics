@@ -3,32 +3,32 @@ var e = [
 	{
 		id: "brand",
 		label: "Brand",
-		colors: ["#3c1192", "#ff7d00"]
+		colors: ["#3c1192"]
 	},
 	{
 		id: "blue",
 		label: "Blue",
-		colors: ["#3c1192", "#4A96D2"]
+		colors: ["#4A96D2"]
 	},
 	{
 		id: "teal",
 		label: "Teal",
-		colors: ["#3c1192", "#4BBECF"]
+		colors: ["#4BBECF"]
 	},
 	{
 		id: "magenta",
 		label: "Magenta",
-		colors: ["#3c1192", "#DB5197"]
+		colors: ["#DB5197"]
 	},
 	{
-		id: "amber",
-		label: "Amber",
-		colors: ["#3c1192", "#F7A600"]
+		id: "orange",
+		label: "Orange",
+		colors: ["#ff7d00"]
 	},
 	{
 		id: "lime",
 		label: "Lime",
-		colors: ["#3c1192", "#C8D400"]
+		colors: ["#C8D400"]
 	}
 ], t = (e, t) => {
 	try {
@@ -2565,13 +2565,13 @@ var Xn = [
 		return w`<span class="anchor">
       <md-icon-button id="theme-anchor" aria-label="Theme and contrast" aria-haspopup="menu" @click=${() => this.openMenu("theme-menu")}>${O(ICON(a))}</md-icon-button>
       <md-menu id="theme-menu" anchor="theme-anchor" positioning="popover" anchor-corner="end-end" menu-corner="start-end">
-        <div class="menu-label" role="presentation">Color theme</div>
+        ${e.length > 1 ? w`<div class="menu-label" role="presentation">Color theme</div>
         ${e.map((e) => w`<md-menu-item ?selected=${e.id === this.palette} @click=${() => {
 			r.setPalette(e.id), this.palette = e.id;
 		}}>
-          <span slot="start" class="swatch" style=${`--a:${e.colors[0]};--b:${e.colors[1]};--c:${e.colors[1]}`}></span>
+          <span slot="start" class="swatch" style=${`--a:${e.colors[0]};--b:${e.colors[1] || e.colors[0]};--c:${e.colors[1] || e.colors[0]}`}></span>
           <div slot="headline">${e.label}</div>${e.id === this.palette ? w`<span slot="end" class="check">${O(ICON("check"))}</span>` : E}</md-menu-item>`)}
-        <md-divider role="separator" tabindex="-1"></md-divider>
+        <md-divider role="separator" tabindex="-1"></md-divider>` : E}
         <div class="menu-label" role="presentation">Appearance</div>
         ${t.map(([e, t]) => w`<md-menu-item ?selected=${e === this.themeMode} @click=${() => {
 			r.setMode(e), this.themeMode = e;
@@ -3889,7 +3889,7 @@ function ei(e, t) {
 		ref: i,
 		values: Object.fromEntries((n && n.stages || []).map((e) => [e.stage, e]))
 	}), a = t !== "all" && e._persona;
-	return a ? [i("all", "All visitors", n.journey_map, "var(--md-sys-color-outline)", !0), i(a.id, a.alias, e.journey_map, r.gc(a.group))] : Q ? n.personas.map((e, t) => i(e.id, e.alias, e.journey_map, `var(--emo-${t % 10 + 1})`)) : [i("all", "All visitors", e.journey_map, "var(--md-sys-color-primary)")];
+	return a ? [i("all", "All visitors", n.journey_map, "var(--md-sys-color-outline)", !0), i(a.id, a.alias, e.journey_map, r.gc(a.group))] : Q ? n.personas.map((e, t) => i(e.id, e.alias, e.journey_map, `var(--emo-${t % 10 + 1})`)) : [i("all", "All visitors", e.journey_map, "var(--series-1)")];
 }
 function ti(e) {
 	let t = [], n = [];

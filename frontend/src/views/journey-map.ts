@@ -29,7 +29,7 @@ function lines(d: Data, scope: string): Line[] {
     ({ id, name, color, ref, values: Object.fromEntries(((jm && jm.stages) || []).map((s: Data) => [s.stage, s])) });
   const p = scope !== "all" && d._persona;
   if (p) return [mk("all", "All visitors", all.journey_map, "var(--md-sys-color-outline)", true), mk(p.id, p.alias, d.journey_map, H.gc(p.group))];
-  if (!compare) return [mk("all", "All visitors", d.journey_map, "var(--md-sys-color-primary)")];
+  if (!compare) return [mk("all", "All visitors", d.journey_map, "var(--series-1)")];
   return all.personas.map((x: Data, i: number) => mk(x.id, x.alias, x.journey_map, `var(--emo-${(i % 10) + 1})`));
 }
 

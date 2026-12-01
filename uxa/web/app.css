@@ -32,9 +32,8 @@
   --focus: var(--md-sys-color-primary);
   --track: var(--md-sys-color-secondary-container);
   --good: var(--md-sys-color-success); --warn: var(--md-sys-color-warning); --bad: var(--md-sys-color-error);
-  --series-1: var(--md-sys-color-primary);
   /* evidence markers: measured is plain on-surface, derived the primary, assumed the warning, validated the success role */
-  --ev-measured: var(--md-sys-color-on-surface); --ev-derived: var(--md-sys-color-primary); --ev-assumed: var(--md-sys-color-warning);
+  --ev-measured: var(--md-sys-color-on-surface); --ev-derived: var(--md-sys-color-on-surface-variant); --ev-assumed: var(--md-sys-color-warning);
   --ev-validated: var(--md-sys-color-success); --ev-google: var(--md-sys-color-on-surface-variant);
 
   /* Data colors (--g1..4 for persona groups, --series-2, --emo-1..10 for persona lines) are the brand
@@ -380,7 +379,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .conn .top-row { display: flex; gap: 12px; align-items: center; }
 .conn .state { margin-left: auto; display: inline-flex; gap: 5px; align-items: center; padding: 4px 10px; border-radius: var(--md-sys-shape-corner-full);
   font-size: var(--md-sys-typescale-label-medium-size); font-weight: var(--md-sys-typescale-emphasized-label-medium-weight); background: color-mix(in srgb, currentColor 10%, var(--card)); }
-.state.connected { color: var(--good); } .state.available { color: var(--md-sys-color-primary); } .state.planned { color: var(--ink-2); }
+.state.connected { color: var(--good); } .state.available { color: var(--ink-2); } .state.planned { color: var(--ink-2); }
 .conn ul { margin: 0; padding-left: 18px; color: var(--ink-2); display: grid; gap: 3px; }
 .conn .lists { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
 .conn h3 { margin-bottom: 4px; }
@@ -454,8 +453,8 @@ svg .hit-g:hover .guide { opacity: 1; }
   max-width: 440px; display: flex; gap: 16px; align-items: center; box-shadow: var(--md-sys-elevation-level3);
   animation: md-dialog var(--md-sys-motion-spring-spatial-default-duration) var(--md-sys-motion-spring-spatial-default); }
 @keyframes md-dialog { from { transform: scale(.85); opacity: 0; } }
-.spin { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--md-sys-color-primary-container); }
-.spin::before { content: ""; width: 34px; height: 34px; background: var(--md-sys-color-primary); animation: md-loading-morph 4.5s infinite; }
+.spin { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--md-sys-color-surface-container-high); }
+.spin::before { content: ""; width: 34px; height: 34px; background: var(--md-sys-color-on-surface-variant); animation: md-loading-morph 4.5s infinite; }
 .loading { color: var(--ink-2); display: flex; gap: 16px; align-items: center; }
 .warnbox { background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); border-radius: var(--md-sys-shape-corner-large); padding: 14px 16px; }
 .warnbox strong { color: inherit; }
@@ -487,7 +486,7 @@ svg .hit-g:hover .guide { opacity: 1; }
 .pdetail, #sedcards { scroll-margin-top: 170px; }
 
 .tag-new { display: inline-flex; gap: 5px; align-items: center; cursor: help; border-radius: var(--md-sys-shape-corner-small); padding: 3px 8px;
-  background: var(--uxa-accent-fill); color: var(--uxa-on-accent-fill);
+  background: var(--md-sys-color-surface-container-highest); color: var(--md-sys-color-on-surface);
   font-size: var(--md-sys-typescale-label-medium-size); font-weight: var(--md-sys-typescale-emphasized-label-medium-weight); }
 .actions .ev { vertical-align: 0; }
 .hypo.draft { border: 1px dashed var(--ev-assumed); background: color-mix(in srgb, var(--ev-assumed) 7%, var(--card)); }
