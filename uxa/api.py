@@ -76,6 +76,40 @@ def create_app(engine: Engine | None = None) -> FastAPI:
                   description="User-centred, GDPR-first analytics: personas, journeys, JTBD, pains.")
     app.state.engine = eng
 
+    # Optional password lock for the whole app (e.g. a shared test deployment).
+    # Set UXA_SITE_PASSWORD; the browser then asks for a password (any username).
+    # The tracking beacon (/api/collect) and /healthz stay open: website visitors can't log in.
+    site_password = os.environ.get("UXA_SITE_PASSWORD")
+    if site_password:
+        import base64
+        import hashlib
+
+        from fastapi.responses import PlainTextResponse
+
+        expected = hashlib.sha256(site_password.encode()).digest()
+        open_paths = {"/api/collect", "/healthz"}
+
+        @app.middleware("http")
+        async def password_lock(request: Request, call_next):
+            if request.url.path in open_paths:
+                return await call_next(request)
+            header = request.headers.get("authorization", "")
+            if header.startswith("Basic "):
+                try:
+                    decoded = base64.b64decode(header[6:]).decode("utf-8")
+                except Exception:
+                    decoded = ""
+                given = decoded.split(":", 1)[1] if ":" in decoded else ""
+                if secrets.compare_digest(hashlib.sha256(given.encode()).digest(), expected):
+                    return await call_next(request)
+            return PlainTextResponse("Password required.", status_code=401,
+                                     headers={"WWW-Authenticate": 'Basic realm="UX Analytics", charset="UTF-8"',
+                                              "X-Robots-Tag": "noindex, nofollow"})
+
+    @app.get("/healthz", include_in_schema=False)
+    def healthz() -> dict:
+        return {"ok": True}
+
     if demo and (eng.store.count() == 0 or eng.store.get_kv("demo_version") != DEMO_VERSION):
         eng.load_demo(eng.store.get_kv("sources") or DEFAULT_SOURCES)
         eng.store.set_kv("demo_version", DEMO_VERSION)

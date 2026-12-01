@@ -222,3 +222,16 @@ api.py (FastAPI)  →  web/ (dashboard)
 - Differential-privacy noise on small counts as an alternative to suppression.
 - Trend view: persona drift and pain severity over time; alerts when a new pain appears.
 - Export personas to Figma / Notion / Confluence.
+
+## Deploying to Railway (password-protected)
+
+The repo includes `railway.json` (start command and health check) and a `Procfile`.
+
+1. In Railway: New Project → Deploy from GitHub repo → this repo (branch `main`).
+2. Under **Variables**, add `UXA_SITE_PASSWORD` with the password testers should use.
+   The browser then asks for a password; any username works. Without this variable the app is open.
+3. Under **Settings → Networking**, click **Generate Domain**.
+
+The first start builds the demo data (about 30 s). Don't set `UXA_ADMIN_TOKEN` together with the
+site password: both use the same login header. `/api/collect` and `/healthz` stay reachable without
+the password. Data lives in SQLite inside the container and is rebuilt on each deploy.

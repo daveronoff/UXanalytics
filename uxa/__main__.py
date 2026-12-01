@@ -14,8 +14,10 @@ def main() -> None:
     ap.add_argument("--site", help="site profile in config/sites/ (default: $UXA_SITE or miltenyi)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("serve")
-    s.add_argument("--host", default="127.0.0.1")
-    s.add_argument("--port", type=int, default=8000)
+    import os as _os
+    # Hosting platforms (Railway, Render, ...) set PORT and need 0.0.0.0; locally it stays 127.0.0.1:8000.
+    s.add_argument("--host", default=_os.environ.get("HOST") or ("0.0.0.0" if _os.environ.get("PORT") else "127.0.0.1"))
+    s.add_argument("--port", type=int, default=int(_os.environ.get("PORT") or 8000))
     y = sub.add_parser("sync")
     y.add_argument("--source", choices=["demo", "file", "mouseflow", "ga4"], required=True)
     y.add_argument("--path")
