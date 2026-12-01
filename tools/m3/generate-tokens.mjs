@@ -61,7 +61,10 @@ function scheme(theme, isDark, contrast = 0) {
   const base = new SchemeTonalSpot(Hct.fromInt(argbFromHex(SEED)), isDark, contrast, "2025");
   const s = !ter ? base : new DynamicScheme({
     sourceColorHct: Hct.fromInt(argbFromHex(SEED)), variant: Variant.TONAL_SPOT, contrastLevel: contrast, isDark, specVersion: "2025",
-    primaryPalette: TonalPalette.fromInt(argbFromHex(SEED)), secondaryPalette: sec ? TonalPalette.fromInt(argbFromHex(sec)) : base.secondaryPalette,
+    primaryPalette: TonalPalette.fromInt(argbFromHex(SEED)), secondaryPalette: sec ? TonalPalette.fromInt(argbFromHex(sec))
+      // no secondary key color: a violet secondary from the seed's hue with more chroma than tonal spot
+      // gives, so filled tonal elements read as brand violet, not as grey
+      : TonalPalette.fromHueAndChroma(Hct.fromInt(argbFromHex(SEED)).hue, 36),
     tertiaryPalette: TonalPalette.fromInt(argbFromHex(ter)), neutralPalette: base.neutralPalette,
     neutralVariantPalette: base.neutralVariantPalette, errorPalette: base.errorPalette,
   });
@@ -70,6 +73,14 @@ function scheme(theme, isDark, contrast = 0) {
     const dc = mdc[r];
     if (!dc) throw new Error(`missing color role ${r}`);
     out[`--md-sys-color-${kebab(r)}`] = hexFromArgb(dc.getArgb(s));
+  }
+  // Brand fidelity: the brand violet itself wherever the scheme puts a dark violet fill. Light primary
+  // (standard and medium contrast; high contrast stays darker), and any secondary container dark enough
+  // to carry white text (light medium/high contrast, and dark mode). #3c1192 has 13:1 against white.
+  if (theme === "brand") {
+    if (!isDark && contrast < 1) { out["--md-sys-color-primary"] = SEED; out["--md-sys-color-on-primary"] = "#ffffff"; }
+    const sc = Hct.fromInt(argbFromHex(out["--md-sys-color-secondary-container"]));
+    if (sc.tone < 50) { out["--md-sys-color-secondary-container"] = SEED; out["--md-sys-color-on-secondary-container"] = "#ffffff"; }
   }
   // Custom colors (M3 "custom color groups"), harmonized toward the seed so they sit in the scheme.
   for (const [name, hex] of [["success", "#1e8e3e"], ["warning", "#b26a00"]]) {
