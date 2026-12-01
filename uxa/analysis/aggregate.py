@@ -370,6 +370,19 @@ def metric_stats(profiles: list[Profile], k: int, min_coverage: float = DECLARED
 # ------------------------------------------------------------------ journey map
 
 EMOTION = [(0.06, "positive"), (0.14, "neutral"), (9e9, "frustrated")]
+# Mood score from -2 to +2 for the emotion curve, linear between these (friction per page, score) points.
+# The thresholds above sit at +0.5 and -0.5, so the curve and the feeling label always agree.
+EMOTION_CURVE = [(0.0, 2.0), (0.06, 0.5), (0.14, -0.5), (0.25, -2.0)]
+
+
+def emotion_score(rate: float) -> float:
+    """Friction signals per page -> mood from +2 (smooth) to -2 (frustrating)."""
+    if rate <= EMOTION_CURVE[0][0]:
+        return EMOTION_CURVE[0][1]
+    for (r0, s0), (r1, s1) in zip(EMOTION_CURVE, EMOTION_CURVE[1:]):
+        if rate <= r1:
+            return round(s0 + (s1 - s0) * (rate - r0) / (r1 - r0), 2)
+    return EMOTION_CURVE[-1][1]
 
 
 def journey_map(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionLog | None = None) -> dict:
@@ -430,6 +443,7 @@ def journey_map(profiles: list[Profile], tax: Taxonomy, k: int, log: Suppression
             "doing": [{"topic": t, "visitors": c, "share": round(c / len(vis), 3)} for t, c in list(topics.items())[:3]],
             "friction_rate": round(rate, 3),
             "feeling": feeling,
+            "emotion": emotion_score(rate),
             "median_seconds_per_page": round(sorted(dwell[st])[len(dwell[st]) // 2]) if dwell[st] else None,
             "pain": {"signal": pains[0][0], "signal_label": FRICTION_LABELS[pains[0][0]], "where": pains[0][1],
                      "visitors": pains[0][2], "statement": pain_statement(pains[0][0], pains[0][1])} if pains else None,
