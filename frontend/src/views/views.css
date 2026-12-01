@@ -1,7 +1,7 @@
 /* Material 3 views. Light DOM, so these are global; every value comes from the M3 tokens.
    Spacing is on the 4dp grid: 8 inside groups, 16 between items, 24 between panes and sections. */
 
-uxa-overview, uxa-personas, uxa-journeys, uxa-jobs, uxa-pains, uxa-trends, uxa-assumptions { display: grid; gap: 24px; min-width: 0; }
+uxa-overview, uxa-personas, uxa-journeys, uxa-jobs, uxa-pains, uxa-trends, uxa-assumptions, uxa-orgs, uxa-connectors, uxa-privacy { display: grid; gap: 24px; min-width: 0; }
 
 /* ---------------------------------------------------------------- type helpers */
 .m3-headline { font-family: var(--md-sys-typescale-headline-large-font); font-size: var(--md-sys-typescale-headline-large-size);
@@ -40,10 +40,11 @@ uxa-overview, uxa-personas, uxa-journeys, uxa-jobs, uxa-pains, uxa-trends, uxa-a
 .m3-grid-2 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(320px, 40%)), 1fr)); align-items: start; }
 .m3-grid-3 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); align-items: start; }
 /* banner: an inline message on a tonal surface, with one text action */
-.m3-banner { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; background: var(--md-sys-color-surface-container-high); }
-.m3-banner > .ico { width: 24px; height: 24px; flex: none; color: var(--md-sys-color-primary); }
-.m3-banner > p { flex: 1; min-width: min(280px, 100%); margin: 0; max-width: 90ch; }
-.m3-banner > md-text-button { margin-left: auto; }
+.m3-banner { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 16px; align-items: center; background: var(--md-sys-color-surface-container-high); }
+.m3-banner > .ico { width: 24px; height: 24px; flex: none; color: var(--md-sys-color-primary); align-self: start; }
+.m3-banner > p { margin: 0; max-width: 90ch; }
+.m3-banner > md-text-button { justify-self: end; }
+@media (max-width: 839px) { .m3-banner > md-text-button { grid-column: 2 / -1; justify-self: start; margin-left: -12px; } }
 
 /* hero: a tonal card in the persona's group color */
 .m3-hero { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; padding: 24px;
@@ -239,4 +240,71 @@ button.m3-assist .avatar, button.m3-assist svg.avatar { flex: none; }
 .m3-check .ico { color: var(--md-sys-color-primary); flex: none; margin-top: 2px; }
 
 @media (prefers-reduced-motion: reduce) { .m3-detail, .m3-progress > span, .m3-conf-bar > span { animation: none; } }
+/* ---------------------------------------------------------------- connectors, organisations, privacy */
+.m3-banner.tonal { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.m3-banner.tonal > .ico { color: inherit; }
+.m3-banner.error { background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
+.m3-banner.error > .ico { color: var(--md-sys-color-error); }
+.m3-body { margin: 0; max-width: 80ch; }
+.m3-subhead { margin: 0 0 4px; font-size: var(--md-sys-typescale-title-small-size); line-height: var(--md-sys-typescale-title-small-line-height);
+  font-weight: var(--md-sys-typescale-title-small-weight); color: var(--md-sys-color-on-surface-variant); }
+.m3-sedcard-result { margin-top: 20px; }
+.m3-section-head { display: grid; gap: 0; margin: 8px 0 12px; }
+.m3-section-head .m3-section-title { margin: 0; display: flex; gap: 8px; align-items: center; }
+.m3-count { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; box-sizing: border-box; border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);
+  font-size: var(--md-sys-typescale-label-medium-size); font-weight: var(--md-sys-typescale-emphasized-label-medium-weight); }
+.m3-conn-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); align-items: start; }
+.m3-conn { display: grid; gap: 16px; align-content: start; scroll-margin-top: 96px; }
+.m3-conn.planned { background: transparent; border: 1px solid var(--md-sys-color-outline-variant); }
+.m3-conn.fresh { animation: md-fresh 2.4s var(--md-sys-motion-spring-effects-slow) 1; }
+@keyframes md-fresh { 0%, 40% { box-shadow: 0 0 0 3px var(--md-sys-color-primary); } 100% { box-shadow: 0 0 0 3px transparent; } }
+.m3-conn-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-items: center; }
+.m3-conn-head .m3-status { grid-column: 2; justify-self: start; }
+.m3-conn-name { margin: 0; font-size: var(--md-sys-typescale-title-medium-size); line-height: var(--md-sys-typescale-title-medium-line-height);
+  font-weight: var(--md-sys-typescale-emphasized-title-medium-weight); }
+.m3-status { display: inline-flex; gap: 4px; align-items: center; height: 24px; padding: 0 10px 0 6px; border-radius: var(--md-sys-shape-corner-full);
+  font-size: var(--md-sys-typescale-label-medium-size); font-weight: var(--md-sys-typescale-emphasized-label-medium-weight);
+  background: var(--md-sys-color-surface-container-highest); color: var(--md-sys-color-on-surface-variant); }
+.m3-status .ico { width: 16px; height: 16px; }
+.m3-status.connected { background: var(--md-sys-color-success-container, color-mix(in srgb, var(--good) 18%, var(--card))); color: var(--md-sys-color-on-success-container, var(--good)); }
+.m3-status.available { background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
+.m3-list-headline .m3-status { margin-left: 4px; }
+.m3-conn-cols { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
+.m3-overline { margin: 0 0 6px; color: var(--md-sys-color-on-surface-variant); font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line-height); font-weight: var(--md-sys-typescale-emphasized-label-large-weight); }
+.m3-bullets { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: var(--md-sys-typescale-body-medium-size); line-height: var(--md-sys-typescale-body-medium-line-height); }
+.m3-bullets li::marker { color: var(--md-sys-color-outline); }
+.m3-chips-inline.tight { margin-top: 0; gap: 6px; }
+.m3-chips-inline.tight .m3-assist { min-height: 28px; padding: 2px 10px; }
+.m3-upload-log, .m3-sync { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 8px 12px 16px;
+  border-radius: var(--md-sys-shape-corner-large); background: var(--md-sys-color-surface-container); }
+.m3-upload-log { grid-template-columns: auto minmax(0, 1fr); }
+.m3-upload-log > .ico, .m3-sync > .ico { color: var(--md-sys-color-primary); }
+.m3-upload-log .m3-hint { margin-left: 8px; }
+.m3-sync code, .m3-banner code { font-size: .92em; }
+@media (max-width: 599px) { .m3-sync { grid-template-columns: auto minmax(0, 1fr); } .m3-sync md-text-button { grid-column: 2; justify-self: start; margin-left: -12px; } }
+.m3-inline-note { display: flex; gap: 8px; align-items: flex-start; margin: 0; }
+.m3-inline-note .ico { flex: none; margin-top: 2px; }
+/* expandable rows (disclosure): full-width 48dp target with a state layer and a turning chevron */
+.m3-expanders { display: grid; border-top: 1px solid var(--md-sys-color-outline-variant); margin: 0 -8px; }
+.m3-expand + .m3-expand { border-top: 1px solid var(--md-sys-color-outline-variant); }
+.m3-expand > summary { list-style: none; display: flex; gap: 12px; align-items: center; min-height: 48px; padding: 0 8px; cursor: pointer; position: relative; isolation: isolate;
+  border-radius: var(--md-sys-shape-corner-medium); font-size: var(--md-sys-typescale-label-large-size); font-weight: var(--md-sys-typescale-label-large-weight); }
+.m3-expand > summary::-webkit-details-marker { display: none; }
+.m3-expand > summary::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: 0; z-index: -1; }
+.m3-expand > summary:hover::before { opacity: var(--md-sys-state-hover-state-layer-opacity); }
+.m3-expand > summary:focus-visible { outline: 3px solid var(--md-sys-color-secondary); outline-offset: -3px; }
+.m3-expand > summary > .ico:first-child { color: var(--md-sys-color-on-surface-variant); }
+.m3-expand .m3-chevron { margin-left: auto; transition: transform var(--md-sys-motion-spring-spatial-fast-duration) var(--md-sys-motion-spring-spatial-fast); }
+.m3-expand[open] .m3-chevron { transform: rotate(180deg); }
+.m3-expand > :not(summary) { margin-left: 8px; margin-right: 8px; }
+.m3-expand > :last-child { margin-bottom: 12px; }
+.m3-conn > .m3-actions { margin-top: 0; }
+.m3-file { display: contents; }
+md-filled-button [slot="icon"] .ico, md-filled-tonal-button [slot="icon"] .ico, md-outlined-button [slot="icon"] .ico, md-text-button [slot="icon"] .ico { width: 18px; height: 18px; fill: currentColor; }
+md-filled-button [slot="icon"], md-filled-tonal-button [slot="icon"], md-outlined-button [slot="icon"], md-text-button [slot="icon"] { display: inline-flex; }
+.m3-org { grid-template-columns: auto minmax(0, 1fr) 88px 72px 88px; }
+@media (max-width: 839px) { .m3-org { grid-template-columns: auto minmax(0, 1fr) auto; } .m3-org .m3-metric:not(.strong) { display: none; } }
+
 .m3-list.no-lead .m3-list-item { grid-template-columns: minmax(0, 1fr) auto; }

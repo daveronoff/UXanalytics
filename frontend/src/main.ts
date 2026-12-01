@@ -2,6 +2,7 @@
 // dashboard (uxa/web/app.js), which still draws the sections not rebuilt yet.
 import { apply } from "./theme";
 import "./components/app-shell";
+import "./components/feedback";
 import "./views";
 
 apply();
