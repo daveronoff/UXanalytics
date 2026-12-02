@@ -13,6 +13,8 @@ export interface LegacyBridge {
   avatar(p: Persona, size: number): string;
   /** the URL name of a persona (its alias), from its id */
   slug(id: string): string;
+  /** reload the analysis from the server and draw the current section again, with a busy message */
+  refresh(busyText: string): Promise<void>;
 }
 
 declare global {

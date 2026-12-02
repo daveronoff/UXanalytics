@@ -48,7 +48,7 @@ function S() {
     journeys: p.journey, journey_map: p.journey_map, trends: p.trends, insights: p.insights, _persona: p };
 }
 // Tabs whose content doesn't change with the persona: the scope bar is hidden there.
-const UNSCOPED_TABS = new Set(["orgs", "connectors", "privacy"]);
+const UNSCOPED_TABS = new Set(["orgs", "connectors", "privacy", "goals", "page-mapping"]);
 const scoped = () => !UNSCOPED_TABS.has(currentTab);
 function scopeName() { const p = scope !== "all" && persona(scope); return p ? `${p.alias}, ${p.title}` : "All visitors"; }
 
@@ -702,6 +702,8 @@ window.uxa = {
   slug: (id) => { const p = persona(id); return p ? personaSlug(p) : id; },
   scoped: (tab) => !UNSCOPED_TABS.has(tab),
   avatar: (p, size) => avatar(p, size),
+  /** reload the analysis after a change on the server (e.g. a saved setting) and draw the section again */
+  async refresh(text) { busy(text); try { await load(); render(); } finally { busy(null); } },
   // building blocks the Lit views reuse (charts and evidence markers stay one implementation)
   h: { ev, bars, dist, sparkline, delta, whoCards, journeyMap, draftPanel, historyPanel, teamCardPanel, continuityCard,
     lineChart, statusFor, dedupeTerms, connectorName, short, pct, num, cap, fmtDate, fmtDateTime, gc, gshape, scopeName,

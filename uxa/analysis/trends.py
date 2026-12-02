@@ -61,8 +61,7 @@ def trend_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, personas: l
         if s.started_at == first_seen[p.visitor_id]:
             new[wk].add(p.visitor_id)
         fric[wk] += sum(e.type in FRICTION_TYPES for e in s.events)
-        if any(e.type == "conversion" and (tax.key_conversions is None or e.props.get("goal") in tax.key_conversions)
-               for e in s.events):
+        if any(tax.goal(e) for e in s.events):
             conv[wk].add(p.visitor_id)
     for p in plist:
         sess_week = {s.session_id: _week(s.started_at) for s in p.sessions}
@@ -96,9 +95,7 @@ def trend_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, personas: l
     def period_metrics(which: str) -> dict:
         ss = [(p, s) for p, s in sessions if in_period(s.started_at, which)]
         vis = {p.visitor_id for p, _ in ss}
-        conv_v = {p.visitor_id for p, s in ss if any(
-            e.type == "conversion" and (tax.key_conversions is None or e.props.get("goal") in tax.key_conversions)
-            for e in s.events)}
+        conv_v = {p.visitor_id for p, s in ss if any(tax.goal(e) for e in s.events)}
         sids = {s.session_id for _, s in ss}
         atts = [a for p in plist for a in p.tasks if a.session_id in sids]
         return {

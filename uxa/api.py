@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Literal, Optional
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import Body, Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -18,6 +18,7 @@ import yaml
 from .analysis.hypotheses import CARD_TEMPLATE, parse_cards
 from .connectors.demo import DEFAULT_SOURCES, DemoConnector, demo_resolver
 from .engine import Engine, Settings, start_daily_sync
+from . import site_settings
 from .model import Consent, Event, RawSession
 
 WEB = Path(__file__).parent / "web"
@@ -65,7 +66,8 @@ class CollectRequest(BaseModel):
 
 
 
-UI_SECTIONS = {"overview", "personas", "journeys", "jobs", "pains", "trends", "assumptions", "orgs", "connectors", "privacy"}
+UI_SECTIONS = {"overview", "personas", "journeys", "jobs", "pains", "trends", "assumptions", "orgs", "connectors", "privacy",
+               "goals", "page-mapping"}
 
 
 def create_app(engine: Engine | None = None) -> FastAPI:
@@ -261,6 +263,38 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def delete_cards() -> dict:
         eng.set_cards([])
         return {"cards": 0}
+
+    # ------------------------------------------------------------------ site settings (Goals, Page mapping)
+
+    def _apply(changes: dict) -> None:
+        try:
+            eng.update_site_settings(changes)
+        except site_settings.SettingsError as e:
+            raise HTTPException(400, str(e))
+
+    @app.get("/api/settings/goals")
+    def get_goals() -> dict:
+        return eng.goals_settings()
+
+    @app.put("/api/settings/goals", dependencies=[Depends(require_admin)])
+    def put_goals(body: dict = Body(...)) -> dict:
+        """{key_conversions: [...], goal_pages: [{pattern, label}]}; a key set to null resets it to taxonomy.yaml."""
+        _apply({k: body[k] for k in ("key_conversions", "goal_pages") if k in body})
+        return eng.goals_settings()
+
+    @app.get("/api/settings/pages")
+    def get_pages() -> dict:
+        return eng.pages_settings()
+
+    @app.put("/api/settings/pages", dependencies=[Depends(require_admin)])
+    def put_pages(body: dict = Body(...)) -> dict:
+        """{custom_pages: [{pattern, topic, stage}], feeling: {...}}; null resets a key to taxonomy.yaml."""
+        _apply({k: body[k] for k in ("custom_pages", "feeling") if k in body})
+        return eng.pages_settings()
+
+    @app.get("/api/settings/pages/test")
+    def test_page(url: str) -> dict:
+        return site_settings.test_url(eng.taxonomy, url[:2000])
 
     @app.get("/api/privacy/ropa")
     def ropa() -> dict:

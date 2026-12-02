@@ -21,6 +21,7 @@ class PageRule:
     stage: str
     roles: dict[str, float] = field(default_factory=dict)
     needs: list[str] = field(default_factory=list)
+    source: str = "site"      # "site" (taxonomy.yaml) or "custom" (added in the app's Page mapping)
 
 
 @dataclass
@@ -70,7 +71,10 @@ class Taxonomy:
         self.campaign_roles: dict[str, dict[str, float]] = data.get("campaign_role_signals", {})
         self.situations: dict[str, str] = data.get("situations", {})
         self.pages = [PageRule(re.compile(p["pattern"]), p["topic"], p["stage"], p.get("roles", {}),
-                               p.get("needs", [])) for p in data.get("pages", [])]
+                               p.get("needs", []), p.get("source", "site")) for p in data.get("pages", [])]
+        # Goals reached by visiting a page (a thank-you page), next to the event goals above.
+        self.goal_pages: list[tuple[re.Pattern, str]] = [(re.compile(g["pattern"]), g.get("label") or g["pattern"])
+                                                         for g in data.get("goal_pages", []) or []]
         self.tasks = [TaskDef(t["id"], t["label"], [re.compile(x) for x in t.get("start", [])],
                               [re.compile(x) for x in t.get("success_pages", [])],
                               t.get("success_events", []), t.get("job", {}))
@@ -106,6 +110,16 @@ class Taxonomy:
         if self._prefix_re:
             path = self._prefix_re.sub("", path, count=1) or "/"
         return path
+
+    def goal(self, e) -> str | None:
+        """The goal an event reaches, or None: a key event (GA4 conversion) or a visit to a goal page."""
+        if e.type == "conversion":
+            g = e.props.get("goal")
+            return (g or "conversion") if self.key_conversions is None or g in self.key_conversions else None
+        if e.type == "pageview" and self.goal_pages and e.url:
+            path = self.normalize(e.url)
+            return next((label for rx, label in self.goal_pages if rx.search(path)), None)
+        return None
 
     def page(self, url: str) -> PageRule | None:
         path = self.normalize(url)
