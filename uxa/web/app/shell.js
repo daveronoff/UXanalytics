@@ -316,34 +316,34 @@ var b = class extends HTMLElement {
 };
 b.elementStyles = [], b.shadowRootOptions = { mode: "open" }, b[_("elementProperties")] = /* @__PURE__ */ new Map(), b[_("finalized")] = /* @__PURE__ */ new Map(), oe?.({ ReactiveElement: b }), (re.reactiveElementVersions ??= []).push("2.1.2");
 // node_modules/lit-html/lit-html.js
-var x = globalThis, ce = (e) => e, le = x.trustedTypes, ue = le ? le.createPolicy("lit-html", { createHTML: (e) => e }) : void 0, de = "$lit$", S = `lit$${Math.random().toFixed(9).slice(2)}$`, fe = "?" + S, pe = `<${fe}>`, C = document, me = () => C.createComment(""), he = (e) => e === null || typeof e != "object" && typeof e != "function", ge = Array.isArray, _e = (e) => ge(e) || typeof e?.[Symbol.iterator] == "function", ve = "[ 	\n\f\r]", ye = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, be = /-->/g, xe = />/g, Se = RegExp(`>|${ve}(?:([^\\s"'>=/]+)(${ve}*=${ve}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`, "g"), Ce = /'/g, we = /"/g, Te = /^(?:script|style|textarea|title)$/i, Ee = (e) => (t, ...n) => ({
+var x = globalThis, ce = (e) => e, le = x.trustedTypes, ue = le ? le.createPolicy("lit-html", { createHTML: (e) => e }) : void 0, de = "$lit$", S = `lit$${Math.random().toFixed(9).slice(2)}$`, fe = "?" + S, pe = `<${fe}>`, me = document, he = () => me.createComment(""), ge = (e) => e === null || typeof e != "object" && typeof e != "function", _e = Array.isArray, ve = (e) => _e(e) || typeof e?.[Symbol.iterator] == "function", ye = "[ 	\n\f\r]", be = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, xe = /-->/g, Se = />/g, Ce = RegExp(`>|${ye}(?:([^\\s"'>=/]+)(${ye}*=${ye}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`, "g"), we = /'/g, Te = /"/g, Ee = /^(?:script|style|textarea|title)$/i, De = (e) => (t, ...n) => ({
 	_$litType$: e,
 	strings: t,
 	values: n
-}), w = Ee(1), De = Ee(2), T = Symbol.for("lit-noChange"), E = Symbol.for("lit-nothing"), Oe = /* @__PURE__ */ new WeakMap(), ke = C.createTreeWalker(C, 129);
-function Ae(e, t) {
-	if (!ge(e) || !e.hasOwnProperty("raw")) throw Error("invalid template strings array");
+}), C = De(1), Oe = De(2), w = Symbol.for("lit-noChange"), T = Symbol.for("lit-nothing"), ke = /* @__PURE__ */ new WeakMap(), Ae = me.createTreeWalker(me, 129);
+function je(e, t) {
+	if (!_e(e) || !e.hasOwnProperty("raw")) throw Error("invalid template strings array");
 	return ue === void 0 ? t : ue.createHTML(t);
 }
-var je = (e, t) => {
-	let n = e.length - 1, r = [], i, a = t === 2 ? "<svg>" : t === 3 ? "<math>" : "", o = ye;
+var Me = (e, t) => {
+	let n = e.length - 1, r = [], i, a = t === 2 ? "<svg>" : t === 3 ? "<math>" : "", o = be;
 	for (let t = 0; t < n; t++) {
 		let n = e[t], s, c, l = -1, u = 0;
-		for (; u < n.length && (o.lastIndex = u, c = o.exec(n), c !== null);) u = o.lastIndex, o === ye ? c[1] === "!--" ? o = be : c[1] === void 0 ? c[2] === void 0 ? c[3] !== void 0 && (o = Se) : (Te.test(c[2]) && (i = RegExp("</" + c[2], "g")), o = Se) : o = xe : o === Se ? c[0] === ">" ? (o = i ?? ye, l = -1) : c[1] === void 0 ? l = -2 : (l = o.lastIndex - c[2].length, s = c[1], o = c[3] === void 0 ? Se : c[3] === "\"" ? we : Ce) : o === we || o === Ce ? o = Se : o === be || o === xe ? o = ye : (o = Se, i = void 0);
-		let d = o === Se && e[t + 1].startsWith("/>") ? " " : "";
-		a += o === ye ? n + pe : l >= 0 ? (r.push(s), n.slice(0, l) + de + n.slice(l) + S + d) : n + S + (l === -2 ? t : d);
+		for (; u < n.length && (o.lastIndex = u, c = o.exec(n), c !== null);) u = o.lastIndex, o === be ? c[1] === "!--" ? o = xe : c[1] === void 0 ? c[2] === void 0 ? c[3] !== void 0 && (o = Ce) : (Ee.test(c[2]) && (i = RegExp("</" + c[2], "g")), o = Ce) : o = Se : o === Ce ? c[0] === ">" ? (o = i ?? be, l = -1) : c[1] === void 0 ? l = -2 : (l = o.lastIndex - c[2].length, s = c[1], o = c[3] === void 0 ? Ce : c[3] === "\"" ? Te : we) : o === Te || o === we ? o = Ce : o === xe || o === Se ? o = be : (o = Ce, i = void 0);
+		let d = o === Ce && e[t + 1].startsWith("/>") ? " " : "";
+		a += o === be ? n + pe : l >= 0 ? (r.push(s), n.slice(0, l) + de + n.slice(l) + S + d) : n + S + (l === -2 ? t : d);
 	}
-	return [Ae(e, a + (e[n] || "<?>") + (t === 2 ? "</svg>" : t === 3 ? "</math>" : "")), r];
-}, Me = class e {
+	return [je(e, a + (e[n] || "<?>") + (t === 2 ? "</svg>" : t === 3 ? "</math>" : "")), r];
+}, Ne = class e {
 	constructor({ strings: t, _$litType$: n }, r) {
 		let i;
 		this.parts = [];
-		let a = 0, o = 0, s = t.length - 1, c = this.parts, [l, u] = je(t, n);
-		if (this.el = e.createElement(l, r), ke.currentNode = this.el.content, n === 2 || n === 3) {
+		let a = 0, o = 0, s = t.length - 1, c = this.parts, [l, u] = Me(t, n);
+		if (this.el = e.createElement(l, r), Ae.currentNode = this.el.content, n === 2 || n === 3) {
 			let e = this.el.content.firstChild;
 			e.replaceWith(...e.childNodes);
 		}
-		for (; (i = ke.nextNode()) !== null && c.length < s;) {
+		for (; (i = Ae.nextNode()) !== null && c.length < s;) {
 			if (i.nodeType === 1) {
 				if (i.hasAttributes()) for (let e of i.getAttributeNames()) if (e.endsWith(de)) {
 					let t = u[o++], n = i.getAttribute(e).split(S), r = /([.?@])?(.*)/.exec(t);
@@ -352,21 +352,21 @@ var je = (e, t) => {
 						index: a,
 						name: r[2],
 						strings: n,
-						ctor: r[1] === "." ? Le : r[1] === "?" ? Re : r[1] === "@" ? ze : Ie
+						ctor: r[1] === "." ? Re : r[1] === "?" ? ze : r[1] === "@" ? Be : Le
 					}), i.removeAttribute(e);
 				} else e.startsWith(S) && (c.push({
 					type: 6,
 					index: a
 				}), i.removeAttribute(e));
-				if (Te.test(i.tagName)) {
+				if (Ee.test(i.tagName)) {
 					let e = i.textContent.split(S), t = e.length - 1;
 					if (t > 0) {
 						i.textContent = le ? le.emptyScript : "";
-						for (let n = 0; n < t; n++) i.append(e[n], me()), ke.nextNode(), c.push({
+						for (let n = 0; n < t; n++) i.append(e[n], he()), Ae.nextNode(), c.push({
 							type: 2,
 							index: ++a
 						});
-						i.append(e[t], me());
+						i.append(e[t], he());
 					}
 				}
 			} else if (i.nodeType === 8) {
@@ -386,16 +386,16 @@ var je = (e, t) => {
 		}
 	}
 	static createElement(e, t) {
-		let n = C.createElement("template");
+		let n = me.createElement("template");
 		return n.innerHTML = e, n;
 	}
 };
-function Ne(e, t, n = e, r) {
-	if (t === T) return t;
-	let i = r === void 0 ? n._$Cl : n._$Co?.[r], a = he(t) ? void 0 : t._$litDirective$;
-	return i?.constructor !== a && (i?._$AO?.(!1), a === void 0 ? i = void 0 : (i = new a(e), i._$AT(e, n, r)), r === void 0 ? n._$Cl = i : (n._$Co ??= [])[r] = i), i !== void 0 && (t = Ne(e, i._$AS(e, t.values), i, r)), t;
+function Pe(e, t, n = e, r) {
+	if (t === w) return t;
+	let i = r === void 0 ? n._$Cl : n._$Co?.[r], a = ge(t) ? void 0 : t._$litDirective$;
+	return i?.constructor !== a && (i?._$AO?.(!1), a === void 0 ? i = void 0 : (i = new a(e), i._$AT(e, n, r)), r === void 0 ? n._$Cl = i : (n._$Co ??= [])[r] = i), i !== void 0 && (t = Pe(e, i._$AS(e, t.values), i, r)), t;
 }
-var Pe = class {
+var Fe = class {
 	constructor(e, t) {
 		this._$AV = [], this._$AN = void 0, this._$AD = e, this._$AM = t;
 	}
@@ -406,28 +406,28 @@ var Pe = class {
 		return this._$AM._$AU;
 	}
 	u(e) {
-		let { el: { content: t }, parts: n } = this._$AD, r = (e?.creationScope ?? C).importNode(t, !0);
-		ke.currentNode = r;
-		let i = ke.nextNode(), a = 0, o = 0, s = n[0];
+		let { el: { content: t }, parts: n } = this._$AD, r = (e?.creationScope ?? me).importNode(t, !0);
+		Ae.currentNode = r;
+		let i = Ae.nextNode(), a = 0, o = 0, s = n[0];
 		for (; s !== void 0;) {
 			if (a === s.index) {
 				let t;
-				s.type === 2 ? t = new Fe(i, i.nextSibling, this, e) : s.type === 1 ? t = new s.ctor(i, s.name, s.strings, this, e) : s.type === 6 && (t = new Be(i, this, e)), this._$AV.push(t), s = n[++o];
+				s.type === 2 ? t = new Ie(i, i.nextSibling, this, e) : s.type === 1 ? t = new s.ctor(i, s.name, s.strings, this, e) : s.type === 6 && (t = new Ve(i, this, e)), this._$AV.push(t), s = n[++o];
 			}
-			a !== s?.index && (i = ke.nextNode(), a++);
+			a !== s?.index && (i = Ae.nextNode(), a++);
 		}
-		return ke.currentNode = C, r;
+		return Ae.currentNode = me, r;
 	}
 	p(e) {
 		let t = 0;
 		for (let n of this._$AV) n !== void 0 && (n.strings === void 0 ? n._$AI(e[t]) : (n._$AI(e, n, t), t += n.strings.length - 2)), t++;
 	}
-}, Fe = class e {
+}, Ie = class e {
 	get _$AU() {
 		return this._$AM?._$AU ?? this._$Cv;
 	}
 	constructor(e, t, n, r) {
-		this.type = 2, this._$AH = E, this._$AN = void 0, this._$AA = e, this._$AB = t, this._$AM = n, this.options = r, this._$Cv = r?.isConnected ?? !0;
+		this.type = 2, this._$AH = T, this._$AN = void 0, this._$AA = e, this._$AB = t, this._$AM = n, this.options = r, this._$Cv = r?.isConnected ?? !0;
 	}
 	get parentNode() {
 		let e = this._$AA.parentNode, t = this._$AM;
@@ -440,7 +440,7 @@ var Pe = class {
 		return this._$AB;
 	}
 	_$AI(e, t = this) {
-		e = Ne(this, e, t), he(e) ? e === E || e == null || e === "" ? (this._$AH !== E && this._$AR(), this._$AH = E) : e !== this._$AH && e !== T && this._(e) : e._$litType$ === void 0 ? e.nodeType === void 0 ? _e(e) ? this.k(e) : this._(e) : this.T(e) : this.$(e);
+		e = Pe(this, e, t), ge(e) ? e === T || e == null || e === "" ? (this._$AH !== T && this._$AR(), this._$AH = T) : e !== this._$AH && e !== w && this._(e) : e._$litType$ === void 0 ? e.nodeType === void 0 ? ve(e) ? this.k(e) : this._(e) : this.T(e) : this.$(e);
 	}
 	O(e) {
 		return this._$AA.parentNode.insertBefore(e, this._$AB);
@@ -449,24 +449,24 @@ var Pe = class {
 		this._$AH !== e && (this._$AR(), this._$AH = this.O(e));
 	}
 	_(e) {
-		this._$AH !== E && he(this._$AH) ? this._$AA.nextSibling.data = e : this.T(C.createTextNode(e)), this._$AH = e;
+		this._$AH !== T && ge(this._$AH) ? this._$AA.nextSibling.data = e : this.T(me.createTextNode(e)), this._$AH = e;
 	}
 	$(e) {
-		let { values: t, _$litType$: n } = e, r = typeof n == "number" ? this._$AC(e) : (n.el === void 0 && (n.el = Me.createElement(Ae(n.h, n.h[0]), this.options)), n);
+		let { values: t, _$litType$: n } = e, r = typeof n == "number" ? this._$AC(e) : (n.el === void 0 && (n.el = Ne.createElement(je(n.h, n.h[0]), this.options)), n);
 		if (this._$AH?._$AD === r) this._$AH.p(t);
 		else {
-			let e = new Pe(r, this), n = e.u(this.options);
+			let e = new Fe(r, this), n = e.u(this.options);
 			e.p(t), this.T(n), this._$AH = e;
 		}
 	}
 	_$AC(e) {
-		let t = Oe.get(e.strings);
-		return t === void 0 && Oe.set(e.strings, t = new Me(e)), t;
+		let t = ke.get(e.strings);
+		return t === void 0 && ke.set(e.strings, t = new Ne(e)), t;
 	}
 	k(t) {
-		ge(this._$AH) || (this._$AH = [], this._$AR());
+		_e(this._$AH) || (this._$AH = [], this._$AR());
 		let n = this._$AH, r, i = 0;
-		for (let a of t) i === n.length ? n.push(r = new e(this.O(me()), this.O(me()), this, this.options)) : r = n[i], r._$AI(a), i++;
+		for (let a of t) i === n.length ? n.push(r = new e(this.O(he()), this.O(he()), this, this.options)) : r = n[i], r._$AI(a), i++;
 		i < n.length && (this._$AR(r && r._$AB.nextSibling, i), n.length = i);
 	}
 	_$AR(e = this._$AA.nextSibling, t) {
@@ -478,7 +478,7 @@ var Pe = class {
 	setConnected(e) {
 		this._$AM === void 0 && (this._$Cv = e, this._$AP?.(e));
 	}
-}, Ie = class {
+}, Le = class {
 	get tagName() {
 		return this.element.tagName;
 	}
@@ -486,47 +486,47 @@ var Pe = class {
 		return this._$AM._$AU;
 	}
 	constructor(e, t, n, r, i) {
-		this.type = 1, this._$AH = E, this._$AN = void 0, this.element = e, this.name = t, this._$AM = r, this.options = i, n.length > 2 || n[0] !== "" || n[1] !== "" ? (this._$AH = Array(n.length - 1).fill(/* @__PURE__ */ new String()), this.strings = n) : this._$AH = E;
+		this.type = 1, this._$AH = T, this._$AN = void 0, this.element = e, this.name = t, this._$AM = r, this.options = i, n.length > 2 || n[0] !== "" || n[1] !== "" ? (this._$AH = Array(n.length - 1).fill(/* @__PURE__ */ new String()), this.strings = n) : this._$AH = T;
 	}
 	_$AI(e, t = this, n, r) {
 		let i = this.strings, a = !1;
-		if (i === void 0) e = Ne(this, e, t, 0), a = !he(e) || e !== this._$AH && e !== T, a && (this._$AH = e);
+		if (i === void 0) e = Pe(this, e, t, 0), a = !ge(e) || e !== this._$AH && e !== w, a && (this._$AH = e);
 		else {
 			let r = e, o, s;
-			for (e = i[0], o = 0; o < i.length - 1; o++) s = Ne(this, r[n + o], t, o), s === T && (s = this._$AH[o]), a ||= !he(s) || s !== this._$AH[o], s === E ? e = E : e !== E && (e += (s ?? "") + i[o + 1]), this._$AH[o] = s;
+			for (e = i[0], o = 0; o < i.length - 1; o++) s = Pe(this, r[n + o], t, o), s === w && (s = this._$AH[o]), a ||= !ge(s) || s !== this._$AH[o], s === T ? e = T : e !== T && (e += (s ?? "") + i[o + 1]), this._$AH[o] = s;
 		}
 		a && !r && this.j(e);
 	}
 	j(e) {
-		e === E ? this.element.removeAttribute(this.name) : this.element.setAttribute(this.name, e ?? "");
+		e === T ? this.element.removeAttribute(this.name) : this.element.setAttribute(this.name, e ?? "");
 	}
-}, Le = class extends Ie {
+}, Re = class extends Le {
 	constructor() {
 		super(...arguments), this.type = 3;
 	}
 	j(e) {
-		this.element[this.name] = e === E ? void 0 : e;
+		this.element[this.name] = e === T ? void 0 : e;
 	}
-}, Re = class extends Ie {
+}, ze = class extends Le {
 	constructor() {
 		super(...arguments), this.type = 4;
 	}
 	j(e) {
-		this.element.toggleAttribute(this.name, !!e && e !== E);
+		this.element.toggleAttribute(this.name, !!e && e !== T);
 	}
-}, ze = class extends Ie {
+}, Be = class extends Le {
 	constructor(e, t, n, r, i) {
 		super(e, t, n, r, i), this.type = 5;
 	}
 	_$AI(e, t = this) {
-		if ((e = Ne(this, e, t, 0) ?? E) === T) return;
-		let n = this._$AH, r = e === E && n !== E || e.capture !== n.capture || e.once !== n.once || e.passive !== n.passive, i = e !== E && (n === E || r);
+		if ((e = Pe(this, e, t, 0) ?? T) === w) return;
+		let n = this._$AH, r = e === T && n !== T || e.capture !== n.capture || e.once !== n.once || e.passive !== n.passive, i = e !== T && (n === T || r);
 		r && this.element.removeEventListener(this.name, this, n), i && this.element.addEventListener(this.name, this, e), this._$AH = e;
 	}
 	handleEvent(e) {
 		typeof this._$AH == "function" ? this._$AH.call(this.options?.host ?? this.element, e) : this._$AH.handleEvent(e);
 	}
-}, Be = class {
+}, Ve = class {
 	constructor(e, t, n) {
 		this.element = e, this.type = 6, this._$AN = void 0, this._$AM = t, this.options = n;
 	}
@@ -534,18 +534,18 @@ var Pe = class {
 		return this._$AM._$AU;
 	}
 	_$AI(e) {
-		Ne(this, e);
+		Pe(this, e);
 	}
 };
-(0, x.litHtmlPolyfillSupport)?.(Me, Fe), (x.litHtmlVersions ??= []).push("3.3.3");
-var Ve = (e, t, n) => {
+(0, x.litHtmlPolyfillSupport)?.(Ne, Ie), (x.litHtmlVersions ??= []).push("3.3.3");
+var He = (e, t, n) => {
 	let r = n?.renderBefore ?? t, i = r._$litPart$;
 	if (i === void 0) {
 		let e = n?.renderBefore ?? null;
-		r._$litPart$ = i = new Fe(t.insertBefore(me(), e), e, void 0, n ?? {});
+		r._$litPart$ = i = new Ie(t.insertBefore(he(), e), e, void 0, n ?? {});
 	}
 	return i._$AI(e), i;
-}, He = globalThis, D = class extends b {
+}, Ue = globalThis, E = class extends b {
 	constructor() {
 		super(...arguments), this.renderOptions = { host: this }, this._$Do = void 0;
 	}
@@ -555,7 +555,7 @@ var Ve = (e, t, n) => {
 	}
 	update(e) {
 		let t = this.render();
-		this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = Ve(t, this.renderRoot, this.renderOptions);
+		this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = He(t, this.renderRoot, this.renderOptions);
 	}
 	connectedCallback() {
 		super.connectedCallback(), this._$Do?.setConnected(!0);
@@ -564,22 +564,22 @@ var Ve = (e, t, n) => {
 		super.disconnectedCallback(), this._$Do?.setConnected(!1);
 	}
 	render() {
-		return T;
+		return w;
 	}
 };
-D._$litElement$ = !0, D.finalized = !0, He.litElementHydrateSupport?.({ LitElement: D }), (0, He.litElementPolyfillSupport)?.({ LitElement: D }), (He.litElementVersions ??= []).push("4.2.2");
+E._$litElement$ = !0, E.finalized = !0, Ue.litElementHydrateSupport?.({ LitElement: E }), (0, Ue.litElementPolyfillSupport)?.({ LitElement: E }), (Ue.litElementVersions ??= []).push("4.2.2");
 // node_modules/lit-html/directive.js
-var Ue = {
+var We = {
 	ATTRIBUTE: 1,
 	CHILD: 2,
 	PROPERTY: 3,
 	BOOLEAN_ATTRIBUTE: 4,
 	EVENT: 5,
 	ELEMENT: 6
-}, We = (e) => (...t) => ({
+}, Ge = (e) => (...t) => ({
 	_$litDirective$: e,
 	values: t
-}), Ge = class {
+}), Ke = class {
 	constructor(e) {}
 	get _$AU() {
 		return this._$AM._$AU;
@@ -593,13 +593,13 @@ var Ue = {
 	update(e, t) {
 		return this.render(...t);
 	}
-}, Ke = class extends Ge {
+}, qe = class extends Ke {
 	constructor(e) {
-		if (super(e), this.it = E, e.type !== Ue.CHILD) throw Error(this.constructor.directiveName + "() can only be used in child bindings");
+		if (super(e), this.it = T, e.type !== We.CHILD) throw Error(this.constructor.directiveName + "() can only be used in child bindings");
 	}
 	render(e) {
-		if (e === E || e == null) return this._t = void 0, this.it = e;
-		if (e === T) return e;
+		if (e === T || e == null) return this._t = void 0, this.it = e;
+		if (e === w) return e;
 		if (typeof e != "string") throw Error(this.constructor.directiveName + "() called with a non-string value");
 		if (e === this.it) return this._t;
 		this.it = e;
@@ -611,27 +611,27 @@ var Ue = {
 		};
 	}
 };
-Ke.directiveName = "unsafeHTML", Ke.resultType = 1;
-var O = We(Ke);
+qe.directiveName = "unsafeHTML", qe.resultType = 1;
+var D = Ge(qe);
 // node_modules/tslib/tslib.es6.mjs
-function k(e, t, n, r) {
+function O(e, t, n, r) {
 	var i = arguments.length, a = i < 3 ? t : r === null ? r = Object.getOwnPropertyDescriptor(t, n) : r, o;
 	if (typeof Reflect == "object" && typeof Reflect.decorate == "function") a = Reflect.decorate(e, t, n, r);
 	else for (var s = e.length - 1; s >= 0; s--) (o = e[s]) && (a = (i < 3 ? o(a) : i > 3 ? o(t, n, a) : o(t, n)) || a);
 	return i > 3 && a && Object.defineProperty(t, n, a), a;
 }
 // node_modules/@lit/reactive-element/decorators/custom-element.js
-var A = (e) => (t, n) => {
+var k = (e) => (t, n) => {
 	n === void 0 ? customElements.define(e, t) : n.addInitializer(() => {
 		customElements.define(e, t);
 	});
-}, qe = {
+}, Je = {
 	attribute: !0,
 	type: String,
 	converter: v,
 	reflect: !1,
 	hasChanged: y
-}, Je = (e = qe, t, n) => {
+}, Ye = (e = Je, t, n) => {
 	let { kind: r, metadata: i } = n, a = globalThis.litPropertyMetadata.get(i);
 	if (a === void 0 && globalThis.litPropertyMetadata.set(i, a = /* @__PURE__ */ new Map()), r === "setter" && ((e = Object.create(e)).wrapped = !0), a.set(n.name, e), r === "accessor") {
 		let { name: r } = n;
@@ -654,24 +654,24 @@ var A = (e) => (t, n) => {
 	}
 	throw Error("Unsupported decorator location: " + r);
 };
-function j(e) {
-	return (t, n) => typeof n == "object" ? Je(e, t, n) : ((e, t, n) => {
+function A(e) {
+	return (t, n) => typeof n == "object" ? Ye(e, t, n) : ((e, t, n) => {
 		let r = t.hasOwnProperty(n);
 		return t.constructor.createProperty(n, e), r ? Object.getOwnPropertyDescriptor(t, n) : void 0;
 	})(e, t, n);
 }
 // node_modules/@lit/reactive-element/decorators/state.js
-function M(e) {
-	return j({
+function j(e) {
+	return A({
 		...e,
 		state: !0,
 		attribute: !1
 	});
 }
 // node_modules/@lit/reactive-element/decorators/base.js
-var Ye = (e, t, n) => (n.configurable = !0, n.enumerable = !0, Reflect.decorate && typeof t != "object" && Object.defineProperty(e, t, n), n);
+var Xe = (e, t, n) => (n.configurable = !0, n.enumerable = !0, Reflect.decorate && typeof t != "object" && Object.defineProperty(e, t, n), n);
 // node_modules/@lit/reactive-element/decorators/query.js
-function N(e, t) {
+function M(e, t) {
 	return (n, r, i) => {
 		let a = (t) => t.renderRoot?.querySelector(e) ?? null;
 		if (t) {
@@ -686,46 +686,46 @@ function N(e, t) {
 					}
 				};
 			})();
-			return Ye(n, r, { get() {
+			return Xe(n, r, { get() {
 				let n = e.call(this);
 				return n === void 0 && (n = a(this), (n !== null || this.hasUpdated) && t.call(this, n)), n;
 			} });
 		}
-		return Ye(n, r, { get() {
+		return Xe(n, r, { get() {
 			return a(this);
 		} });
 	};
 }
 // node_modules/@lit/reactive-element/decorators/query-all.js
-var Xe;
-function Ze(e) {
-	return (t, n) => Ye(t, n, { get() {
-		return (this.renderRoot ?? (Xe ??= document.createDocumentFragment())).querySelectorAll(e);
+var Ze;
+function Qe(e) {
+	return (t, n) => Xe(t, n, { get() {
+		return (this.renderRoot ?? (Ze ??= document.createDocumentFragment())).querySelectorAll(e);
 	} });
 }
 // node_modules/@lit/reactive-element/decorators/query-assigned-elements.js
-function Qe(e) {
+function $e(e) {
 	return (t, n) => {
 		let { slot: r, selector: i } = e ?? {}, a = "slot" + (r ? `[name=${r}]` : ":not([name])");
-		return Ye(t, n, { get() {
+		return Xe(t, n, { get() {
 			let t = (this.renderRoot?.querySelector(a))?.assignedElements(e) ?? [];
 			return i === void 0 ? t : t.filter((e) => e.matches(i));
 		} });
 	};
 }
 // node_modules/@lit/reactive-element/decorators/query-assigned-nodes.js
-function $e(e) {
+function et(e) {
 	return (t, n) => {
 		let { slot: r } = e ?? {}, i = "slot" + (r ? `[name=${r}]` : ":not([name])");
-		return Ye(t, n, { get() {
+		return Xe(t, n, { get() {
 			return (this.renderRoot?.querySelector(i))?.assignedNodes(e) ?? [];
 		} });
 	};
 }
 // node_modules/@material/web/internal/controller/attachable-controller.js
-var et = Symbol("attachableController"), tt = new MutationObserver((e) => {
-	for (let t of e) t.target[et]?.hostConnected();
-}), nt = class {
+var tt = Symbol("attachableController"), nt = new MutationObserver((e) => {
+	for (let t of e) t.target[tt]?.hostConnected();
+}), rt = class {
 	get htmlFor() {
 		return this.host.getAttribute("for");
 	}
@@ -739,7 +739,7 @@ var et = Symbol("attachableController"), tt = new MutationObserver((e) => {
 		e ? this.attach(e) : this.detach();
 	}
 	constructor(e, t) {
-		this.host = e, this.onControlChange = t, this.currentControl = null, e.addController(this), e[et] = this, tt?.observe(e, { attributeFilter: ["for"] });
+		this.host = e, this.onControlChange = t, this.currentControl = null, e.addController(this), e[tt] = this, nt?.observe(e, { attributeFilter: ["for"] });
 	}
 	attach(e) {
 		e !== this.currentControl && (this.setCurrentControl(e), this.host.removeAttribute("for"));
@@ -756,13 +756,13 @@ var et = Symbol("attachableController"), tt = new MutationObserver((e) => {
 	setCurrentControl(e) {
 		this.onControlChange(this.currentControl, e), this.currentControl = e;
 	}
-}, rt = [
+}, it = [
 	"focusin",
 	"focusout",
 	"pointerdown"
-], it = class extends D {
+], at = class extends E {
 	constructor() {
-		super(...arguments), this.visible = !1, this.inward = !1, this.attachableController = new nt(this, this.onControlChange.bind(this));
+		super(...arguments), this.visible = !1, this.inward = !1, this.attachableController = new rt(this, this.onControlChange.bind(this));
 	}
 	get htmlFor() {
 		return this.attachableController.htmlFor;
@@ -786,7 +786,7 @@ var et = Symbol("attachableController"), tt = new MutationObserver((e) => {
 		super.connectedCallback(), this.setAttribute("aria-hidden", "true");
 	}
 	handleEvent(e) {
-		if (!e[at]) {
+		if (!e[ot]) {
 			switch (e.type) {
 				default: return;
 				case "focusin":
@@ -795,33 +795,33 @@ var et = Symbol("attachableController"), tt = new MutationObserver((e) => {
 				case "focusout":
 				case "pointerdown": this.visible = !1;
 			}
-			e[at] = !0;
+			e[ot] = !0;
 		}
 	}
 	onControlChange(e, t) {
-		for (let n of rt) e?.removeEventListener(n, this), t?.addEventListener(n, this);
+		for (let n of it) e?.removeEventListener(n, this), t?.addEventListener(n, this);
 	}
 	update(e) {
 		e.has("visible") && this.dispatchEvent(new Event("visibility-changed")), super.update(e);
 	}
 };
-k([j({
+O([A({
 	type: Boolean,
 	reflect: !0
-})], it.prototype, "visible", void 0), k([j({
+})], at.prototype, "visible", void 0), O([A({
 	type: Boolean,
 	reflect: !0
-})], it.prototype, "inward", void 0);
-var at = Symbol("handledByFocusRing"), ot = d`:host{animation-delay:0s,calc(var(--md-focus-ring-duration, 600ms)*.25);animation-duration:calc(var(--md-focus-ring-duration, 600ms)*.25),calc(var(--md-focus-ring-duration, 600ms)*.75);animation-timing-function:cubic-bezier(0.2, 0, 0, 1);box-sizing:border-box;color:var(--md-focus-ring-color, var(--md-sys-color-secondary, #625b71));display:none;pointer-events:none;position:absolute}:host([visible]){display:flex}:host(:not([inward])){animation-name:outward-grow,outward-shrink;border-end-end-radius:calc(var(--md-focus-ring-shape-end-end, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) + var(--md-focus-ring-outward-offset, 2px));border-end-start-radius:calc(var(--md-focus-ring-shape-end-start, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) + var(--md-focus-ring-outward-offset, 2px));border-start-end-radius:calc(var(--md-focus-ring-shape-start-end, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) + var(--md-focus-ring-outward-offset, 2px));border-start-start-radius:calc(var(--md-focus-ring-shape-start-start, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) + var(--md-focus-ring-outward-offset, 2px));inset:calc(-1*var(--md-focus-ring-outward-offset, 2px));outline:var(--md-focus-ring-width, 3px) solid currentColor}:host([inward]){animation-name:inward-grow,inward-shrink;border-end-end-radius:calc(var(--md-focus-ring-shape-end-end, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) - var(--md-focus-ring-inward-offset, 0px));border-end-start-radius:calc(var(--md-focus-ring-shape-end-start, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) - var(--md-focus-ring-inward-offset, 0px));border-start-end-radius:calc(var(--md-focus-ring-shape-start-end, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) - var(--md-focus-ring-inward-offset, 0px));border-start-start-radius:calc(var(--md-focus-ring-shape-start-start, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) - var(--md-focus-ring-inward-offset, 0px));border:var(--md-focus-ring-width, 3px) solid currentColor;inset:var(--md-focus-ring-inward-offset, 0px)}@keyframes outward-grow{from{outline-width:0}to{outline-width:var(--md-focus-ring-active-width, 8px)}}@keyframes outward-shrink{from{outline-width:var(--md-focus-ring-active-width, 8px)}}@keyframes inward-grow{from{border-width:0}to{border-width:var(--md-focus-ring-active-width, 8px)}}@keyframes inward-shrink{from{border-width:var(--md-focus-ring-active-width, 8px)}}@media(prefers-reduced-motion){:host{animation:none}}
+})], at.prototype, "inward", void 0);
+var ot = Symbol("handledByFocusRing"), st = d`:host{animation-delay:0s,calc(var(--md-focus-ring-duration, 600ms)*.25);animation-duration:calc(var(--md-focus-ring-duration, 600ms)*.25),calc(var(--md-focus-ring-duration, 600ms)*.75);animation-timing-function:cubic-bezier(0.2, 0, 0, 1);box-sizing:border-box;color:var(--md-focus-ring-color, var(--md-sys-color-secondary, #625b71));display:none;pointer-events:none;position:absolute}:host([visible]){display:flex}:host(:not([inward])){animation-name:outward-grow,outward-shrink;border-end-end-radius:calc(var(--md-focus-ring-shape-end-end, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) + var(--md-focus-ring-outward-offset, 2px));border-end-start-radius:calc(var(--md-focus-ring-shape-end-start, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) + var(--md-focus-ring-outward-offset, 2px));border-start-end-radius:calc(var(--md-focus-ring-shape-start-end, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) + var(--md-focus-ring-outward-offset, 2px));border-start-start-radius:calc(var(--md-focus-ring-shape-start-start, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) + var(--md-focus-ring-outward-offset, 2px));inset:calc(-1*var(--md-focus-ring-outward-offset, 2px));outline:var(--md-focus-ring-width, 3px) solid currentColor}:host([inward]){animation-name:inward-grow,inward-shrink;border-end-end-radius:calc(var(--md-focus-ring-shape-end-end, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) - var(--md-focus-ring-inward-offset, 0px));border-end-start-radius:calc(var(--md-focus-ring-shape-end-start, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) - var(--md-focus-ring-inward-offset, 0px));border-start-end-radius:calc(var(--md-focus-ring-shape-start-end, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) - var(--md-focus-ring-inward-offset, 0px));border-start-start-radius:calc(var(--md-focus-ring-shape-start-start, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) - var(--md-focus-ring-inward-offset, 0px));border:var(--md-focus-ring-width, 3px) solid currentColor;inset:var(--md-focus-ring-inward-offset, 0px)}@keyframes outward-grow{from{outline-width:0}to{outline-width:var(--md-focus-ring-active-width, 8px)}}@keyframes outward-shrink{from{outline-width:var(--md-focus-ring-active-width, 8px)}}@keyframes inward-grow{from{border-width:0}to{border-width:var(--md-focus-ring-active-width, 8px)}}@keyframes inward-shrink{from{border-width:var(--md-focus-ring-active-width, 8px)}}@media(prefers-reduced-motion){:host{animation:none}}
 `;
-ot.styleSheet;
+st.styleSheet;
 // node_modules/@material/web/focus/md-focus-ring.js
-var st = class extends it {};
-st.styles = [ot], st = k([A("md-focus-ring")], st);
+var ct = class extends at {};
+ct.styles = [st], ct = O([k("md-focus-ring")], ct);
 // node_modules/lit-html/directives/class-map.js
-var ct = We(class extends Ge {
+var N = Ge(class extends Ke {
 	constructor(e) {
-		if (super(e), e.type !== Ue.ATTRIBUTE || e.name !== "class" || e.strings?.length > 2) throw Error("`classMap()` can only be used in the `class` attribute and must be the only part in the attribute.");
+		if (super(e), e.type !== We.ATTRIBUTE || e.name !== "class" || e.strings?.length > 2) throw Error("`classMap()` can only be used in the `class` attribute and must be the only part in the attribute.");
 	}
 	render(e) {
 		return " " + Object.keys(e).filter((t) => e[t]).join(" ") + " ";
@@ -838,7 +838,7 @@ var ct = We(class extends Ge {
 			let r = !!t[e];
 			r === this.st.has(e) || this.nt?.has(e) || (r ? (n.add(e), this.st.add(e)) : (n.remove(e), this.st.delete(e)));
 		}
-		return T;
+		return w;
 	}
 }), P = {
 	STANDARD: "cubic-bezier(0.2, 0, 0, 1)",
@@ -872,9 +872,9 @@ var vt = [
 	"pointerenter",
 	"pointerleave",
 	"pointerup"
-], yt = 150, bt = window.matchMedia("(forced-colors: active)"), xt = class extends D {
+], yt = 150, bt = window.matchMedia("(forced-colors: active)"), xt = class extends E {
 	constructor() {
-		super(...arguments), this.disabled = !1, this.hovered = !1, this.pressed = !1, this.rippleSize = "", this.rippleScale = "", this.initialSize = 0, this.state = F.INACTIVE, this.attachableController = new nt(this, this.onControlChange.bind(this));
+		super(...arguments), this.disabled = !1, this.hovered = !1, this.pressed = !1, this.rippleSize = "", this.rippleScale = "", this.initialSize = 0, this.state = F.INACTIVE, this.attachableController = new rt(this, this.onControlChange.bind(this));
 	}
 	get htmlFor() {
 		return this.attachableController.htmlFor;
@@ -898,7 +898,7 @@ var vt = [
 		super.connectedCallback(), this.setAttribute("aria-hidden", "true");
 	}
 	render() {
-		return w`<div class="surface ${ct({
+		return C`<div class="surface ${N({
 			hovered: this.hovered,
 			pressed: this.pressed
 		})}"></div>`;
@@ -1018,17 +1018,17 @@ var vt = [
 		for (let n of vt) e?.removeEventListener(n, this), t?.addEventListener(n, this);
 	}
 };
-k([j({
+O([A({
 	type: Boolean,
 	reflect: !0
-})], xt.prototype, "disabled", void 0), k([M()], xt.prototype, "hovered", void 0), k([M()], xt.prototype, "pressed", void 0), k([N(".surface")], xt.prototype, "mdRoot", void 0);
+})], xt.prototype, "disabled", void 0), O([j()], xt.prototype, "hovered", void 0), O([j()], xt.prototype, "pressed", void 0), O([M(".surface")], xt.prototype, "mdRoot", void 0);
 // node_modules/@material/web/ripple/internal/ripple-styles.cssresult.js
 var St = d`:host{display:flex;margin:auto;pointer-events:none}:host([disabled]){display:none}@media(forced-colors: active){:host{display:none}}:host,.surface{border-radius:inherit;position:absolute;inset:0;overflow:hidden}.surface{-webkit-tap-highlight-color:rgba(0,0,0,0)}.surface::before,.surface::after{content:"";opacity:0;position:absolute}.surface::before{background-color:var(--md-ripple-hover-color, var(--md-sys-color-on-surface, #1d1b20));inset:0;transition:opacity 15ms linear,background-color 15ms linear}.surface::after{background:radial-gradient(closest-side, var(--md-ripple-pressed-color, var(--md-sys-color-on-surface, #1d1b20)) max(100% - 70px, 65%), transparent 100%);transform-origin:center center;transition:opacity 375ms linear}.hovered::before{background-color:var(--md-ripple-hover-color, var(--md-sys-color-on-surface, #1d1b20));opacity:var(--md-ripple-hover-opacity, 0.08)}.pressed::after{opacity:var(--md-ripple-pressed-opacity, 0.12);transition-duration:105ms}
 `;
 St.styleSheet;
 // node_modules/@material/web/ripple/ripple.js
 var Ct = class extends xt {};
-Ct.styles = [St], Ct = k([A("md-ripple")], Ct);
+Ct.styles = [St], Ct = O([k("md-ripple")], Ct);
 // node_modules/lit-html/static.js
 var wt = Symbol.for(""), Tt = (e) => {
 	if (e?.r === wt) return e?._$litStatic$;
@@ -1049,7 +1049,7 @@ var wt = Symbol.for(""), Tt = (e) => {
 		(t = Dt.get(e)) === void 0 && (o.raw = o, Dt.set(e, t = o)), n = s;
 	}
 	return e(t, ...n);
-})(w), kt = /* @__PURE__ */ "role.ariaAtomic.ariaAutoComplete.ariaBusy.ariaChecked.ariaColCount.ariaColIndex.ariaColSpan.ariaCurrent.ariaDisabled.ariaExpanded.ariaHasPopup.ariaHidden.ariaInvalid.ariaKeyShortcuts.ariaLabel.ariaLevel.ariaLive.ariaModal.ariaMultiLine.ariaMultiSelectable.ariaOrientation.ariaPlaceholder.ariaPosInSet.ariaPressed.ariaReadOnly.ariaRequired.ariaRoleDescription.ariaRowCount.ariaRowIndex.ariaRowSpan.ariaSelected.ariaSetSize.ariaSort.ariaValueMax.ariaValueMin.ariaValueNow.ariaValueText".split("."), At = kt.map(Mt);
+})(C), kt = /* @__PURE__ */ "role.ariaAtomic.ariaAutoComplete.ariaBusy.ariaChecked.ariaColCount.ariaColIndex.ariaColSpan.ariaCurrent.ariaDisabled.ariaExpanded.ariaHasPopup.ariaHidden.ariaInvalid.ariaKeyShortcuts.ariaLabel.ariaLevel.ariaLive.ariaModal.ariaMultiLine.ariaMultiSelectable.ariaOrientation.ariaPlaceholder.ariaPosInSet.ariaPressed.ariaReadOnly.ariaRequired.ariaRoleDescription.ariaRowCount.ariaRowIndex.ariaRowSpan.ariaSelected.ariaSetSize.ariaSort.ariaValueMax.ariaValueMin.ariaValueNow.ariaValueText".split("."), At = kt.map(Mt);
 function jt(e) {
 	return At.includes(e);
 }
@@ -1195,7 +1195,7 @@ function Jt(e) {
 			this.disabled = e;
 		}
 	}
-	return t.formAssociated = !0, k([j({ noAccessor: !0 })], t.prototype, "name", null), k([j({
+	return t.formAssociated = !0, O([A({ noAccessor: !0 })], t.prototype, "name", null), O([A({
 		type: Boolean,
 		noAccessor: !0
 	})], t.prototype, "disabled", null), t;
@@ -1227,10 +1227,10 @@ function Yt(e) {
 			});
 		}
 	}
-	return k([j()], t.prototype, "type", void 0), k([j({ reflect: !0 })], t.prototype, "value", void 0), t;
+	return O([A()], t.prototype, "type", void 0), O([A({ reflect: !0 })], t.prototype, "value", void 0), t;
 }
 // node_modules/@material/web/iconbutton/internal/icon-button.js
-var Xt = Pt(Yt(Jt(Gt(D)))), I = class extends Xt {
+var Xt = Pt(Yt(Jt(Gt(E)))), I = class extends Xt {
 	constructor() {
 		super(), this.softDisabled = !1, this.flipIconInRtl = !1, this.href = "", this.download = "", this.target = "", this.ariaLabelSelected = "", this.toggle = !1, this.selected = !1, this.flipIcon = Rt(this, this.flipIconInRtl), Ht(this, "click"), this.addEventListener("click", (e) => {
 			if (this.softDisabled || this.disabled && this.href) {
@@ -1250,33 +1250,33 @@ var Xt = Pt(Yt(Jt(Gt(D)))), I = class extends Xt {
 		this.href && (this.disabled = !1, this.softDisabled = !1);
 	}
 	render() {
-		let e = this.href ? Et`div` : Et`button`, { ariaLabel: t, ariaHasPopup: n, ariaExpanded: r } = this, i = t && this.ariaLabelSelected, a = this.toggle ? this.selected : E, o = E;
+		let e = this.href ? Et`div` : Et`button`, { ariaLabel: t, ariaHasPopup: n, ariaExpanded: r } = this, i = t && this.ariaLabelSelected, a = this.toggle ? this.selected : T, o = T;
 		return this.href || (o = i && this.selected ? this.ariaLabelSelected : t), Ot`<${e}
-        class="icon-button ${ct(this.getRenderClasses())}"
+        class="icon-button ${N(this.getRenderClasses())}"
         id="button"
-        aria-label="${o || E}"
-        aria-haspopup="${!this.href && n || E}"
-        aria-expanded="${!this.href && r || E}"
+        aria-label="${o || T}"
+        aria-haspopup="${!this.href && n || T}"
+        aria-expanded="${!this.href && r || T}"
         aria-pressed="${a}"
-        aria-disabled=${!this.href && this.softDisabled || E}
+        aria-disabled=${!this.href && this.softDisabled || T}
         ?disabled="${!this.href && this.disabled}">
         ${this.renderFocusRing()}
         ${this.renderRipple()}
-        ${this.selected ? E : this.renderIcon()}
-        ${this.selected ? this.renderSelectedIcon() : E}
+        ${this.selected ? T : this.renderIcon()}
+        ${this.selected ? this.renderSelectedIcon() : T}
         ${this.href ? this.renderLink() : this.renderTouchTarget()}
   </${e}>`;
 	}
 	renderLink() {
 		let { ariaLabel: e } = this;
-		return w`
+		return C`
       <a
         class="link"
         id="link"
         href="${this.href}"
-        download="${this.download || E}"
-        target="${this.target || E}"
-        aria-label="${e || E}">
+        download="${this.download || T}"
+        target="${this.target || T}"
+        aria-label="${e || T}">
         ${this.renderTouchTarget()}
       </a>
     `;
@@ -1288,25 +1288,25 @@ var Xt = Pt(Yt(Jt(Gt(D)))), I = class extends Xt {
 		};
 	}
 	renderIcon() {
-		return w`<span class="icon"><slot></slot></span>`;
+		return C`<span class="icon"><slot></slot></span>`;
 	}
 	renderSelectedIcon() {
-		return w`<span class="icon icon--selected"
+		return C`<span class="icon icon--selected"
       ><slot name="selected"><slot></slot></slot
     ></span>`;
 	}
 	renderTouchTarget() {
-		return w`<span class="touch"></span>`;
+		return C`<span class="touch"></span>`;
 	}
 	renderFocusRing() {
-		return w`<md-focus-ring
+		return C`<md-focus-ring
       part="focus-ring"
       for=${this.href ? "link" : "button"}></md-focus-ring>`;
 	}
 	renderRipple() {
 		let e = !this.href && (this.disabled || this.softDisabled);
-		return w`<md-ripple
-      for=${this.href ? "link" : E}
+		return C`<md-ripple
+      for=${this.href ? "link" : T}
       ?disabled="${e}"></md-ripple>`;
 	}
 	connectedCallback() {
@@ -1316,17 +1316,17 @@ var Xt = Pt(Yt(Jt(Gt(D)))), I = class extends Xt {
 I.shadowRootOptions = {
 	mode: "open",
 	delegatesFocus: !0
-}, k([j({
+}, O([A({
 	type: Boolean,
 	attribute: "soft-disabled",
 	reflect: !0
-})], I.prototype, "softDisabled", void 0), k([j({
+})], I.prototype, "softDisabled", void 0), O([A({
 	type: Boolean,
 	attribute: "flip-icon-in-rtl"
-})], I.prototype, "flipIconInRtl", void 0), k([j()], I.prototype, "href", void 0), k([j()], I.prototype, "download", void 0), k([j()], I.prototype, "target", void 0), k([j({ attribute: "aria-label-selected" })], I.prototype, "ariaLabelSelected", void 0), k([j({ type: Boolean })], I.prototype, "toggle", void 0), k([j({
+})], I.prototype, "flipIconInRtl", void 0), O([A()], I.prototype, "href", void 0), O([A()], I.prototype, "download", void 0), O([A()], I.prototype, "target", void 0), O([A({ attribute: "aria-label-selected" })], I.prototype, "ariaLabelSelected", void 0), O([A({ type: Boolean })], I.prototype, "toggle", void 0), O([A({
 	type: Boolean,
 	reflect: !0
-})], I.prototype, "selected", void 0), k([M()], I.prototype, "flipIcon", void 0);
+})], I.prototype, "selected", void 0), O([j()], I.prototype, "flipIcon", void 0);
 // node_modules/@material/web/iconbutton/internal/shared-styles.cssresult.js
 var Zt = d`:host{display:inline-flex;outline:none;-webkit-tap-highlight-color:rgba(0,0,0,0);height:var(--_container-height);width:var(--_container-width);justify-content:center}:host([touch-target=wrapper]){margin:max(0px,(48px - var(--_container-height))/2) max(0px,(48px - var(--_container-width))/2)}md-focus-ring{--md-focus-ring-shape-start-start: var(--_container-shape-start-start);--md-focus-ring-shape-start-end: var(--_container-shape-start-end);--md-focus-ring-shape-end-end: var(--_container-shape-end-end);--md-focus-ring-shape-end-start: var(--_container-shape-end-start)}:host(:is([disabled],[soft-disabled])){pointer-events:none}.icon-button{place-items:center;background:none;border:none;box-sizing:border-box;cursor:pointer;display:flex;place-content:center;outline:none;padding:0;position:relative;text-decoration:none;user-select:none;z-index:0;flex:1;border-start-start-radius:var(--_container-shape-start-start);border-start-end-radius:var(--_container-shape-start-end);border-end-start-radius:var(--_container-shape-end-start);border-end-end-radius:var(--_container-shape-end-end)}.icon ::slotted(*){font-size:var(--_icon-size);height:var(--_icon-size);width:var(--_icon-size);font-weight:inherit}md-ripple{z-index:-1;border-start-start-radius:var(--_container-shape-start-start);border-start-end-radius:var(--_container-shape-start-end);border-end-start-radius:var(--_container-shape-end-start);border-end-end-radius:var(--_container-shape-end-end)}.flip-icon .icon{transform:scaleX(-1)}.icon{display:inline-flex}.link{display:grid;height:100%;outline:none;place-items:center;position:absolute;width:100%}.touch{position:absolute;height:max(48px,100%);width:max(48px,100%)}:host([touch-target=none]) .touch{display:none}@media(forced-colors: active){:host(:is([disabled],[soft-disabled])){--_disabled-icon-color: GrayText;--_disabled-icon-opacity: 1}}
 `;
@@ -1344,25 +1344,25 @@ var $t = class extends I {
 		};
 	}
 };
-$t.styles = [Zt, Qt], $t = k([A("md-icon-button")], $t);
+$t.styles = [Zt, Qt], $t = O([k("md-icon-button")], $t);
 // node_modules/@material/web/elevation/internal/elevation.js
-var en = class extends D {
+var en = class extends E {
 	connectedCallback() {
 		super.connectedCallback(), this.setAttribute("aria-hidden", "true");
 	}
 	render() {
-		return w`<span class="shadow"></span>`;
+		return C`<span class="shadow"></span>`;
 	}
 }, tn = d`:host,.shadow,.shadow::before,.shadow::after{border-radius:inherit;inset:0;position:absolute;transition-duration:inherit;transition-property:inherit;transition-timing-function:inherit}:host{display:flex;pointer-events:none;transition-property:box-shadow,opacity}.shadow::before,.shadow::after{content:"";transition-property:box-shadow,opacity;--_level: var(--md-elevation-level, 0);--_shadow-color: var(--md-elevation-shadow-color, var(--md-sys-color-shadow, #000))}.shadow::before{box-shadow:0px calc(1px*(clamp(0,var(--_level),1) + clamp(0,var(--_level) - 3,1) + 2*clamp(0,var(--_level) - 4,1))) calc(1px*(2*clamp(0,var(--_level),1) + clamp(0,var(--_level) - 2,1) + clamp(0,var(--_level) - 4,1))) 0px var(--_shadow-color);opacity:.3}.shadow::after{box-shadow:0px calc(1px*(clamp(0,var(--_level),1) + clamp(0,var(--_level) - 1,1) + 2*clamp(0,var(--_level) - 2,3))) calc(1px*(3*clamp(0,var(--_level),2) + 2*clamp(0,var(--_level) - 2,3))) calc(1px*(clamp(0,var(--_level),4) + 2*clamp(0,var(--_level) - 4,1))) var(--_shadow-color);opacity:.15}
 `;
 tn.styleSheet;
 // node_modules/@material/web/elevation/elevation.js
 var nn = class extends en {};
-nn.styles = [tn], nn = k([A("md-elevation")], nn);
+nn.styles = [tn], nn = O([k("md-elevation")], nn);
 // node_modules/lit-html/directives/style-map.js
-var rn = "important", an = " !" + rn, on = We(class extends Ge {
+var rn = "important", an = " !" + rn, on = Ge(class extends Ke {
 	constructor(e) {
-		if (super(e), e.type !== Ue.ATTRIBUTE || e.name !== "style" || e.strings?.length > 2) throw Error("The `styleMap` directive must be used in the `style` attribute and must be the only part in the attribute.");
+		if (super(e), e.type !== We.ATTRIBUTE || e.name !== "style" || e.strings?.length > 2) throw Error("The `styleMap` directive must be used in the `style` attribute and must be the only part in the attribute.");
 	}
 	render(e) {
 		return Object.keys(e).reduce((t, n) => {
@@ -1382,7 +1382,7 @@ var rn = "important", an = " !" + rn, on = We(class extends Ge {
 				e.includes("-") || t ? n.setProperty(e, t ? r.slice(0, -11) : r, t ? rn : "") : n[e] = r;
 			}
 		}
-		return T;
+		return w;
 	}
 });
 // node_modules/@material/web/list/internal/list-navigation-helpers.js
@@ -1728,7 +1728,7 @@ function An(e = document) {
 	for (; t && t?.shadowRoot?.activeElement;) t = t.shadowRoot.activeElement;
 	return t;
 }
-var B = class extends D {
+var B = class extends E {
 	get openDirection() {
 		return this.menuCorner.split("-")[0] === "start" ? "DOWN" : "UP";
 	}
@@ -1838,11 +1838,11 @@ var B = class extends D {
 		return this.renderSurface();
 	}
 	renderSurface() {
-		return w`
+		return C`
       <div
-        class="menu ${ct(this.getSurfaceClasses())}"
+        class="menu ${N(this.getSurfaceClasses())}"
         style=${on(this.menuPositionController.surfaceStyles)}
-        popover=${this.positioning === "popover" ? "manual" : E}>
+        popover=${this.positioning === "popover" ? "manual" : T}>
         ${this.renderElevation()}
         <div class="items">
           <div class="item-padding"> ${this.renderMenuItems()} </div>
@@ -1851,7 +1851,7 @@ var B = class extends D {
     `;
 	}
 	renderMenuItems() {
-		return w`<slot
+		return C`<slot
       @close-menu=${this.onCloseMenu}
       @deactivate-items=${this.onDeactivateItems}
       @request-activation=${this.onRequestActivation}
@@ -1862,7 +1862,7 @@ var B = class extends D {
       @slotchange=${this.listController.onSlotchange}></slot>`;
 	}
 	renderElevation() {
-		return w`<md-elevation part="elevation"></md-elevation>`;
+		return C`<md-elevation part="elevation"></md-elevation>`;
 	}
 	getSurfaceClasses() {
 		return {
@@ -1990,54 +1990,54 @@ var B = class extends D {
 		this.open && this.menuPositionController.position();
 	}
 };
-k([N(".menu")], B.prototype, "surfaceEl", void 0), k([N("slot")], B.prototype, "slotEl", void 0), k([j()], B.prototype, "anchor", void 0), k([j()], B.prototype, "positioning", void 0), k([j({ type: Boolean })], B.prototype, "quick", void 0), k([j({
+O([M(".menu")], B.prototype, "surfaceEl", void 0), O([M("slot")], B.prototype, "slotEl", void 0), O([A()], B.prototype, "anchor", void 0), O([A()], B.prototype, "positioning", void 0), O([A({ type: Boolean })], B.prototype, "quick", void 0), O([A({
 	type: Boolean,
 	attribute: "has-overflow"
-})], B.prototype, "hasOverflow", void 0), k([j({
+})], B.prototype, "hasOverflow", void 0), O([A({
 	type: Boolean,
 	reflect: !0
-})], B.prototype, "open", void 0), k([j({
+})], B.prototype, "open", void 0), O([A({
 	type: Number,
 	attribute: "x-offset"
-})], B.prototype, "xOffset", void 0), k([j({
+})], B.prototype, "xOffset", void 0), O([A({
 	type: Number,
 	attribute: "y-offset"
-})], B.prototype, "yOffset", void 0), k([j({
+})], B.prototype, "yOffset", void 0), O([A({
 	type: Boolean,
 	attribute: "no-horizontal-flip"
-})], B.prototype, "noHorizontalFlip", void 0), k([j({
+})], B.prototype, "noHorizontalFlip", void 0), O([A({
 	type: Boolean,
 	attribute: "no-vertical-flip"
-})], B.prototype, "noVerticalFlip", void 0), k([j({
+})], B.prototype, "noVerticalFlip", void 0), O([A({
 	type: Number,
 	attribute: "typeahead-delay"
-})], B.prototype, "typeaheadDelay", void 0), k([j({ attribute: "anchor-corner" })], B.prototype, "anchorCorner", void 0), k([j({ attribute: "menu-corner" })], B.prototype, "menuCorner", void 0), k([j({
+})], B.prototype, "typeaheadDelay", void 0), O([A({ attribute: "anchor-corner" })], B.prototype, "anchorCorner", void 0), O([A({ attribute: "menu-corner" })], B.prototype, "menuCorner", void 0), O([A({
 	type: Boolean,
 	attribute: "stay-open-on-outside-click"
-})], B.prototype, "stayOpenOnOutsideClick", void 0), k([j({
+})], B.prototype, "stayOpenOnOutsideClick", void 0), O([A({
 	type: Boolean,
 	attribute: "stay-open-on-focusout"
-})], B.prototype, "stayOpenOnFocusout", void 0), k([j({
+})], B.prototype, "stayOpenOnFocusout", void 0), O([A({
 	type: Boolean,
 	attribute: "skip-restore-focus"
-})], B.prototype, "skipRestoreFocus", void 0), k([j({ attribute: "default-focus" })], B.prototype, "defaultFocus", void 0), k([j({
+})], B.prototype, "skipRestoreFocus", void 0), O([A({ attribute: "default-focus" })], B.prototype, "defaultFocus", void 0), O([A({
 	type: Boolean,
 	attribute: "no-navigation-wrap"
-})], B.prototype, "noNavigationWrap", void 0), k([Qe({ flatten: !0 })], B.prototype, "slotItems", void 0), k([M()], B.prototype, "typeaheadActive", void 0);
+})], B.prototype, "noNavigationWrap", void 0), O([$e({ flatten: !0 })], B.prototype, "slotItems", void 0), O([j()], B.prototype, "typeaheadActive", void 0);
 // node_modules/@material/web/menu/internal/menu-styles.cssresult.js
 var jn = d`:host{--md-elevation-level: var(--md-menu-container-elevation, 2);--md-elevation-shadow-color: var(--md-menu-container-shadow-color, var(--md-sys-color-shadow, #000));min-width:112px;color:unset;display:contents}md-focus-ring{--md-focus-ring-shape: var(--md-menu-container-shape, var(--md-sys-shape-corner-extra-small, 4px))}.menu{border-radius:var(--md-menu-container-shape, var(--md-sys-shape-corner-extra-small, 4px));display:none;inset:auto;border:none;padding:0px;overflow:visible;background-color:rgba(0,0,0,0);color:inherit;opacity:0;z-index:20;position:absolute;user-select:none;max-height:inherit;height:inherit;min-width:inherit;max-width:inherit;scrollbar-width:inherit}.menu::backdrop{display:none}.fixed{position:fixed}.items{display:block;list-style-type:none;margin:0;outline:none;box-sizing:border-box;background-color:var(--md-menu-container-color, var(--md-sys-color-surface-container, #f3edf7));height:inherit;max-height:inherit;overflow:auto;min-width:inherit;max-width:inherit;border-radius:inherit;scrollbar-width:inherit}.item-padding{padding-block:var(--md-menu-top-space, 8px) var(--md-menu-bottom-space, 8px)}.has-overflow:not([popover]) .items{overflow:visible}.has-overflow.animating .items,.animating .items{overflow:hidden}.has-overflow.animating .items{pointer-events:none}.animating ::slotted(.md-menu-hidden){opacity:0}slot{display:block;height:inherit;max-height:inherit}::slotted(:is(md-divider,[role=separator])){margin:8px 0}@media(forced-colors: active){.menu{border-style:solid;border-color:CanvasText;border-width:1px}}
 `;
 jn.styleSheet;
 // node_modules/@material/web/menu/menu.js
 var Mn = class extends B {};
-Mn.styles = [jn], Mn = k([A("md-menu")], Mn);
+Mn.styles = [jn], Mn = O([k("md-menu")], Mn);
 // node_modules/@material/web/labs/item/internal/item.js
-var Nn = class extends D {
+var Nn = class extends E {
 	constructor() {
 		super(...arguments), this.multiline = !1;
 	}
 	render() {
-		return w`
+		return C`
       <slot name="container"></slot>
       <slot class="non-text" name="start"></slot>
       <div class="text">
@@ -2063,10 +2063,10 @@ var Nn = class extends D {
 		this.multiline = e;
 	}
 };
-k([j({
+O([A({
 	type: Boolean,
 	reflect: !0
-})], Nn.prototype, "multiline", void 0), k([Ze(".text slot")], Nn.prototype, "textSlots", void 0);
+})], Nn.prototype, "multiline", void 0), O([Qe(".text slot")], Nn.prototype, "textSlots", void 0);
 function Pn(e) {
 	for (let t of e.assignedNodes({ flatten: !0 })) {
 		let e = t.nodeType === Node.ELEMENT_NODE, n = t.nodeType === Node.TEXT_NODE && t.textContent?.match(/\S/);
@@ -2080,7 +2080,7 @@ var Fn = d`:host{color:var(--md-sys-color-on-surface, #1d1b20);font-family:var(-
 Fn.styleSheet;
 // node_modules/@material/web/labs/item/item.js
 var In = class extends Nn {};
-In.styles = [Fn], In = k([A("md-item")], In);
+In.styles = [Fn], In = O([k("md-item")], In);
 // node_modules/@material/web/menu/internal/controllers/menuItemController.js
 var Ln = class {
 	constructor(e, t) {
@@ -2131,7 +2131,7 @@ var Ln = class {
 	setTypeaheadText(e) {
 		this.internalTypeaheadText = e;
 	}
-}, Rn = Pt(D), V = class extends Rn {
+}, Rn = Pt(E), V = class extends Rn {
 	constructor() {
 		super(...arguments), this.disabled = !1, this.type = "menuitem", this.href = "", this.target = "", this.keepOpen = !1, this.selected = !1, this.menuItemController = new Ln(this, {
 			getHeadlineElements: () => this.headlineElements,
@@ -2147,7 +2147,7 @@ var Ln = class {
 		this.menuItemController.setTypeaheadText(e);
 	}
 	render() {
-		return this.renderListItem(w`
+		return this.renderListItem(C`
       <md-item>
         <div slot="container">
           ${this.renderRipple()} ${this.renderFocusRing()}
@@ -2170,19 +2170,19 @@ var Ln = class {
 			default:
 			case "li": n = Et`li`;
 		}
-		let r = t && this.target ? this.target : E;
+		let r = t && this.target ? this.target : T;
 		return Ot`
       <${n}
         id="item"
         tabindex=${this.disabled && !t ? -1 : 0}
         role=${this.menuItemController.role}
-        aria-label=${this.ariaLabel || E}
-        aria-selected=${this.ariaSelected || E}
-        aria-checked=${this.ariaChecked || E}
-        aria-expanded=${this.ariaExpanded || E}
-        aria-haspopup=${this.ariaHasPopup || E}
-        class="list-item ${ct(this.getRenderClasses())}"
-        href=${this.href || E}
+        aria-label=${this.ariaLabel || T}
+        aria-selected=${this.ariaSelected || T}
+        aria-checked=${this.ariaChecked || T}
+        aria-expanded=${this.ariaExpanded || T}
+        aria-haspopup=${this.ariaHasPopup || T}
+        class="list-item ${N(this.getRenderClasses())}"
+        href=${this.href || T}
         target=${r}
         @click=${this.menuItemController.onClick}
         @keydown=${this.menuItemController.onKeydown}
@@ -2190,13 +2190,13 @@ var Ln = class {
     `;
 	}
 	renderRipple() {
-		return w` <md-ripple
+		return C` <md-ripple
       part="ripple"
       for="item"
       ?disabled=${this.disabled}></md-ripple>`;
 	}
 	renderFocusRing() {
-		return w` <md-focus-ring
+		return C` <md-focus-ring
       part="focus-ring"
       for="item"
       inward></md-focus-ring>`;
@@ -2208,7 +2208,7 @@ var Ln = class {
 		};
 	}
 	renderBody() {
-		return w`
+		return C`
       <slot></slot>
       <slot name="overline" slot="overline"></slot>
       <slot name="headline" slot="headline"></slot>
@@ -2223,36 +2223,36 @@ var Ln = class {
 	}
 };
 V.shadowRootOptions = {
-	...D.shadowRootOptions,
+	...E.shadowRootOptions,
 	delegatesFocus: !0
-}, k([j({
+}, O([A({
 	type: Boolean,
 	reflect: !0
-})], V.prototype, "disabled", void 0), k([j()], V.prototype, "type", void 0), k([j()], V.prototype, "href", void 0), k([j()], V.prototype, "target", void 0), k([j({
+})], V.prototype, "disabled", void 0), O([A()], V.prototype, "type", void 0), O([A()], V.prototype, "href", void 0), O([A()], V.prototype, "target", void 0), O([A({
 	type: Boolean,
 	attribute: "keep-open"
-})], V.prototype, "keepOpen", void 0), k([j({ type: Boolean })], V.prototype, "selected", void 0), k([N(".list-item")], V.prototype, "listItemRoot", void 0), k([Qe({ slot: "headline" })], V.prototype, "headlineElements", void 0), k([Qe({ slot: "supporting-text" })], V.prototype, "supportingTextElements", void 0), k([$e({ slot: "" })], V.prototype, "defaultElements", void 0), k([j({ attribute: "typeahead-text" })], V.prototype, "typeaheadText", null);
+})], V.prototype, "keepOpen", void 0), O([A({ type: Boolean })], V.prototype, "selected", void 0), O([M(".list-item")], V.prototype, "listItemRoot", void 0), O([$e({ slot: "headline" })], V.prototype, "headlineElements", void 0), O([$e({ slot: "supporting-text" })], V.prototype, "supportingTextElements", void 0), O([et({ slot: "" })], V.prototype, "defaultElements", void 0), O([A({ attribute: "typeahead-text" })], V.prototype, "typeaheadText", null);
 // node_modules/@material/web/menu/internal/menuitem/menu-item-styles.cssresult.js
 var zn = d`:host{display:flex;gap:16px;--md-ripple-hover-color: var(--md-menu-item-hover-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--md-ripple-hover-opacity: var(--md-menu-item-hover-state-layer-opacity, 0.08);--md-ripple-pressed-color: var(--md-menu-item-pressed-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--md-ripple-pressed-opacity: var(--md-menu-item-pressed-state-layer-opacity, 0.12)}:host([disabled]){opacity:var(--md-menu-item-disabled-opacity, 0.3);pointer-events:none}md-focus-ring{z-index:1;--md-focus-ring-shape: 8px}a,button,li{background:none;border:none;padding:0;margin:0;text-align:unset;text-decoration:none}.list-item{border-radius:inherit;display:flex;flex:1;gap:inherit;max-width:inherit;min-width:inherit;outline:none;-webkit-tap-highlight-color:rgba(0,0,0,0)}.list-item:not(.disabled){cursor:pointer}[slot=container]{pointer-events:none}md-ripple{border-radius:inherit}md-item{border-radius:inherit;flex:1;color:var(--md-menu-item-label-text-color, var(--md-sys-color-on-surface, #1d1b20));font-family:var(--md-menu-item-label-text-font, var(--md-sys-typescale-body-large-font, var(--md-ref-typeface-plain, Roboto)));font-size:var(--md-menu-item-label-text-size, var(--md-sys-typescale-body-large-size, 1rem));line-height:var(--md-menu-item-label-text-line-height, var(--md-sys-typescale-body-large-line-height, 1.5rem));font-weight:var(--md-menu-item-label-text-weight, var(--md-sys-typescale-body-large-weight, var(--md-ref-typeface-weight-regular, 400)));min-height:var(--md-menu-item-one-line-container-height, 56px);padding-top:var(--md-menu-item-top-space, 12px);padding-bottom:var(--md-menu-item-bottom-space, 12px);padding-inline-start:var(--md-menu-item-leading-space, 16px);padding-inline-end:var(--md-menu-item-trailing-space, 16px);gap:inherit}md-item[multiline]{min-height:var(--md-menu-item-two-line-container-height, 72px)}[slot=supporting-text]{color:var(--md-menu-item-supporting-text-color, var(--md-sys-color-on-surface-variant, #49454f));font-family:var(--md-menu-item-supporting-text-font, var(--md-sys-typescale-body-medium-font, var(--md-ref-typeface-plain, Roboto)));font-size:var(--md-menu-item-supporting-text-size, var(--md-sys-typescale-body-medium-size, 0.875rem));line-height:var(--md-menu-item-supporting-text-line-height, var(--md-sys-typescale-body-medium-line-height, 1.25rem));font-weight:var(--md-menu-item-supporting-text-weight, var(--md-sys-typescale-body-medium-weight, var(--md-ref-typeface-weight-regular, 400)))}[slot=trailing-supporting-text]{color:var(--md-menu-item-trailing-supporting-text-color, var(--md-sys-color-on-surface-variant, #49454f));font-family:var(--md-menu-item-trailing-supporting-text-font, var(--md-sys-typescale-label-small-font, var(--md-ref-typeface-plain, Roboto)));font-size:var(--md-menu-item-trailing-supporting-text-size, var(--md-sys-typescale-label-small-size, 0.6875rem));line-height:var(--md-menu-item-trailing-supporting-text-line-height, var(--md-sys-typescale-label-small-line-height, 1rem));font-weight:var(--md-menu-item-trailing-supporting-text-weight, var(--md-sys-typescale-label-small-weight, var(--md-ref-typeface-weight-medium, 500)))}:is([slot=start],[slot=end])::slotted(*){fill:currentColor}[slot=start]{color:var(--md-menu-item-leading-icon-color, var(--md-sys-color-on-surface-variant, #49454f))}[slot=end]{color:var(--md-menu-item-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f))}.list-item{background-color:var(--md-menu-item-container-color, transparent)}.list-item.selected{background-color:var(--md-menu-item-selected-container-color, var(--md-sys-color-secondary-container, #e8def8))}.selected:not(.disabled) ::slotted(*){color:var(--md-menu-item-selected-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b))}@media(forced-colors: active){:host([disabled]),:host([disabled]) slot{color:GrayText;opacity:1}.list-item{position:relative}.list-item.selected::before{content:"";position:absolute;inset:0;box-sizing:border-box;border-radius:inherit;pointer-events:none;border:3px double CanvasText}}
 `;
 zn.styleSheet;
 // node_modules/@material/web/menu/menu-item.js
 var Bn = class extends V {};
-Bn.styles = [zn], Bn = k([A("md-menu-item")], Bn);
+Bn.styles = [zn], Bn = O([k("md-menu-item")], Bn);
 // node_modules/@material/web/divider/internal/divider.js
-var Vn = class extends D {
+var Vn = class extends E {
 	constructor() {
 		super(...arguments), this.inset = !1, this.insetStart = !1, this.insetEnd = !1;
 	}
 };
-k([j({
+O([A({
 	type: Boolean,
 	reflect: !0
-})], Vn.prototype, "inset", void 0), k([j({
+})], Vn.prototype, "inset", void 0), O([A({
 	type: Boolean,
 	reflect: !0,
 	attribute: "inset-start"
-})], Vn.prototype, "insetStart", void 0), k([j({
+})], Vn.prototype, "insetStart", void 0), O([A({
 	type: Boolean,
 	reflect: !0,
 	attribute: "inset-end"
@@ -2263,7 +2263,7 @@ var Hn = d`:host{box-sizing:border-box;color:var(--md-divider-color, var(--md-sy
 Hn.styleSheet;
 // node_modules/@material/web/divider/divider.js
 var Un = class extends Vn {};
-Un.styles = [Hn], Un = k([A("md-divider")], Un);
+Un.styles = [Hn], Un = O([k("md-divider")], Un);
 // src/nav.ts
 function Wn(e) {
 	return [
@@ -2339,7 +2339,7 @@ var Gn = {
 }, Kn = d`
   .ico { width: 24px; height: 24px; flex: none; display: block; fill: currentColor; }
   md-icon-button svg { width: 24px; height: 24px; fill: currentColor; }
-`, qn = class extends D {
+`, qn = class extends E {
 	constructor(...e) {
 		super(...e), this.sections = [], this.active = "", this.mode = "expanded", this.open = !1, this.canExpand = !1;
 	}
@@ -2381,23 +2381,23 @@ var Gn = {
 		e.has("open") && this.open && this.mode === "modal" && this.renderRoot.querySelector("[aria-current='page'], a")?.focus();
 	}
 	render() {
-		let e = this.mode !== "collapsed", t = w`<nav class="rail" aria-label="Sections">${w`<div class="header">
-      ${this.mode === "modal" || this.canExpand ? w`<md-icon-button @click=${this.mode === "modal" ? this.close : this.toggle}
+		let e = this.mode !== "collapsed", t = C`<nav class="rail" aria-label="Sections">${C`<div class="header">
+      ${this.mode === "modal" || this.canExpand ? C`<md-icon-button @click=${this.mode === "modal" ? this.close : this.toggle}
           aria-label=${this.mode === "collapsed" ? "Expand navigation" : this.mode === "modal" ? "Close navigation" : "Collapse navigation"}>
-          ${O(ICON(this.mode === "collapsed" ? "menu" : "menu-open"))}</md-icon-button>` : E}
-      ${e ? w`<span class="brand">UX Analytics</span>` : E}
-    </div>`}<div class="items">${this.sections.map((t, n) => w`
-      ${e ? w`<h2 class="section">${t.label}</h2>` : n ? w`<div class="gap"></div>` : E}
+          ${D(ICON(this.mode === "collapsed" ? "menu" : "menu-open"))}</md-icon-button>` : T}
+      ${e ? C`<span class="brand">UX Analytics</span>` : T}
+    </div>`}<div class="items">${this.sections.map((t, n) => C`
+      ${e ? C`<h2 class="section">${t.label}</h2>` : n ? C`<div class="gap"></div>` : T}
       ${t.items.map((t) => {
 			let n = t.id === this.active;
-			return w`<a href=${t.id === "overview" ? "/" : `/${t.id}`} class="item" aria-current=${n ? "page" : E}
+			return C`<a href=${t.id === "overview" ? "/" : `/${t.id}`} class="item" aria-current=${n ? "page" : T}
             @click=${(e) => this.go(e, t.id)}>
           <span class="indicator"><md-focus-ring part="focus-ring"></md-focus-ring><md-ripple></md-ripple>
-            ${O(ICON(t.icon, "", n))}${e ? w`<span class="label">${t.label}</span>` : E}</span>
-          ${e ? E : w`<span class="label">${Gn[t.id] || t.label}</span>`}
+            ${D(ICON(t.icon, "", n))}${e ? C`<span class="label">${t.label}</span>` : T}</span>
+          ${e ? T : C`<span class="label">${Gn[t.id] || t.label}</span>`}
         </a>`;
 		})}`)}</div></nav>`;
-		return this.mode === "modal" ? w`<div class="scrim" @click=${this.close}></div>
+		return this.mode === "modal" ? C`<div class="scrim" @click=${this.close}></div>
           <div class="modal" role="dialog" aria-modal="true" aria-label="Navigation" @keydown=${(e) => e.key === "Escape" && this.close()}>${t}</div>` : t;
 	}
 	static {
@@ -2484,7 +2484,7 @@ var Xn = [
 			localStorage.setItem(e, t);
 		} catch {}
 	}
-}, Qn = class extends D {
+}, Qn = class extends E {
 	constructor(...e) {
 		super(...e), this.size = "large", this.view = Jn(), this.data = null, this.navOpen = !1, this.railExpanded = Zn.get("uxa-rail", "expanded") === "expanded", this.scrolled = !1, this.themeMode = r.mode(), this.contrast = r.contrast(), this.palette = r.palette(), this.firstRender = !0, this.popping = !1;
 	}
@@ -2561,24 +2561,24 @@ var Xn = [
 			["standard", "Standard contrast"],
 			["medium", "Medium contrast"],
 			["high", "High contrast"]
-		], i = (e) => e ? w`<span slot="end" class="check">${O(ICON("check"))}</span>` : E, a = t.find(([e]) => e === this.themeMode)[2];
-		return w`<span class="anchor">
-      <md-icon-button id="theme-anchor" aria-label="Theme and contrast" aria-haspopup="menu" @click=${() => this.openMenu("theme-menu")}>${O(ICON(a))}</md-icon-button>
+		], i = (e) => e ? C`<span slot="end" class="check">${D(ICON("check"))}</span>` : T, a = t.find(([e]) => e === this.themeMode)[2];
+		return C`<span class="anchor">
+      <md-icon-button id="theme-anchor" aria-label="Theme and contrast" aria-haspopup="menu" @click=${() => this.openMenu("theme-menu")}>${D(ICON(a))}</md-icon-button>
       <md-menu id="theme-menu" anchor="theme-anchor" positioning="popover" anchor-corner="end-end" menu-corner="start-end">
-        ${e.length > 1 ? w`<div class="menu-label" role="presentation">Color theme</div>
-        ${e.map((e) => w`<md-menu-item ?selected=${e.id === this.palette} @click=${() => {
+        ${e.length > 1 ? C`<div class="menu-label" role="presentation">Color theme</div>
+        ${e.map((e) => C`<md-menu-item ?selected=${e.id === this.palette} @click=${() => {
 			r.setPalette(e.id), this.palette = e.id;
 		}}>
           <span slot="start" class="swatch" style=${`--a:${e.colors[0]};--b:${e.colors[1] || e.colors[0]};--c:${e.colors[1] || e.colors[0]}`}></span>
-          <div slot="headline">${e.label}</div>${e.id === this.palette ? w`<span slot="end" class="check">${O(ICON("check"))}</span>` : E}</md-menu-item>`)}
-        <md-divider role="separator" tabindex="-1"></md-divider>` : E}
+          <div slot="headline">${e.label}</div>${e.id === this.palette ? C`<span slot="end" class="check">${D(ICON("check"))}</span>` : T}</md-menu-item>`)}
+        <md-divider role="separator" tabindex="-1"></md-divider>` : T}
         <div class="menu-label" role="presentation">Appearance</div>
-        ${t.map(([e, t]) => w`<md-menu-item ?selected=${e === this.themeMode} @click=${() => {
+        ${t.map(([e, t]) => C`<md-menu-item ?selected=${e === this.themeMode} @click=${() => {
 			r.setMode(e), this.themeMode = e;
 		}}>
           ${i(e === this.themeMode)}<div slot="headline">${t}</div></md-menu-item>`)}
         <md-divider role="separator" tabindex="-1"></md-divider>
-        ${n.map(([e, t]) => w`<md-menu-item ?selected=${e === this.contrast} @click=${() => {
+        ${n.map(([e, t]) => C`<md-menu-item ?selected=${e === this.contrast} @click=${() => {
 			r.setContrast(e), this.contrast = e;
 		}}>
           ${i(e === this.contrast)}<div slot="headline">${t}</div></md-menu-item>`)}
@@ -2586,7 +2586,7 @@ var Xn = [
 	}
 	render() {
 		let e = this.railMode, t = this.data?.site.name;
-		return w`
+		return C`
       <uxa-nav-rail class="nav" .sections=${Wn(!!this.data?.available.organizations)} .active=${this.view.tab} .mode=${e}
         ?open=${this.navOpen} ?can-expand=${this.size === "large"}
         @navigate=${(e) => this.navigate(e.detail)} @toggle=${this.toggleRail} @close=${() => {
@@ -2594,9 +2594,9 @@ var Xn = [
 		}}></uxa-nav-rail>
       <div class="body" data-rail=${e}>
         <header class="bar ${this.scrolled ? "scrolled" : ""}">
-          ${e === "modal" ? w`<md-icon-button aria-label="Open navigation" @click=${() => {
+          ${e === "modal" ? C`<md-icon-button aria-label="Open navigation" @click=${() => {
 			this.navOpen = !0;
-		}}>${O(ICON("menu"))}</md-icon-button>` : E}
+		}}>${D(ICON("menu"))}</md-icon-button>` : T}
           <div class="title">${e === "modal" ? "UX Analytics" : t || "UX Analytics"}</div>
           <slot name="legend" class=${this.size === "large" ? "" : "hide"}></slot>
           ${this.themeMenu()}
@@ -2739,7 +2739,7 @@ var er = {
 		easing: "linear",
 		fill: "forwards"
 	}]]
-}, nr = Pt(D), U = class extends nr {
+}, nr = Pt(E), U = class extends nr {
 	get open() {
 		return this.isOpen;
 	}
@@ -2782,32 +2782,32 @@ var er = {
 			scrollable: e,
 			"show-top-divider": e && !this.isAtScrollTop,
 			"show-bottom-divider": e && !this.isAtScrollBottom
-		}, n = this.open && !this.noFocusTrap, r = w`
+		}, n = this.open && !this.noFocusTrap, r = C`
       <div
         class="focus-trap"
         tabindex="0"
         aria-hidden="true"
         @focus=${this.handleFocusTrapFocus}></div>
     `, { ariaLabel: i } = this;
-		return w`
+		return C`
       <div class="scrim"></div>
       <dialog
-        class=${ct(t)}
-        aria-label=${i || E}
-        aria-labelledby=${this.hasHeadline ? "headline" : E}
-        role=${this.type === "alert" ? "alertdialog" : E}
+        class=${N(t)}
+        aria-label=${i || T}
+        aria-labelledby=${this.hasHeadline ? "headline" : T}
+        role=${this.type === "alert" ? "alertdialog" : T}
         @cancel=${this.handleCancel}
         @click=${this.handleDialogClick}
         @close=${this.handleClose}
         @keydown=${this.handleKeydown}
-        .returnValue=${this.returnValue || E}>
-        ${n ? r : E}
+        .returnValue=${this.returnValue || T}>
+        ${n ? r : T}
         <div class="container" @click=${this.handleContentClick}>
           <div class="headline">
             <div class="icon" aria-hidden="true">
               <slot name="icon" @slotchange=${this.handleIconChange}></slot>
             </div>
-            <h2 id="headline" aria-hidden=${!this.hasHeadline || E}>
+            <h2 id="headline" aria-hidden=${!this.hasHeadline || T}>
               <slot
                 name="headline"
                 @slotchange=${this.handleHeadlineChange}></slot>
@@ -2826,7 +2826,7 @@ var er = {
             <slot name="actions" @slotchange=${this.handleActionsChange}></slot>
           </div>
         </div>
-        ${n ? r : E}
+        ${n ? r : T}
       </dialog>
     `;
 	}
@@ -2919,10 +2919,10 @@ var er = {
 		return [e, t];
 	}
 };
-k([j({ type: Boolean })], U.prototype, "open", null), k([j({ type: Boolean })], U.prototype, "quick", void 0), k([j({ attribute: !1 })], U.prototype, "returnValue", void 0), k([j()], U.prototype, "type", void 0), k([j({
+O([A({ type: Boolean })], U.prototype, "open", null), O([A({ type: Boolean })], U.prototype, "quick", void 0), O([A({ attribute: !1 })], U.prototype, "returnValue", void 0), O([A()], U.prototype, "type", void 0), O([A({
 	type: Boolean,
 	attribute: "no-focus-trap"
-})], U.prototype, "noFocusTrap", void 0), k([N("dialog")], U.prototype, "dialog", void 0), k([N(".scrim")], U.prototype, "scrim", void 0), k([N(".container")], U.prototype, "container", void 0), k([N(".headline")], U.prototype, "headline", void 0), k([N(".content")], U.prototype, "content", void 0), k([N(".actions")], U.prototype, "actions", void 0), k([M()], U.prototype, "isAtScrollTop", void 0), k([M()], U.prototype, "isAtScrollBottom", void 0), k([N(".scroller")], U.prototype, "scroller", void 0), k([N(".top.anchor")], U.prototype, "topAnchor", void 0), k([N(".bottom.anchor")], U.prototype, "bottomAnchor", void 0), k([N(".focus-trap")], U.prototype, "firstFocusTrap", void 0), k([M()], U.prototype, "hasHeadline", void 0), k([M()], U.prototype, "hasActions", void 0), k([M()], U.prototype, "hasIcon", void 0);
+})], U.prototype, "noFocusTrap", void 0), O([M("dialog")], U.prototype, "dialog", void 0), O([M(".scrim")], U.prototype, "scrim", void 0), O([M(".container")], U.prototype, "container", void 0), O([M(".headline")], U.prototype, "headline", void 0), O([M(".content")], U.prototype, "content", void 0), O([M(".actions")], U.prototype, "actions", void 0), O([j()], U.prototype, "isAtScrollTop", void 0), O([j()], U.prototype, "isAtScrollBottom", void 0), O([M(".scroller")], U.prototype, "scroller", void 0), O([M(".top.anchor")], U.prototype, "topAnchor", void 0), O([M(".bottom.anchor")], U.prototype, "bottomAnchor", void 0), O([M(".focus-trap")], U.prototype, "firstFocusTrap", void 0), O([j()], U.prototype, "hasHeadline", void 0), O([j()], U.prototype, "hasActions", void 0), O([j()], U.prototype, "hasIcon", void 0);
 function rr(e) {
 	let t = ":not(:disabled,[disabled])";
 	return e.matches(":is(button,input,select,textarea,object,:is(a,area)[href],[tabindex],[contenteditable=true])" + t + ":not([tabindex^=\"-\"])") ? !0 : !e.localName.includes("-") || !e.matches(t) ? !1 : e.shadowRoot?.delegatesFocus ?? !1;
@@ -2933,7 +2933,7 @@ var ir = d`:host{border-start-start-radius:var(--md-dialog-container-shape-start
 ir.styleSheet;
 // node_modules/@material/web/dialog/dialog.js
 var ar = class extends U {};
-ar.styles = [ir], ar = k([A("md-dialog")], ar);
+ar.styles = [ir], ar = O([k("md-dialog")], ar);
 // node_modules/@material/web/button/internal/shared-styles.cssresult.js
 var or = d`:host{border-start-start-radius:var(--_container-shape-start-start);border-start-end-radius:var(--_container-shape-start-end);border-end-start-radius:var(--_container-shape-end-start);border-end-end-radius:var(--_container-shape-end-end);box-sizing:border-box;cursor:pointer;display:inline-flex;gap:8px;min-height:var(--_container-height);outline:none;padding-block:calc((var(--_container-height) - max(var(--_label-text-line-height),var(--_icon-size)))/2);padding-inline-start:var(--_leading-space);padding-inline-end:var(--_trailing-space);place-content:center;place-items:center;position:relative;font-family:var(--_label-text-font);font-size:var(--_label-text-size);line-height:var(--_label-text-line-height);font-weight:var(--_label-text-weight);text-overflow:ellipsis;text-wrap:nowrap;user-select:none;-webkit-tap-highlight-color:rgba(0,0,0,0);vertical-align:top;--md-ripple-hover-color: var(--_hover-state-layer-color);--md-ripple-pressed-color: var(--_pressed-state-layer-color);--md-ripple-hover-opacity: var(--_hover-state-layer-opacity);--md-ripple-pressed-opacity: var(--_pressed-state-layer-opacity)}md-focus-ring{--md-focus-ring-shape-start-start: var(--_container-shape-start-start);--md-focus-ring-shape-start-end: var(--_container-shape-start-end);--md-focus-ring-shape-end-end: var(--_container-shape-end-end);--md-focus-ring-shape-end-start: var(--_container-shape-end-start)}:host(:is([disabled],[soft-disabled])){cursor:default;pointer-events:none}.button{border-radius:inherit;cursor:inherit;display:inline-flex;align-items:center;justify-content:center;border:none;outline:none;-webkit-appearance:none;vertical-align:middle;background:rgba(0,0,0,0);text-decoration:none;min-width:calc(64px - var(--_leading-space) - var(--_trailing-space));width:100%;z-index:0;height:100%;font:inherit;color:var(--_label-text-color);padding:0;gap:inherit;text-transform:inherit}.button::-moz-focus-inner{padding:0;border:0}:host(:hover) .button{color:var(--_hover-label-text-color)}:host(:focus-within) .button{color:var(--_focus-label-text-color)}:host(:active) .button{color:var(--_pressed-label-text-color)}.background{background:var(--_container-color);border-radius:inherit;inset:0;position:absolute}.label{overflow:hidden}:is(.button,.label,.label slot),.label ::slotted(*){text-overflow:inherit}:host(:is([disabled],[soft-disabled])) .label{color:var(--_disabled-label-text-color);opacity:var(--_disabled-label-text-opacity)}:host(:is([disabled],[soft-disabled])) .background{background:var(--_disabled-container-color);opacity:var(--_disabled-container-opacity)}@media(forced-colors: active){.background{border:1px solid CanvasText}:host(:is([disabled],[soft-disabled])){--_disabled-icon-color: GrayText;--_disabled-icon-opacity: 1;--_disabled-container-opacity: 1;--_disabled-label-text-color: GrayText;--_disabled-label-text-opacity: 1}}:host([has-icon]:not([trailing-icon])){padding-inline-start:var(--_with-leading-icon-leading-space);padding-inline-end:var(--_with-leading-icon-trailing-space)}:host([has-icon][trailing-icon]){padding-inline-start:var(--_with-trailing-icon-leading-space);padding-inline-end:var(--_with-trailing-icon-trailing-space)}::slotted([slot=icon]){display:inline-flex;position:relative;writing-mode:horizontal-tb;fill:currentColor;flex-shrink:0;color:var(--_icon-color);font-size:var(--_icon-size);inline-size:var(--_icon-size);block-size:var(--_icon-size)}:host(:hover) ::slotted([slot=icon]){color:var(--_hover-icon-color)}:host(:focus-within) ::slotted([slot=icon]){color:var(--_focus-icon-color)}:host(:active) ::slotted([slot=icon]){color:var(--_pressed-icon-color)}:host(:is([disabled],[soft-disabled])) ::slotted([slot=icon]){color:var(--_disabled-icon-color);opacity:var(--_disabled-icon-opacity)}.touch{position:absolute;top:50%;height:max(48px,100%);left:0;right:0;transform:translateY(-50%)}:host([touch-target=wrapper]){margin:max(0px,(48px - var(--_container-height))/2) 0}:host([touch-target=none]) .touch{display:none}
 `;
@@ -2955,7 +2955,7 @@ async function dr() {
 	ur = !0, await null, ur = !1;
 }
 // node_modules/@material/web/button/internal/button.js
-var fr = Pt(Yt(Jt(Gt(D)))), W = class extends fr {
+var fr = Pt(Yt(Jt(Gt(E)))), W = class extends fr {
 	constructor() {
 		super(), this.softDisabled = !1, this.href = "", this.download = "", this.target = "", this.trailingIcon = !1, this.hasIcon = !1, this.addEventListener("click", this.handleClick.bind(this));
 	}
@@ -2967,7 +2967,7 @@ var fr = Pt(Yt(Jt(Gt(D)))), W = class extends fr {
 	}
 	render() {
 		let e = this.disabled || this.softDisabled, t = this.href ? this.renderLink() : this.renderButton(), n = this.href ? "link" : "button";
-		return w`
+		return C`
       ${this.renderElevationOrOutline?.()}
       <div class="background"></div>
       <md-focus-ring part="focus-ring" for=${n}></md-focus-ring>
@@ -2980,42 +2980,42 @@ var fr = Pt(Yt(Jt(Gt(D)))), W = class extends fr {
 	}
 	renderButton() {
 		let { ariaLabel: e, ariaHasPopup: t, ariaExpanded: n } = this;
-		return w`<button
+		return C`<button
       id="button"
       class="button"
       ?disabled=${this.disabled}
-      aria-disabled=${this.softDisabled || E}
-      aria-label="${e || E}"
-      aria-haspopup="${t || E}"
-      aria-expanded="${n || E}">
+      aria-disabled=${this.softDisabled || T}
+      aria-label="${e || T}"
+      aria-haspopup="${t || T}"
+      aria-expanded="${n || T}">
       ${this.renderContent()}
     </button>`;
 	}
 	renderLink() {
 		let { ariaLabel: e, ariaHasPopup: t, ariaExpanded: n } = this;
-		return w`<a
+		return C`<a
       id="link"
       class="button"
-      aria-label="${e || E}"
-      aria-haspopup="${t || E}"
-      aria-expanded="${n || E}"
-      aria-disabled=${this.disabled || this.softDisabled || E}
-      tabindex="${this.disabled && !this.softDisabled ? -1 : E}"
+      aria-label="${e || T}"
+      aria-haspopup="${t || T}"
+      aria-expanded="${n || T}"
+      aria-disabled=${this.disabled || this.softDisabled || T}
+      tabindex="${this.disabled && !this.softDisabled ? -1 : T}"
       href=${this.href}
-      download=${this.download || E}
-      target=${this.target || E}
+      download=${this.download || T}
+      target=${this.target || T}
       >${this.renderContent()}
     </a>`;
 	}
 	renderContent() {
-		let e = w`<slot
+		let e = C`<slot
       name="icon"
       @slotchange="${this.handleSlotChange}"></slot>`;
-		return w`
+		return C`
       <span class="touch"></span>
-      ${this.trailingIcon ? E : e}
+      ${this.trailingIcon ? T : e}
       <span class="label"><slot></slot></span>
-      ${this.trailingIcon ? e : E}
+      ${this.trailingIcon ? e : T}
     `;
 	}
 	handleClick(e) {
@@ -3028,19 +3028,19 @@ var fr = Pt(Yt(Jt(Gt(D)))), W = class extends fr {
 W.shadowRootOptions = {
 	mode: "open",
 	delegatesFocus: !0
-}, k([j({
+}, O([A({
 	type: Boolean,
 	attribute: "soft-disabled",
 	reflect: !0
-})], W.prototype, "softDisabled", void 0), k([j()], W.prototype, "href", void 0), k([j()], W.prototype, "download", void 0), k([j()], W.prototype, "target", void 0), k([j({
+})], W.prototype, "softDisabled", void 0), O([A()], W.prototype, "href", void 0), O([A()], W.prototype, "download", void 0), O([A()], W.prototype, "target", void 0), O([A({
 	type: Boolean,
 	attribute: "trailing-icon",
 	reflect: !0
-})], W.prototype, "trailingIcon", void 0), k([j({
+})], W.prototype, "trailingIcon", void 0), O([A({
 	type: Boolean,
 	attribute: "has-icon",
 	reflect: !0
-})], W.prototype, "hasIcon", void 0), k([N(".button")], W.prototype, "buttonElement", void 0), k([Qe({
+})], W.prototype, "hasIcon", void 0), O([M(".button")], W.prototype, "buttonElement", void 0), O([$e({
 	slot: "icon",
 	flatten: !0
 })], W.prototype, "assignedIcons", void 0);
@@ -3050,9 +3050,9 @@ var pr = class extends W {}, mr = d`:host{--_container-height: var(--md-text-but
 mr.styleSheet;
 // node_modules/@material/web/button/text-button.js
 var hr = class extends pr {};
-hr.styles = [or, mr], hr = k([A("md-text-button")], hr);
+hr.styles = [or, mr], hr = O([k("md-text-button")], hr);
 // src/components/feedback.ts
-var gr = class extends D {
+var gr = class extends E {
 	constructor(...e) {
 		super(...e), this.dlg = null, this.snack = null, this.timer = 0, this.queue = [], this.n = 0;
 	}
@@ -3132,33 +3132,33 @@ var gr = class extends D {
 	}
 	render() {
 		let e = this.dlg, t = this.snack;
-		return w`
-      ${e ? w`<md-dialog type=${e.alert ? "alert" : E} @closed=${this.closed}>
-        ${e.icon ? w`<span slot="icon">${O(ICON(e.icon))}</span>` : E}
+		return C`
+      ${e ? C`<md-dialog type=${e.alert ? "alert" : T} @closed=${this.closed}>
+        ${e.icon ? C`<span slot="icon">${D(ICON(e.icon))}</span>` : T}
         <div slot="headline">${e.title}</div>
         <form slot="content" id="f" method="dialog"><p>${e.text}</p></form>
         <div slot="actions">
-          ${e.alert ? E : w`<md-text-button form="f" value="cancel" autofocus>${e.cancel || "Cancel"}</md-text-button>`}
+          ${e.alert ? T : C`<md-text-button form="f" value="cancel" autofocus>${e.cancel || "Cancel"}</md-text-button>`}
           <md-text-button form="f" value="ok" ?autofocus=${!!e.alert}>${e.confirm || "OK"}</md-text-button>
         </div>
-      </md-dialog>` : E}
-      <div role="status" aria-live="polite">${t ? w`<div class="snackbar" @mouseenter=${() => clearTimeout(this.timer)}
+      </md-dialog>` : T}
+      <div role="status" aria-live="polite">${t ? C`<div class="snackbar" @mouseenter=${() => clearTimeout(this.timer)}
           @mouseleave=${() => {
 			this.timer = window.setTimeout(() => this.dismiss(), 3e3);
 		}}>
         <span class="text">${t.text}</span>
-        ${t.action ? w`<md-text-button @click=${() => {
+        ${t.action ? C`<md-text-button @click=${() => {
 			this.dismiss(), t.onAction?.();
-		}}>${t.action}</md-text-button>` : E}
-        <md-icon-button aria-label="Close" @click=${() => this.dismiss()}>${O(ICON("close"))}</md-icon-button>
-      </div>` : E}</div>`;
+		}}>${t.action}</md-text-button>` : T}
+        <md-icon-button aria-label="Close" @click=${() => this.dismiss()}>${D(ICON("close"))}</md-icon-button>
+      </div>` : T}</div>`;
 	}
 };
 customElements.define("uxa-feedback", gr), document.body.append(document.createElement("uxa-feedback"));
 // node_modules/@material/web/button/internal/filled-button.js
 var _r = class extends W {
 	renderElevationOrOutline() {
-		return w`<md-elevation part="elevation"></md-elevation>`;
+		return C`<md-elevation part="elevation"></md-elevation>`;
 	}
 }, vr = d`:host{--_container-color: var(--md-filled-button-container-color, var(--md-sys-color-primary, #6750a4));--_container-elevation: var(--md-filled-button-container-elevation, 0);--_container-height: var(--md-filled-button-container-height, 40px);--_container-shadow-color: var(--md-filled-button-container-shadow-color, var(--md-sys-color-shadow, #000));--_disabled-container-color: var(--md-filled-button-disabled-container-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-container-elevation: var(--md-filled-button-disabled-container-elevation, 0);--_disabled-container-opacity: var(--md-filled-button-disabled-container-opacity, 0.12);--_disabled-label-text-color: var(--md-filled-button-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-label-text-opacity: var(--md-filled-button-disabled-label-text-opacity, 0.38);--_focus-container-elevation: var(--md-filled-button-focus-container-elevation, 0);--_focus-label-text-color: var(--md-filled-button-focus-label-text-color, var(--md-sys-color-on-primary, #fff));--_hover-container-elevation: var(--md-filled-button-hover-container-elevation, 1);--_hover-label-text-color: var(--md-filled-button-hover-label-text-color, var(--md-sys-color-on-primary, #fff));--_hover-state-layer-color: var(--md-filled-button-hover-state-layer-color, var(--md-sys-color-on-primary, #fff));--_hover-state-layer-opacity: var(--md-filled-button-hover-state-layer-opacity, 0.08);--_label-text-color: var(--md-filled-button-label-text-color, var(--md-sys-color-on-primary, #fff));--_label-text-font: var(--md-filled-button-label-text-font, var(--md-sys-typescale-label-large-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-filled-button-label-text-line-height, var(--md-sys-typescale-label-large-line-height, 1.25rem));--_label-text-size: var(--md-filled-button-label-text-size, var(--md-sys-typescale-label-large-size, 0.875rem));--_label-text-weight: var(--md-filled-button-label-text-weight, var(--md-sys-typescale-label-large-weight, var(--md-ref-typeface-weight-medium, 500)));--_pressed-container-elevation: var(--md-filled-button-pressed-container-elevation, 0);--_pressed-label-text-color: var(--md-filled-button-pressed-label-text-color, var(--md-sys-color-on-primary, #fff));--_pressed-state-layer-color: var(--md-filled-button-pressed-state-layer-color, var(--md-sys-color-on-primary, #fff));--_pressed-state-layer-opacity: var(--md-filled-button-pressed-state-layer-opacity, 0.12);--_disabled-icon-color: var(--md-filled-button-disabled-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-icon-opacity: var(--md-filled-button-disabled-icon-opacity, 0.38);--_focus-icon-color: var(--md-filled-button-focus-icon-color, var(--md-sys-color-on-primary, #fff));--_hover-icon-color: var(--md-filled-button-hover-icon-color, var(--md-sys-color-on-primary, #fff));--_icon-color: var(--md-filled-button-icon-color, var(--md-sys-color-on-primary, #fff));--_icon-size: var(--md-filled-button-icon-size, 18px);--_pressed-icon-color: var(--md-filled-button-pressed-icon-color, var(--md-sys-color-on-primary, #fff));--_container-shape-start-start: var(--md-filled-button-container-shape-start-start, var(--md-filled-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-start-end: var(--md-filled-button-container-shape-start-end, var(--md-filled-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-end: var(--md-filled-button-container-shape-end-end, var(--md-filled-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-start: var(--md-filled-button-container-shape-end-start, var(--md-filled-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_leading-space: var(--md-filled-button-leading-space, 24px);--_trailing-space: var(--md-filled-button-trailing-space, 24px);--_with-leading-icon-leading-space: var(--md-filled-button-with-leading-icon-leading-space, 16px);--_with-leading-icon-trailing-space: var(--md-filled-button-with-leading-icon-trailing-space, 24px);--_with-trailing-icon-leading-space: var(--md-filled-button-with-trailing-icon-leading-space, 24px);--_with-trailing-icon-trailing-space: var(--md-filled-button-with-trailing-icon-trailing-space, 16px)}
 `;
@@ -3173,7 +3173,7 @@ br.styles = [
 	or,
 	yr,
 	vr
-], br = k([A("md-filled-button")], br);
+], br = O([k("md-filled-button")], br);
 // src/motion.ts
 var xr = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 function Sr(e, t, n) {
@@ -3224,7 +3224,7 @@ var Cr = d`
     .gav { width: 20px; height: 20px; flex: none; display: grid; place-items: center; color: #fff; background: var(--gc);
       -webkit-mask: var(--gs) center / contain no-repeat; mask: var(--gs) center / contain no-repeat; }
     .gav .ico { width: 12px; height: 12px; }
-`, wr = class extends D {
+`, wr = class extends E {
 	constructor(...e) {
 		super(...e), this.data = null, this.scope = "all", this.tab = "overview";
 	}
@@ -3240,12 +3240,12 @@ var Cr = d`
 	}
 	render() {
 		let e = H(), t = this.data;
-		if (!e || !t) return E;
-		let n = t.personas.find((e) => e.id === this.scope), r = (t) => w`<md-menu-item ?selected=${t.id === this.scope} @click=${() => this.pick(t.id)}>
-        <span slot="start" class="av">${O(e.avatar(t, 32))}</span>
+		if (!e || !t) return T;
+		let n = t.personas.find((e) => e.id === this.scope), r = (t) => C`<md-menu-item ?selected=${t.id === this.scope} @click=${() => this.pick(t.id)}>
+        <span slot="start" class="av">${D(e.avatar(t, 32))}</span>
         <div slot="headline">${t.alias}</div><div slot="supporting-text">${t.title}, ${Math.round(100 * t.share)}%</div>
       </md-menu-item>`, i = t.groups || [];
-		return w`<span class="anchor">
+		return C`<span class="anchor">
       <button id="anchor" class="chip ${n ? "selected" : ""}" style=${n ? `--gc: var(--g${n.group.color})` : ""} aria-haspopup="menu"
           aria-label=${n ? `Persona: ${n.alias}, ${n.title}. Change` : "Persona: all visitors. Choose a persona"}
           @click=${() => {
@@ -3253,23 +3253,23 @@ var Cr = d`
 			e && (e.open = !e.open);
 		}}>
         <md-focus-ring></md-focus-ring><md-ripple></md-ripple>
-        ${n ? w`<span class="av">${O(e.avatar(n, 24))}</span>` : O(ICON("users"))}
-        <span class="label">${n ? w`${n.alias}<span class="title">, ${n.title}</span>` : "Persona"}</span>
-        ${n ? E : O(ICON("arrow-drop-down"))}
+        ${n ? C`<span class="av">${D(e.avatar(n, 24))}</span>` : D(ICON("users"))}
+        <span class="label">${n ? C`${n.alias}<span class="title">, ${n.title}</span>` : "Persona"}</span>
+        ${n ? T : D(ICON("arrow-drop-down"))}
       </button>
-      ${n ? w`<button class="clear" aria-label="Show all visitors" @click=${() => this.pick("all")}>
-        <md-focus-ring></md-focus-ring><md-ripple></md-ripple>${O(ICON("close"))}</button>` : E}
+      ${n ? C`<button class="clear" aria-label="Show all visitors" @click=${() => this.pick("all")}>
+        <md-focus-ring></md-focus-ring><md-ripple></md-ripple>${D(ICON("close"))}</button>` : T}
       <md-menu anchor="anchor" positioning="popover" anchor-corner="end-start" menu-corner="start-start">
         <md-menu-item ?selected=${this.scope === "all"} @click=${() => this.pick("all")}>
-          <span slot="start" class="av">${O(ICON("users"))}</span><div slot="headline">All visitors</div>
+          <span slot="start" class="av">${D(ICON("users"))}</span><div slot="headline">All visitors</div>
           <div slot="supporting-text">The whole audience</div></md-menu-item>
-        ${i.length ? i.map((e) => w`<md-divider role="separator" tabindex="-1"></md-divider>
+        ${i.length ? i.map((e) => C`<md-divider role="separator" tabindex="-1"></md-divider>
             <div class="group" role="presentation" style="--gc:var(--g${e.color});--gs:var(--md-shape-${{
 			1: "cookie-9",
 			2: "clover-4",
 			3: "triangle",
 			4: "pentagon"
-		}[e.color] || "circle"})"><span class="gav">${O(ICON(e.icon))}</span>${e.label}
+		}[e.color] || "circle"})"><span class="gav">${D(ICON(e.icon))}</span>${e.label}
               <span class="share">· ${Math.round(100 * e.share)}% of engaged visitors</span></div>
             ${e.personas.map((e) => t.personas.find((t) => t.id === e)).filter(Boolean).map(r)}`) : t.personas.map(r)}
       </md-menu></span>`;
@@ -3280,7 +3280,7 @@ var Cr = d`
 };
 customElements.define("uxa-persona-filter", wr);
 // src/views/ui.ts
-var G = () => H().h, K = (e) => e ? O(e) : E, q = (e, t = "", n = !1) => O(ICON(e, t, n)), J = class extends D {
+var G = () => H().h, K = (e) => e ? D(e) : T, q = (e, t = "", n = !1) => D(ICON(e, t, n)), J = class extends E {
 	constructor(...e) {
 		super(...e), this.data = null, this.scope = "all";
 	}
@@ -3300,30 +3300,30 @@ var G = () => H().h, K = (e) => e ? O(e) : E, q = (e, t = "", n = !1) => O(ICON(
 	}
 };
 function Y(e, t, n, r) {
-	return w`<header class="m3-page-head">
-    <div class="m3-page-title"><h1 class="m3-headline">${e}</h1>${n ? w`<div class="m3-page-trailing">${n}</div>` : E}</div>
-    ${r ?? E}
-    ${t ? w`<p class="m3-supporting">${t}</p>` : E}
+	return C`<header class="m3-page-head">
+    <div class="m3-page-title"><h1 class="m3-headline">${e}</h1>${n ? C`<div class="m3-page-trailing">${n}</div>` : T}</div>
+    ${r ?? T}
+    ${t ? C`<p class="m3-supporting">${t}</p>` : T}
   </header>`;
 }
 function Tr(e, t, n) {
-	return w`<div class="m3-filter-row" role="group" aria-label="Filters">
+	return C`<div class="m3-filter-row" role="group" aria-label="Filters">
     <uxa-persona-filter .data=${e.data} .scope=${e.scope} tab=${t}></uxa-persona-filter>
-    ${n ? w`<span class="m3-filter-divider" aria-hidden="true"></span>${n}` : E}
+    ${n ? C`<span class="m3-filter-divider" aria-hidden="true"></span>${n}` : T}
   </div>`;
 }
 function X(e, t, n) {
-	return w`<div class="m3-card-head"><span class="m3-icon-box">${q(e)}</span><h2>${t}</h2>${n ?? E}</div>`;
+	return C`<div class="m3-card-head"><span class="m3-icon-box">${q(e)}</span><h2>${t}</h2>${n ?? T}</div>`;
 }
 function Er(e, t = "") {
-	return w`<div class="m3-stats ${t}">${e.map((e) => w`<div class="m3-stat">
+	return C`<div class="m3-stats ${t}">${e.map((e) => C`<div class="m3-stat">
     <div class="m3-stat-label">${q(e.icon)}<span>${e.label}</span></div>
     <div class="m3-stat-value">${e.value}</div>${K(e.delta)}</div>`)}</div>`;
 }
 // src/views/overview.ts
 function Dr(e) {
 	let t = e.trends.periods, n = G();
-	if (!t || !t.current) return E;
+	if (!t || !t.current) return T;
 	let r = t.current, i = t.previous, a = (e, t, r) => e == null || t == null ? n.delta(null) : n.delta(e - t, r, { points: !0 });
 	return Er([
 		{
@@ -3362,32 +3362,32 @@ function Or(e) {
 	let t = G();
 	return e.groups.map((n) => {
 		let r = e.items.filter((e) => e.group === n.id);
-		return r.length ? w`<section class="m3-card">${X(n.icon, n.label)}
-      <ul class="m3-list">${r.map((e) => w`<li class="m3-list-item">
+		return r.length ? C`<section class="m3-card">${X(n.icon, n.label)}
+      <ul class="m3-list">${r.map((e) => C`<li class="m3-list-item">
         <span class="m3-lead tone-${e.tone}">${q(t.TONE_ICON[e.tone])}</span>
         <div class="m3-list-text"><div class="m3-list-headline">${e.title}</div>
-          <div class="m3-list-supporting">${e.text} ${e.basis === "measured" ? E : K(t.ev({
+          <div class="m3-list-supporting">${e.text} ${e.basis === "measured" ? T : K(t.ev({
 			basis: e.basis,
 			confidence: e.confidence,
 			why: ""
 		}, { compact: !0 }))}</div></div>
-      </li>`)}</ul></section>` : E;
+      </li>`)}</ul></section>` : T;
 	});
 }
 var kr = class extends J {
 	groupsPane(e) {
 		let t = G(), n = window.uxa;
-		return w`<section class="m3-card m3-pane">
+		return C`<section class="m3-card m3-pane">
       ${X("users", "Persona groups")}
       <p class="m3-supporting">Choose a persona to focus every section on it.</p>
       <div class="m3-pgroups">
-      ${e.groups.map((r) => w`<section class="m3-pgroup" aria-labelledby=${`og-${r.id}`}>
+      ${e.groups.map((r) => C`<section class="m3-pgroup" aria-labelledby=${`og-${r.id}`}>
         <h3 class="m3-pgroup-head" id=${`og-${r.id}`} style="--gc:${t.gc(r)};--gshape:var(--md-shape-${t.gshape(r)})">
           <span class="m3-swatch sm">${q(r.icon)}</span><span class="m3-pgroup-name">${r.label}</span>
           <span class="m3-pgroup-share">${t.pct(r.share)} of engaged visitors</span></h3>
         <ul class="m3-list dense m3-pgroup-list">${r.personas.map((r) => {
 			let i = e.personas.find((e) => e.id === r);
-			return w`<li><button class="m3-list-item interactive" data-scope=${i.id} style="--gc:${t.gc(i.group)}">
+			return C`<li><button class="m3-list-item interactive" data-scope=${i.id} style="--gc:${t.gc(i.group)}">
             <span class="m3-lead">${K(n.avatar(i, 40))}</span>
             <span class="m3-list-text"><span class="m3-list-headline">${i.alias}</span><span class="m3-list-supporting">${i.title}</span></span>
             <span class="m3-trailing">${t.pct(i.share)}</span></button></li>`;
@@ -3397,7 +3397,7 @@ var kr = class extends J {
 	}
 	personaBanner(e) {
 		let t = G(), n = window.uxa;
-		return w`<section class="m3-card m3-hero" style="--gc:${t.gc(e.group)}">
+		return C`<section class="m3-card m3-hero" style="--gc:${t.gc(e.group)}">
       ${K(n.avatar(e, 72))}
       <div class="m3-hero-text"><h2 class="m3-title-large">${e.alias}, ${e.title} ${K(t.ev(e.claims.identity))}</h2>
         <p class="m3-supporting">${q(e.group.icon, "sm")} ${e.group.label}, ${t.num(e.visitors)} visitors, ${t.pct(e.share)} of engaged visitors</p>
@@ -3408,15 +3408,15 @@ var kr = class extends J {
 	}
 	render() {
 		let e = this.data;
-		if (!e) return E;
+		if (!e) return T;
 		let t = e._persona, n = e.trends.periods.days || 30;
-		return w`
+		return C`
       ${Y("Overview", `Last ${n} days compared with the ${n} days before`, void 0, Tr(this, "overview"))}
-      ${t ? this.personaBanner(t) : E}
+      ${t ? this.personaBanner(t) : T}
       ${Dr(e)}
       <div class="m3-feed ${t ? "single" : ""}">
         <div class="m3-feed-main">${Or(e.insights)}</div>
-        ${t ? E : w`<aside class="m3-feed-side" aria-label="Persona groups">${this.groupsPane(e)}</aside>`}
+        ${t ? T : C`<aside class="m3-feed-side" aria-label="Persona groups">${this.groupsPane(e)}</aside>`}
       </div>
       <h2 class="m3-section-title">Who they are</h2>
       ${K(G().whoCards(e, t))}`;
@@ -3448,10 +3448,10 @@ function Fr(e) {
 			this[Nr] = !0, this.tabIndex = t, this[Nr] = !1;
 		}
 	}
-	return k([j({ noAccessor: !0 })], i.prototype, "tabIndex", void 0), i;
+	return O([A({ noAccessor: !0 })], i.prototype, "tabIndex", void 0), i;
 }
 // node_modules/@material/web/tabs/internal/tab.js
-var Ir = Symbol("animateIndicator"), Lr = Fr(D), Z = class extends Lr {
+var Ir = Symbol("animateIndicator"), Lr = Fr(E), Z = class extends Lr {
 	get selected() {
 		return this.active;
 	}
@@ -3462,8 +3462,8 @@ var Ir = Symbol("animateIndicator"), Lr = Fr(D), Z = class extends Lr {
 		super(), this.isTab = !0, this.active = !1, this.hasIcon = !1, this.iconOnly = !1, this.fullWidthIndicator = !1, this.internals = this.attachInternals(), this.internals.role = "tab", this.addEventListener("keydown", this.handleKeydown.bind(this));
 	}
 	render() {
-		let e = w`<div class="indicator"></div>`;
-		return w`<div
+		let e = C`<div class="indicator"></div>`;
+		return C`<div
       class="button"
       role="presentation"
       @click=${this.handleContentClick}>
@@ -3471,13 +3471,13 @@ var Ir = Symbol("animateIndicator"), Lr = Fr(D), Z = class extends Lr {
       <md-elevation part="elevation"></md-elevation>
       <md-ripple .control=${this}></md-ripple>
       <div
-        class="content ${ct(this.getContentClasses())}"
+        class="content ${N(this.getContentClasses())}"
         role="presentation">
         <slot name="icon" @slotchange=${this.handleIconSlotChange}></slot>
         <slot @slotchange=${this.handleSlotChange}></slot>
-        ${this.fullWidthIndicator ? E : e}
+        ${this.fullWidthIndicator ? T : e}
       </div>
-      ${this.fullWidthIndicator ? e : E}
+      ${this.fullWidthIndicator ? e : T}
     </div>`;
 	}
 	getContentClasses() {
@@ -3524,20 +3524,20 @@ var Ir = Symbol("animateIndicator"), Lr = Fr(D), Z = class extends Lr {
 		this.hasIcon = this.assignedIcons.length > 0;
 	}
 };
-k([j({
+O([A({
 	type: Boolean,
 	reflect: !0,
 	attribute: "md-tab"
-})], Z.prototype, "isTab", void 0), k([j({
+})], Z.prototype, "isTab", void 0), O([A({
 	type: Boolean,
 	reflect: !0
-})], Z.prototype, "active", void 0), k([j({ type: Boolean })], Z.prototype, "selected", null), k([j({
+})], Z.prototype, "active", void 0), O([A({ type: Boolean })], Z.prototype, "selected", null), O([A({
 	type: Boolean,
 	attribute: "has-icon"
-})], Z.prototype, "hasIcon", void 0), k([j({
+})], Z.prototype, "hasIcon", void 0), O([A({
 	type: Boolean,
 	attribute: "icon-only"
-})], Z.prototype, "iconOnly", void 0), k([N(".indicator")], Z.prototype, "indicator", void 0), k([M()], Z.prototype, "fullWidthIndicator", void 0), k([$e({ flatten: !0 })], Z.prototype, "assignedDefaultNodes", void 0), k([Qe({
+})], Z.prototype, "iconOnly", void 0), O([M(".indicator")], Z.prototype, "indicator", void 0), O([j()], Z.prototype, "fullWidthIndicator", void 0), O([et({ flatten: !0 })], Z.prototype, "assignedDefaultNodes", void 0), O([$e({
 	slot: "icon",
 	flatten: !0
 })], Z.prototype, "assignedIcons", void 0);
@@ -3545,7 +3545,7 @@ function Rr() {
 	return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 // node_modules/@material/web/tabs/internal/tabs.js
-var zr = class extends D {
+var zr = class extends E {
 	get activeTab() {
 		return this.tabs.find((e) => e.active) ?? null;
 	}
@@ -3581,7 +3581,7 @@ var zr = class extends D {
 		});
 	}
 	render() {
-		return w`
+		return C`
       <div class="tabs">
         <slot
           @slotchange=${this.handleSlotChange}
@@ -3647,16 +3647,16 @@ var zr = class extends D {
 		!this.activeTab && e && this.activateTab(e), this.scrollToTab(this.activeTab);
 	}
 };
-k([Qe({
+O([$e({
 	flatten: !0,
 	selector: "[md-tab]"
-})], zr.prototype, "tabs", void 0), k([j({
+})], zr.prototype, "tabs", void 0), O([A({
 	type: Number,
 	attribute: "active-tab-index"
-})], zr.prototype, "activeTabIndex", null), k([j({
+})], zr.prototype, "activeTabIndex", null), O([A({
 	type: Boolean,
 	attribute: "auto-activate"
-})], zr.prototype, "autoActivate", void 0), k([N(".tabs")], zr.prototype, "tabsScrollerElement", void 0), k([N("slot")], zr.prototype, "slotElement", void 0);
+})], zr.prototype, "autoActivate", void 0), O([M(".tabs")], zr.prototype, "tabsScrollerElement", void 0), O([M("slot")], zr.prototype, "slotElement", void 0);
 function Br(e) {
 	return e instanceof HTMLElement && e.hasAttribute("md-tab");
 }
@@ -3666,7 +3666,7 @@ var Vr = d`:host{box-sizing:border-box;display:flex;flex-direction:column;overfl
 Vr.styleSheet;
 // node_modules/@material/web/tabs/tabs.js
 var Hr = class extends zr {};
-Hr.styles = [Vr], Hr = k([A("md-tabs")], Hr);
+Hr.styles = [Vr], Hr = O([k("md-tabs")], Hr);
 // node_modules/@material/web/tabs/internal/secondary-tab.js
 var Ur = class extends Z {
 	constructor() {
@@ -3681,14 +3681,24 @@ var Gr = d`:host{display:inline-flex;align-items:center;justify-content:center;o
 Gr.styleSheet;
 // node_modules/@material/web/tabs/secondary-tab.js
 var Kr = class extends Ur {};
-Kr.styles = [Gr, Wr], Kr = k([A("md-secondary-tab")], Kr);
-// src/views/personas.ts
-var qr = [
+Kr.styles = [Gr, Wr], Kr = O([k("md-secondary-tab")], Kr);
+// src/views/fit.ts
+var qr = .3, Jr = .45, Yr = .6, Xr = (e) => `${Math.round(100 * e)}%`, Zr = (e) => e >= Yr ? "Strong match" : e >= Jr ? "Moderate match" : e >= qr ? "Weak match" : "No match", Qr = (e) => `Content mix ${Xr(e.topic)} · Role ${Xr(e.role)} · Tasks ${Xr(e.tasks)}`, $r = () => C`<details class="m3-expand"><summary>${q("info", "sm")}<span>How is the match calculated?</span>${q("arrow-drop-down", "m3-chevron")}</summary>
+  <p class="m3-body">The match says how well a persona's description agrees with what one group of real visitors actually does on the website.
+    It combines three comparisons:</p>
+  <ul class="m3-bullets">
+    <li><strong>Content mix (45%)</strong>: are the topics the persona should read the ones this group reads?</li>
+    <li><strong>Role (40%)</strong>: what share of the group behaves like the persona's role, for example a researcher?</li>
+    <li><strong>Tasks (15%)</strong>: does the group attempt the tasks the persona is expected to do?</li>
+  </ul>
+  <p class="m3-note">Below 30%: no match. 30 to 44%: weak, worth checking. 45 to 59%: moderate. 60% and up: strong.
+    Each group is matched to at most one persona, best matches first. Behaviour alone can't prove who someone is, so even a strong match is a lead, not proof.</p>
+</details>`, ei = [
 	"Profile",
 	"Jobs and pains",
 	"Journey",
 	"Evidence"
-], Jr = class extends J {
+], ti = class extends J {
 	constructor(...e) {
 		super(...e), this.tab = 0;
 	}
@@ -3700,20 +3710,20 @@ var qr = [
 	}
 	list(e) {
 		let t = G(), n = window.uxa;
-		return w`<nav class="m3-card m3-list-pane" aria-label="Personas">
-      ${e.groups.map((r) => w`<section class="m3-pgroup" aria-labelledby=${`pg-${r.id}`}>
+		return C`<nav class="m3-card m3-list-pane" aria-label="Personas">
+      ${e.groups.map((r) => C`<section class="m3-pgroup" aria-labelledby=${`pg-${r.id}`}>
         <h2 class="m3-pgroup-head" id=${`pg-${r.id}`} style="--gc:${t.gc(r)};--gshape:var(--md-shape-${t.gshape(r)})">
           <span class="m3-swatch sm">${q(r.icon)}</span><span class="m3-pgroup-name">${r.label}</span>
           <span class="m3-pgroup-share">${t.pct(r.share)} of engaged visitors</span></h2>
         <ul class="m3-list m3-pgroup-list">${r.personas.map((r) => {
 			let i = e.personas.find((e) => e.id === r), a = r === this.scope;
-			return w`<li><button class="m3-list-item interactive ${a ? "selected" : ""}" aria-current=${a ? "true" : "false"}
+			return C`<li><button class="m3-list-item interactive ${a ? "selected" : ""}" aria-current=${a ? "true" : "false"}
               style="--gc:${t.gc(i.group)}" @click=${(e) => {
 				this.tab = 0, this.go("personas", a ? "all" : i.id, a ? null : e.currentTarget);
 			}}>
             <span class="m3-lead">${K(n.avatar(i, 40))}</span>
             <span class="m3-list-text"><span class="m3-list-headline">${i.alias}
-              ${i.continuity && i.continuity.emerging ? w`<span class="m3-badge-new">New</span>` : E}</span>
+              ${i.continuity && i.continuity.emerging ? C`<span class="m3-badge-new">New</span>` : T}</span>
               <span class="m3-list-supporting">${i.title}</span></span>
             <span class="m3-trailing">${t.pct(i.share)}</span></button></li>`;
 		})}</ul></section>`)}
@@ -3721,20 +3731,20 @@ var qr = [
 	}
 	empty(e) {
 		let t = G();
-		return w`<div class="m3-detail-empty">
+		return C`<div class="m3-detail-empty">
       <section class="m3-card m3-empty">${q("users", "lg")}
         <h2 class="m3-title-large">Choose a persona</h2>
         <p class="m3-supporting">Personas start as written hypotheses about who uses the site. Visitors are grouped by behaviour, and each group is
           matched to the hypothesis it fits best. The marker next to each name shows how sure that match is.</p></section>
-      ${e.unsupported_hypotheses.length ? w`<section class="m3-card outlined">${X("circle-x", "Hypotheses the data does not support")}
-        <ul class="m3-list">${e.unsupported_hypotheses.map((e) => w`<li class="m3-list-item"><span class="m3-lead tone-neutral">${q("user")}</span>
+      ${e.unsupported_hypotheses.length ? C`<section class="m3-card outlined">${X("circle-x", "Hypotheses the data does not support")}
+        <ul class="m3-list">${e.unsupported_hypotheses.map((e) => C`<li class="m3-list-item"><span class="m3-lead tone-neutral">${q("user")}</span>
           <div class="m3-list-text"><div class="m3-list-headline">${e.alias}, ${e.title} ${K(t.ev({
 			basis: "assumption",
 			confidence: "low",
 			why: e.rationale,
 			validate: e.validate
 		}))}</div>
-          <div class="m3-list-supporting">${e.summary || ""} ${e.overlaps_with ? `Its expected behaviour overlaps with ${e.overlaps_with}, who explains that group better.` : "No behaviour group fits it."}</div></div></li>`)}</ul></section>` : E}
+          <div class="m3-list-supporting">${e.summary || ""} ${e.overlaps_with ? `Its expected behaviour overlaps with ${e.overlaps_with}, who explains that group better.` : "No behaviour group fits it."}</div></div></li>`)}</ul></section>` : T}
       ${K(t.continuityCard(e))}
       <p class="m3-supporting">${q("id-card", "sm")} Upload your team's own persona sedcards in
         <a href="/connectors" data-tab-link="connectors" data-anchor="sedcards">Connectors</a>.</p>
@@ -3742,7 +3752,7 @@ var qr = [
 	}
 	detail(e, t) {
 		let n = G(), r = window.uxa, i = n.gc(t.group), a = t.trend && t.trend.change, o = t.identity_source === "team" ? ", named from your sedcard" : t.identity_source === "unexplained" ? ", not explained by any hypothesis" : "";
-		return w`<article class="m3-detail" aria-label=${`Persona ${t.alias}`} style="--gc:${i};--gshape:var(--md-shape-${n.gshape(t.group)})">
+		return C`<article class="m3-detail" aria-label=${`Persona ${t.alias}`} style="--gc:${i};--gshape:var(--md-shape-${n.gshape(t.group)})">
       <div class="m3-detail-top">
         <md-icon-button class="m3-back" aria-label="All personas" @click=${() => this.go("personas", "all")}>${q("arrow-back")}</md-icon-button>
       </div>
@@ -3787,18 +3797,18 @@ var qr = [
       <md-tabs aria-label="Persona details" .activeTabIndex=${this.tab} @change=${(e) => {
 			this.tab = e.target.activeTabIndex;
 		}}>
-        ${qr.map((e) => w`<md-secondary-tab>${e}</md-secondary-tab>`)}
+        ${ei.map((e) => C`<md-secondary-tab>${e}</md-secondary-tab>`)}
       </md-tabs>
-      <div class="m3-tab-panel" role="tabpanel" aria-label=${qr[this.tab]}>${this.panel(e, t)}</div>
+      <div class="m3-tab-panel" role="tabpanel" aria-label=${ei[this.tab]}>${this.panel(e, t)}</div>
     </article>`;
 	}
 	panel(e, t) {
 		let n = G(), r = n.gc(t.group);
 		switch (this.tab) {
 			case 0: return K(n.whoCards(e, t));
-			case 1: return w`<div class="m3-grid-2">
-        <section class="m3-card">${X("target", "Jobs to be done", K(n.ev(t.claims.jobs)))}<ol class="m3-numbered">${t.jobs.map((e) => w`<li>${e}</li>`)}</ol></section>
-        <section class="m3-card">${X("list-checks", "Tasks and how well they go", t.tasks[0] ? K(n.ev(t.tasks[0].claims.success)) : E)}
+			case 1: return C`<div class="m3-grid-2">
+        <section class="m3-card">${X("target", "Jobs to be done", K(n.ev(t.claims.jobs)))}<ol class="m3-numbered">${t.jobs.map((e) => C`<li>${e}</li>`)}</ol></section>
+        <section class="m3-card">${X("list-checks", "Tasks and how well they go", t.tasks[0] ? K(n.ev(t.tasks[0].claims.success)) : T)}
           ${K(n.bars(t.goals, {
 				label: "task",
 				value: "success_rate",
@@ -3808,35 +3818,36 @@ var qr = [
 				tip: (e) => `${e.task}: ${n.pct(e.success_rate)} success across ${n.num(e.visitors)} visitors`
 			}))}<p class="m3-note">Bar = task success rate.</p></section>
         <section class="m3-card">${X("triangle-alert", "Pains")}
-          ${t.pains.length ? w`<ul class="m3-list">${t.pains.slice(0, 5).map((e) => w`<li class="m3-list-item"><span class="m3-lead tone-negative">${q(n.SIGNAL_ICON[e.signal] || "triangle-alert")}</span>
-            <div class="m3-list-text"><div class="m3-list-headline wrap">${e.statement}</div><div class="m3-list-supporting">${n.pct(e.share)} of this persona ${K(n.ev(e.claims.cause, { compact: !0 }))}</div></div></li>`)}</ul>` : w`<p class="m3-supporting">No pain clears the threshold.</p>`}</section>
+          ${t.pains.length ? C`<ul class="m3-list">${t.pains.slice(0, 5).map((e) => C`<li class="m3-list-item"><span class="m3-lead tone-negative">${q(n.SIGNAL_ICON[e.signal] || "triangle-alert")}</span>
+            <div class="m3-list-text"><div class="m3-list-headline wrap">${e.statement}</div><div class="m3-list-supporting">${n.pct(e.share)} of this persona ${K(n.ev(e.claims.cause, { compact: !0 }))}</div></div></li>`)}</ul>` : C`<p class="m3-supporting">No pain clears the threshold.</p>`}</section>
         <section class="m3-card">${X("book-open", "Needs", K(n.ev(t.claims.needs)))}${K(n.bars(t.needs.content_needs.slice(0, 6), {
 				value: "share",
 				fmt: (e) => n.pct(e),
 				max: 1,
 				color: r
 			}))}
-          ${t.needs.content_gaps.length ? w`<p class="m3-note">${q("search-x", "sm")} Searches that don't find anything: ${t.needs.content_gaps.slice(0, 4).map((e) => `“${e.query}”`).join(", ")}</p>` : E}</section>
+          ${t.needs.content_gaps.length ? C`<p class="m3-note">${q("search-x", "sm")} Searches that don't find anything: ${t.needs.content_gaps.slice(0, 4).map((e) => `“${e.query}”`).join(", ")}</p>` : T}</section>
       </div>`;
-			case 2: return w`<section class="m3-card">${X("route", "Journey at a glance")}
-        <ol class="m3-stage-chain">${t.journey_map.stages.map((e) => w`<li class="m3-stage">
+			case 2: return C`<section class="m3-card">${X("route", "Journey at a glance")}
+        <ol class="m3-stage-chain">${t.journey_map.stages.map((e) => C`<li class="m3-stage">
           <span class="m3-stage-icon">${q(n.STAGE_ICON[e.stage] || "flag")}</span>
           <span class="m3-list-headline">${n.cap(e.stage)}</span>
           <span class="m3-list-supporting">${n.pct(e.share)} reach it</span>
           <span class="feel ${e.feeling}">${q(n.FEEL_ICON[e.feeling], "sm")} ${n.cap(e.feeling)}</span></li>`)}</ol>
         <div class="m3-actions"><md-filled-button @click=${() => this.go("journeys")}>Open ${t.alias}'s journey map</md-filled-button></div></section>`;
-			default: return w`<div class="m3-stack">
-        ${t.hypothesis ? w`<section class="m3-card">${X("lightbulb", t.identity_source === "team" ? `Original hypothesis: ${t.hypothesis.alias}, ${t.hypothesis.title}` : `Our hypothesis: ${t.hypothesis.alias}, ${t.hypothesis.title}`)}
-          ${t.identity_source === "team" ? w`<p class="m3-supporting">Your sedcard's name is used instead.</p>` : E}
+			default: return C`<div class="m3-stack">
+        ${t.hypothesis ? C`<section class="m3-card">${X("lightbulb", t.identity_source === "team" ? `Original hypothesis: ${t.hypothesis.alias}, ${t.hypothesis.title}` : `Our hypothesis: ${t.hypothesis.alias}, ${t.hypothesis.title}`)}
+          ${t.identity_source === "team" ? C`<p class="m3-supporting">Your sedcard's name is used instead.</p>` : T}
           <p>${t.hypothesis.summary || ""}</p>
           <dl class="m3-defs">
             <dt>Why we assumed it</dt><dd>${t.hypothesis.rationale || ""}</dd>
             <dt>How to check</dt><dd>${t.hypothesis.validate || ""}</dd>
-            <dt>Fit with the data</dt><dd>${t.hypothesis.fit.score.toFixed(2)} (content mix ${t.hypothesis.fit.topic.toFixed(2)}, role ${n.pct(t.hypothesis.fit.role)}, tasks ${t.hypothesis.fit.tasks.toFixed(2)})</dd>
+            <dt>Match with the data</dt><dd>${Xr(t.hypothesis.fit.score)}, ${Zr(t.hypothesis.fit.score).toLowerCase()} (${Qr(t.hypothesis.fit).toLowerCase()})</dd>
             <dt>Origin</dt><dd>${t.hypothesis.origin || ""}</dd></dl>
-          ${String(t.hypothesis.id).startsWith("draft_") ? w`<div class="m3-actions"><md-text-button data-remove-hyp=${t.hypothesis.id}>Remove this accepted draft</md-text-button></div>` : E}
-        </section>` : E}
-        ${t.draft ? K(n.draftPanel(t)) : E}
+          <div class="m3-expanders">${$r()}</div>
+          ${String(t.hypothesis.id).startsWith("draft_") ? C`<div class="m3-actions"><md-text-button data-remove-hyp=${t.hypothesis.id}>Remove this accepted draft</md-text-button></div>` : T}
+        </section>` : T}
+        ${t.draft ? K(n.draftPanel(t)) : T}
         ${K(n.teamCardPanel(t))}
         <section class="m3-card">${K(n.historyPanel(t))}</section>
       </div>`;
@@ -3844,10 +3855,10 @@ var qr = [
 	}
 	render() {
 		let e = this.data;
-		if (!e) return E;
-		if (!e.personas.length) return w`${Y("Personas")}<p class="m3-supporting">Not enough data to form personas yet.</p>`;
+		if (!e) return T;
+		if (!e.personas.length) return C`${Y("Personas")}<p class="m3-supporting">Not enough data to form personas yet.</p>`;
 		let t = e._persona;
-		return w`
+		return C`
       ${Y("Personas", `${e.personas.length} personas in ${e.groups.length} groups, from behaviour tested against our hypotheses`)}
       <div class="m3-list-detail ${t ? "has-detail" : ""}">
         ${this.list(e)}
@@ -3855,9 +3866,9 @@ var qr = [
       </div>`;
 	}
 };
-customElements.define("uxa-personas", Jr);
+customElements.define("uxa-personas", ti);
 // src/views/journey-map.ts
-var Yr = {
+var ni = {
 	get: (e, t) => {
 		try {
 			return localStorage.getItem(e) || t;
@@ -3870,18 +3881,18 @@ var Yr = {
 			localStorage.setItem(e, t);
 		} catch {}
 	}
-}, Q = Yr.get("uxa-emo", "aggregated") === "individual", Xr = (e) => Math.abs(e) < .05 ? "0.0" : e > 0 ? `+${e.toFixed(1)}` : e.toFixed(1), Zr = {
+}, Q = ni.get("uxa-emo", "aggregated") === "individual", ri = (e) => Math.abs(e) < .05 ? "0.0" : e > 0 ? `+${e.toFixed(1)}` : e.toFixed(1), ii = {
 	positive: "positive",
 	neutral: "neutral",
 	frustrated: "negative"
-}, Qr = (e) => {
+}, ai = (e) => {
 	let t = /^(.*?)\s*\(([^)]+)\)\s*$/.exec(e || "");
 	return t ? [t[2], t[1]] : [e, ""];
-}, $r = (e) => {
+}, oi = (e) => {
 	let t = e.split("/").filter(Boolean);
 	return t.length > 1 ? `…/${t[t.length - 1]}` : e;
 };
-function ei(e, t) {
+function si(e, t) {
 	let n = window.uxa?.data(), r = G(), i = (e, t, n, r, i = !1) => ({
 		id: e,
 		name: t,
@@ -3891,7 +3902,7 @@ function ei(e, t) {
 	}), a = t !== "all" && e._persona;
 	return a ? [i("all", "All visitors", n.journey_map, "var(--md-sys-color-outline)", !0), i(a.id, a.alias, e.journey_map, r.gc(a.group))] : Q ? n.personas.map((e, t) => i(e.id, e.alias, e.journey_map, `var(--emo-${t % 10 + 1})`)) : [i("all", "All visitors", e.journey_map, "var(--series-1)")];
 }
-function ti(e) {
+function ci(e) {
 	let t = [], n = [];
 	return e.forEach((e) => {
 		e ? n.push(e) : (n.length && t.push(n), n = []);
@@ -3904,12 +3915,12 @@ function ti(e) {
 		return t;
 	}).join(" ");
 }
-function ni(e, t, n, r) {
-	let i = ei(e, t), a = n.length, o = 100 * a, s = (e) => (2 - Math.max(-2, Math.min(2, e))) / 4 * 100, c = (e) => n.map((t, n) => {
+function li(e, t, n, r) {
+	let i = si(e, t), a = n.length, o = 100 * a, s = (e) => (2 - Math.max(-2, Math.min(2, e))) / 4 * 100, c = (e) => n.map((t, n) => {
 		let r = e.values[t.stage];
 		return r && r.emotion != null ? [100 * n + 50, s(r.emotion)] : null;
-	}), l = c(i[i.length - 1]).filter(Boolean), u = l.length > 1 ? `${ti(l)} L${l[l.length - 1][0]},50 L${l[0][0]},50 Z` : "", d = G();
-	return w`<div class="jm-emo"><div class="jm-emo-area">
+	}), l = c(i[i.length - 1]).filter(Boolean), u = l.length > 1 ? `${ci(l)} L${l[l.length - 1][0]},50 L${l[0][0]},50 Z` : "", d = G();
+	return C`<div class="jm-emo"><div class="jm-emo-area">
     <svg class="jm-emo-plot" viewBox="0 0 ${o} ${100}" preserveAspectRatio="none" aria-hidden="true">
       <defs><clipPath id="jm-up"><rect x="0" y="0" width=${o} height="50"/></clipPath><clipPath id="jm-down"><rect x="0" y="50" width=${o} height="50"/></clipPath></defs>
       ${[
@@ -3917,52 +3928,52 @@ function ni(e, t, n, r) {
 		25,
 		75,
 		100
-	].map((e) => De`<line class="grid" x1="0" x2=${o} y1=${e} y2=${e}/>`)}
+	].map((e) => Oe`<line class="grid" x1="0" x2=${o} y1=${e} y2=${e}/>`)}
       <line class="zero" x1="0" x2=${o} y1="50" y2="50"/>
-      ${i.length <= 2 && u ? De`<path class="area up" d=${u} clip-path="url(#jm-up)"/><path class="area down" d=${u} clip-path="url(#jm-down)"/>` : E}
-      ${i.map((e) => De`<path class="line ${e.ref ? "ref" : ""} ${i.length > 2 ? "thin" : ""}" d=${ti(c(e))} stroke=${e.color} vector-effect="non-scaling-stroke"/>`)}
+      ${i.length <= 2 && u ? Oe`<path class="area up" d=${u} clip-path="url(#jm-up)"/><path class="area down" d=${u} clip-path="url(#jm-down)"/>` : T}
+      ${i.map((e) => Oe`<path class="line ${e.ref ? "ref" : ""} ${i.length > 2 ? "thin" : ""}" d=${ci(c(e))} stroke=${e.color} vector-effect="non-scaling-stroke"/>`)}
     </svg>
     ${i.flatMap((e) => n.map((t, n) => {
 		let r = e.values[t.stage];
-		if (!r || r.emotion == null) return E;
-		let o = `${e.name}, ${t.stage}: mood ${Xr(r.emotion)} (${r.feeling}), ${r.friction_rate.toFixed(2)} friction signals per page, ${d.num(r.visitors)} visitors`, c = i.length <= 2 && !e.ref;
-		return w`<span class="jm-dot ${c ? `big tone-${Zr[r.feeling] || "neutral"}` : ""} ${e.ref ? "ref" : ""}" tabindex="0" role="img" aria-label=${o} data-tip=${o}
-        style="left:${100 * (n + .5) / a}%;top:${s(r.emotion)}%;--c:${e.color}">${c ? q(d.FEEL_ICON[r.feeling] || "meh", "sm") : E}</span>`;
+		if (!r || r.emotion == null) return T;
+		let o = `${e.name}, ${t.stage}: mood ${ri(r.emotion)} (${r.feeling}), ${r.friction_rate.toFixed(2)} friction signals per page, ${d.num(r.visitors)} visitors`, c = i.length <= 2 && !e.ref;
+		return C`<span class="jm-dot ${c ? `big tone-${ii[r.feeling] || "neutral"}` : ""} ${e.ref ? "ref" : ""}" tabindex="0" role="img" aria-label=${o} data-tip=${o}
+        style="left:${100 * (n + .5) / a}%;top:${s(r.emotion)}%;--c:${e.color}">${c ? q(d.FEEL_ICON[r.feeling] || "meh", "sm") : T}</span>`;
 	}))}
     <div class="jm-emo-scale" aria-hidden="true"><span>smooth</span><span>frustrating</span></div></div>
     <div class="jm-emo-legend">
-      ${t === "all" ? w`<div class="m3-seg" role="group" aria-label="Emotion curve">
+      ${t === "all" ? C`<div class="m3-seg" role="group" aria-label="Emotion curve">
           <button aria-pressed=${String(!Q)} @click=${() => {
-		Q && (Q = !1, Yr.set("uxa-emo", "aggregated"), r());
-	}}>${Q ? E : q("check", "sm")}All visitors</button>
+		Q && (Q = !1, ni.set("uxa-emo", "aggregated"), r());
+	}}>${Q ? T : q("check", "sm")}All visitors</button>
           <button aria-pressed=${String(Q)} @click=${() => {
-		Q || (Q = !0, Yr.set("uxa-emo", "individual"), r());
-	}}>${Q ? q("check", "sm") : E}Compare personas</button></div>` : E}
-      ${i.length > 1 ? i.map((e) => e.id !== "all" && e.id !== t ? w`<button class="jm-key" data-scope=${e.id} style="--c:${e.color}" data-tip=${`Focus on ${e.name}`}><i></i>${e.name}</button>` : w`<span class="jm-key ${e.ref ? "ref" : ""}" style="--c:${e.color}"><i></i>${e.name}</span>`) : E}
+		Q || (Q = !0, ni.set("uxa-emo", "individual"), r());
+	}}>${Q ? q("check", "sm") : T}Compare personas</button></div>` : T}
+      ${i.length > 1 ? i.map((e) => e.id !== "all" && e.id !== t ? C`<button class="jm-key" data-scope=${e.id} style="--c:${e.color}" data-tip=${`Focus on ${e.name}`}><i></i>${e.name}</button>` : C`<span class="jm-key ${e.ref ? "ref" : ""}" style="--c:${e.color}"><i></i>${e.name}</span>`) : T}
     </div>
   </div>`;
 }
-function ri(e, t, n) {
+function ui(e, t, n) {
 	let r = G(), i = e.journey_map.stages || [];
-	if (!i.length) return w`<p class="m3-supporting">Not enough data for a journey map.</p>`;
-	let a = i[0].claims, o = i.length, s = Math.max(...i.map((e) => e.share), .01), c = (e, t, n, i) => w`<div class="jm-rowh" role="rowheader"><span class="jm-rowh-t">${q(e, "sm")}${t}${n ? K(r.ev(n, { compact: !0 })) : E}</span>${i ? w`<span class="jm-rowh-s">${i}</span>` : E}</div>`, l = (e, t) => w`<div class="jm-stage" style="--i:${t}">
+	if (!i.length) return C`<p class="m3-supporting">Not enough data for a journey map.</p>`;
+	let a = i[0].claims, o = i.length, s = Math.max(...i.map((e) => e.share), .01), c = (e, t, n, i) => C`<div class="jm-rowh" role="rowheader"><span class="jm-rowh-t">${q(e, "sm")}${t}${n ? K(r.ev(n, { compact: !0 })) : T}</span>${i ? C`<span class="jm-rowh-s">${i}</span>` : T}</div>`, l = (e, t) => C`<div class="jm-stage" style="--i:${t}">
     <span class="jm-step">${t + 1}</span><span class="jm-stage-icon">${q(r.STAGE_ICON[e.stage] || "flag")}</span>
-    <h3 class="jm-stage-name">${r.cap(e.stage)}</h3></div>`, u = (e) => w`<div class="jm-reach" data-tip=${`${r.num(e.visitors)} visitors reach this stage`}>
+    <h3 class="jm-stage-name">${r.cap(e.stage)}</h3></div>`, u = (e) => C`<div class="jm-reach" data-tip=${`${r.num(e.visitors)} visitors reach this stage`}>
     <div class="jm-reach-bar"><span style="height:${100 * e.share / s}%"></span></div>
-    <div class="jm-reach-n"><strong>${r.pct(e.share)}</strong><span>${r.num(e.visitors)} visitors</span></div></div>`, d = (e) => w`<div class="jm-feel">
-    <span class="jm-feel-chip tone-${Zr[e.feeling] || "neutral"}">${q(r.FEEL_ICON[e.feeling] || "meh", "sm")}${r.cap(e.feeling)}${e.emotion == null ? E : w`<b>${Xr(e.emotion)}</b>`}</span>
-    <span class="jm-sub">${e.friction_rate.toFixed(2)} friction signals per page${e.median_seconds_per_page ? w`<br>${e.median_seconds_per_page} s per page` : E}</span></div>`, f = (e) => e.doing.length ? w`<ul class="jm-bars">${e.doing.map((e) => w`<li>
+    <div class="jm-reach-n"><strong>${r.pct(e.share)}</strong><span>${r.num(e.visitors)} visitors</span></div></div>`, d = (e) => C`<div class="jm-feel">
+    <span class="jm-feel-chip tone-${ii[e.feeling] || "neutral"}">${q(r.FEEL_ICON[e.feeling] || "meh", "sm")}${r.cap(e.feeling)}${e.emotion == null ? T : C`<b>${ri(e.emotion)}</b>`}</span>
+    <span class="jm-sub">${e.friction_rate.toFixed(2)} friction signals per page${e.median_seconds_per_page ? C`<br>${e.median_seconds_per_page} s per page` : T}</span></div>`, f = (e) => e.doing.length ? C`<ul class="jm-bars">${e.doing.map((e) => C`<li>
       <span class="jm-bar-label">${e.topic}</span><span class="jm-bar-val">${r.pct(e.share)}</span>
-      <span class="jm-bar"><span style="width:${100 * e.share}%"></span></span></li>`)}</ul>` : w`<span class="jm-sub">–</span>`, p = (e) => {
-		if (!e.pain) return w`<span class="jm-sub">No problem clears the threshold</span>`;
-		let [t, n] = Qr(e.pain.where);
-		return w`<div class="jm-pain" data-tip=${e.pain.statement}>
+      <span class="jm-bar"><span style="width:${100 * e.share}%"></span></span></li>`)}</ul>` : C`<span class="jm-sub">–</span>`, p = (e) => {
+		if (!e.pain) return C`<span class="jm-sub">No problem clears the threshold</span>`;
+		let [t, n] = ai(e.pain.where);
+		return C`<div class="jm-pain" data-tip=${e.pain.statement}>
       <span class="jm-pain-signal">${q(r.SIGNAL_ICON[e.pain.signal] || "triangle-alert", "sm")}${r.short(e.pain.signal_label)}</span>
-      <span class="jm-pain-where">${r.cap(t)}</span>${n ? w`<span class="jm-pain-path" title=${n}>${$r(n)}</span>` : E}
+      <span class="jm-pain-where">${r.cap(t)}</span>${n ? C`<span class="jm-pain-path" title=${n}>${oi(n)}</span>` : T}
       <span class="jm-pain-n">${r.num(e.pain.visitors)} visitors</span></div>`;
-	}, m = (e) => w`<ul class="jm-next">${e.next.map((e) => {
+	}, m = (e) => C`<ul class="jm-next">${e.next.map((e) => {
 		let t = e.to === "converted" ? "conv" : e.to === "left the site" ? "left" : "";
-		return w`<li class=${t}>${q(t === "conv" ? "circle-check" : t === "left" ? "log-out" : r.STAGE_ICON[e.to] || "arrow-right", "sm")}<span class="jm-next-to">${r.cap(e.to)}</span><span class="jm-next-v">${r.pct(e.share)}</span>
+		return C`<li class=${t}>${q(t === "conv" ? "circle-check" : t === "left" ? "log-out" : r.STAGE_ICON[e.to] || "arrow-right", "sm")}<span class="jm-next-to">${r.cap(e.to)}</span><span class="jm-next-v">${r.pct(e.share)}</span>
         <span class="jm-bar"><span style="width:${100 * e.share}%"></span></span></li>`;
 	})}</ul>
     <div class="jm-later">${q("target", "sm")}<span><strong>${r.pct(e.converted_later)}</strong> convert later</span></div>`, h = [
@@ -3972,16 +3983,16 @@ function ri(e, t, n) {
 		[c("triangle-alert", "Main problem"), p],
 		[c("arrow-right", "Where they go next"), m]
 	];
-	return w`
+	return C`
     <div class="jm" style="--n:${o}" role="table" aria-label="Journey map">
       <div class="jm-row jm-head" role="row"><div class="jm-corner" role="columnheader"><span class="jm-sub">Stage</span></div>
-        ${i.map((e, t) => w`<div class="jm-cell" role="columnheader">${l(e, t)}</div>`)}</div>
-      <div class="jm-row" role="row">${h[0][0]}${i.map((e) => w`<div class="jm-cell" role="cell">${h[0][1](e)}</div>`)}</div>
+        ${i.map((e, t) => C`<div class="jm-cell" role="columnheader">${l(e, t)}</div>`)}</div>
+      <div class="jm-row" role="row">${h[0][0]}${i.map((e) => C`<div class="jm-cell" role="cell">${h[0][1](e)}</div>`)}</div>
       <div class="jm-row jm-emo-row" role="row">${c("heart", "Emotion", a.feeling, "+2 smooth, −2 frustrating")}
-        <div class="jm-emo-cell" role="cell">${ni(e, t, i, n)}</div></div>
-      ${h.slice(1).map(([e, t]) => w`<div class="jm-row" role="row">${e}${i.map((e) => w`<div class="jm-cell" role="cell">${t(e)}</div>`)}</div>`)}
+        <div class="jm-emo-cell" role="cell">${li(e, t, i, n)}</div></div>
+      ${h.slice(1).map(([e, t]) => C`<div class="jm-row" role="row">${e}${i.map((e) => C`<div class="jm-cell" role="cell">${t(e)}</div>`)}</div>`)}
     </div>
-    <div class="jm-cards">${i.map((e, t) => w`<article class="jm-card">
+    <div class="jm-cards">${i.map((e, t) => C`<article class="jm-card">
       ${l(e, t)}${u(e)}
       <h4 class="jm-card-h">How it feels</h4>${d(e)}
       <h4 class="jm-card-h">What they do</h4>${f(e)}
@@ -3989,12 +4000,12 @@ function ri(e, t, n) {
       <h4 class="jm-card-h">Where they go next</h4>${m(e)}</article>`)}</div>`;
 }
 // src/views/journeys.ts
-var ii = class extends J {
+var di = class extends J {
 	render() {
 		let e = this.data;
-		if (!e) return E;
+		if (!e) return T;
 		let t = G(), n = e.journeys, r = (n.top_paths || [])[0];
-		return w`
+		return C`
       ${Y("Journeys", "Each column is a stage, from first contact to using the product and getting support", void 0, Tr(this, "journeys"))}
       ${Er([
 			{
@@ -4014,36 +4025,36 @@ var ii = class extends J {
 			}
 		])}
       <section class="m3-card m3-full-bleed">
-        ${X("route", "Journey map", w`<span class="m3-hint">Read a column top to bottom. “Next” can point to an earlier stage.</span>`)}
-        ${ri(e, this.scope, () => this.requestUpdate())}
+        ${X("route", "Journey map", C`<span class="m3-hint">Read a column top to bottom. “Next” can point to an earlier stage.</span>`)}
+        ${ui(e, this.scope, () => this.requestUpdate())}
       </section>
       <section class="m3-card">${X("workflow", "Most common stage sequences")}
-        ${(n.top_paths || []).length ? w`<ul class="m3-list">${n.top_paths.map((e) => w`<li class="m3-list-item m3-path">
-          <div class="m3-list-text"><div class="m3-chain">${e.path.replace(" ↺", "").split(" → ").map((e, n) => w`${n ? q("arrow-right", "sm") : E}
+        ${(n.top_paths || []).length ? C`<ul class="m3-list">${n.top_paths.map((e) => C`<li class="m3-list-item m3-path">
+          <div class="m3-list-text"><div class="m3-chain">${e.path.replace(" ↺", "").split(" → ").map((e, n) => C`${n ? q("arrow-right", "sm") : T}
             <span class="m3-assist">${q(t.STAGE_ICON[e] || "circle", "sm")}${t.cap(e)}</span>`)}
-            ${e.path.endsWith("↺") ? w`<span class="m3-assist plain" data-tip="These visitors went back and forth between the stages">${q("repeat", "sm")} back and forth</span>` : E}</div></div>
+            ${e.path.endsWith("↺") ? C`<span class="m3-assist plain" data-tip="These visitors went back and forth between the stages">${q("repeat", "sm")} back and forth</span>` : T}</div></div>
           <div class="m3-progress wide" role="img" aria-label=${t.pct(e.share)}><span style="width:${Math.min(100, 100 * e.share / (r.share || 1))}%"></span></div>
-          <span class="m3-trailing">${t.pct(e.share)}</span></li>`)}</ul>` : w`<p class="m3-supporting">No sequence is shared by enough visitors.</p>`}
+          <span class="m3-trailing">${t.pct(e.share)}</span></li>`)}</ul>` : C`<p class="m3-supporting">No sequence is shared by enough visitors.</p>`}
         <p class="m3-note">Stages each visitor reached across all their visits, in the order they first reached them. Only sequences shared by at least ${e.k_anonymity} visitors are shown.</p>
       </section>`;
 	}
 };
-customElements.define("uxa-journeys", ii);
+customElements.define("uxa-journeys", di);
 // src/views/jtbd-map.ts
-var ai = {
+var fi = {
 	functional: "var(--g1)",
 	emotional: "var(--g2)",
 	social: "var(--g3)"
-}, oi = {
+}, pi = {
 	functional: "Getting something done",
 	emotional: "How it makes them feel",
 	social: "How it makes them look to others"
-}, si = (e) => e.satisfaction > e.importance ? "overserved" : e.opportunity > 10 ? "underserved" : "served", ci = {
+}, mi = (e) => e.satisfaction > e.importance ? "overserved" : e.opportunity > 10 ? "underserved" : "served", hi = {
 	underserved: "Underserved",
 	served: "Appropriately served",
 	overserved: "Overserved"
-}, li = () => window.matchMedia("(max-width: 599px)").matches;
-function ui(e, t, n, r) {
+}, gi = () => window.matchMedia("(max-width: 599px)").matches;
+function _i(e, t, n, r) {
 	let i = Math.max(1, ...e.map((e) => e.visitors)), a = e.map((e, a) => {
 		let o = e.satisfaction / 10 * t, s = (1 - e.importance / 10) * n;
 		return {
@@ -4071,10 +4082,10 @@ function ui(e, t, n, r) {
 	}
 	return a;
 }
-function di(e, t, n) {
+function vi(e, t, n) {
 	let r = G();
-	if (!e.length) return w`<p class="m3-supporting">No jobs found in this data.</p>`;
-	let i = li(), a = i ? 260 : 640, o = i ? 300 : 340, s = ui(e, a, o, i ? .75 : 1), c = (e, t) => `${100 * e / t}%`, l = [...new Set(e.map((e) => e.job_dimension))], u = [
+	if (!e.length) return C`<p class="m3-supporting">No jobs found in this data.</p>`;
+	let i = gi(), a = i ? 260 : 640, o = i ? 300 : 340, s = _i(e, a, o, i ? .75 : 1), c = (e, t) => `${100 * e / t}%`, l = [...new Set(e.map((e) => e.job_dimension))], u = [
 		0,
 		2,
 		4,
@@ -4087,38 +4098,38 @@ function di(e, t, n) {
 		overserved: 0
 	};
 	return e.forEach((e) => {
-		d[si(e)] += 1;
-	}), w`<div class="jt" @pointerleave=${() => n(null)}>
+		d[mi(e)] += 1;
+	}), C`<div class="jt" @pointerleave=${() => n(null)}>
     <div class="jt-y-title" aria-hidden="true">Importance</div>
-    <div class="jt-y-ticks" aria-hidden="true">${u.map((e) => w`<span style="bottom:${c(e, 10)}">${e}</span>`)}</div>
+    <div class="jt-y-ticks" aria-hidden="true">${u.map((e) => C`<span style="bottom:${c(e, 10)}">${e}</span>`)}</div>
     <div class="jt-plot" role="group" aria-label=${`Opportunity landscape: ${e.length} jobs. ${d.underserved} underserved, ${d.served} appropriately served, ${d.overserved} overserved.`}>
       <svg class="jt-zones" viewBox="0 0 10 10" preserveAspectRatio="none" aria-hidden="true">
-        ${De`<polygon class="z-over" points="0,10 10,10 10,0"/>
+        ${Oe`<polygon class="z-over" points="0,10 10,10 10,0"/>
           <polygon class="z-under" points="0,0 10,0 0,5"/>
-          ${u.map((e) => De`<line class="grid" x1=${e} x2=${e} y1="0" y2="10"/><line class="grid" x1="0" x2="10" y1=${e} y2=${e}/>`)}
+          ${u.map((e) => Oe`<line class="grid" x1=${e} x2=${e} y1="0" y2="10"/><line class="grid" x1="0" x2="10" y1=${e} y2=${e}/>`)}
           <line class="edge" x1="0" y1="10" x2="10" y2="0"/><line class="edge" x1="0" y1="5" x2="10" y2="0"/>`}
       </svg>
       <span class="jt-zone under" aria-hidden="true">${q("target", "sm")}Underserved <b>${d.underserved}</b></span>
       <span class="jt-zone served" aria-hidden="true">Appropriately served <b>${d.served}</b></span>
       <span class="jt-zone over" aria-hidden="true">Overserved <b>${d.overserved}</b></span>
-      ${s.filter((e) => Math.hypot(e.x - e.px, e.y - e.py) > 3).map((e) => w`<span class="jt-pin" aria-hidden="true"
+      ${s.filter((e) => Math.hypot(e.x - e.px, e.y - e.py) > 3).map((e) => C`<span class="jt-pin" aria-hidden="true"
           style="left:${c(e.px, a)};top:${c(e.py, o)}"></span>`)}
       <svg class="jt-leaders" viewBox="0 0 ${a} ${o}" preserveAspectRatio="none" aria-hidden="true">
-        ${s.filter((e) => Math.hypot(e.x - e.px, e.y - e.py) > 3).map((e) => De`<line x1=${e.px} y1=${e.py} x2=${e.x} y2=${e.y}/>`)}
+        ${s.filter((e) => Math.hypot(e.x - e.px, e.y - e.py) > 3).map((e) => Oe`<line x1=${e.px} y1=${e.py} x2=${e.x} y2=${e.y}/>`)}
       </svg>
       ${[...s].sort((e, t) => t.r - e.r).map((e) => {
-		let i = e.t, s = `${e.n}. ${i.label}\n${r.cap(i.job_dimension)} job, ${ci[si(i)].toLowerCase()}\nImportance ${i.importance}, satisfaction ${i.satisfaction}, opportunity ${i.opportunity}\n${r.num(i.visitors)} visitors`;
-		return w`<span class="jt-bubble ${t === i.id ? "hl" : ""} ${t && t !== i.id ? "dim" : ""}" tabindex="0" role="img"
+		let i = e.t, s = `${e.n}. ${i.label}\n${r.cap(i.job_dimension)} job, ${hi[mi(i)].toLowerCase()}\nImportance ${i.importance}, satisfaction ${i.satisfaction}, opportunity ${i.opportunity}\n${r.num(i.visitors)} visitors`;
+		return C`<span class="jt-bubble ${t === i.id ? "hl" : ""} ${t && t !== i.id ? "dim" : ""}" tabindex="0" role="img"
           aria-label=${s.replace(/\n/g, ". ")} data-tip=${s}
-          style="left:${c(e.x, a)};top:${c(e.y, o)};--r:${e.r}px;--c:${ai[i.job_dimension] || "var(--series-1)"}"
+          style="left:${c(e.x, a)};top:${c(e.y, o)};--r:${e.r}px;--c:${fi[i.job_dimension] || "var(--series-1)"}"
           @pointerenter=${() => n(i.id)} @focus=${() => n(i.id)} @blur=${() => n(null)}>${e.n}</span>`;
 	})}
     </div>
-    <div class="jt-x-ticks" aria-hidden="true">${u.map((e) => w`<span style="left:${c(e, 10)}">${e}</span>`)}</div>
+    <div class="jt-x-ticks" aria-hidden="true">${u.map((e) => C`<span style="left:${c(e, 10)}">${e}</span>`)}</div>
     <div class="jt-x-title" aria-hidden="true">Satisfaction</div>
   </div>
   <div class="jt-legend">
-    ${l.map((e) => w`<span class="jt-key" title=${oi[e] || ""}><i style="--c:${ai[e] || "var(--series-1)"}"></i>${r.cap(e)}</span>`)}
+    ${l.map((e) => C`<span class="jt-key" title=${pi[e] || ""}><i style="--c:${fi[e] || "var(--series-1)"}"></i>${r.cap(e)}</span>`)}
     <span class="jt-key zone"><i class="under"></i>Underserved ${d.underserved}</span>
     <span class="jt-key zone"><i class="served"></i>Appropriately served ${d.served}</span>
     <span class="jt-key zone"><i class="over"></i>Overserved ${d.overserved}</span>
@@ -4127,7 +4138,7 @@ function di(e, t, n) {
   </div>`;
 }
 // src/views/jobs.ts
-var fi = class extends J {
+var yi = class extends J {
 	constructor(...e) {
 		super(...e), this.hl = null;
 	}
@@ -4139,32 +4150,32 @@ var fi = class extends J {
 	}
 	render() {
 		let e = this.data;
-		if (!e) return E;
+		if (!e) return T;
 		let t = G(), n = e.tasks[0] && e.tasks[0].claims, r = Object.fromEntries(e.trends.tasks.map((e) => [e.id, e]));
-		return w`
+		return C`
       ${Y("Jobs to be done", "Opportunity = importance + max(importance − satisfaction, 0)", void 0, Tr(this, "jobs"))}
-      <section class="m3-card">${X("chart-line", "Opportunity landscape", w`${n ? K(t.ev(n.success)) : E}`)}
-        ${di(e.tasks, this.hl, (e) => {
+      <section class="m3-card">${X("chart-line", "Opportunity landscape", C`${n ? K(t.ev(n.success)) : T}`)}
+        ${vi(e.tasks, this.hl, (e) => {
 			this.hl = e;
 		})}
         <p class="m3-note">Importance: share of visitors attempting the job, scaled 0 to 10. Satisfaction: observed task success, 0 to 10. Underserved means opportunity above 10, overserved means satisfaction above importance.</p></section>
-      <section class="m3-card">${X("list-checks", "Jobs, most opportunity first", n ? K(t.ev(n.success, { compact: !0 })) : E)}
+      <section class="m3-card">${X("list-checks", "Jobs, most opportunity first", n ? K(t.ev(n.success, { compact: !0 })) : T)}
         <div class="m3-cols-head" aria-hidden="true"><span>Job</span><span>Visitors</span><span>Success</span><span>30 days</span><span>Opportunity</span></div>
-        <ul class="m3-list divided">${e.tasks.map((e, n) => w`<li class="m3-list-item m3-job ${this.hl === e.id ? "hl" : ""}"
+        <ul class="m3-list divided">${e.tasks.map((e, n) => C`<li class="m3-list-item m3-job ${this.hl === e.id ? "hl" : ""}"
           @pointerenter=${() => {
 			this.hl = e.id;
 		}} @pointerleave=${() => {
 			this.hl = null;
 		}}>
-          <span class="m3-lead jt-num" style="--c:${ai[e.job_dimension] || "var(--series-1)"}" aria-label=${`Rank ${n + 1}`}>${n + 1}</span>
+          <span class="m3-lead jt-num" style="--c:${fi[e.job_dimension] || "var(--series-1)"}" aria-label=${`Rank ${n + 1}`}>${n + 1}</span>
           <div class="m3-list-text">
             <div class="m3-list-headline">${e.label}</div>
             <div class="m3-list-supporting">${e.job.text} ${K(t.ev(e.claims.job, { compact: !0 }))}</div>
             <div class="m3-chips-inline">
               <span class="m3-assist">${q(t.DIM_ICON[e.job_dimension] || "wrench", "sm")}${t.cap(e.job_dimension)}</span>
-              <span class="m3-assist plain zone-${si(e)}">${q(si(e) === "underserved" ? "target" : si(e) === "overserved" ? "trending-down" : "circle-check", "sm")}${ci[si(e)]}</span>
-              ${e.success_drivers.length ? w`<span class="m3-assist plain" data-tip=${`Success more likely after: ${e.success_drivers.map((e) => e.topic).join(", ")}`}>${q("lightbulb", "sm")}Success after ${e.success_drivers[0].topic}${e.success_drivers.length > 1 ? ` +${e.success_drivers.length - 1}` : ""}</span>` : E}
-              ${e.top_exit_pages.length ? w`<span class="m3-assist plain" data-tip=${`Drop-off at: ${e.top_exit_pages.slice(0, 3).map((e) => e.url).join(", ")}`}>${q("log-out", "sm")}Drop-off at ${e.top_exit_pages[0].url}</span>` : E}
+              <span class="m3-assist plain zone-${mi(e)}">${q(mi(e) === "underserved" ? "target" : mi(e) === "overserved" ? "trending-down" : "circle-check", "sm")}${hi[mi(e)]}</span>
+              ${e.success_drivers.length ? C`<span class="m3-assist plain" data-tip=${`Success more likely after: ${e.success_drivers.map((e) => e.topic).join(", ")}`}>${q("lightbulb", "sm")}Success after ${e.success_drivers[0].topic}${e.success_drivers.length > 1 ? ` +${e.success_drivers.length - 1}` : ""}</span>` : T}
+              ${e.top_exit_pages.length ? C`<span class="m3-assist plain" data-tip=${`Drop-off at: ${e.top_exit_pages.slice(0, 3).map((e) => e.url).join(", ")}`}>${q("log-out", "sm")}Drop-off at ${e.top_exit_pages[0].url}</span>` : T}
             </div>
           </div>
           <span class="m3-metric" data-label="Visitors">${t.num(e.visitors)}</span>
@@ -4174,9 +4185,9 @@ var fi = class extends J {
         </li>`)}</ul></section>`;
 	}
 };
-customElements.define("uxa-jobs", fi);
+customElements.define("uxa-jobs", yi);
 // src/components/select-chip.ts
-var pi = class extends D {
+var bi = class extends E {
 	constructor(...e) {
 		super(...e), this.label = "", this.icon = "", this.value = "all", this.options = [];
 	}
@@ -4197,7 +4208,7 @@ var pi = class extends D {
 	}
 	render() {
 		let e = this.options.find((e) => e.value === this.value);
-		return w`<span class="anchor">
+		return C`<span class="anchor">
       <button id="anchor" class="chip ${e ? "selected" : ""}" aria-haspopup="menu"
           aria-label=${`${this.label}: ${e ? e.label : "all"}. Change`}
           @click=${() => {
@@ -4205,27 +4216,27 @@ var pi = class extends D {
 			e && (e.open = !e.open);
 		}}>
         <md-focus-ring></md-focus-ring><md-ripple></md-ripple>
-        ${e && e.icon ? O(ICON(e.icon)) : this.icon ? O(ICON(this.icon)) : E}
-        <span class="label">${e ? e.label : this.label}</span>${e ? E : O(ICON("arrow-drop-down"))}
+        ${e && e.icon ? D(ICON(e.icon)) : this.icon ? D(ICON(this.icon)) : T}
+        <span class="label">${e ? e.label : this.label}</span>${e ? T : D(ICON("arrow-drop-down"))}
       </button>
-      ${e ? w`<button class="clear" aria-label=${`Clear the ${this.label.toLowerCase()} filter`} @click=${() => this.choose("all")}>
-        <md-focus-ring></md-focus-ring><md-ripple></md-ripple>${O(ICON("close"))}</button>` : E}
+      ${e ? C`<button class="clear" aria-label=${`Clear the ${this.label.toLowerCase()} filter`} @click=${() => this.choose("all")}>
+        <md-focus-ring></md-focus-ring><md-ripple></md-ripple>${D(ICON("close"))}</button>` : T}
       <md-menu anchor="anchor" positioning="popover" anchor-corner="end-start" menu-corner="start-start">
         <md-menu-item ?selected=${!e} @click=${() => this.choose("all")}><div slot="headline">All</div></md-menu-item>
-        ${this.options.map((e) => w`<md-menu-item ?selected=${e.value === this.value} @click=${() => this.choose(e.value)}>
-          ${e.icon ? w`<span slot="start">${O(ICON(e.icon))}</span>` : E}
-          <div slot="headline">${e.label}</div>${e.count == null ? E : w`<span slot="end" class="count">${e.count}</span>`}</md-menu-item>`)}
+        ${this.options.map((e) => C`<md-menu-item ?selected=${e.value === this.value} @click=${() => this.choose(e.value)}>
+          ${e.icon ? C`<span slot="start">${D(ICON(e.icon))}</span>` : T}
+          <div slot="headline">${e.label}</div>${e.count == null ? T : C`<span slot="end" class="count">${e.count}</span>`}</md-menu-item>`)}
       </md-menu></span>`;
 	}
 	static {
 		this.styles = [Kn, Cr];
 	}
 };
-customElements.define("uxa-select-chip", pi);
+customElements.define("uxa-select-chip", bi);
 // src/views/pains.ts
-var mi = "all", hi = class extends J {
+var xi = "all", Si = class extends J {
 	constructor(...e) {
-		super(...e), this.filter = mi;
+		super(...e), this.filter = xi;
 	}
 	static {
 		this.properties = {
@@ -4234,36 +4245,36 @@ var mi = "all", hi = class extends J {
 		};
 	}
 	setFilter(e) {
-		this.filter = mi = e;
+		this.filter = xi = e;
 	}
 	render() {
 		let e = this.data;
-		if (!e) return E;
+		if (!e) return T;
 		let t = G(), n = e.needs, r = {};
 		e.pains.forEach((e) => {
 			(r[e.signal] = r[e.signal] || []).push(e);
 		}), this.filter !== "all" && !r[this.filter] && (this.filter = "all");
 		let i = Object.fromEntries(e.trends.pains.map((e) => [e.signal + e.where, e])), a = Object.entries(r).filter(([e]) => this.filter === "all" || e === this.filter);
-		return w`
-      ${Y("Pains and needs", "Severity = share of visitors affected × signal weight", void 0, Tr(this, "pains", Object.keys(r).length > 1 ? w`<uxa-select-chip label="Signal" icon="triangle-alert" .value=${this.filter}
+		return C`
+      ${Y("Pains and needs", "Severity = share of visitors affected × signal weight", void 0, Tr(this, "pains", Object.keys(r).length > 1 ? C`<uxa-select-chip label="Signal" icon="triangle-alert" .value=${this.filter}
           .options=${Object.entries(r).map(([e, n]) => ({
 			value: e,
 			label: t.short(n[0].signal_label),
 			count: n.length,
 			icon: t.SIGNAL_ICON[e] || "triangle-alert"
 		}))}
-          @change=${(e) => this.setFilter(e.detail)}></uxa-select-chip>` : E))}
-      ${e.available.click_signals ? E : w`<section class="m3-card m3-banner">${q("info")}<p>Only Google Analytics is connected, so frustration is read from behaviour:
+          @change=${(e) => this.setFilter(e.detail)}></uxa-select-chip>` : T))}
+      ${e.available.click_signals ? T : C`<section class="m3-card m3-banner">${q("info")}<p>Only Google Analytics is connected, so frustration is read from behaviour:
         going straight back, forms started but not sent or started twice, reworded searches, 404 pages and very short visits. Rage clicks, dead clicks and errors need a session analytics tool.</p>
         <md-text-button @click=${() => this.go("connectors")}>See connectors</md-text-button></section>`}
-      <div class="m3-grid-2">${a.map(([e, n]) => w`<section class="m3-card">
+      <div class="m3-grid-2">${a.map(([e, n]) => C`<section class="m3-card">
         ${X(t.SIGNAL_ICON[e] || "triangle-alert", t.short(n[0].signal_label), K(t.ev(n[0].claims.signal)))}
         <ul class="m3-list divided">${n.map((e) => {
 			let n = i[e.signal + e.where];
-			return w`<li class="m3-list-item">
+			return C`<li class="m3-list-item">
           <span class="m3-lead tone-negative">${q("triangle-alert")}</span>
           <div class="m3-list-text"><div class="m3-list-headline wrap">${e.statement} ${K(t.ev(e.claims.cause, { compact: !0 }))}</div>
-            <div class="m3-list-supporting">${t.num(e.visitors)} visitors (${t.pct(e.share, 1)}) ${n ? K(t.delta(n.change, !1, { note: "vs previous 30 days" })) : E}</div></div>
+            <div class="m3-list-supporting">${t.num(e.visitors)} visitors (${t.pct(e.share, 1)}) ${n ? K(t.delta(n.change, !1, { note: "vs previous 30 days" })) : T}</div></div>
           <span class="m3-metric strong" title="Severity">${e.severity}</span></li>`;
 		})}</ul></section>`)}</div>
       <h2 class="m3-section-title">Needs</h2>
@@ -4286,12 +4297,12 @@ var mi = "all", hi = class extends J {
       </div>`;
 	}
 };
-customElements.define("uxa-pains", hi);
+customElements.define("uxa-pains", Si);
 // src/views/trends.ts
-var gi = class extends J {
+var Ci = class extends J {
 	render() {
 		let e = this.data;
-		if (!e) return E;
+		if (!e) return T;
 		let t = G(), n = e.trends, r = n.weeks, i = n.annotations, a = (e) => r.map((t) => t[e]), o = (e, n, a) => K(t.lineChart({
 			weeks: r,
 			annotations: i,
@@ -4303,12 +4314,12 @@ var gi = class extends J {
 			confidence: "medium",
 			why: e.available.click_signals ? "Click-level friction from session analytics plus GA4 behaviour." : "Derived from GA4 behaviour only."
 		};
-		return w`
+		return C`
       ${Y("Trends", `Weekly, last ${r.length} weeks; a dashed line is the week in progress`, void 0, Tr(this, "trends"))}
       ${Dr(e)}
-      ${i.length ? w`<section class="m3-card">${X("flag", "Logged events", w`<span class="m3-hint">Marked on every chart</span>`)}
-        <div class="m3-chips-inline">${i.map((e) => w`<span class="m3-assist">${q(t.KIND_ICON[e.kind] || "flag", "sm")}
-          <strong>${e.label}</strong>&nbsp;${t.fmtDate(e.start)}${e.end ? ` to ${t.fmtDate(e.end)}` : " onward"}</span>`)}</div></section>` : E}
+      ${i.length ? C`<section class="m3-card">${X("flag", "Logged events", C`<span class="m3-hint">Marked on every chart</span>`)}
+        <div class="m3-chips-inline">${i.map((e) => C`<span class="m3-assist">${q(t.KIND_ICON[e.kind] || "flag", "sm")}
+          <strong>${e.label}</strong>&nbsp;${t.fmtDate(e.start)}${e.end ? ` to ${t.fmtDate(e.end)}` : " onward"}</span>`)}</div></section>` : T}
       <div class="m3-charts">
         <section class="m3-card">${X("users", "Visitors per week")}${o("Visitors per week", [{
 			name: "Active visitors",
@@ -4324,7 +4335,7 @@ var gi = class extends J {
 			values: a("conversion_rate"),
 			color: "var(--series-1)"
 		}], (e) => t.pct(e))}</section>
-        <section class="m3-card">${X("circle-check", "Task success rate", e.tasks[0] ? K(t.ev(e.tasks[0].claims.success)) : E)}${o("Task success per week", [{
+        <section class="m3-card">${X("circle-check", "Task success rate", e.tasks[0] ? K(t.ev(e.tasks[0].claims.success)) : T)}${o("Task success per week", [{
 			name: "Task success",
 			values: a("task_success_rate"),
 			color: "var(--series-1)"
@@ -4336,27 +4347,27 @@ var gi = class extends J {
 		}], (e) => e.toFixed(2))}</section>
       </div>
       <div class="m3-grid-2">
-        ${e._persona ? E : w`<section class="m3-card">${X("users", "How each persona develops", w`<span class="m3-hint">Active visitors, last ${n.periods.days} days against the ${n.periods.days} before</span>`)}
+        ${e._persona ? T : C`<section class="m3-card">${X("users", "How each persona develops", C`<span class="m3-hint">Active visitors, last ${n.periods.days} days against the ${n.periods.days} before</span>`)}
           <ul class="m3-list sparks">${e.personas.map((e) => {
 			let r = n.personas.find((t) => t.id === e.id) || {};
-			return w`<li>
+			return C`<li>
             <button class="m3-list-item interactive" data-scope=${e.id} style="--gc:${t.gc(e.group)}">
               <span class="m3-lead">${K(H().avatar(e, 40))}</span>
               <div class="m3-list-text"><div class="m3-list-headline">${e.alias}</div><div class="m3-list-supporting">${e.title}</div></div>
               <span class="m3-spark">${K(t.sparkline(r.weekly || [], t.gc(e.group)))}</span>
               <span class="m3-trailing m3-num-stack"><strong>${t.num(r.current)}</strong>${K(t.delta(r.change, null))}</span></button></li>`;
 		})}</ul></section>`}
-        <section class="m3-card">${X("activity", "Pains on the move", w`<span class="m3-hint">Share of visitors on that page who hit it</span>`)}
-          ${s.length ? w`<ul class="m3-list divided sparks">${s.map((e) => {
+        <section class="m3-card">${X("activity", "Pains on the move", C`<span class="m3-hint">Share of visitors on that page who hit it</span>`)}
+          ${s.length ? C`<ul class="m3-list divided sparks">${s.map((e) => {
 			let n = ["rising", "new"].includes(e.direction), r = ["falling", "resolved"].includes(e.direction), i = n ? "negative" : r ? "positive" : "neutral", a = e.linked_event && Math.min(e.exposed_visitors.current, e.exposed_visitors.previous) >= 40 ? e.linked_event : null;
-			return w`<li class="m3-list-item">
+			return C`<li class="m3-list-item">
               <span class="m3-lead tone-${i}">${q(n ? "trending-up" : r ? "trending-down" : "minus")}</span>
               <div class="m3-list-text"><div class="m3-list-headline wrap">${e.statement}</div>
                 <div class="m3-list-supporting">${q(t.SIGNAL_ICON[e.signal] || "triangle-alert", "sm")} ${t.short(e.signal_label || e.signal)}</div>
-                ${a ? w`<div class="m3-chips-inline"><span class="m3-assist plain">${q(t.KIND_ICON[a.kind] || "flag", "sm")}Changed around “${a.label}”, ${t.fmtDate(a.start)} ${K(t.ev(a.claim, { compact: !0 }))}</span></div>` : E}</div>
+                ${a ? C`<div class="m3-chips-inline"><span class="m3-assist plain">${q(t.KIND_ICON[a.kind] || "flag", "sm")}Changed around “${a.label}”, ${t.fmtDate(a.start)} ${K(t.ev(a.claim, { compact: !0 }))}</span></div>` : T}</div>
               <span class="m3-spark">${K(t.sparkline(e.weekly, n ? "var(--bad)" : r ? "var(--good)" : "var(--ink-3)"))}</span>
               <span class="m3-trailing m3-num-stack"><strong>${t.pct(e.current_share)}</strong><span class="m3-hint">was ${t.pct(e.previous_share)}</span></span></li>`;
-		})}</ul>` : w`<p class="m3-supporting">No significant changes.</p>`}</section>
+		})}</ul>` : C`<p class="m3-supporting">No significant changes.</p>`}</section>
       </div>
       <div class="m3-grid-3">
         <section class="m3-card">${X("search", "Searches gaining ground")}
@@ -4370,21 +4381,21 @@ var gi = class extends J {
 		}))}
           <p class="m3-note">Visitors who searched for it in the last 30 days, sorted by growth.</p></section>
         <section class="m3-card">${X("share-2", "Channel mix")}
-          <ul class="m3-list dense">${n.channels.map((e) => w`<li class="m3-list-item">
+          <ul class="m3-list dense">${n.channels.map((e) => C`<li class="m3-list-item">
             <span class="m3-lead">${q(t.CHANNEL_ICON[e.channel] || "link")}</span>
             <div class="m3-list-text"><div class="m3-list-headline">${t.cap(e.channel)}</div></div>
             <span class="m3-trailing m3-num-stack"><strong>${t.pct(e.current_share)}</strong>${K(t.delta(e.change, null))}</span></li>`)}</ul>
           <p class="m3-note">Share of visitors arriving through each channel at least once.</p></section>
         <section class="m3-card">${X("list-checks", "Task success change")}
-          <ul class="m3-list dense no-lead">${n.tasks.map((e) => w`<li class="m3-list-item">
+          <ul class="m3-list dense no-lead">${n.tasks.map((e) => C`<li class="m3-list-item">
             <div class="m3-list-text"><div class="m3-list-headline wrap">${e.label}</div></div>
             <span class="m3-trailing m3-num-stack"><strong>${t.pct(e.current)}</strong>${K(t.delta(e.change_points, !0, { points: !0 }))}</span></li>`)}</ul></section>
       </div>`;
 	}
 };
-customElements.define("uxa-trends", gi);
+customElements.define("uxa-trends", Ci);
 // node_modules/@material/web/chips/internal/chip.js
-var _i = Pt(D), $ = class extends _i {
+var wi = Pt(E), $ = class extends wi {
 	get rippleDisabled() {
 		return this.disabled || this.softDisabled;
 	}
@@ -4395,8 +4406,8 @@ var _i = Pt(D), $ = class extends _i {
 		(!this.disabled || this.alwaysFocusable) && super.focus(e);
 	}
 	render() {
-		return w`
-      <div class="container ${ct(this.getContainerClasses())}">
+		return C`
+      <div class="container ${N(this.getContainerClasses())}">
         ${this.renderContainerContent()}
       </div>
     `;
@@ -4411,7 +4422,7 @@ var _i = Pt(D), $ = class extends _i {
 		};
 	}
 	renderContainerContent() {
-		return w`
+		return C`
       ${this.renderOutline()}
       <md-focus-ring part="focus-ring" for=${this.primaryId}></md-focus-ring>
       <md-ripple
@@ -4421,19 +4432,19 @@ var _i = Pt(D), $ = class extends _i {
     `;
 	}
 	renderOutline() {
-		return w`<span class="outline"></span>`;
+		return C`<span class="outline"></span>`;
 	}
 	renderLeadingIcon() {
-		return w`<slot name="icon" @slotchange=${this.handleIconChange}></slot>`;
+		return C`<slot name="icon" @slotchange=${this.handleIconChange}></slot>`;
 	}
 	renderPrimaryContent() {
-		return w`
+		return C`
       <span class="leading icon" aria-hidden="true">
         ${this.renderLeadingIcon()}
       </span>
       <span class="label">
         <span class="label-text" id="label">
-          ${this.label ? this.label : w`<slot></slot>`}
+          ${this.label ? this.label : C`<slot></slot>`}
         </span>
       </span>
       <span class="touch"></span>
@@ -4448,25 +4459,25 @@ var _i = Pt(D), $ = class extends _i {
 	}
 };
 $.shadowRootOptions = {
-	...D.shadowRootOptions,
+	...E.shadowRootOptions,
 	delegatesFocus: !0
-}, k([j({
+}, O([A({
 	type: Boolean,
 	reflect: !0
-})], $.prototype, "disabled", void 0), k([j({
+})], $.prototype, "disabled", void 0), O([A({
 	type: Boolean,
 	attribute: "soft-disabled",
 	reflect: !0
-})], $.prototype, "softDisabled", void 0), k([j({
+})], $.prototype, "softDisabled", void 0), O([A({
 	type: Boolean,
 	attribute: "always-focusable"
-})], $.prototype, "alwaysFocusable", void 0), k([j()], $.prototype, "label", void 0), k([j({
+})], $.prototype, "alwaysFocusable", void 0), O([A()], $.prototype, "label", void 0), O([A({
 	type: Boolean,
 	reflect: !0,
 	attribute: "has-icon"
 })], $.prototype, "hasIcon", void 0);
 // node_modules/@material/web/chips/internal/chip-set.js
-var vi = class extends D {
+var Ti = class extends E {
 	get chips() {
 		return this.childElements.filter((e) => e instanceof $);
 	}
@@ -4474,7 +4485,7 @@ var vi = class extends D {
 		super(), this.internals = this.attachInternals(), this.addEventListener("focusin", this.updateTabIndices.bind(this)), this.addEventListener("update-focus", this.updateTabIndices.bind(this)), this.addEventListener("keydown", this.handleKeyDown.bind(this)), this.internals.role = "toolbar";
 	}
 	render() {
-		return w`<slot @slotchange=${this.updateTabIndices}></slot>`;
+		return C`<slot @slotchange=${this.updateTabIndices}></slot>`;
 	}
 	handleKeyDown(e) {
 		let t = e.key === "ArrowLeft", n = e.key === "ArrowRight", r = e.key === "Home", i = e.key === "End";
@@ -4510,27 +4521,27 @@ var vi = class extends D {
 		t && (t.tabIndex = 0);
 	}
 };
-k([Qe()], vi.prototype, "childElements", void 0);
+O([$e()], Ti.prototype, "childElements", void 0);
 // node_modules/@material/web/chips/internal/chip-set-styles.cssresult.js
-var yi = d`:host{display:flex;flex-wrap:wrap;gap:8px}
+var Ei = d`:host{display:flex;flex-wrap:wrap;gap:8px}
 `;
-yi.styleSheet;
+Ei.styleSheet;
 // node_modules/@material/web/chips/chip-set.js
-var bi = class extends vi {};
-bi.styles = [yi], bi = k([A("md-chip-set")], bi);
+var Di = class extends Ti {};
+Di.styles = [Ei], Di = O([k("md-chip-set")], Di);
 // node_modules/@material/web/chips/internal/elevated-styles.cssresult.js
-var xi = d`.elevated{--md-elevation-level: var(--_elevated-container-elevation);--md-elevation-shadow-color: var(--_elevated-container-shadow-color)}.elevated::before{background:var(--_elevated-container-color)}.elevated:hover{--md-elevation-level: var(--_elevated-hover-container-elevation)}.elevated:focus-within{--md-elevation-level: var(--_elevated-focus-container-elevation)}.elevated:active{--md-elevation-level: var(--_elevated-pressed-container-elevation)}.elevated.disabled{--md-elevation-level: var(--_elevated-disabled-container-elevation)}.elevated.disabled::before{background:var(--_elevated-disabled-container-color);opacity:var(--_elevated-disabled-container-opacity)}@media(forced-colors: active){.elevated md-elevation{border:1px solid CanvasText}.elevated.disabled md-elevation{border-color:GrayText}}
+var Oi = d`.elevated{--md-elevation-level: var(--_elevated-container-elevation);--md-elevation-shadow-color: var(--_elevated-container-shadow-color)}.elevated::before{background:var(--_elevated-container-color)}.elevated:hover{--md-elevation-level: var(--_elevated-hover-container-elevation)}.elevated:focus-within{--md-elevation-level: var(--_elevated-focus-container-elevation)}.elevated:active{--md-elevation-level: var(--_elevated-pressed-container-elevation)}.elevated.disabled{--md-elevation-level: var(--_elevated-disabled-container-elevation)}.elevated.disabled::before{background:var(--_elevated-disabled-container-color);opacity:var(--_elevated-disabled-container-opacity)}@media(forced-colors: active){.elevated md-elevation{border:1px solid CanvasText}.elevated.disabled md-elevation{border-color:GrayText}}
 `;
-xi.styleSheet;
+Oi.styleSheet;
 // node_modules/@material/web/chips/internal/multi-action-chip.js
-var Si = "aria-label-remove", Ci = class extends $ {
+var ki = "aria-label-remove", Ai = class extends $ {
 	get ariaLabelRemove() {
-		if (this.hasAttribute(Si)) return this.getAttribute(Si);
+		if (this.hasAttribute(ki)) return this.getAttribute(ki);
 		let { ariaLabel: e } = this;
 		return e || this.label ? `Remove ${e || this.label}` : null;
 	}
 	set ariaLabelRemove(e) {
-		e !== this.ariaLabelRemove && (e === null ? this.removeAttribute(Si) : this.setAttribute(Si, e), this.requestUpdate());
+		e !== this.ariaLabelRemove && (e === null ? this.removeAttribute(ki) : this.setAttribute(ki, e), this.requestUpdate());
 	}
 	constructor() {
 		super(), this.handleTrailingActionFocus = this.handleTrailingActionFocus.bind(this), this.addEventListener("keydown", this.handleKeyDown.bind(this));
@@ -4539,7 +4550,7 @@ var Si = "aria-label-remove", Ci = class extends $ {
 		(this.alwaysFocusable || !this.disabled) && e?.trailing && this.trailingAction ? this.trailingAction.focus(e) : super.focus(e);
 	}
 	renderContainerContent() {
-		return w`
+		return C`
       ${super.renderContainerContent()}
       ${this.renderTrailingAction(this.handleTrailingActionFocus)}
     `;
@@ -4558,15 +4569,15 @@ var Si = "aria-label-remove", Ci = class extends $ {
 	}
 };
 // node_modules/@material/web/chips/internal/trailing-icons.js
-function wi({ ariaLabel: e, disabled: t, focusListener: n, tabbable: r = !1 }) {
-	return w`
+function ji({ ariaLabel: e, disabled: t, focusListener: n, tabbable: r = !1 }) {
+	return C`
     <span id="remove-label" hidden aria-hidden="true">Remove</span>
     <button
       class="trailing action"
-      aria-label=${e || E}
-      aria-labelledby=${e ? E : "remove-label label"}
-      tabindex=${r ? E : -1}
-      @click=${Ti}
+      aria-label=${e || T}
+      aria-labelledby=${e ? T : "remove-label label"}
+      tabindex=${r ? T : -1}
+      @click=${Mi}
       @focus=${n}>
       <md-focus-ring part="trailing-focus-ring"></md-focus-ring>
       <md-ripple ?disabled=${t}></md-ripple>
@@ -4582,11 +4593,11 @@ function wi({ ariaLabel: e, disabled: t, focusListener: n, tabbable: r = !1 }) {
     </button>
   `;
 }
-function Ti(e) {
+function Mi(e) {
 	this.disabled || this.softDisabled || (e.stopPropagation(), this.dispatchEvent(new Event("remove", { cancelable: !0 })) && this.remove());
 }
 // node_modules/@material/web/chips/internal/filter-chip.js
-var Ei = class extends Ci {
+var Ni = class extends Ai {
 	constructor() {
 		super(...arguments), this.elevated = !1, this.removable = !1, this.selected = !1, this.hasSelectedIcon = !1;
 	}
@@ -4604,13 +4615,13 @@ var Ei = class extends Ci {
 	}
 	renderPrimaryAction(e) {
 		let { ariaLabel: t } = this;
-		return w`
+		return C`
       <button
         class="primary action"
         id="button"
-        aria-label=${t || E}
+        aria-label=${t || T}
         aria-pressed=${this.selected}
-        aria-disabled=${this.softDisabled || E}
+        aria-disabled=${this.softDisabled || T}
         ?disabled=${this.disabled && !this.alwaysFocusable}
         @click=${this.handleClickOnChild}
         >${e}</button
@@ -4618,7 +4629,7 @@ var Ei = class extends Ci {
     `;
 	}
 	renderLeadingIcon() {
-		return this.selected ? w`
+		return this.selected ? C`
       <slot name="selected-icon">
         <svg class="checkmark" viewBox="0 0 18 18" aria-hidden="true">
           <path
@@ -4628,14 +4639,14 @@ var Ei = class extends Ci {
     ` : super.renderLeadingIcon();
 	}
 	renderTrailingAction(e) {
-		return this.removable ? wi({
+		return this.removable ? ji({
 			focusListener: e,
 			ariaLabel: this.ariaLabelRemove,
 			disabled: this.disabled || this.softDisabled
-		}) : E;
+		}) : T;
 	}
 	renderOutline() {
-		return this.elevated ? w`<md-elevation part="elevation"></md-elevation>` : super.renderOutline();
+		return this.elevated ? C`<md-elevation part="elevation"></md-elevation>` : super.renderOutline();
 	}
 	handleClickOnChild(e) {
 		if (this.disabled || this.softDisabled) return;
@@ -4643,50 +4654,50 @@ var Ei = class extends Ci {
 		this.selected = !this.selected, $n(this, e) || (this.selected = t);
 	}
 };
-k([j({ type: Boolean })], Ei.prototype, "elevated", void 0), k([j({ type: Boolean })], Ei.prototype, "removable", void 0), k([j({
+O([A({ type: Boolean })], Ni.prototype, "elevated", void 0), O([A({ type: Boolean })], Ni.prototype, "removable", void 0), O([A({
 	type: Boolean,
 	reflect: !0
-})], Ei.prototype, "selected", void 0), k([j({
+})], Ni.prototype, "selected", void 0), O([A({
 	type: Boolean,
 	reflect: !0,
 	attribute: "has-selected-icon"
-})], Ei.prototype, "hasSelectedIcon", void 0), k([N(".primary.action")], Ei.prototype, "primaryAction", void 0), k([N(".trailing.action")], Ei.prototype, "trailingAction", void 0);
+})], Ni.prototype, "hasSelectedIcon", void 0), O([M(".primary.action")], Ni.prototype, "primaryAction", void 0), O([M(".trailing.action")], Ni.prototype, "trailingAction", void 0);
 // node_modules/@material/web/chips/internal/filter-styles.cssresult.js
-var Di = d`:host{--_container-height: var(--md-filter-chip-container-height, 32px);--_disabled-label-text-color: var(--md-filter-chip-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-label-text-opacity: var(--md-filter-chip-disabled-label-text-opacity, 0.38);--_elevated-container-elevation: var(--md-filter-chip-elevated-container-elevation, 1);--_elevated-container-shadow-color: var(--md-filter-chip-elevated-container-shadow-color, var(--md-sys-color-shadow, #000));--_elevated-disabled-container-color: var(--md-filter-chip-elevated-disabled-container-color, var(--md-sys-color-on-surface, #1d1b20));--_elevated-disabled-container-elevation: var(--md-filter-chip-elevated-disabled-container-elevation, 0);--_elevated-disabled-container-opacity: var(--md-filter-chip-elevated-disabled-container-opacity, 0.12);--_elevated-focus-container-elevation: var(--md-filter-chip-elevated-focus-container-elevation, 1);--_elevated-hover-container-elevation: var(--md-filter-chip-elevated-hover-container-elevation, 2);--_elevated-pressed-container-elevation: var(--md-filter-chip-elevated-pressed-container-elevation, 1);--_elevated-selected-container-color: var(--md-filter-chip-elevated-selected-container-color, var(--md-sys-color-secondary-container, #e8def8));--_label-text-font: var(--md-filter-chip-label-text-font, var(--md-sys-typescale-label-large-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-filter-chip-label-text-line-height, var(--md-sys-typescale-label-large-line-height, 1.25rem));--_label-text-size: var(--md-filter-chip-label-text-size, var(--md-sys-typescale-label-large-size, 0.875rem));--_label-text-weight: var(--md-filter-chip-label-text-weight, var(--md-sys-typescale-label-large-weight, var(--md-ref-typeface-weight-medium, 500)));--_selected-focus-label-text-color: var(--md-filter-chip-selected-focus-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-hover-label-text-color: var(--md-filter-chip-selected-hover-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-hover-state-layer-color: var(--md-filter-chip-selected-hover-state-layer-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-hover-state-layer-opacity: var(--md-filter-chip-selected-hover-state-layer-opacity, 0.08);--_selected-label-text-color: var(--md-filter-chip-selected-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-pressed-label-text-color: var(--md-filter-chip-selected-pressed-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-pressed-state-layer-color: var(--md-filter-chip-selected-pressed-state-layer-color, var(--md-sys-color-on-surface-variant, #49454f));--_selected-pressed-state-layer-opacity: var(--md-filter-chip-selected-pressed-state-layer-opacity, 0.12);--_elevated-container-color: var(--md-filter-chip-elevated-container-color, var(--md-sys-color-surface-container-low, #f7f2fa));--_disabled-outline-color: var(--md-filter-chip-disabled-outline-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-outline-opacity: var(--md-filter-chip-disabled-outline-opacity, 0.12);--_disabled-selected-container-color: var(--md-filter-chip-disabled-selected-container-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-selected-container-opacity: var(--md-filter-chip-disabled-selected-container-opacity, 0.12);--_focus-outline-color: var(--md-filter-chip-focus-outline-color, var(--md-sys-color-on-surface-variant, #49454f));--_outline-color: var(--md-filter-chip-outline-color, var(--md-sys-color-outline, #79747e));--_outline-width: var(--md-filter-chip-outline-width, 1px);--_selected-container-color: var(--md-filter-chip-selected-container-color, var(--md-sys-color-secondary-container, #e8def8));--_selected-outline-width: var(--md-filter-chip-selected-outline-width, 0px);--_focus-label-text-color: var(--md-filter-chip-focus-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-label-text-color: var(--md-filter-chip-hover-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-state-layer-color: var(--md-filter-chip-hover-state-layer-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-state-layer-opacity: var(--md-filter-chip-hover-state-layer-opacity, 0.08);--_label-text-color: var(--md-filter-chip-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_pressed-label-text-color: var(--md-filter-chip-pressed-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_pressed-state-layer-color: var(--md-filter-chip-pressed-state-layer-color, var(--md-sys-color-on-secondary-container, #1d192b));--_pressed-state-layer-opacity: var(--md-filter-chip-pressed-state-layer-opacity, 0.12);--_icon-size: var(--md-filter-chip-icon-size, 18px);--_disabled-leading-icon-color: var(--md-filter-chip-disabled-leading-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-leading-icon-opacity: var(--md-filter-chip-disabled-leading-icon-opacity, 0.38);--_selected-focus-leading-icon-color: var(--md-filter-chip-selected-focus-leading-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-hover-leading-icon-color: var(--md-filter-chip-selected-hover-leading-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-leading-icon-color: var(--md-filter-chip-selected-leading-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-pressed-leading-icon-color: var(--md-filter-chip-selected-pressed-leading-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_focus-leading-icon-color: var(--md-filter-chip-focus-leading-icon-color, var(--md-sys-color-primary, #6750a4));--_hover-leading-icon-color: var(--md-filter-chip-hover-leading-icon-color, var(--md-sys-color-primary, #6750a4));--_leading-icon-color: var(--md-filter-chip-leading-icon-color, var(--md-sys-color-primary, #6750a4));--_pressed-leading-icon-color: var(--md-filter-chip-pressed-leading-icon-color, var(--md-sys-color-primary, #6750a4));--_disabled-trailing-icon-color: var(--md-filter-chip-disabled-trailing-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-trailing-icon-opacity: var(--md-filter-chip-disabled-trailing-icon-opacity, 0.38);--_selected-focus-trailing-icon-color: var(--md-filter-chip-selected-focus-trailing-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-hover-trailing-icon-color: var(--md-filter-chip-selected-hover-trailing-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-pressed-trailing-icon-color: var(--md-filter-chip-selected-pressed-trailing-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-trailing-icon-color: var(--md-filter-chip-selected-trailing-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_focus-trailing-icon-color: var(--md-filter-chip-focus-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-trailing-icon-color: var(--md-filter-chip-hover-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_pressed-trailing-icon-color: var(--md-filter-chip-pressed-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_trailing-icon-color: var(--md-filter-chip-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_container-shape-start-start: var(--md-filter-chip-container-shape-start-start, var(--md-filter-chip-container-shape, var(--md-sys-shape-corner-small, 8px)));--_container-shape-start-end: var(--md-filter-chip-container-shape-start-end, var(--md-filter-chip-container-shape, var(--md-sys-shape-corner-small, 8px)));--_container-shape-end-end: var(--md-filter-chip-container-shape-end-end, var(--md-filter-chip-container-shape, var(--md-sys-shape-corner-small, 8px)));--_container-shape-end-start: var(--md-filter-chip-container-shape-end-start, var(--md-filter-chip-container-shape, var(--md-sys-shape-corner-small, 8px)));--_leading-space: var(--md-filter-chip-leading-space, 16px);--_trailing-space: var(--md-filter-chip-trailing-space, 16px);--_icon-label-space: var(--md-filter-chip-icon-label-space, 8px);--_with-leading-icon-leading-space: var(--md-filter-chip-with-leading-icon-leading-space, 8px);--_with-trailing-icon-trailing-space: var(--md-filter-chip-with-trailing-icon-trailing-space, 8px)}.selected.elevated::before{background:var(--_elevated-selected-container-color)}.checkmark{height:var(--_icon-size);width:var(--_icon-size)}.disabled .checkmark{opacity:var(--_disabled-leading-icon-opacity)}@media(forced-colors: active){.disabled .checkmark{opacity:1}}
+var Pi = d`:host{--_container-height: var(--md-filter-chip-container-height, 32px);--_disabled-label-text-color: var(--md-filter-chip-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-label-text-opacity: var(--md-filter-chip-disabled-label-text-opacity, 0.38);--_elevated-container-elevation: var(--md-filter-chip-elevated-container-elevation, 1);--_elevated-container-shadow-color: var(--md-filter-chip-elevated-container-shadow-color, var(--md-sys-color-shadow, #000));--_elevated-disabled-container-color: var(--md-filter-chip-elevated-disabled-container-color, var(--md-sys-color-on-surface, #1d1b20));--_elevated-disabled-container-elevation: var(--md-filter-chip-elevated-disabled-container-elevation, 0);--_elevated-disabled-container-opacity: var(--md-filter-chip-elevated-disabled-container-opacity, 0.12);--_elevated-focus-container-elevation: var(--md-filter-chip-elevated-focus-container-elevation, 1);--_elevated-hover-container-elevation: var(--md-filter-chip-elevated-hover-container-elevation, 2);--_elevated-pressed-container-elevation: var(--md-filter-chip-elevated-pressed-container-elevation, 1);--_elevated-selected-container-color: var(--md-filter-chip-elevated-selected-container-color, var(--md-sys-color-secondary-container, #e8def8));--_label-text-font: var(--md-filter-chip-label-text-font, var(--md-sys-typescale-label-large-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-filter-chip-label-text-line-height, var(--md-sys-typescale-label-large-line-height, 1.25rem));--_label-text-size: var(--md-filter-chip-label-text-size, var(--md-sys-typescale-label-large-size, 0.875rem));--_label-text-weight: var(--md-filter-chip-label-text-weight, var(--md-sys-typescale-label-large-weight, var(--md-ref-typeface-weight-medium, 500)));--_selected-focus-label-text-color: var(--md-filter-chip-selected-focus-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-hover-label-text-color: var(--md-filter-chip-selected-hover-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-hover-state-layer-color: var(--md-filter-chip-selected-hover-state-layer-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-hover-state-layer-opacity: var(--md-filter-chip-selected-hover-state-layer-opacity, 0.08);--_selected-label-text-color: var(--md-filter-chip-selected-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-pressed-label-text-color: var(--md-filter-chip-selected-pressed-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-pressed-state-layer-color: var(--md-filter-chip-selected-pressed-state-layer-color, var(--md-sys-color-on-surface-variant, #49454f));--_selected-pressed-state-layer-opacity: var(--md-filter-chip-selected-pressed-state-layer-opacity, 0.12);--_elevated-container-color: var(--md-filter-chip-elevated-container-color, var(--md-sys-color-surface-container-low, #f7f2fa));--_disabled-outline-color: var(--md-filter-chip-disabled-outline-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-outline-opacity: var(--md-filter-chip-disabled-outline-opacity, 0.12);--_disabled-selected-container-color: var(--md-filter-chip-disabled-selected-container-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-selected-container-opacity: var(--md-filter-chip-disabled-selected-container-opacity, 0.12);--_focus-outline-color: var(--md-filter-chip-focus-outline-color, var(--md-sys-color-on-surface-variant, #49454f));--_outline-color: var(--md-filter-chip-outline-color, var(--md-sys-color-outline, #79747e));--_outline-width: var(--md-filter-chip-outline-width, 1px);--_selected-container-color: var(--md-filter-chip-selected-container-color, var(--md-sys-color-secondary-container, #e8def8));--_selected-outline-width: var(--md-filter-chip-selected-outline-width, 0px);--_focus-label-text-color: var(--md-filter-chip-focus-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-label-text-color: var(--md-filter-chip-hover-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-state-layer-color: var(--md-filter-chip-hover-state-layer-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-state-layer-opacity: var(--md-filter-chip-hover-state-layer-opacity, 0.08);--_label-text-color: var(--md-filter-chip-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_pressed-label-text-color: var(--md-filter-chip-pressed-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_pressed-state-layer-color: var(--md-filter-chip-pressed-state-layer-color, var(--md-sys-color-on-secondary-container, #1d192b));--_pressed-state-layer-opacity: var(--md-filter-chip-pressed-state-layer-opacity, 0.12);--_icon-size: var(--md-filter-chip-icon-size, 18px);--_disabled-leading-icon-color: var(--md-filter-chip-disabled-leading-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-leading-icon-opacity: var(--md-filter-chip-disabled-leading-icon-opacity, 0.38);--_selected-focus-leading-icon-color: var(--md-filter-chip-selected-focus-leading-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-hover-leading-icon-color: var(--md-filter-chip-selected-hover-leading-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-leading-icon-color: var(--md-filter-chip-selected-leading-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-pressed-leading-icon-color: var(--md-filter-chip-selected-pressed-leading-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_focus-leading-icon-color: var(--md-filter-chip-focus-leading-icon-color, var(--md-sys-color-primary, #6750a4));--_hover-leading-icon-color: var(--md-filter-chip-hover-leading-icon-color, var(--md-sys-color-primary, #6750a4));--_leading-icon-color: var(--md-filter-chip-leading-icon-color, var(--md-sys-color-primary, #6750a4));--_pressed-leading-icon-color: var(--md-filter-chip-pressed-leading-icon-color, var(--md-sys-color-primary, #6750a4));--_disabled-trailing-icon-color: var(--md-filter-chip-disabled-trailing-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-trailing-icon-opacity: var(--md-filter-chip-disabled-trailing-icon-opacity, 0.38);--_selected-focus-trailing-icon-color: var(--md-filter-chip-selected-focus-trailing-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-hover-trailing-icon-color: var(--md-filter-chip-selected-hover-trailing-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-pressed-trailing-icon-color: var(--md-filter-chip-selected-pressed-trailing-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-trailing-icon-color: var(--md-filter-chip-selected-trailing-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_focus-trailing-icon-color: var(--md-filter-chip-focus-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-trailing-icon-color: var(--md-filter-chip-hover-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_pressed-trailing-icon-color: var(--md-filter-chip-pressed-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_trailing-icon-color: var(--md-filter-chip-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_container-shape-start-start: var(--md-filter-chip-container-shape-start-start, var(--md-filter-chip-container-shape, var(--md-sys-shape-corner-small, 8px)));--_container-shape-start-end: var(--md-filter-chip-container-shape-start-end, var(--md-filter-chip-container-shape, var(--md-sys-shape-corner-small, 8px)));--_container-shape-end-end: var(--md-filter-chip-container-shape-end-end, var(--md-filter-chip-container-shape, var(--md-sys-shape-corner-small, 8px)));--_container-shape-end-start: var(--md-filter-chip-container-shape-end-start, var(--md-filter-chip-container-shape, var(--md-sys-shape-corner-small, 8px)));--_leading-space: var(--md-filter-chip-leading-space, 16px);--_trailing-space: var(--md-filter-chip-trailing-space, 16px);--_icon-label-space: var(--md-filter-chip-icon-label-space, 8px);--_with-leading-icon-leading-space: var(--md-filter-chip-with-leading-icon-leading-space, 8px);--_with-trailing-icon-trailing-space: var(--md-filter-chip-with-trailing-icon-trailing-space, 8px)}.selected.elevated::before{background:var(--_elevated-selected-container-color)}.checkmark{height:var(--_icon-size);width:var(--_icon-size)}.disabled .checkmark{opacity:var(--_disabled-leading-icon-opacity)}@media(forced-colors: active){.disabled .checkmark{opacity:1}}
 `;
-Di.styleSheet;
+Pi.styleSheet;
 // node_modules/@material/web/chips/internal/selectable-styles.cssresult.js
-var Oi = d`.selected{--md-ripple-hover-color: var(--_selected-hover-state-layer-color);--md-ripple-hover-opacity: var(--_selected-hover-state-layer-opacity);--md-ripple-pressed-color: var(--_selected-pressed-state-layer-color);--md-ripple-pressed-opacity: var(--_selected-pressed-state-layer-opacity)}:where(.selected)::before{background:var(--_selected-container-color)}:where(.selected) .outline{border-width:var(--_selected-outline-width)}:where(.selected.disabled)::before{background:var(--_disabled-selected-container-color);opacity:var(--_disabled-selected-container-opacity)}:where(.selected) .label{color:var(--_selected-label-text-color)}:where(.selected:hover) .label{color:var(--_selected-hover-label-text-color)}:where(.selected:focus) .label{color:var(--_selected-focus-label-text-color)}:where(.selected:active) .label{color:var(--_selected-pressed-label-text-color)}:where(.selected) .leading.icon{color:var(--_selected-leading-icon-color)}:where(.selected:hover) .leading.icon{color:var(--_selected-hover-leading-icon-color)}:where(.selected:focus) .leading.icon{color:var(--_selected-focus-leading-icon-color)}:where(.selected:active) .leading.icon{color:var(--_selected-pressed-leading-icon-color)}@media(forced-colors: active){:where(.selected:not(.elevated))::before{border:1px solid CanvasText}:where(.selected) .outline{border-width:1px}}
+var Fi = d`.selected{--md-ripple-hover-color: var(--_selected-hover-state-layer-color);--md-ripple-hover-opacity: var(--_selected-hover-state-layer-opacity);--md-ripple-pressed-color: var(--_selected-pressed-state-layer-color);--md-ripple-pressed-opacity: var(--_selected-pressed-state-layer-opacity)}:where(.selected)::before{background:var(--_selected-container-color)}:where(.selected) .outline{border-width:var(--_selected-outline-width)}:where(.selected.disabled)::before{background:var(--_disabled-selected-container-color);opacity:var(--_disabled-selected-container-opacity)}:where(.selected) .label{color:var(--_selected-label-text-color)}:where(.selected:hover) .label{color:var(--_selected-hover-label-text-color)}:where(.selected:focus) .label{color:var(--_selected-focus-label-text-color)}:where(.selected:active) .label{color:var(--_selected-pressed-label-text-color)}:where(.selected) .leading.icon{color:var(--_selected-leading-icon-color)}:where(.selected:hover) .leading.icon{color:var(--_selected-hover-leading-icon-color)}:where(.selected:focus) .leading.icon{color:var(--_selected-focus-leading-icon-color)}:where(.selected:active) .leading.icon{color:var(--_selected-pressed-leading-icon-color)}@media(forced-colors: active){:where(.selected:not(.elevated))::before{border:1px solid CanvasText}:where(.selected) .outline{border-width:1px}}
 `;
-Oi.styleSheet;
+Fi.styleSheet;
 // node_modules/@material/web/chips/internal/shared-styles.cssresult.js
-var ki = d`:host{border-start-start-radius:var(--_container-shape-start-start);border-start-end-radius:var(--_container-shape-start-end);border-end-start-radius:var(--_container-shape-end-start);border-end-end-radius:var(--_container-shape-end-end);display:inline-flex;height:var(--_container-height);cursor:pointer;-webkit-tap-highlight-color:rgba(0,0,0,0);--md-ripple-hover-color: var(--_hover-state-layer-color);--md-ripple-hover-opacity: var(--_hover-state-layer-opacity);--md-ripple-pressed-color: var(--_pressed-state-layer-color);--md-ripple-pressed-opacity: var(--_pressed-state-layer-opacity)}:host(:is([disabled],[soft-disabled])){pointer-events:none}:host([touch-target=wrapper]){margin:max(0px,(48px - var(--_container-height))/2) 0}md-focus-ring{--md-focus-ring-shape-start-start: var(--_container-shape-start-start);--md-focus-ring-shape-start-end: var(--_container-shape-start-end);--md-focus-ring-shape-end-end: var(--_container-shape-end-end);--md-focus-ring-shape-end-start: var(--_container-shape-end-start)}.container{border-radius:inherit;box-sizing:border-box;display:flex;height:100%;position:relative;width:100%}.container::before{border-radius:inherit;content:"";inset:0;pointer-events:none;position:absolute}.container:not(.disabled){cursor:pointer}.container.disabled{pointer-events:none}.cell{display:flex}.action{align-items:baseline;appearance:none;background:none;border:none;border-radius:inherit;display:flex;outline:none;padding:0;position:relative;text-decoration:none}.primary.action{min-width:0;padding-inline-start:var(--_leading-space);padding-inline-end:var(--_trailing-space)}.has-icon .primary.action{padding-inline-start:var(--_with-leading-icon-leading-space)}.touch{height:48px;inset:50% 0 0;position:absolute;transform:translateY(-50%);width:100%}:host([touch-target=none]) .touch{display:none}.outline{border:var(--_outline-width) solid var(--_outline-color);border-radius:inherit;inset:0;pointer-events:none;position:absolute}:where(:focus) .outline{border-color:var(--_focus-outline-color)}:where(.disabled) .outline{border-color:var(--_disabled-outline-color);opacity:var(--_disabled-outline-opacity)}md-ripple{border-radius:inherit}.label,.icon,.touch{z-index:1}.label{align-items:center;color:var(--_label-text-color);display:flex;font-family:var(--_label-text-font);font-size:var(--_label-text-size);font-weight:var(--_label-text-weight);height:100%;line-height:var(--_label-text-line-height);overflow:hidden;user-select:none}.label-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}:where(:hover) .label{color:var(--_hover-label-text-color)}:where(:focus) .label{color:var(--_focus-label-text-color)}:where(:active) .label{color:var(--_pressed-label-text-color)}:where(.disabled) .label{color:var(--_disabled-label-text-color);opacity:var(--_disabled-label-text-opacity)}.icon{align-self:center;display:flex;fill:currentColor;position:relative}.icon ::slotted(:first-child){font-size:var(--_icon-size);height:var(--_icon-size);width:var(--_icon-size)}.leading.icon{color:var(--_leading-icon-color)}.leading.icon ::slotted(*),.leading.icon svg{margin-inline-end:var(--_icon-label-space)}:where(:hover) .leading.icon{color:var(--_hover-leading-icon-color)}:where(:focus) .leading.icon{color:var(--_focus-leading-icon-color)}:where(:active) .leading.icon{color:var(--_pressed-leading-icon-color)}:where(.disabled) .leading.icon{color:var(--_disabled-leading-icon-color);opacity:var(--_disabled-leading-icon-opacity)}@media(forced-colors: active){:where(.disabled) :is(.label,.outline,.leading.icon){color:GrayText;opacity:1}}a,button{text-transform:inherit}a,button:not(:disabled,[aria-disabled=true]){cursor:inherit}
+var Ii = d`:host{border-start-start-radius:var(--_container-shape-start-start);border-start-end-radius:var(--_container-shape-start-end);border-end-start-radius:var(--_container-shape-end-start);border-end-end-radius:var(--_container-shape-end-end);display:inline-flex;height:var(--_container-height);cursor:pointer;-webkit-tap-highlight-color:rgba(0,0,0,0);--md-ripple-hover-color: var(--_hover-state-layer-color);--md-ripple-hover-opacity: var(--_hover-state-layer-opacity);--md-ripple-pressed-color: var(--_pressed-state-layer-color);--md-ripple-pressed-opacity: var(--_pressed-state-layer-opacity)}:host(:is([disabled],[soft-disabled])){pointer-events:none}:host([touch-target=wrapper]){margin:max(0px,(48px - var(--_container-height))/2) 0}md-focus-ring{--md-focus-ring-shape-start-start: var(--_container-shape-start-start);--md-focus-ring-shape-start-end: var(--_container-shape-start-end);--md-focus-ring-shape-end-end: var(--_container-shape-end-end);--md-focus-ring-shape-end-start: var(--_container-shape-end-start)}.container{border-radius:inherit;box-sizing:border-box;display:flex;height:100%;position:relative;width:100%}.container::before{border-radius:inherit;content:"";inset:0;pointer-events:none;position:absolute}.container:not(.disabled){cursor:pointer}.container.disabled{pointer-events:none}.cell{display:flex}.action{align-items:baseline;appearance:none;background:none;border:none;border-radius:inherit;display:flex;outline:none;padding:0;position:relative;text-decoration:none}.primary.action{min-width:0;padding-inline-start:var(--_leading-space);padding-inline-end:var(--_trailing-space)}.has-icon .primary.action{padding-inline-start:var(--_with-leading-icon-leading-space)}.touch{height:48px;inset:50% 0 0;position:absolute;transform:translateY(-50%);width:100%}:host([touch-target=none]) .touch{display:none}.outline{border:var(--_outline-width) solid var(--_outline-color);border-radius:inherit;inset:0;pointer-events:none;position:absolute}:where(:focus) .outline{border-color:var(--_focus-outline-color)}:where(.disabled) .outline{border-color:var(--_disabled-outline-color);opacity:var(--_disabled-outline-opacity)}md-ripple{border-radius:inherit}.label,.icon,.touch{z-index:1}.label{align-items:center;color:var(--_label-text-color);display:flex;font-family:var(--_label-text-font);font-size:var(--_label-text-size);font-weight:var(--_label-text-weight);height:100%;line-height:var(--_label-text-line-height);overflow:hidden;user-select:none}.label-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}:where(:hover) .label{color:var(--_hover-label-text-color)}:where(:focus) .label{color:var(--_focus-label-text-color)}:where(:active) .label{color:var(--_pressed-label-text-color)}:where(.disabled) .label{color:var(--_disabled-label-text-color);opacity:var(--_disabled-label-text-opacity)}.icon{align-self:center;display:flex;fill:currentColor;position:relative}.icon ::slotted(:first-child){font-size:var(--_icon-size);height:var(--_icon-size);width:var(--_icon-size)}.leading.icon{color:var(--_leading-icon-color)}.leading.icon ::slotted(*),.leading.icon svg{margin-inline-end:var(--_icon-label-space)}:where(:hover) .leading.icon{color:var(--_hover-leading-icon-color)}:where(:focus) .leading.icon{color:var(--_focus-leading-icon-color)}:where(:active) .leading.icon{color:var(--_pressed-leading-icon-color)}:where(.disabled) .leading.icon{color:var(--_disabled-leading-icon-color);opacity:var(--_disabled-leading-icon-opacity)}@media(forced-colors: active){:where(.disabled) :is(.label,.outline,.leading.icon){color:GrayText;opacity:1}}a,button{text-transform:inherit}a,button:not(:disabled,[aria-disabled=true]){cursor:inherit}
 `;
-ki.styleSheet;
+Ii.styleSheet;
 // node_modules/@material/web/chips/internal/trailing-icon-styles.cssresult.js
-var Ai = d`.trailing.action{align-items:center;justify-content:center;padding-inline-start:var(--_icon-label-space);padding-inline-end:var(--_with-trailing-icon-trailing-space)}.trailing.action :is(md-ripple,md-focus-ring){border-radius:50%;height:calc(1.3333333333*var(--_icon-size));width:calc(1.3333333333*var(--_icon-size))}.trailing.action md-focus-ring{inset:unset}.has-trailing .primary.action{padding-inline-end:0}.trailing.icon{color:var(--_trailing-icon-color);height:var(--_icon-size);width:var(--_icon-size)}:where(:hover) .trailing.icon{color:var(--_hover-trailing-icon-color)}:where(:focus) .trailing.icon{color:var(--_focus-trailing-icon-color)}:where(:active) .trailing.icon{color:var(--_pressed-trailing-icon-color)}:where(.disabled) .trailing.icon{color:var(--_disabled-trailing-icon-color);opacity:var(--_disabled-trailing-icon-opacity)}:where(.selected) .trailing.icon{color:var(--_selected-trailing-icon-color)}:where(.selected:hover) .trailing.icon{color:var(--_selected-hover-trailing-icon-color)}:where(.selected:focus) .trailing.icon{color:var(--_selected-focus-trailing-icon-color)}:where(.selected:active) .trailing.icon{color:var(--_selected-pressed-trailing-icon-color)}@media(forced-colors: active){.trailing.icon{color:ButtonText}:where(.disabled) .trailing.icon{color:GrayText;opacity:1}}
+var Li = d`.trailing.action{align-items:center;justify-content:center;padding-inline-start:var(--_icon-label-space);padding-inline-end:var(--_with-trailing-icon-trailing-space)}.trailing.action :is(md-ripple,md-focus-ring){border-radius:50%;height:calc(1.3333333333*var(--_icon-size));width:calc(1.3333333333*var(--_icon-size))}.trailing.action md-focus-ring{inset:unset}.has-trailing .primary.action{padding-inline-end:0}.trailing.icon{color:var(--_trailing-icon-color);height:var(--_icon-size);width:var(--_icon-size)}:where(:hover) .trailing.icon{color:var(--_hover-trailing-icon-color)}:where(:focus) .trailing.icon{color:var(--_focus-trailing-icon-color)}:where(:active) .trailing.icon{color:var(--_pressed-trailing-icon-color)}:where(.disabled) .trailing.icon{color:var(--_disabled-trailing-icon-color);opacity:var(--_disabled-trailing-icon-opacity)}:where(.selected) .trailing.icon{color:var(--_selected-trailing-icon-color)}:where(.selected:hover) .trailing.icon{color:var(--_selected-hover-trailing-icon-color)}:where(.selected:focus) .trailing.icon{color:var(--_selected-focus-trailing-icon-color)}:where(.selected:active) .trailing.icon{color:var(--_selected-pressed-trailing-icon-color)}@media(forced-colors: active){.trailing.icon{color:ButtonText}:where(.disabled) .trailing.icon{color:GrayText;opacity:1}}
 `;
-Ai.styleSheet;
+Li.styleSheet;
 // node_modules/@material/web/chips/filter-chip.js
-var ji = class extends Ei {};
-ji.styles = [
-	ki,
-	xi,
-	Ai,
+var Ri = class extends Ni {};
+Ri.styles = [
+	Ii,
 	Oi,
-	Di
-], ji = k([A("md-filter-chip")], ji);
+	Li,
+	Fi,
+	Pi
+], Ri = O([k("md-filter-chip")], Ri);
 // src/views/assumptions.ts
-var Mi = {
+var zi = {
 	area: "all",
 	confidence: "all"
-}, Ni = [
+}, Bi = [
 	"low",
 	"medium",
 	"high"
-], Pi = class extends J {
+], Vi = class extends J {
 	constructor(...e) {
-		super(...e), this.area = Mi.area, this.confidence = Mi.confidence;
+		super(...e), this.area = zi.area, this.confidence = zi.confidence;
 	}
 	static {
 		this.properties = {
@@ -4697,11 +4708,11 @@ var Mi = {
 	}
 	set(e, t) {
 		let n = this[e] === t ? "all" : t;
-		this[e] = Mi[e] = n;
+		this[e] = zi[e] = n;
 	}
 	render() {
 		let e = this.data;
-		if (!e) return E;
+		if (!e) return T;
 		let t = G(), n = H(), r = (t) => e.personas.find((e) => e.id === t), i = e.assumptions;
 		e._persona && (i = i.filter((t) => t.persona === e._persona.id));
 		let a = {
@@ -4719,8 +4730,8 @@ var Mi = {
 			(l[e.area] = l[e.area] || []).push(e);
 		});
 		let u = (e) => t.AREA_LABEL[e] || t.cap(e);
-		return w`
-      ${Y("Assumptions", "Everything interpreted rather than counted, least certain first", void 0, Tr(this, "assumptions", w`
+		return C`
+      ${Y("Assumptions", "Everything interpreted rather than counted, least certain first", void 0, Tr(this, "assumptions", C`
         <uxa-select-chip label="Topic" icon="tag" .value=${this.area}
           .options=${s.map((e) => ({
 			value: e,
@@ -4728,104 +4739,104 @@ var Mi = {
 			count: i.filter((t) => t.area === e).length
 		}))}
           @change=${(e) => {
-			this.area = Mi.area = e.detail;
+			this.area = zi.area = e.detail;
 		}}></uxa-select-chip>
         <md-chip-set class="m3-filters" aria-label="Filter by confidence">
-          ${Ni.map((e) => w`<md-filter-chip label=${`${t.cap(e)} confidence`} ?selected=${this.confidence === e} ?disabled=${!a[e]}
+          ${Bi.map((e) => C`<md-filter-chip label=${`${t.cap(e)} confidence`} ?selected=${this.confidence === e} ?disabled=${!a[e]}
             @click=${() => this.set("confidence", e)}></md-filter-chip>`)}
         </md-chip-set>`))}
       <section class="m3-card">
-        ${X("lightbulb", `${i.length} assumptions`, w`<span class="m3-hint">${a.low} low, ${a.medium} medium, ${a.high} high confidence</span>`)}
+        ${X("lightbulb", `${i.length} assumptions`, C`<span class="m3-hint">${a.low} low, ${a.medium} medium, ${a.high} high confidence</span>`)}
         <div class="m3-conf-bar" role="img" aria-label=${`${a.low} low, ${a.medium} medium, ${a.high} high confidence`}>
-          ${Ni.map((e) => a[e] ? w`<span class="c-${e}" style="flex-grow:${a[e] / o}"></span>` : E)}</div>
+          ${Bi.map((e) => a[e] ? C`<span class="c-${e}" style="flex-grow:${a[e] / o}"></span>` : T)}</div>
         <p class="m3-note">Each one says why we believe it, how to check it with real people, and which connector would make it more certain.</p>
       </section>
-      ${Object.keys(l).length ? Object.entries(l).map(([e, i]) => w`<section class="m3-card">
-        ${X(t.AREA_ICON?.[e] || "lightbulb", u(e), w`<span class="m3-hint">${i.length} assumption${i.length > 1 ? "s" : ""}, ${i.filter((e) => e.confidence === "low").length} low confidence</span>`)}
+      ${Object.keys(l).length ? Object.entries(l).map(([e, i]) => C`<section class="m3-card">
+        ${X(t.AREA_ICON?.[e] || "lightbulb", u(e), C`<span class="m3-hint">${i.length} assumption${i.length > 1 ? "s" : ""}, ${i.filter((e) => e.confidence === "low").length} low confidence</span>`)}
         <ul class="m3-list divided">${i.map((e) => {
 			let i = e.persona && r(e.persona);
-			return w`<li class="m3-list-item m3-assumption">
+			return C`<li class="m3-list-item m3-assumption">
           <span class="m3-lead conf-${e.confidence}" title=${`${t.cap(e.confidence)} confidence`}>${q(e.confidence === "high" ? "circle-check" : e.confidence === "medium" ? "circle-dot" : "circle-dashed")}</span>
           <div class="m3-list-text">
             <div class="m3-list-headline wrap">${e.claim} ${K(t.ev(e, { compact: !0 }))}</div>
-            ${e.why ? w`<div class="m3-list-supporting">${e.why}</div>` : E}
-            ${e.validate ? w`<div class="m3-check">${q("flask-conical", "sm")}<span><strong>How to check:</strong> ${e.validate}</span></div>` : E}
+            ${e.why ? C`<div class="m3-list-supporting">${e.why}</div>` : T}
+            ${e.validate ? C`<div class="m3-check">${q("flask-conical", "sm")}<span><strong>How to check:</strong> ${e.validate}</span></div>` : T}
             <div class="m3-chips-inline">
-              ${i ? w`<button class="m3-assist" data-scope=${i.id} style="--gc:${t.gc(i.group)}">${K(n.avatar(i, 20))}${i.alias}</button>` : e.subject ? w`<span class="m3-assist plain">${q("tag", "sm")}${e.subject}</span>` : E}
-              ${(e.improve_with || []).map((e) => w`<button class="m3-assist" data-tab-link="connectors">${q("link", "sm")}${t.connectorName(e)}</button>`)}
+              ${i ? C`<button class="m3-assist" data-scope=${i.id} style="--gc:${t.gc(i.group)}">${K(n.avatar(i, 20))}${i.alias}</button>` : e.subject ? C`<span class="m3-assist plain">${q("tag", "sm")}${e.subject}</span>` : T}
+              ${(e.improve_with || []).map((e) => C`<button class="m3-assist" data-tab-link="connectors">${q("link", "sm")}${t.connectorName(e)}</button>`)}
             </div>
           </div>
           <span class="m3-trailing m3-conf-label conf-${e.confidence}">${t.cap(e.confidence)}</span>
         </li>`;
-		})}</ul></section>`) : w`<section class="m3-card m3-empty">${q("filter-x")}<p>No assumptions match these filters.</p>
+		})}</ul></section>`) : C`<section class="m3-card m3-empty">${q("filter-x")}<p>No assumptions match these filters.</p>
           <md-text-button @click=${() => {
-			this.area = Mi.area = "all", this.confidence = Mi.confidence = "all";
+			this.area = zi.area = "all", this.confidence = zi.confidence = "all";
 		}}>Show all</md-text-button></section>`}`;
 	}
 };
-customElements.define("uxa-assumptions", Pi);
+customElements.define("uxa-assumptions", Vi);
 // src/views/orgs.ts
-var Fi = class extends J {
+var Hi = class extends J {
 	render() {
 		let e = this.data;
-		if (!e) return E;
+		if (!e) return T;
 		let t = G(), n = e.organizations;
-		return w`
+		return C`
       ${Y("Organisations", `${t.pct(n.coverage)} of visitors on identifiable corporate networks`)}
       <section class="m3-card">${X("building-2", "Organisations, most visitors first")}
-        ${n.organizations.length ? w`
+        ${n.organizations.length ? C`
         <div class="m3-cols-head m3-org" aria-hidden="true"><span>Organisation</span><span>Visitors</span><span>Roles</span><span>Intent</span></div>
-        <ul class="m3-list divided">${n.organizations.map((e) => w`<li class="m3-list-item m3-org">
+        <ul class="m3-list divided">${n.organizations.map((e) => C`<li class="m3-list-item m3-org">
           <span class="m3-lead">${q("building-2")}</span>
           <div class="m3-list-text">
-            <div class="m3-list-headline">${e.name}${e.converted ? w`<span class="m3-status connected">${q("circle-check", "sm")}Converted</span>` : E}</div>
+            <div class="m3-list-headline">${e.name}${e.converted ? C`<span class="m3-status connected">${q("circle-check", "sm")}Converted</span>` : T}</div>
             <div class="m3-list-supporting">${e.industry} · ${e.size_band}</div>
             <div class="m3-chips-inline">
               <span class="m3-assist">${q(t.STAGE_ICON[e.furthest_stage] || "flag", "sm")}Furthest: ${t.cap(e.furthest_stage)}</span>
-              ${e.top_topics.map((e) => w`<span class="m3-assist plain">${e}</span>`)}
+              ${e.top_topics.map((e) => C`<span class="m3-assist plain">${e}</span>`)}
             </div>
           </div>
           <span class="m3-metric" data-label="Visitors">${t.num(e.visitors)}</span>
           <span class="m3-metric" data-label="Roles">${e.committee_breadth}</span>
           <span class="m3-metric strong" data-label="Intent">${e.avg_intent}</span>
-        </li>`)}</ul>` : w`<p class="m3-supporting">No organisation has enough visitors to be listed.</p>`}
+        </li>`)}</ul>` : C`<p class="m3-supporting">No organisation has enough visitors to be listed.</p>`}
         <p class="m3-note">Only organisations with at least ${e.k_anonymity} visitors are listed. Home and mobile networks are never resolved,
           and per-role counts inside an organisation are never shown.</p></section>`;
 	}
 };
-customElements.define("uxa-orgs", Fi);
+customElements.define("uxa-orgs", Hi);
 // node_modules/@material/web/button/internal/filled-tonal-button.js
-var Ii = class extends W {
+var Ui = class extends W {
 	renderElevationOrOutline() {
-		return w`<md-elevation part="elevation"></md-elevation>`;
+		return C`<md-elevation part="elevation"></md-elevation>`;
 	}
-}, Li = d`:host{--_container-color: var(--md-filled-tonal-button-container-color, var(--md-sys-color-secondary-container, #e8def8));--_container-elevation: var(--md-filled-tonal-button-container-elevation, 0);--_container-height: var(--md-filled-tonal-button-container-height, 40px);--_container-shadow-color: var(--md-filled-tonal-button-container-shadow-color, var(--md-sys-color-shadow, #000));--_disabled-container-color: var(--md-filled-tonal-button-disabled-container-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-container-elevation: var(--md-filled-tonal-button-disabled-container-elevation, 0);--_disabled-container-opacity: var(--md-filled-tonal-button-disabled-container-opacity, 0.12);--_disabled-label-text-color: var(--md-filled-tonal-button-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-label-text-opacity: var(--md-filled-tonal-button-disabled-label-text-opacity, 0.38);--_focus-container-elevation: var(--md-filled-tonal-button-focus-container-elevation, 0);--_focus-label-text-color: var(--md-filled-tonal-button-focus-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-container-elevation: var(--md-filled-tonal-button-hover-container-elevation, 1);--_hover-label-text-color: var(--md-filled-tonal-button-hover-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-state-layer-color: var(--md-filled-tonal-button-hover-state-layer-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-state-layer-opacity: var(--md-filled-tonal-button-hover-state-layer-opacity, 0.08);--_label-text-color: var(--md-filled-tonal-button-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_label-text-font: var(--md-filled-tonal-button-label-text-font, var(--md-sys-typescale-label-large-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-filled-tonal-button-label-text-line-height, var(--md-sys-typescale-label-large-line-height, 1.25rem));--_label-text-size: var(--md-filled-tonal-button-label-text-size, var(--md-sys-typescale-label-large-size, 0.875rem));--_label-text-weight: var(--md-filled-tonal-button-label-text-weight, var(--md-sys-typescale-label-large-weight, var(--md-ref-typeface-weight-medium, 500)));--_pressed-container-elevation: var(--md-filled-tonal-button-pressed-container-elevation, 0);--_pressed-label-text-color: var(--md-filled-tonal-button-pressed-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_pressed-state-layer-color: var(--md-filled-tonal-button-pressed-state-layer-color, var(--md-sys-color-on-secondary-container, #1d192b));--_pressed-state-layer-opacity: var(--md-filled-tonal-button-pressed-state-layer-opacity, 0.12);--_disabled-icon-color: var(--md-filled-tonal-button-disabled-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-icon-opacity: var(--md-filled-tonal-button-disabled-icon-opacity, 0.38);--_focus-icon-color: var(--md-filled-tonal-button-focus-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-icon-color: var(--md-filled-tonal-button-hover-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_icon-color: var(--md-filled-tonal-button-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_icon-size: var(--md-filled-tonal-button-icon-size, 18px);--_pressed-icon-color: var(--md-filled-tonal-button-pressed-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_container-shape-start-start: var(--md-filled-tonal-button-container-shape-start-start, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-start-end: var(--md-filled-tonal-button-container-shape-start-end, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-end: var(--md-filled-tonal-button-container-shape-end-end, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-start: var(--md-filled-tonal-button-container-shape-end-start, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_leading-space: var(--md-filled-tonal-button-leading-space, 24px);--_trailing-space: var(--md-filled-tonal-button-trailing-space, 24px);--_with-leading-icon-leading-space: var(--md-filled-tonal-button-with-leading-icon-leading-space, 16px);--_with-leading-icon-trailing-space: var(--md-filled-tonal-button-with-leading-icon-trailing-space, 24px);--_with-trailing-icon-leading-space: var(--md-filled-tonal-button-with-trailing-icon-leading-space, 24px);--_with-trailing-icon-trailing-space: var(--md-filled-tonal-button-with-trailing-icon-trailing-space, 16px)}
+}, Wi = d`:host{--_container-color: var(--md-filled-tonal-button-container-color, var(--md-sys-color-secondary-container, #e8def8));--_container-elevation: var(--md-filled-tonal-button-container-elevation, 0);--_container-height: var(--md-filled-tonal-button-container-height, 40px);--_container-shadow-color: var(--md-filled-tonal-button-container-shadow-color, var(--md-sys-color-shadow, #000));--_disabled-container-color: var(--md-filled-tonal-button-disabled-container-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-container-elevation: var(--md-filled-tonal-button-disabled-container-elevation, 0);--_disabled-container-opacity: var(--md-filled-tonal-button-disabled-container-opacity, 0.12);--_disabled-label-text-color: var(--md-filled-tonal-button-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-label-text-opacity: var(--md-filled-tonal-button-disabled-label-text-opacity, 0.38);--_focus-container-elevation: var(--md-filled-tonal-button-focus-container-elevation, 0);--_focus-label-text-color: var(--md-filled-tonal-button-focus-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-container-elevation: var(--md-filled-tonal-button-hover-container-elevation, 1);--_hover-label-text-color: var(--md-filled-tonal-button-hover-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-state-layer-color: var(--md-filled-tonal-button-hover-state-layer-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-state-layer-opacity: var(--md-filled-tonal-button-hover-state-layer-opacity, 0.08);--_label-text-color: var(--md-filled-tonal-button-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_label-text-font: var(--md-filled-tonal-button-label-text-font, var(--md-sys-typescale-label-large-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-filled-tonal-button-label-text-line-height, var(--md-sys-typescale-label-large-line-height, 1.25rem));--_label-text-size: var(--md-filled-tonal-button-label-text-size, var(--md-sys-typescale-label-large-size, 0.875rem));--_label-text-weight: var(--md-filled-tonal-button-label-text-weight, var(--md-sys-typescale-label-large-weight, var(--md-ref-typeface-weight-medium, 500)));--_pressed-container-elevation: var(--md-filled-tonal-button-pressed-container-elevation, 0);--_pressed-label-text-color: var(--md-filled-tonal-button-pressed-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_pressed-state-layer-color: var(--md-filled-tonal-button-pressed-state-layer-color, var(--md-sys-color-on-secondary-container, #1d192b));--_pressed-state-layer-opacity: var(--md-filled-tonal-button-pressed-state-layer-opacity, 0.12);--_disabled-icon-color: var(--md-filled-tonal-button-disabled-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-icon-opacity: var(--md-filled-tonal-button-disabled-icon-opacity, 0.38);--_focus-icon-color: var(--md-filled-tonal-button-focus-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-icon-color: var(--md-filled-tonal-button-hover-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_icon-color: var(--md-filled-tonal-button-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_icon-size: var(--md-filled-tonal-button-icon-size, 18px);--_pressed-icon-color: var(--md-filled-tonal-button-pressed-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_container-shape-start-start: var(--md-filled-tonal-button-container-shape-start-start, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-start-end: var(--md-filled-tonal-button-container-shape-start-end, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-end: var(--md-filled-tonal-button-container-shape-end-end, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-start: var(--md-filled-tonal-button-container-shape-end-start, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_leading-space: var(--md-filled-tonal-button-leading-space, 24px);--_trailing-space: var(--md-filled-tonal-button-trailing-space, 24px);--_with-leading-icon-leading-space: var(--md-filled-tonal-button-with-leading-icon-leading-space, 16px);--_with-leading-icon-trailing-space: var(--md-filled-tonal-button-with-leading-icon-trailing-space, 24px);--_with-trailing-icon-leading-space: var(--md-filled-tonal-button-with-trailing-icon-leading-space, 24px);--_with-trailing-icon-trailing-space: var(--md-filled-tonal-button-with-trailing-icon-trailing-space, 16px)}
 `;
-Li.styleSheet;
+Wi.styleSheet;
 // node_modules/@material/web/button/filled-tonal-button.js
-var Ri = class extends Ii {};
-Ri.styles = [
+var Gi = class extends Ui {};
+Gi.styles = [
 	or,
 	yr,
-	Li
-], Ri = k([A("md-filled-tonal-button")], Ri);
+	Wi
+], Gi = O([k("md-filled-tonal-button")], Gi);
 // node_modules/@material/web/button/internal/outlined-button.js
-var zi = class extends W {
+var Ki = class extends W {
 	renderElevationOrOutline() {
-		return w`<div class="outline"></div>`;
+		return C`<div class="outline"></div>`;
 	}
-}, Bi = d`:host{--_container-height: var(--md-outlined-button-container-height, 40px);--_disabled-label-text-color: var(--md-outlined-button-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-label-text-opacity: var(--md-outlined-button-disabled-label-text-opacity, 0.38);--_disabled-outline-color: var(--md-outlined-button-disabled-outline-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-outline-opacity: var(--md-outlined-button-disabled-outline-opacity, 0.12);--_focus-label-text-color: var(--md-outlined-button-focus-label-text-color, var(--md-sys-color-primary, #6750a4));--_hover-label-text-color: var(--md-outlined-button-hover-label-text-color, var(--md-sys-color-primary, #6750a4));--_hover-state-layer-color: var(--md-outlined-button-hover-state-layer-color, var(--md-sys-color-primary, #6750a4));--_hover-state-layer-opacity: var(--md-outlined-button-hover-state-layer-opacity, 0.08);--_label-text-color: var(--md-outlined-button-label-text-color, var(--md-sys-color-primary, #6750a4));--_label-text-font: var(--md-outlined-button-label-text-font, var(--md-sys-typescale-label-large-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-outlined-button-label-text-line-height, var(--md-sys-typescale-label-large-line-height, 1.25rem));--_label-text-size: var(--md-outlined-button-label-text-size, var(--md-sys-typescale-label-large-size, 0.875rem));--_label-text-weight: var(--md-outlined-button-label-text-weight, var(--md-sys-typescale-label-large-weight, var(--md-ref-typeface-weight-medium, 500)));--_outline-color: var(--md-outlined-button-outline-color, var(--md-sys-color-outline, #79747e));--_outline-width: var(--md-outlined-button-outline-width, 1px);--_pressed-label-text-color: var(--md-outlined-button-pressed-label-text-color, var(--md-sys-color-primary, #6750a4));--_pressed-outline-color: var(--md-outlined-button-pressed-outline-color, var(--md-sys-color-outline, #79747e));--_pressed-state-layer-color: var(--md-outlined-button-pressed-state-layer-color, var(--md-sys-color-primary, #6750a4));--_pressed-state-layer-opacity: var(--md-outlined-button-pressed-state-layer-opacity, 0.12);--_disabled-icon-color: var(--md-outlined-button-disabled-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-icon-opacity: var(--md-outlined-button-disabled-icon-opacity, 0.38);--_focus-icon-color: var(--md-outlined-button-focus-icon-color, var(--md-sys-color-primary, #6750a4));--_hover-icon-color: var(--md-outlined-button-hover-icon-color, var(--md-sys-color-primary, #6750a4));--_icon-color: var(--md-outlined-button-icon-color, var(--md-sys-color-primary, #6750a4));--_icon-size: var(--md-outlined-button-icon-size, 18px);--_pressed-icon-color: var(--md-outlined-button-pressed-icon-color, var(--md-sys-color-primary, #6750a4));--_container-shape-start-start: var(--md-outlined-button-container-shape-start-start, var(--md-outlined-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-start-end: var(--md-outlined-button-container-shape-start-end, var(--md-outlined-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-end: var(--md-outlined-button-container-shape-end-end, var(--md-outlined-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-start: var(--md-outlined-button-container-shape-end-start, var(--md-outlined-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_leading-space: var(--md-outlined-button-leading-space, 24px);--_trailing-space: var(--md-outlined-button-trailing-space, 24px);--_with-leading-icon-leading-space: var(--md-outlined-button-with-leading-icon-leading-space, 16px);--_with-leading-icon-trailing-space: var(--md-outlined-button-with-leading-icon-trailing-space, 24px);--_with-trailing-icon-leading-space: var(--md-outlined-button-with-trailing-icon-leading-space, 24px);--_with-trailing-icon-trailing-space: var(--md-outlined-button-with-trailing-icon-trailing-space, 16px);--_container-color: none;--_disabled-container-color: none;--_disabled-container-opacity: 0}.outline{inset:0;border-style:solid;position:absolute;box-sizing:border-box;border-color:var(--_outline-color);border-start-start-radius:var(--_container-shape-start-start);border-start-end-radius:var(--_container-shape-start-end);border-end-start-radius:var(--_container-shape-end-start);border-end-end-radius:var(--_container-shape-end-end)}:host(:active) .outline{border-color:var(--_pressed-outline-color)}:host(:is([disabled],[soft-disabled])) .outline{border-color:var(--_disabled-outline-color);opacity:var(--_disabled-outline-opacity)}@media(forced-colors: active){:host(:is([disabled],[soft-disabled])) .background{border-color:GrayText}:host(:is([disabled],[soft-disabled])) .outline{opacity:1}}.outline,md-ripple{border-width:var(--_outline-width)}md-ripple{inline-size:calc(100% - 2*var(--_outline-width));block-size:calc(100% - 2*var(--_outline-width));border-style:solid;border-color:rgba(0,0,0,0)}
+}, qi = d`:host{--_container-height: var(--md-outlined-button-container-height, 40px);--_disabled-label-text-color: var(--md-outlined-button-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-label-text-opacity: var(--md-outlined-button-disabled-label-text-opacity, 0.38);--_disabled-outline-color: var(--md-outlined-button-disabled-outline-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-outline-opacity: var(--md-outlined-button-disabled-outline-opacity, 0.12);--_focus-label-text-color: var(--md-outlined-button-focus-label-text-color, var(--md-sys-color-primary, #6750a4));--_hover-label-text-color: var(--md-outlined-button-hover-label-text-color, var(--md-sys-color-primary, #6750a4));--_hover-state-layer-color: var(--md-outlined-button-hover-state-layer-color, var(--md-sys-color-primary, #6750a4));--_hover-state-layer-opacity: var(--md-outlined-button-hover-state-layer-opacity, 0.08);--_label-text-color: var(--md-outlined-button-label-text-color, var(--md-sys-color-primary, #6750a4));--_label-text-font: var(--md-outlined-button-label-text-font, var(--md-sys-typescale-label-large-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-outlined-button-label-text-line-height, var(--md-sys-typescale-label-large-line-height, 1.25rem));--_label-text-size: var(--md-outlined-button-label-text-size, var(--md-sys-typescale-label-large-size, 0.875rem));--_label-text-weight: var(--md-outlined-button-label-text-weight, var(--md-sys-typescale-label-large-weight, var(--md-ref-typeface-weight-medium, 500)));--_outline-color: var(--md-outlined-button-outline-color, var(--md-sys-color-outline, #79747e));--_outline-width: var(--md-outlined-button-outline-width, 1px);--_pressed-label-text-color: var(--md-outlined-button-pressed-label-text-color, var(--md-sys-color-primary, #6750a4));--_pressed-outline-color: var(--md-outlined-button-pressed-outline-color, var(--md-sys-color-outline, #79747e));--_pressed-state-layer-color: var(--md-outlined-button-pressed-state-layer-color, var(--md-sys-color-primary, #6750a4));--_pressed-state-layer-opacity: var(--md-outlined-button-pressed-state-layer-opacity, 0.12);--_disabled-icon-color: var(--md-outlined-button-disabled-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-icon-opacity: var(--md-outlined-button-disabled-icon-opacity, 0.38);--_focus-icon-color: var(--md-outlined-button-focus-icon-color, var(--md-sys-color-primary, #6750a4));--_hover-icon-color: var(--md-outlined-button-hover-icon-color, var(--md-sys-color-primary, #6750a4));--_icon-color: var(--md-outlined-button-icon-color, var(--md-sys-color-primary, #6750a4));--_icon-size: var(--md-outlined-button-icon-size, 18px);--_pressed-icon-color: var(--md-outlined-button-pressed-icon-color, var(--md-sys-color-primary, #6750a4));--_container-shape-start-start: var(--md-outlined-button-container-shape-start-start, var(--md-outlined-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-start-end: var(--md-outlined-button-container-shape-start-end, var(--md-outlined-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-end: var(--md-outlined-button-container-shape-end-end, var(--md-outlined-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-start: var(--md-outlined-button-container-shape-end-start, var(--md-outlined-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_leading-space: var(--md-outlined-button-leading-space, 24px);--_trailing-space: var(--md-outlined-button-trailing-space, 24px);--_with-leading-icon-leading-space: var(--md-outlined-button-with-leading-icon-leading-space, 16px);--_with-leading-icon-trailing-space: var(--md-outlined-button-with-leading-icon-trailing-space, 24px);--_with-trailing-icon-leading-space: var(--md-outlined-button-with-trailing-icon-leading-space, 24px);--_with-trailing-icon-trailing-space: var(--md-outlined-button-with-trailing-icon-trailing-space, 16px);--_container-color: none;--_disabled-container-color: none;--_disabled-container-opacity: 0}.outline{inset:0;border-style:solid;position:absolute;box-sizing:border-box;border-color:var(--_outline-color);border-start-start-radius:var(--_container-shape-start-start);border-start-end-radius:var(--_container-shape-start-end);border-end-start-radius:var(--_container-shape-end-start);border-end-end-radius:var(--_container-shape-end-end)}:host(:active) .outline{border-color:var(--_pressed-outline-color)}:host(:is([disabled],[soft-disabled])) .outline{border-color:var(--_disabled-outline-color);opacity:var(--_disabled-outline-opacity)}@media(forced-colors: active){:host(:is([disabled],[soft-disabled])) .background{border-color:GrayText}:host(:is([disabled],[soft-disabled])) .outline{opacity:1}}.outline,md-ripple{border-width:var(--_outline-width)}md-ripple{inline-size:calc(100% - 2*var(--_outline-width));block-size:calc(100% - 2*var(--_outline-width));border-style:solid;border-color:rgba(0,0,0,0)}
 `;
-Bi.styleSheet;
+qi.styleSheet;
 // node_modules/@material/web/button/outlined-button.js
-var Vi = class extends zi {};
-Vi.styles = [or, Bi], Vi = k([A("md-outlined-button")], Vi);
+var Ji = class extends Ki {};
+Ji.styles = [or, qi], Ji = O([k("md-outlined-button")], Ji);
 // src/views/connectors.ts
-var Hi = {
+var Yi = {
 	connected: "circle-check",
 	available: "circle",
 	planned: "clock"
-}, Ui = [
+}, Xi = [
 	[
 		"connected",
 		"Connected",
@@ -4841,97 +4852,99 @@ var Hi = {
 		"Planned",
 		"Described, not implemented yet"
 	]
-], Wi = (e) => e.currentTarget.parentElement.querySelector("input[type=file]").click(), Gi = class extends J {
+], Zi = (e) => e.currentTarget.parentElement.querySelector("input[type=file]").click(), Qi = class extends J {
 	render() {
 		let e = this.data;
-		if (!e) return E;
+		if (!e) return T;
 		let t = e.connectors, n = e.data_mode === "uploaded";
-		return w`
+		return C`
       ${Y("Connectors", `${t.filter((e) => e.status === "connected").length} of ${t.length} connected. Google Analytics is the base; each further source makes specific assumptions more certain.`)}
-      ${n ? w`<section class="m3-card m3-banner tonal">${q("database")}<p><strong>You're looking at your uploaded data.</strong>
+      ${n ? C`<section class="m3-card m3-banner tonal">${q("database")}<p><strong>You're looking at your uploaded data.</strong>
           The demo data is switched off. Upload more files below, or go back to the demo data, which removes everything you uploaded.</p>
-          <md-text-button data-reset-demo>Back to demo data</md-text-button></section>` : w`<section class="m3-card m3-banner">${q("info")}<p>You're looking at demo data. Connectors that are implemented can be tried with demo data first:
+          <md-text-button data-reset-demo>Back to demo data</md-text-button></section>` : C`<section class="m3-card m3-banner">${q("info")}<p>You're looking at demo data. Connectors that are implemented can be tried with demo data first:
           the whole analysis is rebuilt as if the source were connected. Connectors whose tool can export data also take a file, and your first file with visits replaces the demo data.</p></section>`}
       ${this.sedcards(e)}
-      ${Ui.map(([e, r, i]) => {
+      ${Xi.map(([e, r, i]) => {
 			let a = t.filter((t) => t.status === e);
-			return a.length ? w`<section class="m3-conn-section" aria-labelledby=${`sec-${e}`}>
+			return a.length ? C`<section class="m3-conn-section" aria-labelledby=${`sec-${e}`}>
           <div class="m3-section-head"><h2 class="m3-section-title" id=${`sec-${e}`}>${r} <span class="m3-count">${a.length}</span></h2><p class="m3-supporting">${i}</p></div>
-          <div class="m3-conn-grid">${a.map((e) => this.card(e, n))}</div></section>` : E;
+          <div class="m3-conn-grid">${a.map((e) => this.card(e, n))}</div></section>` : T;
 		})}`;
 	}
 	sedcards(e) {
-		let t = G(), n = H(), r = e.cards, i = r.unmatched || [], a = (r.suggested_new || []).map((e) => t.persona(e)).filter(Boolean), o = (e, r = "") => w`<button class="m3-assist" data-scope=${e.id} style="--gc:${t.gc(e.group)}">${K(n.avatar(e, 20))}${e.alias}${r}</button>`;
-		return w`<section class="m3-card" id="sedcards">
-      ${X("id-card", "Check your own persona sedcards", r.uploaded ? w`<span class="m3-hint">${r.uploaded} uploaded</span>` : E)}
+		let t = G(), n = H(), r = e.cards, i = r.unmatched || [], a = (r.suggested_new || []).map((e) => t.persona(e)).filter(Boolean), o = (e, r = "") => C`<button class="m3-assist" data-scope=${e.id} style="--gc:${t.gc(e.group)}">${K(n.avatar(e, 20))}${e.alias}${r}</button>`;
+		return C`<section class="m3-card" id="sedcards">
+      ${X("id-card", "Check your own persona sedcards", r.uploaded ? C`<span class="m3-hint">${r.uploaded} uploaded</span>` : T)}
       <p class="m3-body">Upload your team's persona cards as JSON or YAML. Each card is matched to a behaviour group, every field is checked against the data,
         and you get concrete suggestions. Matched personas then carry your names and titles across the app.</p>
       <div class="m3-actions">
-        <span class="m3-file"><md-filled-button @click=${Wi}><span slot="icon">${q("upload", "", !1)}</span>Upload sedcards</md-filled-button>
+        <span class="m3-file"><md-filled-button @click=${Zi}><span slot="icon">${q("upload", "", !1)}</span>Upload sedcards</md-filled-button>
           <input type="file" id="cards-file" accept=".json,.yaml,.yml,application/json" class="sr-only" tabindex="-1" aria-hidden="true"></span>
         <md-outlined-button data-download-template>Download the template</md-outlined-button>
-        ${r.uploaded ? w`<md-text-button data-remove-cards>Remove uploaded cards</md-text-button>` : E}
+        ${r.uploaded ? C`<md-text-button data-remove-cards>Remove uploaded cards</md-text-button>` : T}
       </div>
-      ${r.uploaded ? w`<div class="m3-grid-2 m3-sedcard-result">
-        <div><h3 class="m3-subhead">Matched to the data</h3>${r.matched.length ? w`<ul class="m3-list dense">${r.matched.map((e) => {
+      ${r.uploaded ? C`<div class="m3-grid-2 m3-sedcard-result">
+        <div><h3 class="m3-subhead">Matched to the data</h3>${r.matched.length ? C`<ul class="m3-list dense">${r.matched.map((e) => {
 			let n = t.persona(e.persona);
-			return n ? w`<li class="m3-list-item">
-            <span class="m3-lead tone-positive">${q("circle-check")}</span><div class="m3-list-text"><div>${o(n)}</div></div><span class="m3-trailing">fit ${e.fit.toFixed(2)}</span></li>` : E;
-		})}</ul>` : w`<p class="m3-supporting">None.</p>`}</div>
-        <div><h3 class="m3-subhead">Not found in the data</h3>${i.length ? w`<ul class="m3-list dense">${i.map((e) => w`<li class="m3-list-item">
+			return n ? C`<li class="m3-list-item">
+            <span class="m3-lead tone-positive">${q("circle-check")}</span><div class="m3-list-text"><div>${o(n)}</div>${e.topic == null ? T : C`<div class="m3-list-supporting">${Qr(e)}</div>`}</div>
+            <span class="m3-trailing m3-fit" title="Match score ${e.fit.toFixed(2)} on a 0 to 1 scale"><strong>${Xr(e.fit)}</strong> ${Zr(e.fit)}</span></li>` : T;
+		})}</ul>` : C`<p class="m3-supporting">None.</p>`}</div>
+        <div><h3 class="m3-subhead">Not found in the data</h3>${i.length ? C`<ul class="m3-list dense">${i.map((e) => C`<li class="m3-list-item">
             <span class="m3-lead tone-negative">${q("circle-x")}</span><div class="m3-list-text"><div class="m3-list-headline wrap"><strong>${e.name}</strong>${e.title ? `, ${e.title}` : ""}</div>
-            <div class="m3-list-supporting">No behaviour group fits (best fit ${e.best_fit.toFixed(2)}). Check whether this persona uses the website at all.</div></div></li>`)}</ul>` : w`<p class="m3-supporting">Every card matches a group.</p>`}</div>
-        ${a.length ? w`<div><h3 class="m3-subhead">Groups your cards don't describe yet</h3>
+            <div class="m3-list-supporting">No behaviour group fits (best match ${Xr(e.best_fit)}, a card needs at least 30%). Check whether this persona uses the website at all.</div></div></li>`)}</ul>` : C`<p class="m3-supporting">Every card matches a group.</p>`}</div>
+        <div class="m3-expanders m3-fit-help">${$r()}</div>
+        ${a.length ? C`<div><h3 class="m3-subhead">Groups your cards don't describe yet</h3>
           <div class="m3-chips-inline">${a.map((e) => o(e, `, ${e.title}, ${t.pct(e.share)}`))}</div>
-          <p class="m3-note">Consider writing new sedcards for these groups.</p></div>` : E}
-      </div>` : E}
+          <p class="m3-note">Consider writing new sedcards for these groups.</p></div>` : T}
+      </div>` : T}
     </section>`;
 	}
 	card(e, t) {
-		let n = G(), r = e.uploads || [], i = r[0], a = e.demo_source && !e.required && !t && !r.length, o = e.export ? w`<span class="m3-file">
-        ${r.length ? w`<md-outlined-button @click=${Wi}><span slot="icon">${q("upload")}</span>Upload another file</md-outlined-button>` : w`<md-filled-button @click=${Wi}><span slot="icon">${q("upload")}</span>Upload export</md-filled-button>`}
-        <input type="file" class="sr-only" tabindex="-1" aria-hidden="true" data-upload-connector=${e.id} accept=${e.export.accept}></span>` : E, s = a ? e.status === "connected" ? w`<md-text-button data-demo=${e.demo_source} data-enable="false">Disconnect demo data</md-text-button>` : e.export ? w`<md-filled-tonal-button data-demo=${e.demo_source} data-enable="true"><span slot="icon">${q("sparkles")}</span>Try with demo data</md-filled-tonal-button>` : w`<md-filled-button data-demo=${e.demo_source} data-enable="true"><span slot="icon">${q("sparkles")}</span>Try with demo data</md-filled-button>` : E, c = e.upload ? w`<md-filled-tonal-button data-tab-link="connectors" data-anchor="sedcards"><span slot="icon">${q("id-card")}</span>${e.status === "connected" ? "Review sedcards" : "Upload sedcards"}</md-filled-tonal-button>` : E, l = !!(e.export || a || e.upload);
-		return w`<article class="m3-card m3-conn ${e.status}" id=${`conn-${e.id}`}>
+		let n = G(), r = e.uploads || [], i = r[0], a = e.demo_source && !e.required && !t && !r.length, o = e.export ? C`<span class="m3-file">
+        ${r.length ? C`<md-outlined-button @click=${Zi}><span slot="icon">${q("upload")}</span>Upload another file</md-outlined-button>` : C`<md-filled-button @click=${Zi}><span slot="icon">${q("upload")}</span>Upload export</md-filled-button>`}
+        <input type="file" class="sr-only" tabindex="-1" aria-hidden="true" data-upload-connector=${e.id} accept=${e.export.accept}></span>` : T, s = a ? e.status === "connected" ? C`<md-text-button data-demo=${e.demo_source} data-enable="false">Disconnect demo data</md-text-button>` : e.export ? C`<md-filled-tonal-button data-demo=${e.demo_source} data-enable="true"><span slot="icon">${q("sparkles")}</span>Try with demo data</md-filled-tonal-button>` : C`<md-filled-button data-demo=${e.demo_source} data-enable="true"><span slot="icon">${q("sparkles")}</span>Try with demo data</md-filled-button>` : T, c = e.upload ? C`<md-filled-tonal-button data-tab-link="connectors" data-anchor="sedcards"><span slot="icon">${q("id-card")}</span>${e.status === "connected" ? "Review sedcards" : "Upload sedcards"}</md-filled-tonal-button>` : T, l = !!(e.export || a || e.upload);
+		return C`<article class="m3-card m3-conn ${e.status}" id=${`conn-${e.id}`}>
       <header class="m3-conn-head"><span class="m3-icon-box">${q(e.icon)}</span>
         <div class="m3-list-text"><h3 class="m3-conn-name">${e.name}</h3><div class="m3-list-supporting">${e.category}</div></div>
-        <span class="m3-status ${e.status}">${q(Hi[e.status], "sm")}${n.cap(e.status)}${e.mode ? `, ${e.mode}` : ""}</span></header>
+        <span class="m3-status ${e.status}">${q(Yi[e.status], "sm")}${n.cap(e.status)}${e.mode ? `, ${e.mode}` : ""}</span></header>
       <div class="m3-conn-cols">
-        <div><h4 class="m3-overline">Adds</h4><ul class="m3-bullets">${e.provides.map((e) => w`<li>${e}</li>`)}</ul></div>
-        <div><h4 class="m3-overline">How it helps</h4><ul class="m3-bullets">${e.helps.map((e) => w`<li>${e}</li>`)}</ul></div>
+        <div><h4 class="m3-overline">Adds</h4><ul class="m3-bullets">${e.provides.map((e) => C`<li>${e}</li>`)}</ul></div>
+        <div><h4 class="m3-overline">How it helps</h4><ul class="m3-bullets">${e.helps.map((e) => C`<li>${e}</li>`)}</ul></div>
       </div>
-      <div><h4 class="m3-overline">Makes more certain</h4><div class="m3-chips-inline tight">${e.improves_labels.map((e) => w`<span class="m3-assist plain">${e}</span>`)}</div></div>
-      ${i ? w`<div class="m3-upload-log">${q("file-check")}<div class="m3-list-text"><div class="m3-list-headline">${i.file}<span class="m3-hint">${n.fmtDateTime(i.at)}</span></div>
-        <div class="m3-list-supporting">${n.uploadSummary(e.id, i.summary)}${r.length > 1 ? w`<br>${r.length - 1} earlier upload${r.length > 2 ? "s" : ""}` : E}</div></div></div>` : E}
-      ${e.sync ? this.sync(e.sync) : E}
-      ${e.live ? this.live(e.live) : E}
-      ${e.no_export ? w`<p class="m3-note m3-inline-note">${q("ban", "sm")}<span>${e.no_export}</span></p>` : E}
+      <div><h4 class="m3-overline">Makes more certain</h4><div class="m3-chips-inline tight">${e.improves_labels.map((e) => C`<span class="m3-assist plain">${e}</span>`)}</div></div>
+      ${i ? C`<div class="m3-upload-log">${q("file-check")}<div class="m3-list-text"><div class="m3-list-headline">${i.file}<span class="m3-hint">${n.fmtDateTime(i.at)}</span></div>
+        <div class="m3-list-supporting">${n.uploadSummary(e.id, i.summary)}${r.length > 1 ? C`<br>${r.length - 1} earlier upload${r.length > 2 ? "s" : ""}` : T}</div></div></div>` : T}
+      ${e.sync ? this.sync(e.sync) : T}
+      ${e.live ? this.live(e.live) : T}
+      ${e.no_export ? C`<p class="m3-note m3-inline-note">${q("ban", "sm")}<span>${e.no_export}</span></p>` : T}
       <div class="m3-expanders">
         <details class="m3-expand"><summary>${q("shield-check", "sm")}<span>Setup and privacy</span>${q("arrow-drop-down", "m3-chevron")}</summary>
-          <ul class="m3-bullets">${e.setup.map((e) => w`<li>${e}</li>`)}</ul><p class="m3-note">${e.privacy}</p></details>
-        ${e.export ? w`<details class="m3-expand"><summary>${q("download", "sm")}<span>How to export</span>${q("arrow-drop-down", "m3-chevron")}</summary>
-          <ul class="m3-bullets">${e.export.how.map((e) => w`<li>${e}</li>`)}</ul>
-          <p class="m3-note">Files: ${e.export.accept.replace(/\./g, "").replace(/,/g, ", ").toUpperCase()}. Everything goes through the same consent check and pseudonymisation as a live connection.</p></details>` : E}
+          <ul class="m3-bullets">${e.setup.map((e) => C`<li>${e}</li>`)}</ul><p class="m3-note">${e.privacy}</p></details>
+        ${e.export ? C`<details class="m3-expand"><summary>${q("download", "sm")}<span>How to export</span>${q("arrow-drop-down", "m3-chevron")}</summary>
+          <ul class="m3-bullets">${e.export.how.map((e) => C`<li>${e}</li>`)}</ul>
+          <p class="m3-note">Files: ${e.export.accept.replace(/\./g, "").replace(/,/g, ", ").toUpperCase()}. Everything goes through the same consent check and pseudonymisation as a live connection.</p></details>` : T}
       </div>
-      ${l ? w`<div class="m3-actions">${o}${s}${c}</div>` : E}
+      ${l ? C`<div class="m3-actions">${o}${s}${c}</div>` : T}
     </article>`;
 	}
 	live(e) {
 		let t = G(), n = e.last;
-		if (!e.configured) return w`<section class="m3-live">
+		if (!e.configured) return C`<section class="m3-live">
       <div class="m3-live-head"><h4 class="m3-live-title">Live API</h4><span class="m3-status">${q("circle", "sm")}Not set up</span></div>
       <p class="m3-supporting">Add the Mouseflow credentials on the server to pull recordings every night. See Setup and privacy below.</p></section>`;
-		let r = !e.running && n && !n.ok, i = e.running ? w`<span class="m3-status available">${q("cloud-sync", "sm")}Pulling…</span>` : r ? w`<span class="m3-status error">${q("circle-alert", "sm")}Needs attention</span>` : n ? w`<span class="m3-status connected">${q("circle-check", "sm")}Connected</span>` : w`<span class="m3-status">${q("circle", "sm")}Not pulled yet</span>`, a = e.website?.name || e.website?.domain || "Website not checked yet", o = Math.min(100, 100 * (e.calls_this_month || 0) / (e.monthly_quota || 1));
-		return w`<section class="m3-live" aria-label="Mouseflow live API">
+		let r = !e.running && n && !n.ok, i = e.running ? C`<span class="m3-status available">${q("cloud-sync", "sm")}Pulling…</span>` : r ? C`<span class="m3-status error">${q("circle-alert", "sm")}Needs attention</span>` : n ? C`<span class="m3-status connected">${q("circle-check", "sm")}Connected</span>` : C`<span class="m3-status">${q("circle", "sm")}Not pulled yet</span>`, a = e.website?.name || e.website?.domain || "Website not checked yet", o = Math.min(100, 100 * (e.calls_this_month || 0) / (e.monthly_quota || 1));
+		return C`<section class="m3-live" aria-label="Mouseflow live API">
       <div class="m3-live-head"><h4 class="m3-live-title">Live API</h4>${i}</div>
       <dl class="m3-facts">
         <div><dt>Website</dt><dd>${a} <span class="m3-hint">${String(e.region).toUpperCase()}</span></dd></div>
-        <div><dt>Last pull</dt><dd>${n ? w`${t.fmtDateTime(n.at)}${n.ok ? w` <span class="m3-hint">${t.num(n.recordings)} recordings</span>` : E}` : "Never"}</dd></div>
+        <div><dt>Last pull</dt><dd>${n ? C`${t.fmtDateTime(n.at)}${n.ok ? C` <span class="m3-hint">${t.num(n.recordings)} recordings</span>` : T}` : "Never"}</dd></div>
         <div><dt>API calls this month</dt><dd>${t.num(e.calls_this_month)} <span class="m3-hint">of ${t.num(e.monthly_quota)}</span>
           <div class="m3-progress thin" role="progressbar" aria-label="API calls used this month" aria-valuenow=${Math.round(o)} aria-valuemin="0" aria-valuemax="100"><span style="width:${o}%"></span></div></dd></div>
       </dl>
-      ${e.running ? this.pulling(e.progress) : E}
-      ${r ? w`<div class="m3-live-error">${q("circle-alert", "sm")}<div><p>${n.error}</p>
-        ${n.detail ? w`<details class="m3-live-detail"><summary>Details</summary><pre>${n.detail}</pre></details>` : E}</div></div>` : E}
+      ${e.running ? this.pulling(e.progress) : T}
+      ${r ? C`<div class="m3-live-error">${q("circle-alert", "sm")}<div><p>${n.error}</p>
+        ${n.detail ? C`<details class="m3-live-detail"><summary>Details</summary><pre>${n.detail}</pre></details>` : T}</div></div>` : T}
       <div class="m3-actions">
         <md-outlined-button data-mf-test>Test connection</md-outlined-button>
         <md-filled-tonal-button data-mf-sync ?disabled=${e.running}><span slot="icon">${q("cloud-sync", "", !1)}</span>Pull now</md-filled-tonal-button>
@@ -4939,24 +4952,24 @@ var Hi = {
 	}
 	pulling(e) {
 		let t = G(), n = e && e.days ? Math.round(100 * e.days_done / e.days) : 0, r = e ? e.step === "analysing" ? `Adding ${t.num(e.recordings)} recordings to the analysis…` : `Day ${e.days_done} of ${e.days} · ${t.num(e.recordings)} recordings so far` : "Starting…";
-		return w`<div class="m3-live-progress"><div class="m3-progress" role="progressbar" aria-label="Mouseflow pull" aria-valuenow=${n} aria-valuemin="0" aria-valuemax="100">
+		return C`<div class="m3-live-progress"><div class="m3-progress" role="progressbar" aria-label="Mouseflow pull" aria-valuenow=${n} aria-valuemin="0" aria-valuemax="100">
       <span style="width:${Math.max(n, 2)}%"></span></div><p class="m3-supporting" aria-live="polite">${r}</p></div>`;
 	}
 	sync(e) {
 		let t = G(), n = e.last;
-		return w`<div class="m3-sync">${q("cloud-sync")}<div class="m3-list-text">
+		return C`<div class="m3-sync">${q("cloud-sync")}<div class="m3-list-text">
       <div class="m3-list-headline">Daily sync ${e.enabled ? `at ${e.schedule}` : "is off"}</div>
       <div class="m3-list-supporting">${n ? `Last run ${t.fmtDateTime(n.at)}: ${n.ok ? `${n.mode}, ${t.num(n.stored)} visits stored in ${n.seconds} s` : `failed (${n.error})`}.` : "Not run yet."}
-        ${e.enabled ? `Next run ${t.fmtDateTime(e.next)}.` : w`Turn it on with <code>UXA_DAILY_SYNC=1</code>, or run <code>python -m uxa sync --source ga4</code> from cron.`}</div></div>
+        ${e.enabled ? `Next run ${t.fmtDateTime(e.next)}.` : C`Turn it on with <code>UXA_DAILY_SYNC=1</code>, or run <code>python -m uxa sync --source ga4</code> from cron.`}</div></div>
       <md-text-button data-sync-now>Sync now</md-text-button></div>`;
 	}
 };
-customElements.define("uxa-connectors", Gi);
+customElements.define("uxa-connectors", Qi);
 // src/views/privacy.ts
-var Ki = class extends J {
+var $i = class extends J {
 	render() {
 		let e = this.data;
-		if (!e) return E;
+		if (!e) return T;
 		let t = G(), n = e.privacy, r = n.ingest, i = [
 			[
 				"circle-check",
@@ -5007,10 +5020,10 @@ var Ki = class extends J {
 			label: e.replace(/_/g, " "),
 			visitors: t
 		})).sort((e, t) => t.visitors - e.visitors).slice(0, 10);
-		return w`
+		return C`
       ${Y("Privacy and compliance", "How visits are filtered, pseudonymised and aggregated before anything is shown.")}
-      ${n.using_dev_secret ? w`<section class="m3-card m3-banner error">${q("triangle-alert")}<p><strong>Development secret in use.</strong>
-        Set <code>UXA_PSEUDONYM_SECRET</code> before processing real data.</p></section>` : E}
+      ${n.using_dev_secret ? C`<section class="m3-card m3-banner error">${q("triangle-alert")}<p><strong>Development secret in use.</strong>
+        Set <code>UXA_PSEUDONYM_SECRET</code> before processing real data.</p></section>` : T}
       ${Er([
 			{
 				icon: "download",
@@ -5035,19 +5048,19 @@ var Ki = class extends J {
 		])}
       <div class="m3-grid-2">
         <section class="m3-card">${X("shield-check", "Safeguards active")}
-          <ul class="m3-list divided">${i.map(([e, t, n]) => w`<li class="m3-list-item">
+          <ul class="m3-list divided">${i.map(([e, t, n]) => C`<li class="m3-list-item">
             <span class="m3-lead tone-positive">${q(e)}</span>
             <div class="m3-list-text"><div class="m3-list-headline">${t}</div><div class="m3-list-supporting">${n}</div></div><span></span></li>`)}</ul>
           <div class="m3-actions"><md-text-button href="/api/privacy/ropa" target="_blank"><span slot="icon">${q("file-text")}</span>Open the record of processing (JSON)</md-text-button></div>
         </section>
-        <section class="m3-card">${X("eye", "Hidden cells by dimension", w`<span class="m3-hint">Fewer than ${n.k_anonymity} visitors</span>`)}
+        <section class="m3-card">${X("eye", "Hidden cells by dimension", C`<span class="m3-hint">Fewer than ${n.k_anonymity} visitors</span>`)}
           ${K(t.bars(a))}
           <p class="m3-note">Connected sources: ${n.sources.map((e) => t.connectorName(e)).join(", ")}.</p></section>
       </div>`;
 	}
 };
 // src/views/index.ts
-customElements.define("uxa-privacy", Ki), window.uxaViews = {
+customElements.define("uxa-privacy", $i), window.uxaViews = {
 	overview: "uxa-overview",
 	personas: "uxa-personas",
 	journeys: "uxa-journeys",
@@ -5059,10 +5072,10 @@ customElements.define("uxa-privacy", Ki), window.uxaViews = {
 	connectors: "uxa-connectors",
 	privacy: "uxa-privacy"
 };
-var qi = window.uxa;
-if (qi && qi.data()) {
-	let e = qi.state();
-	qi.navigate(e.tab, e.scope);
+var ea = window.uxa;
+if (ea && ea.data()) {
+	let e = ea.state();
+	ea.navigate(e.tab, e.scope);
 }
 // src/main.ts
 i();

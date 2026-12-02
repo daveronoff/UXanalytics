@@ -23,6 +23,9 @@ from .confidence import claim, size_factor
 from .profiles import Profile, _normalise_role
 
 MIN_FIT = 0.3
+# Match strength bands shown in the app (frontend/src/views/fit.ts mirrors these).
+FIT_MODERATE = 0.45
+FIT_STRONG = 0.6
 
 
 def load_hypotheses(site_dir: Path) -> list[dict]:

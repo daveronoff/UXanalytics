@@ -535,3 +535,7 @@ button.jm-key:hover { background: color-mix(in srgb, currentColor 8%, transparen
   .jt-bubble { font-size: 11px; }
   .jt-zone.served { display: none; }
 }
+/* persona match score: percentage + strength word, explained in an expandable row */
+.m3-fit { text-align: right; white-space: nowrap; }
+.m3-fit strong { color: var(--md-sys-color-on-surface); font-weight: 600; margin-right: 4px; }
+.m3-fit-help { grid-column: 1 / -1; }

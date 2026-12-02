@@ -8,6 +8,7 @@ import "@material/web/button/filled-button.js";
 import "@material/web/button/text-button.js";
 import "@material/web/iconbutton/icon-button.js";
 import { LightView, cardHead, h, icon, pageHeader, raw, statRow, type Data } from "./ui";
+import { fitExplainer, fitParts, fitPct, fitStrength } from "./fit";
 
 const TABS = ["Profile", "Jobs and pains", "Journey", "Evidence"] as const;
 
@@ -116,8 +117,9 @@ export class UxaPersonas extends LightView {
           <dl class="m3-defs">
             <dt>Why we assumed it</dt><dd>${p.hypothesis.rationale || ""}</dd>
             <dt>How to check</dt><dd>${p.hypothesis.validate || ""}</dd>
-            <dt>Fit with the data</dt><dd>${p.hypothesis.fit.score.toFixed(2)} (content mix ${p.hypothesis.fit.topic.toFixed(2)}, role ${H.pct(p.hypothesis.fit.role)}, tasks ${p.hypothesis.fit.tasks.toFixed(2)})</dd>
+            <dt>Match with the data</dt><dd>${fitPct(p.hypothesis.fit.score)}, ${fitStrength(p.hypothesis.fit.score).toLowerCase()} (${fitParts(p.hypothesis.fit).toLowerCase()})</dd>
             <dt>Origin</dt><dd>${p.hypothesis.origin || ""}</dd></dl>
+          <div class="m3-expanders">${fitExplainer()}</div>
           ${String(p.hypothesis.id).startsWith("draft_") ? html`<div class="m3-actions"><md-text-button data-remove-hyp=${p.hypothesis.id}>Remove this accepted draft</md-text-button></div>` : nothing}
         </section>` : nothing}
         ${p.draft ? raw(H.draftPanel(p)) : nothing}
