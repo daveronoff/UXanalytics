@@ -12,6 +12,7 @@ export function sections(hasOrgs: boolean): Section[] {
       { id: "pains", label: "Pains and needs", icon: "triangle-alert" },
       { id: "trends", label: "Trends", icon: "trending-up" },
       { id: "marketing", label: "Marketing", icon: "megaphone" },
+      { id: "pages", label: "Pages", icon: "web" },
     ] },
     { label: "Evidence", items: [
       { id: "assumptions", label: "Assumptions", icon: "lightbulb" },
@@ -29,6 +30,7 @@ export function setupSections(role = "admin"): Section[] {
     ...(admin ? [{ label: "Data", items: [
       { id: "connectors", label: "Connectors", icon: "link" },
       { id: "privacy", label: "Privacy", icon: "shield-check" },
+      { id: "alerts", label: "Alerts", icon: "bell" },
     ] }] : []),
     ...(editor ? [{ label: "Measurement", items: [
       { id: "goals", label: "Goals", icon: "flag" },
@@ -42,4 +44,4 @@ export function setupSections(role = "admin"): Section[] {
 export const SETUP_TABS = new Set(setupSections().flatMap((s) => s.items.map((d) => d.id)));
 
 /** Short labels for the collapsed rail, where labels sit under the icon. */
-export const SHORT: Record<string, string> = { jobs: "Jobs", pains: "Pains", orgs: "Orgs", "page-mapping": "Pages", "tasks-setup": "Tasks", marketing: "Marketing" };
+export const SHORT: Record<string, string> = { jobs: "Jobs", pains: "Pains", orgs: "Orgs", "page-mapping": "Mapping", "tasks-setup": "Tasks", marketing: "Marketing", pages: "Pages" };

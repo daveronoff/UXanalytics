@@ -137,34 +137,72 @@ def jtbd_statement(job: dict[str, str], situation: str) -> dict[str, str]:
 
 # ------------------------------------------------------------------ pains
 
+def pain_id(sig: str, where: str) -> str:
+    """A short, stable id for a (signal, where) pair, so a status set in the app sticks to it."""
+    import hashlib
+    return sig + "-" + hashlib.sha1(where.encode()).hexdigest()[:10]
+
+
 def pain_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionLog | None = None,
                limit: int = 15) -> list[dict]:
-    """Rank (signal, page) pairs by share of affected visitors x signal weight."""
+    """Rank (signal, page) pairs by share of affected visitors x signal weight.
+
+    Each pain also gets an estimate of the conversions it costs: of the visitors who were exposed
+    (saw the page, ran the search, started the task), those with the pain reached a key conversion
+    less often than those without. lost = affected x (rate without - rate with), when both groups
+    have at least k visitors. It is a correlation, not proof that fixing it wins them back."""
     affected: dict[tuple[str, str], set] = defaultdict(set)
     count: Counter = Counter()
     rules: dict[tuple[str, str], str] = {}
     measured: set = set()
+    paths: dict[tuple[str, str], str] = {}
+    exposed_page: dict[str, set] = defaultdict(set)      # page key -> visitors who saw it
+    exposed_task: dict[str, set] = defaultdict(set)      # task label -> visitors who started it
+    converted = {p.visitor_id for p in profiles if p.converted}
     for p in profiles:
         for s in p.sessions:
             for e in s.events:
+                if e.type == "pageview":
+                    exposed_page[_page_key(e.url, tax)].add(p.visitor_id)
                 key = pain_key(e, tax)
                 if key:
                     affected[key].add(p.visitor_id)
                     count[key] += 1
+                    if not key[1].startswith("search: "):
+                        paths.setdefault(key, tax.normalize(e.url))
                     if e.props.get("derived"):
                         rules[key] = e.props.get("rule", "")
                     else:
                         measured.add(key)
         for a in p.tasks:
+            exposed_task[_task_label(a.task_id, tax)].add(p.visitor_id)
             if not a.success and a.exit_url:
                 key = ("task_fail", f"{_task_label(a.task_id, tax)} → left at {_page_key(a.exit_url, tax)}")
                 affected[key].add(p.visitor_id)
                 count[key] += 1
+                paths.setdefault(key, tax.normalize(a.exit_url))
     searchers: dict[str, set] = defaultdict(set)
     for p in profiles:
         for q, _ in p.searches:
             searchers[f"search: “{q}”"].add(p.visitor_id)
     n = len(profiles) or 1
+
+    def impact(sig: str, where: str, vis: set) -> dict | None:
+        if where.startswith("search: "):
+            exposed = searchers.get(where, set()) | vis
+        elif sig == "task_fail":
+            exposed = exposed_task.get(where.split(" → ")[0], set()) | vis
+        else:
+            exposed = exposed_page.get(where, set()) | vis
+        rest = exposed - vis
+        if len(vis) < k or len(rest) < k:
+            return None
+        with_rate = len(vis & converted) / len(vis)
+        without_rate = len(rest & converted) / len(rest)
+        lost = len(vis) * max(0.0, without_rate - with_rate)
+        return {"exposed": len(exposed), "rate_with": round(with_rate, 3), "rate_without": round(without_rate, 3),
+                "lost_conversions": round(lost) if lost >= 1 else 0}
+
     rows = []
     for (sig, where), vis in affected.items():
         if sig in ("search_refine", "search_exit") and len(vis) / max(1, len(searchers.get(where, ()))) < 0.5:
@@ -175,10 +213,13 @@ def pain_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionL
             continue
         share = len(vis) / n
         rows.append({
+            "id": pain_id(sig, where),
             "signal": sig, "signal_label": FRICTION_LABELS[sig], "where": where,
+            "path": paths.get((sig, where)),
             "visitors": len(vis), "share": round(share, 3), "events": count[(sig, where)],
             "severity": round(100 * share * FRICTION_WEIGHT[sig], 1),
             "statement": pain_statement(sig, where),
+            "impact": impact(sig, where, vis),
             # how we know: measured by a tool, or derived from GA4 behaviour by a rule
             "basis": "measured" if (sig, where) in measured else "derived",
             "source": NEEDS_SOURCE.get(sig, "ga4"),

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import os
+import re
 import threading
 import time
 from collections import Counter
@@ -256,12 +257,13 @@ class Engine:
         from .connectors import uploads as up
         from .enrichment.derived import derive_signals
         self._start_own_data()
-        joined, standalone = 0, []
+        joined, with_id, standalone = 0, 0, []
         for rec in recs:
             s = up.mouseflow_session(rec)
             if not s:
                 continue
             cid = up.client_id_of(rec)
+            with_id += bool(cid)
             friction = [self.pipeline._scrub_event(e) for e in s.events if e.props.get("source") == "mouseflow"]
 
             def add(t, friction=[e for e in friction if e], score=s.vendor_scores):
@@ -277,7 +279,7 @@ class Engine:
         before = {k: v for k, v in vars(self.pipeline.stats).items() if isinstance(v, int)}
         after = self.ingest(standalone)
         stats = {k: after.get(k, 0) - before.get(k, 0) for k in before}
-        return {"recordings": len(recs), "joined_to_ga4_visits": joined,
+        return {"recordings": len(recs), "with_ga_client_id": with_id, "joined_to_ga4_visits": joined,
                 "own_visits": stats.get("stored", 0), "dropped_retention": stats.get("dropped_retention", 0)}
 
     # ------------------------------------------------------------------ Mouseflow live API
@@ -479,12 +481,18 @@ class Engine:
             entry = {"at": started.isoformat(), "trigger": trigger, "ok": False, "error": str(e)[:300]}
         if live_mf:                                  # after GA4, so friction can join the new visits
             mf = self.sync_mouseflow(trigger)
-            entry["mouseflow"] = {k: mf.get(k) for k in ("ok", "recordings", "joined_to_ga4_visits", "own_visits", "error") if k in mf}
+            entry["mouseflow"] = {k: mf.get(k) for k in ("ok", "recordings", "with_ga_client_id", "joined_to_ga4_visits", "own_visits", "error") if k in mf}
+        self._cache = None
+        if self.alert_settings().get("enabled"):
+            try:
+                a = self.check_alerts(trigger)
+                entry["alerts"] = {"new": len(a["new"]), "delivery": a["delivery"]}
+            except Exception as e:                   # alerts must never break the sync
+                entry["alerts"] = {"error": f"{type(e).__name__}: {str(e)[:200]}"}
         status["last"] = entry
         status["history"] = ([entry] + status.get("history", []))[:14]
         self.store.set_kv("sync_status", status)
         self.store.audit("sync", entry)
-        self._cache = None
         return entry
 
     def sync_status(self) -> dict:
@@ -604,6 +612,141 @@ class Engine:
         self._cache = None
         return self.logged_events()
 
+    # ------------------------------------------------------------------ pains: status and "why"
+
+    PAIN_STATUSES = ("open", "in_progress", "fixed", "verified")
+
+    def pain_statuses(self) -> dict:
+        return self.store.get_kv("pain_status", {}) or {}
+
+    def set_pain_status(self, pain_id: str, status: str, note: str = "") -> dict:
+        """The team's status for a pain: open, in progress, fixed or verified (fixed and confirmed by
+        the data). Kept apart from the analysis, so it stays when the period changes."""
+        if status not in self.PAIN_STATUSES:
+            raise ValueError("Choose open, in progress, fixed or verified.")
+        if not re.match(r"^[a-z_]+-[0-9a-f]{10}$", pain_id or ""):
+            raise ValueError("No such pain.")
+        from . import auth
+        who = (auth.current_user.get() or {}).get("name")
+        all_ = self.pain_statuses()
+        if status == "open" and not note:
+            all_.pop(pain_id, None)
+        else:
+            all_[pain_id] = {"status": status, "since": self.clock().date().isoformat(), "note": str(note or "")[:300], "by": who}
+        self.store.set_kv("pain_status", all_)
+        self.store.audit("pain_status", {"pain": pain_id, "status": status})
+        return all_
+
+    def pain_recordings(self, pain_id: str, start: Optional[date] = None, end: Optional[date] = None,
+                        connector=None) -> dict:
+        """Mouseflow recordings that show a pain, fetched live when someone asks "why" in the app.
+        Nothing is stored: the links go straight to the browser."""
+        from .connectors.mouseflow import TAGS_OF, MouseflowConnector, MouseflowError
+        r = self.analyze(start, end)
+        pain = next((p for p in r["pains"] if p.get("id") == pain_id), None)
+        if pain is None:
+            for p in r["personas"]:
+                pain = next((x for x in p.get("pains", []) if x.get("id") == pain_id), None)
+                if pain:
+                    break
+        if pain is None:
+            raise KeyError(pain_id)
+        site = ((self.store.get_kv("mouseflow_sync", {}) or {}).get("website") or {}).get("id")
+        out = {"pain": pain_id, "configured": MouseflowConnector.configured() or connector is not None,
+               "list": f"https://app.mouseflow.com/websites/{site}/recordings" if site else None,
+               "path": pain.get("path"), "recordings": []}
+        if not out["configured"]:
+            return out
+        if not pain.get("path"):
+            out["note"] = "This pain is about a search, not a page, so there are no recordings to point to."
+            return out
+        tags = TAGS_OF.get(pain["signal"], []) if pain["signal"] != "task_fail" else []
+        tax, path = self.taxonomy, pain["path"]
+        _, end_day = self.period(start, end)
+        try:
+            conn = connector or MouseflowConnector.from_env()
+            out["recordings"] = conn.find_recordings(lambda u: bool(u) and tax.normalize(u) == path, tags, end_day,
+                                                     days=int(os.environ.get("MOUSEFLOW_WHY_DAYS", 7)))
+            out["tags"] = tags
+            if getattr(conn, "website_id", None):
+                out["list"] = f"https://app.mouseflow.com/websites/{conn.website_id}/recordings"
+            st = self.store.get_kv("mouseflow_sync", {}) or {}
+            self._count_calls(st, conn.calls)
+            self.store.set_kv("mouseflow_sync", st)
+        except MouseflowError as e:
+            out["error"] = str(e)
+        return out
+
+    # ------------------------------------------------------------------ page explorer
+
+    def pages(self, start: Optional[date] = None, end: Optional[date] = None, persona: Optional[str] = None,
+              segment: Optional[dict] = None) -> dict:
+        from .analysis.pages import page_stats, segment_options
+        r = self.analyze(start, end)
+        internals = self._period_internals(start, end)
+        profiles, members = internals["profiles"], internals["members"]
+        scope = list(profiles.values())
+        if persona and persona != "all":
+            if persona not in members:
+                raise KeyError(persona)
+            scope = [profiles[v] for v in members[persona] if v in profiles]
+        k = self.settings.k_anon
+        return {**page_stats(scope, self.taxonomy, k, segment), "options": segment_options(scope, k),
+                "period": r["period"], "k_anonymity": k}
+
+    # ------------------------------------------------------------------ alerts
+
+    def alert_settings(self) -> dict:
+        from . import alerts
+        return {**alerts.DEFAULTS, **(self.store.get_kv(alerts.KV_SETTINGS, {}) or {})}
+
+    def save_alert_settings(self, body: dict) -> dict:
+        from . import alerts
+        clean = alerts.clean_settings(body)
+        self.store.set_kv(alerts.KV_SETTINGS, clean)
+        self.store.audit("alert_settings", {"enabled": clean["enabled"], "recipients": len(clean["recipients"])})
+        return clean
+
+    def alerts_view(self) -> dict:
+        from . import alerts
+        return {"settings": self.alert_settings(), "channels": alerts.channels(), "rules": alerts.RULES,
+                "log": (self.store.get_kv(alerts.KV_LOG, []) or [])[:30], "schedule": os.environ.get("UXA_SYNC_TIME", "06:30")}
+
+    def check_alerts(self, trigger: str = "manual", send: bool = True, post=None, send_mail=None) -> dict:
+        """Compare the last 7 days with the 7 days before; send what is new. Runs after the daily sync."""
+        from . import alerts
+        settings = self.alert_settings()
+        start, end, _ = self.parse_period("7d")
+        r = self.analyze(start, end)
+        today = self.clock().date()
+        log = self.store.get_kv(alerts.KV_LOG, []) or []
+        found = alerts.find(r, settings)
+        new = alerts.fresh(found, log, today)
+        result: dict = {}
+        if new and send and settings["enabled"]:
+            result = alerts.deliver(new, settings, r["site"].get("name", ""), _public_url(), post=post, send_mail=send_mail)
+        sent = any(v == "sent" for v in result.values())
+        entries = [{"day": today.isoformat(), "at": alerts.now_iso(), "trigger": trigger, "rule": a["rule"], "key": a["key"],
+                    "title": a["title"], "text": a["text"], "tab": a.get("tab"), "sent": sent, "delivery": result} for a in new]
+        if entries:                                   # one line per finding and day, however often it is checked
+            done = {(a["key"], a["day"]) for a in entries}
+            self.store.set_kv(alerts.KV_LOG, (entries + [a for a in log if (a["key"], a["day"]) not in done])[:100])
+        self.store.audit("alerts_checked", {"found": len(found), "new": len(new), "sent": sent})
+        return {"found": len(found), "new": entries, "delivery": result, "enabled": settings["enabled"]}
+
+    def test_alert(self, post=None, send_mail=None) -> dict:
+        from . import alerts
+        settings = {**self.alert_settings(), "teams": True}
+        ch = alerts.channels()
+        if not ch["email"] and not ch["teams"]:
+            raise ValueError("No channel is set up on the server yet: set UXA_TEAMS_WEBHOOK, or UXA_SMTP_HOST and UXA_SMTP_FROM.")
+        if ch["email"] and not settings["recipients"] and not ch["teams"]:
+            raise ValueError("Add at least one e-mail address first.")
+        item = {"title": "Test alert", "text": "If you can read this, alerts from UX Analytics reach you here."}
+        out = alerts.deliver([item], settings, self.analyze()["site"].get("name", ""), _public_url(), post=post, send_mail=send_mail)
+        self.store.audit("alert_test", out)
+        return out
+
     def set_cards(self, cards: list[dict]) -> None:
         self.store.set_kv("persona_cards", cards)
         self.store.audit("persona_cards", {"count": len(cards)})
@@ -662,7 +805,7 @@ class Engine:
             result = views[key]["result"]
             # connector state (a running pull, its progress) changes without new data: always fresh
             return {**result, "period": {**result["period"], "name": name or result["period"]["label"]},
-                    "connectors": self.connectors()}
+                    "connectors": self.connectors(), "pain_status": self.pain_statuses()}
 
     def _period_internals(self, start: Optional[date] = None, end: Optional[date] = None) -> dict:
         """Profiles and persona members of one period (internal only: nothing exposes them)."""
@@ -962,6 +1105,14 @@ def _next_run(hhmm: str, now: Optional[datetime] = None) -> datetime:
     now = now or datetime.now().astimezone()
     nxt = now.replace(hour=h, minute=m, second=0, microsecond=0)
     return nxt if nxt > now else nxt + timedelta(days=1)
+
+
+def _public_url() -> str:
+    """Where the app is reachable, for links in alerts: UXA_PUBLIC_URL, or Railway's public domain."""
+    url = os.environ.get("UXA_PUBLIC_URL") or ""
+    if not url and os.environ.get("RAILWAY_PUBLIC_DOMAIN"):
+        url = "https://" + os.environ["RAILWAY_PUBLIC_DOMAIN"]
+    return url
 
 
 def start_daily_sync(engine: "Engine") -> Optional[threading.Thread]:

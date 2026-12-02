@@ -154,6 +154,16 @@ Privacy, Goals, Page mapping, Tasks and Users live in the Setup area behind the 
   saw the page. An event is linked to a change only if splitting the series at the event gives a
   significant (two-proportion z-test, |z| >= 3) and large (1.5x) step.
 - **Journey map**: one column per stage with reach, activities, feeling, main problem, next step.
+- **Pains**: each pain shows the key conversions it likely costs (visitors with the pain who were on
+  the page, in the search or in the task converted less often than those without; affected ×
+  the difference, when both groups have at least k visitors: a correlation, not proof). Editors set
+  a status per pain (open, in progress, fixed, verified); it stays across periods and goes into the
+  CSV. **Why? See recordings** looks up Mouseflow recordings of that pain live (same page, and the
+  Mouseflow tag for click signals) and links to them in Mouseflow; nothing is stored.
+- **Pages**: every page with visitors, entries, exit rate, median time on page, the share who
+  struggled there (and how) and the share who reached a goal later in the visit. Chips narrow it to
+  a device, country, channel, or first or return visits, and the persona chip works as everywhere.
+  Pages and segment values under k visitors are left out.
 - **Jobs to be done**: job statements, opportunity scores, success drivers, drop-off pages.
   Opportunity follows Ulwick: importance + max(importance − satisfaction, 0), where satisfaction
   is 10 × task success and importance is the team's 1–10 rating per task (Setup › Tasks, or
@@ -165,6 +175,30 @@ API: everything in the UI is JSON at `/api/analysis` and per section (`/api/pers
 `/api/assumptions`, `/api/connectors`, `/api/trends`, `/api/marketing`, ...); OpenAPI docs at `/docs`.
 Add `?period=7d|30d|90d|month|month:2026-11` or `?from=2026-11-01&to=2026-11-30` for another
 period. CSV: `/api/export/<section>.csv?period=…&persona=…&sep=;`.
+
+## Alerts
+
+Setup › Alerts (admins): after the daily sync the app compares the last 7 days with the 7 days before
+and reports a new pain, a task whose success fell by at least N points (default 10, with 20+ visitors
+starting it), and pages with new or doubled 404s or errors. Each finding is sent once (not repeated
+within 7 days), by e-mail and/or to a Microsoft Teams channel, with cohort numbers only. "Check now"
+runs the rules on demand, "Send a test" checks the channels.
+
+| Variable | |
+|---|---|
+| `UXA_TEAMS_WEBHOOK` | In Teams: the channel's Workflows → "Post to a channel when a webhook request is received"; the address it shows |
+| `UXA_SMTP_HOST`, `UXA_SMTP_FROM` | Mail server and sender; `UXA_SMTP_PORT` (587, STARTTLS; 465 for SSL), `UXA_SMTP_USER`, `UXA_SMTP_PASSWORD` if needed |
+| `UXA_PUBLIC_URL` | The app's address for links in alerts (on Railway, `RAILWAY_PUBLIC_DOMAIN` is used by default) |
+
+Some hosts block outgoing mail ports on small plans; Teams works over HTTPS everywhere.
+
+## Linking Mouseflow with GA4
+
+Mouseflow recordings join their GA4 visit through the GA client id. Set it as the Mouseflow variable
+`ga_client_id` on the site: Setup › Connectors › Mouseflow › Link with Google Analytics has the code
+(a Google Tag Manager Custom HTML tag, fired with the same consent condition as Mouseflow) and shows,
+after each pull, how many recordings carried the id and how many were joined to a GA4 visit. Joining
+needs GA4 visits in the app (BigQuery export or an uploaded GA4 export).
 
 ## Accounts and roles
 

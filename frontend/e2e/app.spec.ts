@@ -6,6 +6,7 @@ const SECTIONS: [string, string][] = [
   ["/pains", "Pains and needs"], ["/trends", "Trends"], ["/assumptions", "Assumptions"],
   ["/connectors", "Connectors"], ["/privacy", "Privacy and compliance"],
   ["/conversions", "Key conversion rate"], ["/tasks-setup", "Tasks"],
+  ["/marketing", "Marketing"], ["/pages", "Pages"], ["/alerts", "Alerts"],
 ];
 
 /** open a page and wait until its section has drawn; collects console errors */

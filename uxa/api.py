@@ -101,7 +101,7 @@ class CollectRequest(BaseModel):
 
 
 
-UI_SECTIONS = {"overview", "personas", "journeys", "jobs", "pains", "trends", "marketing", "assumptions", "orgs", "connectors",
+UI_SECTIONS = {"overview", "personas", "journeys", "jobs", "pains", "trends", "marketing", "pages", "alerts", "assumptions", "orgs", "connectors",
                "privacy", "goals", "page-mapping", "tasks-setup", "conversions", "users"}
 
 
@@ -525,6 +525,61 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         eng.store.audit("export", {"section": section, "period": r["period"]["label"], "persona": persona or "all"})
         return Response(text, media_type="text/csv; charset=utf-8",
                         headers={"Content-Disposition": f'attachment; filename="{export.filename(r, section, persona)}"'})
+
+    # ------------------------------------------------------------------ pains: status and "why"
+    @app.put("/api/pains/{pain_id}/status", dependencies=[Depends(need("editor"))])
+    def put_pain_status(pain_id: str, body: dict = Body(...)) -> dict:
+        """{status: open|in_progress|fixed|verified, note?}"""
+        try:
+            return {"pain_status": eng.set_pain_status(pain_id, str(body.get("status") or ""), str(body.get("note") or ""))}
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+
+    @app.get("/api/pains/{pain_id}/recordings")
+    def pain_recordings(pain_id: str, p: dict = Depends(period)) -> dict:
+        """Mouseflow recordings that show this pain, looked up live (nothing is stored)."""
+        try:
+            return eng.pain_recordings(pain_id, p["start"], p["end"])
+        except KeyError:
+            raise HTTPException(404, "This pain isn't in the chosen period.")
+
+    # ------------------------------------------------------------------ page explorer
+    @app.get("/api/pages")
+    def pages(p: dict = Depends(period), persona: Optional[str] = None, device: Optional[str] = None,
+              country: Optional[str] = None, channel: Optional[str] = None,
+              visitor: Optional[Literal["new", "returning", "all"]] = None) -> dict:
+        """Every page with visitors, entries, exit rate, time on page, struggle and conversion, for a segment."""
+        try:
+            return eng.pages(p["start"], p["end"], persona,
+                             {"device": device, "country": country, "channel": channel, "visitor": visitor})
+        except KeyError:
+            raise HTTPException(404, "No such persona in this period.")
+
+    # ------------------------------------------------------------------ alerts
+    @app.get("/api/alerts", dependencies=[Depends(need("admin"))])
+    def get_alerts() -> dict:
+        return eng.alerts_view()
+
+    @app.put("/api/alerts", dependencies=[Depends(need("admin"))])
+    def put_alerts(body: dict = Body(...)) -> dict:
+        from . import alerts as al
+        try:
+            eng.save_alert_settings(body)
+        except al.AlertError as e:
+            raise HTTPException(400, str(e))
+        return eng.alerts_view()
+
+    @app.post("/api/alerts/check", dependencies=[Depends(need("admin"))])
+    def check_alerts() -> dict:
+        """Run the alert rules now (they also run after every daily sync)."""
+        return {**eng.check_alerts("manual"), **eng.alerts_view()}
+
+    @app.post("/api/alerts/test", dependencies=[Depends(need("admin"))])
+    def test_alert() -> dict:
+        try:
+            return {"delivery": eng.test_alert()}
+        except ValueError as e:
+            raise HTTPException(400, str(e))
 
     @app.get("/api/events")
     def get_events() -> dict:

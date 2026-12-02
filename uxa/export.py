@@ -76,9 +76,13 @@ def _jobs(r: dict) -> list[Table]:
 
 
 def _pains(r: dict) -> list[Table]:
-    rows = [[p["signal_label"], p["statement"], p["visitors"], _pct(p["share"]), p["severity"], p.get("basis")]
+    status = r.get("pain_status") or {}
+    rows = [[p["signal_label"], p["statement"], p.get("path"), p["visitors"], _pct(p["share"]), p["severity"],
+             (p.get("impact") or {}).get("lost_conversions"), (status.get(p.get("id")) or {}).get("status", "open").replace("_", " "),
+             (status.get(p.get("id")) or {}).get("since"), p.get("basis")]
             for p in r["pains"]]
-    out = [("Pains", ["Signal", "Statement", "Visitors", "Share of visitors (%)", "Severity", "Evidence"], rows)]
+    out = [("Pains", ["Signal", "Statement", "Page", "Visitors", "Share of visitors (%)", "Severity",
+                      "Conversions lost (estimate)", "Status", "Status since", "Evidence"], rows)]
     gaps = r["needs"].get("content_gaps", [])
     if gaps:
         out.append(("Searches people struggle with", ["Search", "Visitors"], [[g["query"], g.get("visitors")] for g in gaps]))
