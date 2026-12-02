@@ -74,7 +74,7 @@ def archetype(profiles: list[Profile]) -> str:
 
 def build_personas(profiles: dict[str, Profile], tax: Taxonomy, k_anon: int, log: SuppressionLog,
                    hypotheses: list[dict] | None = None, cards: list[dict] | None = None,
-                   kmin: int = 3, kmax: int = 10, seed: int = 7) -> dict:
+                   kmin: int = 3, kmax: int = 10, seed: int = 7, baseline: float | None = None) -> dict:
     """Cluster behaviour, then explain each group with a hypothesis (ours) and, if uploaded,
     the team's sedcards. Returns {"personas", "unsupported", "cards"}."""
     from . import hypotheses as hyp
@@ -126,7 +126,7 @@ def build_personas(profiles: dict[str, Profile], tax: Taxonomy, k_anon: int, log
         pains = agg.pain_stats(members, tax, k_anon, log, limit=12)
         needs = agg.need_stats(members, k_anon, log)
         journey = agg.journey_stats(members, k_anon, log)
-        jmap = agg.journey_map(members, tax, k_anon, log)
+        jmap = agg.journey_map(members, tax, k_anon, log, baseline)
         metrics = agg.metric_stats(members, k_anon)
         bshare = next((v["share"] for v in who["buying_role"]["values"] if v["label"] == top_buying), 0)
         persona = {

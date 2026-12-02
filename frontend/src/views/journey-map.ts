@@ -21,6 +21,18 @@ const splitWhere = (w: string) => { const m = /^(.*?)\s*\(([^)]+)\)\s*$/.exec(w 
 /** the last part of a path, enough to recognise the page: "/a/b/page.html" -> "…/page.html" */
 const tail = (path: string) => { const parts = path.split("/").filter(Boolean); return parts.length > 1 ? `…/${parts[parts.length - 1]}` : path; };
 
+/** "18% struggled" (share of the stage's visitors whose weighted friction reached one rage click) */
+const struggled = (s: Data) => (s.struggle_share != null ? `${Math.round(100 * s.struggle_share)}% struggled` : `${s.friction_rate.toFixed(2)} friction signals per page`);
+/** How the label is decided, in plain words, from the site's own settings. */
+function feelTip(jm: Data): string {
+  const f = jm.feeling_settings || { band: 1.25, floor: 0.02 }, avg = Math.round(100 * (jm.struggle_baseline || 0));
+  const more = Math.round(100 * (f.band - 1)), fewer = Math.round(100 * (1 - 1 / f.band));
+  return `A visitor struggled when the friction they hit in this stage weighs at least as much as one rage click `
+    + `(a dead click counts 0.6, a quick exit 0.3). Across the site, ${avg}% of visitors struggle per stage. `
+    + `Frustrated: at least ${more}% more struggle here than that. Positive: at least ${fewer}% fewer, `
+    + `or under ${Math.round(100 * f.floor)}% overall. Neutral: in between.`;
+}
+
 interface Line { id: string; name: string; color: string; ref?: boolean; values: Record<string, Data> }
 
 function lines(d: Data, scope: string): Line[] {
@@ -68,7 +80,7 @@ function emotion(d: Data, scope: string, st: Data[], onToggle: () => void): Temp
     ${ls.flatMap((l) => st.map((s, i) => {
       const v = l.values[s.stage];
       if (!v || v.emotion == null) return nothing;
-      const tip = `${l.name}, ${s.stage}: mood ${signed(v.emotion)} (${v.feeling}), ${v.friction_rate.toFixed(2)} friction signals per page, ${H.num(v.visitors)} visitors`;
+      const tip = `${l.name}, ${s.stage}: mood ${signed(v.emotion)} (${v.feeling}), ${struggled(v)}, ${H.num(v.visitors)} visitors`;
       const big = ls.length <= 2 && !l.ref;
       return html`<span class="jm-dot ${big ? `big tone-${FEEL_TONE[v.feeling] || "neutral"}` : ""} ${l.ref ? "ref" : ""}" tabindex="0" role="img" aria-label=${tip} data-tip=${tip}
         style="left:${(100 * (i + 0.5)) / n}%;top:${y(v.emotion)}%;--c:${l.color}">${big ? icon(H.FEEL_ICON[v.feeling] || "meh", "sm") : nothing}</span>`;
@@ -99,8 +111,8 @@ export function journeyMap(d: Data, scope: string, rerender: () => void): Templa
     <div class="jm-reach-bar"><span style="height:${(100 * s.share) / maxReach}%"></span></div>
     <div class="jm-reach-n"><strong>${H.pct(s.share)}</strong><span>${H.num(s.visitors)} visitors</span></div></div>`;
   const feel = (s: Data) => html`<div class="jm-feel">
-    <span class="jm-feel-chip tone-${FEEL_TONE[s.feeling] || "neutral"}">${icon(H.FEEL_ICON[s.feeling] || "meh", "sm")}${H.cap(s.feeling)}${s.emotion != null ? html`<b>${signed(s.emotion)}</b>` : nothing}</span>
-    <span class="jm-sub">${s.friction_rate.toFixed(2)} friction signals per page${s.median_seconds_per_page ? html`<br>${s.median_seconds_per_page} s per page` : nothing}</span></div>`;
+    <span class="jm-feel-chip tone-${FEEL_TONE[s.feeling] || "neutral"}" tabindex="0" data-tip=${feelTip(jm)}>${icon(H.FEEL_ICON[s.feeling] || "meh", "sm")}${H.cap(s.feeling)}${s.emotion != null ? html`<b>${signed(s.emotion)}</b>` : nothing}</span>
+    <span class="jm-sub">${struggled(s)}${jm.struggle_baseline != null ? html`<br>site average ${H.pct(jm.struggle_baseline)}` : nothing}${s.median_seconds_per_page ? html`<br>${s.median_seconds_per_page} s per page` : nothing}</span></div>`;
   const doing = (s: Data) => s.doing.length ? html`<ul class="jm-bars">${s.doing.map((x: Data) => html`<li>
       <span class="jm-bar-label">${x.topic}</span><span class="jm-bar-val">${H.pct(x.share)}</span>
       <span class="jm-bar"><span style="width:${100 * x.share}%"></span></span></li>`)}</ul>` : html`<span class="jm-sub">–</span>`;

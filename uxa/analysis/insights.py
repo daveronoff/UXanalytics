@@ -129,10 +129,11 @@ def headline_insights(r: dict) -> dict:
     # ---------------------------------------------------------------- journeys
     jm = r.get("journey_map", {}).get("stages", [])
     if jm:
-        worst = max(jm, key=lambda s: s["friction_rate"])
+        worst = max(jm, key=lambda s: (s.get("struggle_ratio", 0), s["friction_rate"]))
         add("journeys", "negative" if worst["feeling"] == "frustrated" else "neutral", "frown",
             f"Roughest stage: {worst['stage']}",
-            f"{worst['friction_rate']:.2f} friction signals per page"
+            f"{_pct(worst.get('struggle_share', 0))} of visitors struggle here, "
+            f"{worst.get('struggle_ratio', 0):.1f}× the site average"
             + (f"; main issue: {_short(worst['pain']['signal_label']).lower()} on {worst['pain']['where']}."
                if worst["pain"] else "."), "assumption", worst.get("claims", {}).get("feeling", {}).get("score", 0.4))
         leaving = [(s, next((n["share"] for n in s["next"] if n["to"] == "left the site"), 0)) for s in jm]
