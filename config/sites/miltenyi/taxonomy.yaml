@@ -17,6 +17,10 @@ site:
 
 # evidence_cap: the highest confidence a role can reach from behaviour alone (default 0.7).
 # Only unambiguous content (careers, purchase-order upload) justifies more.
+# tasks: the jobs that fit a role. A persona shows them as its jobs to be done; any other task
+# needs at least 10% of the persona before it counts as its job (else it is "also seen").
+# situations: optional "When ..." sentences per channel for this role; the generic ones under
+# situations: below are written for researchers and are used where a role has none.
 # Role order matters for matching self-declared job titles: specific roles first,
 # the generic research scientist last.
 roles:
@@ -26,6 +30,12 @@ roles:
     label: Cell therapy development
     noun: a cell and gene therapy process development or manufacturing professional
     synonyms: [process development, manufacturing, cmc, car t, cell therapy, gmp, production]
+    tasks: [evaluate_gmp_platform, get_compliance_documents, request_quote_demo, book_training]
+    situations:
+      organic: "I'm looking for a way to take our cell therapy process from research to the clinic"
+      paid: "an ad appeared while I was looking into cell therapy manufacturing"
+      social: "a colleague or a post in my network mentioned a Miltenyi Biotec manufacturing solution"
+      direct: "I already run our process on Miltenyi Biotec equipment and come back with a concrete need"
   qa_regulatory:
     title: quality and regulatory specialist
     evidence_cap: 0.75
@@ -33,6 +43,11 @@ roles:
     label: Quality and regulatory
     noun: a quality or regulatory affairs professional
     synonyms: [quality, qa , qc , regulatory, qualified person, compliance]
+    tasks: [get_compliance_documents]
+    situations:
+      organic: "I need documentation for a product we use or plan to use"
+      paid: "an ad appeared while I was looking for regulatory or quality information"
+      direct: "an audit or a release is coming up and I need documents for products we use"
   procurement:
     title: procurement specialist
     evidence_cap: 0.8
@@ -40,30 +55,44 @@ roles:
     label: Purchasing and procurement
     noun: a purchasing or procurement professional
     synonyms: [purchas, procure, buyer, accounts payable, ordering, finance]
+    tasks: [procurement_order, order_online, get_compliance_documents]
+    situations:
+      organic: "I'm looking for a supplier, prices, or ordering terms"
+      paid: "an ad appeared while I was comparing suppliers"
+      email: "a newsletter or promotion offered better prices or terms"
+      direct: "a lab asked me to order Miltenyi Biotec products"
   clinical_team:
     title: clinical team member
     icon: hospital
     label: Clinical team
     noun: a member of a clinical transplant, apheresis, or cell processing team
     synonyms: [physician, clinician, transplant, apheresis, stem cell lab, cell processing, nurse]
+    tasks: [evaluate_gmp_platform, get_compliance_documents, book_training]
+    situations:
+      organic: "I'm looking for a way to prepare grafts or cell products for our patients"
+      paid: "an ad appeared while I was looking into clinical cell processing"
+      direct: "our clinic already works with CliniMACS and comes back with a concrete need"
   core_facility:
     title: core facility specialist
     icon: microscope
     label: Core facility specialist
     noun: a core facility or flow cytometry specialist
     synonyms: [core facility, flow cytometry, cytometry, sorter, facility]
+    tasks: [design_panel, request_quote_demo, book_training, troubleshoot]
   drug_discovery:
     title: drug discovery scientist
     icon: dna
     label: Drug discovery (pharma, biotech)
     noun: a drug discovery scientist in pharma or biotech
     synonyms: [drug discovery, assay development, translational, pharmacology, screening]
+    tasks: [find_reagent, follow_protocol, request_quote_demo]
   lab_head:
     title: lab head
     icon: graduation-cap
     label: PI or lab head
     noun: a principal investigator or lab head
     synonyms: [principal investigator, group leader, head of lab, lab head, professor]
+    tasks: [request_quote_demo, find_reagent, book_training]
   job_seeker:
     title: job seeker
     evidence_cap: 0.85
@@ -71,12 +100,21 @@ roles:
     label: Job seeker
     noun: a job seeker
     synonyms: [applicant, candidate, job seeker]
+    tasks: [find_job]
+    situations:
+      organic: "I'm looking for a job in life sciences"
+      paid: "a job ad from Miltenyi Biotec caught my eye"
+      social: "a post on LinkedIn or a job board pointed me to Miltenyi Biotec"
+      referral: "a job board or a friend pointed me to an opening at Miltenyi Biotec"
+      email: "a job alert pointed me to an opening at Miltenyi Biotec"
+      direct: "I'm considering Miltenyi Biotec as an employer"
   research_scientist:
     title: bench scientist
     icon: pipette
     label: Research scientist
     noun: a research scientist (bench scientist, postdoc, or PhD student)
     synonyms: [scientist, researcher, postdoc, phd, student, technician, technical assistant, mta]
+    tasks: [find_reagent, follow_protocol, design_panel, troubleshoot, order_online]
 
 # Persona groups: color is a slot in the dashboard's categorical palette (1-4).
 role_groups:
@@ -179,7 +217,7 @@ pages:
   - {pattern: "^/services/(cdmo-services|services-for-point-of-care)", topic: CDMO and point-of-care services, stage: consideration, roles: {cgt_manufacturing: 2, qa_regulatory: 0.5}, needs: [outsource vector or cell production]}
   - {pattern: "^/services",                   topic: job_application and instrument services, stage: consideration, roles: {drug_discovery: 1, core_facility: 0.5, lab_head: 0.5}, needs: [get custom assays done by experts]}
   # --- company
-  - {pattern: "^/about-us/careers|^/job_detail_page", topic: careers, stage: awareness, roles: {job_seeker: 4}}
+  - {pattern: "^/about-us/careers|^/job_detail_page", topic: careers, stage: awareness, roles: {job_seeker: 4}, needs: [find a job that fits my skills and goals]}
   - {pattern: "^/about-us/conferences-and-events", topic: conferences and events, stage: awareness, roles: {lab_head: 1.5, cgt_manufacturing: 0.5}, needs: [meet experts and peers]}
   - {pattern: "^/about-us/newsroom",          topic: newsroom, stage: awareness}
   - {pattern: "^/about-us/contact-us|^/salesrep", topic: contact and sales reps, stage: decision, roles: {procurement: 0.5, lab_head: 0.5}, needs: [reach the local sales representative]}

@@ -17,7 +17,7 @@ from .analysis.drafting import ai_enabled, draft
 from .analysis.hypotheses import compare_card, group_signature, load_hypotheses
 from .analysis.insights import headline_insights
 from .analysis.organizations import org_stats
-from .analysis.personas import build_personas, summarize
+from .analysis.personas import build_personas, core as core_rows, summarize
 from .analysis.profiles import Profile, build_profiles
 from .analysis.trends import trend_stats
 from .connectors.base import Connector
@@ -602,6 +602,11 @@ class Engine:
             p["trends"] = view["trends"]
             p["insights"] = view["insights"]
             p["journey_map"] = view["journey_map"]
+            # keep what only the persona knows: whether a task is its own, and its role's job wording
+            own = {t["id"]: t for t in p["tasks"]}
+            for t in view["tasks"]:
+                if t["id"] in own:
+                    t.update({kk: own[t["id"]][kk] for kk in ("core", "fits_role", "job") if kk in own[t["id"]]})
             p["tasks"], p["pains"] = view["tasks"], view["pains"]
             if demographics:
                 p["demographics_estimate"] = _estimate_demographics(members.values(), demographics, k)
@@ -830,8 +835,8 @@ def _assumption_register(r: dict, has_clicks: bool) -> list[dict]:
             f"{next((v['label'] for v in p['who']['buying_role']['values']), 'unknown')}.", c["buying_role"])
         if p["jobs"]:
             add("job", who, p["id"], p["jobs"][0], c["jobs"])
-        if p["needs"]["content_needs"]:
-            add("need", who, p["id"], f"{p['alias']} needs to " + "; ".join(n["label"] for n in p["needs"]["content_needs"][:3]) + ".",
+        if own_needs := core_rows(p["needs"]["content_needs"]):
+            add("need", who, p["id"], f"{p['alias']} needs to " + "; ".join(n["label"] for n in own_needs[:3]) + ".",
                 c["needs"])
         if p.get("demographics_estimate") and p["demographics_estimate"].get("age"):
             d = p["demographics_estimate"]

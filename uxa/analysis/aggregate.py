@@ -57,7 +57,10 @@ def visitors(profiles: list[Profile]) -> int:
 
 # ------------------------------------------------------------------ tasks & JTBD
 
-def task_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionLog | None = None) -> list[dict]:
+def task_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionLog | None = None,
+               role: str | None = None) -> list[dict]:
+    """Per task: who attempts it and how well it goes. With a role (a persona's), job statements
+    use that role's situation sentences."""
     n_total = len(profiles) or 1
     per_task: dict[str, list] = defaultdict(list)
     for p in profiles:
@@ -88,7 +91,7 @@ def task_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionL
         situation_channel = Counter(a.channel for a in atts).most_common(1)[0][0]
         out.append({
             "id": t.id, "label": t.label,
-            "visitors": len(vis), "attempts": len(atts),
+            "visitors": len(vis), "share": round(len(vis) / n_total, 3), "attempts": len(atts),
             "importance": round(imp10, 1), "satisfaction": round(sat10, 1),
             "opportunity": round(imp10 + max(imp10 - sat10, 0), 1),
             "success_rate": round(success_rate, 3),
@@ -97,7 +100,7 @@ def task_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionL
             "friction_per_attempt": round(mean(a.friction for a in atts), 2),
             "top_exit_pages": [{"url": u, "visitors": n} for u, n in list(exit_pages.items())[:5]],
             "success_drivers": [{"topic": tp, "lift": round(l, 2)} for tp, l in drivers[:4] if l > 0.05],
-            "job": jtbd_statement(t.job, tax.situations.get(situation_channel, "")),
+            "job": jtbd_statement(t.job, tax.situation(situation_channel, role)),
             "job_dimension": t.job.get("dimension", "functional"),
         })
     return sorted(out, key=lambda x: -x["opportunity"])
