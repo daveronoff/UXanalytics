@@ -42,7 +42,7 @@ export class UxaTaskSetup extends SettingsView {
       <section class="m3-card m3-banner">${icon("info")}<p>A task starts on the first page of a visit that matches a start pattern. It succeeds when the
         <strong>same visit</strong> reaches one of its goals, events or success pages. Goals come from <a href="/goals" data-tab-link="goals">Setup › Goals</a>,
         so a page goal such as an order confirmation also works with Mouseflow alone.</p></section>
-      ${rows.map((t, i) => this.task(t, i, s))}
+      <div class="m3-stack">${rows.map((t, i) => this.task(t, i, s))}</div>
       <div class="m3-actions"><md-text-button @click=${() => this.add()}><span slot="icon">${icon("add")}</span>Add a task</md-text-button></div>
       ${s.customised ? html`<section class="m3-card m3-banner">${icon("info")}<p>Tasks were changed in the app. The site file (<code>taxonomy.yaml</code>) still holds the originals.</p>
         <md-text-button @click=${() => this.reset()}>Reset to the site file</md-text-button></section>` : nothing}
