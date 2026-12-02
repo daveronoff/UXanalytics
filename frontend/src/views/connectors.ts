@@ -60,8 +60,8 @@ export class UxaConnectors extends LightView {
       </div>
       ${cr.uploaded ? html`<div class="m3-grid-2 m3-sedcard-result">
         <div><h3 class="m3-subhead">Matched to the data</h3>${cr.matched.length ? html`<ul class="m3-list dense">${cr.matched.map((m: Data) => { const p = H.persona(m.persona); return p ? html`<li class="m3-list-item">
-            <span class="m3-lead tone-positive">${icon("circle-check")}</span><div class="m3-list-text"><div>${chip(p)}</div>${m.topic != null ? html`<div class="m3-list-supporting">${fitParts(m)}</div>` : nothing}</div>
-            <span class="m3-trailing m3-fit" title="Match score ${m.fit.toFixed(2)} on a 0 to 1 scale"><strong>${fitPct(m.fit)}</strong> ${fitStrength(m.fit)}</span></li>` : nothing; })}</ul>`
+            <span class="m3-lead tone-positive">${icon("circle-check")}</span><div class="m3-list-text"><div class="m3-fit-line">${chip(p)}<span class="m3-fit" title="Match score ${m.fit.toFixed(2)} on a 0 to 1 scale"><strong>${fitPct(m.fit)}</strong> ${fitStrength(m.fit)}</span></div>
+            ${m.topic != null ? html`<div class="m3-list-supporting">${fitParts(m)}</div>` : nothing}</div></li>` : nothing; })}</ul>`
           : html`<p class="m3-supporting">None.</p>`}</div>
         <div><h3 class="m3-subhead">Not found in the data</h3>${unmatched.length ? html`<ul class="m3-list dense">${unmatched.map((x) => html`<li class="m3-list-item">
             <span class="m3-lead tone-negative">${icon("circle-x")}</span><div class="m3-list-text"><div class="m3-list-headline wrap"><strong>${x.name}</strong>${x.title ? `, ${x.title}` : ""}</div>
