@@ -260,7 +260,7 @@ def tasks_view(tax: Taxonomy, base: dict, ov: dict, stats: list[dict], k: int) -
     seen = {t["id"]: t for t in stats}
     base_ids = {t["id"] for t in base.get("tasks", []) or []}
     return {
-        "tasks": [{**describe(t), "id": t.id, "label": t.label, "in_file": t.id in base_ids,
+        "tasks": [{**describe(t, tax), "id": t.id, "label": t.label, "in_file": t.id in base_ids,
                    "job": t.job, "importance": t.importance, "visitors": (seen.get(t.id) or {}).get("visitors"),
                    "success_rate": (seen.get(t.id) or {}).get("success_rate")} for t in tax.tasks],
         "goals": [label for _, label in tax.goal_pages] + sorted(tax.key_conversions or []),

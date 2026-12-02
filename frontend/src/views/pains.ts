@@ -4,6 +4,8 @@
 import { html, nothing } from "lit";
 import "../components/select-chip";
 import "@material/web/button/text-button.js";
+import "@material/web/select/outlined-select.js";
+import "@material/web/select/select-option.js";
 import { legacy } from "../legacy";
 import { LightView, cardHead, exportMenu, filterRow, h, icon, pageHeader, periodLine, raw, type Data } from "./ui";
 import { failed, getJson, val } from "./settings-ui";
@@ -32,7 +34,7 @@ export class UxaPains extends LightView {
     try {
       const r = await fetch(`/api/pains/${p.id}/status`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) });
       const body = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(body.detail || `The server answered ${r.status}`);
+      if (!r.ok) throw new Error(body.detail || `Something went wrong on the server (${r.status}). Try again`);
       this.statuses = body.pain_status;
       this.data.pain_status = body.pain_status;
       window.uxaUI?.snackbar(`Marked as ${STATUS[status].label.toLowerCase()}`);
@@ -69,20 +71,21 @@ export class UxaPains extends LightView {
 
   private impactLine(p: Data) {
     const i = p.impact, H = h();
-    if (!i) return nothing;
+    if (!i) return html`<span class="m3-impact none" title="Fewer than ${this.data.k_anonymity} visitors on one side, so the conversions it costs can't be estimated.">Too few visitors to estimate the cost</span>`;
     return i.lost_conversions > 0
       ? html`<span class="m3-impact" title=${`Of the ${H.num(i.exposed)} visitors who were there, ${H.pct(i.rate_with)} of those with this pain reached a key conversion, ${H.pct(i.rate_without)} of those without. An estimate, not proof.`}>
           ≈ ${H.num(i.lost_conversions)} conversion${i.lost_conversions === 1 ? "" : "s"} lost</span>`
-      : nothing;   // no measurable effect: say nothing rather than add noise to every row
+      : html`<span class="m3-impact none" title=${`Of the ${H.num(i.exposed)} visitors who were there, ${H.pct(i.rate_with)} of those with this pain reached a key conversion, ${H.pct(i.rate_without)} of those without.`}>No conversion loss seen</span>`;
   }
 
   private statusControl(p: Data) {
     const st = this.statusOf(p.id), H = h(), can = legacy()?.can("editor");
     const since = st.since ? `since ${H.fmtDate(st.since)}${st.by ? `, ${st.by}` : ""}` : "";
     if (!can) return st.status === "open" ? nothing : html`<span class="m3-pain-status ${st.status}" title=${since}>${icon(STATUS[st.status].icon, "sm")}${STATUS[st.status].label}</span>`;
-    return html`<label class="m3-field bare m3-status-pick" title=${since}><span class="sr-only">Status of this pain</span>
-      <select @change=${(e: Event) => this.changeStatus(p, val(e))}>
-        ${Object.entries(STATUS).map(([k, v]) => html`<option value=${k} ?selected=${st.status === k}>${v.label}</option>`)}</select></label>`;
+    return html`<md-outlined-select class="m3-status-pick" aria-label="Status" title=${since} .value=${st.status}
+        @change=${(e: Event) => { const v = val(e); if (v !== st.status) this.changeStatus(p, v); }}>
+        ${Object.entries(STATUS).map(([k, v]) => html`<md-select-option value=${k} ?selected=${st.status === k}>
+          <span slot="start">${icon(v.icon, "sm")}</span><div slot="headline">${v.label}</div></md-select-option>`)}</md-outlined-select>`;
   }
 
   render() {
@@ -97,6 +100,7 @@ export class UxaPains extends LightView {
     const byStatus = (p: Data) => this.status === "all" || this.statusOf(p.id).status === this.status;
     const visible = shown.map(([sig, rows]) => [sig, rows.filter(byStatus)] as [string, Data[]]).filter(([, rows]) => rows.length);
     const lost = d.pains.reduce((a: number, p: Data) => a + (p.impact?.lost_conversions || 0), 0);
+    const mfLive = !!(d.connectors || []).find((c: Data) => c.id === "mouseflow")?.live?.configured;
     const counts: Record<string, number> = {};
     d.pains.forEach((p: Data) => { const s = this.statusOf(p.id).status; counts[s] = (counts[s] || 0) + 1; });
     return html`
@@ -110,7 +114,7 @@ export class UxaPains extends LightView {
           @change=${(e: CustomEvent<string>) => this.setStatus(e.detail)}></uxa-select-chip>`))}
       ${!d.available.click_signals ? html`<section class="m3-card m3-banner">${icon("info")}<p>Only Google Analytics is connected, so frustration is read from behaviour:
         going straight back, forms started but not sent or started twice, reworded searches, 404 pages and very short visits. Rage clicks, dead clicks and errors need a session analytics tool.</p>
-        <md-text-button @click=${() => this.go("connectors")}>See connectors</md-text-button></section>` : nothing}
+        ${legacy()?.can("admin") ? html`<md-text-button @click=${() => this.go("connectors")}>See connectors</md-text-button>` : nothing}</section>` : nothing}
       ${visible.length ? nothing : html`<p class="m3-supporting">No pain has this status.</p>`}
       <div class="m3-grid-2">${visible.map(([sig, rows]) => html`<section class="m3-card">
         ${cardHead(H.SIGNAL_ICON[sig] || "triangle-alert", H.short(rows[0].signal_label), raw(H.ev(rows[0].claims.signal)))}
@@ -119,16 +123,16 @@ export class UxaPains extends LightView {
           <div class="m3-list-text"><div class="m3-list-headline wrap">${p.statement} ${raw(H.ev(p.claims.cause, { compact: true }))}</div>
             <div class="m3-list-supporting">${H.num(p.visitors)} visitors (${H.pct(p.share, 1)}) ${tr ? raw(H.delta(tr.change, false, { note: "vs the period before" })) : nothing}</div>
             <div class="m3-pain-meta">${this.impactLine(p)}${this.statusControl(p)}
-              ${p.path ? html`<md-text-button class="m3-why-btn" @click=${() => this.lookWhy(p)} aria-expanded=${this.why[p.id] ? "true" : "false"}>
+              ${p.path && mfLive ? html`<md-text-button class="m3-why-btn" @click=${() => this.lookWhy(p)} aria-expanded=${this.why[p.id] ? "true" : "false"}>
                 <span slot="icon">${icon("play")}</span>Why? See recordings</md-text-button>` : nothing}</div>
             ${this.whyPanel(p)}</div>
           <span class="m3-metric strong" title="Severity">${p.severity}</span></li>`; })}</ul></section>`)}</div>
       <h2 class="m3-section-title">Needs</h2>
       <div class="m3-grid-3">
         <section class="m3-card">${cardHead("book-open", "What people read up on", raw(H.ev({ basis: "assumption", confidence: "medium", why: "Needs are attached to pages in taxonomy.yaml; reading a page suggests the need." })))}${raw(H.bars(n.content_needs, { icon: () => "book-open" }))}</section>
-        <section class="m3-card">${cardHead("search-x", "Searches that don't find anything", raw(H.ev(n.claim)))}${raw(H.bars(n.content_gaps, { label: "query", icon: () => "search-x", color: "var(--bad)",
+        <section class="m3-card">${cardHead("search-x", n.content_gaps_basis === "measured" ? "Searches that find nothing" : "Searches people struggle with", raw(H.ev(n.claim)))}${raw(H.bars(n.content_gaps, { label: "label", icon: () => "search-x", color: "var(--bad)",
           tip: (r: Data) => `${r.query}: ${H.num(r.visitors)} visitors${r.struggle_rate ? `, ${H.pct(r.struggle_rate)} of those who searched it reworded or left` : ""}` }))}</section>
-        <section class="m3-card">${cardHead("search", "Top search terms")}${raw(H.bars(n.search_terms, { label: "term", icon: () => "search" }))}</section>
+        <section class="m3-card">${cardHead("search", "Top search terms")}${raw(H.bars(n.search_terms, { label: "label", icon: () => "search" }))}</section>
       </div>`;
   }
 }

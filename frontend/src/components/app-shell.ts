@@ -157,7 +157,7 @@ export class UxaAppShell extends LitElement {
     const r = await fetch("/api/auth/password", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ current: f.get("current"), new: f.get("new") }) });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) { this.pwError = d.detail || `The server answered ${r.status}`; return; }
+    if (!r.ok) { this.pwError = d.detail || `Something went wrong on the server (${r.status}). Try again`; return; }
     this.renderRoot.querySelector<MdDialog>("#pw-dialog")!.open = false;
     location.assign("/login");      // the change signs this browser out too
   }

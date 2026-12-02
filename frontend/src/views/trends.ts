@@ -27,7 +27,9 @@ export class UxaTrends extends LightView {
         <section class="m3-card">${cardHead("users", "Visitors per week")}${chart("Visitors per week",
           [{ name: "Active visitors", values: s("visitors"), color: "var(--series-1)" }, { name: "New visitors", values: s("new_visitors"), color: "var(--series-2)" }])}</section>
         <section class="m3-card">${cardHead("target", "Key conversion rate", html`<md-text-button class="m3-head-action" @click=${() => this.go("conversions")}>How it's counted</md-text-button>`)}${chart("Conversion rate per week",
-          [{ name: "Conversion rate", values: s("conversion_rate"), color: "var(--series-1)" }], (v) => H.pct(v))}</section>
+          [{ name: "Conversion rate", values: s("conversion_rate"), color: "var(--series-1)" }], (v) => H.pct(v))}
+          <p class="m3-note">Each point counts one week's visitors and visits, so it sits below the ${t.periods.days}-day rate of ${H.pct(d.metrics.conversion_rate, 1)}:
+            over a longer period people have more visits in which to convert.</p></section>
         <section class="m3-card">${cardHead("circle-check", "Task success rate", d.tasks[0] ? raw(H.ev(d.tasks[0].claims.success)) : nothing)}${chart("Task success per week",
           [{ name: "Task success", values: s("task_success_rate"), color: "var(--series-1)" }], (v) => H.pct(v))}</section>
         <section class="m3-card">${cardHead("triangle-alert", "Friction signals per visit", raw(H.ev(friction)))}${chart("Friction per visit per week",

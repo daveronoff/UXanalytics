@@ -127,7 +127,8 @@ class DemoConnector:
         """Timeline events as dated annotations (what a team would note: releases, campaigns)."""
         return [{"id": ev["id"], "label": ev["label"], "kind": ev.get("kind", "event"),
                  "start": (self.now - timedelta(days=ev["start"])).date().isoformat(),
-                 "end": (self.now - timedelta(days=ev.get("end", 0))).date().isoformat() if ev.get("end", 0) > 0 else None}
+                 "end": (self.now - timedelta(days=ev.get("end", 0))).date().isoformat() if ev.get("end", 0) > 0 else None,
+                 **({"targets": ev["targets"]} if ev.get("targets") else {})}
                 for ev in self.timeline]
 
     def _p(self, path: str) -> str:

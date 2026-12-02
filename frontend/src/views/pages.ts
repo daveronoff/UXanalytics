@@ -73,7 +73,7 @@ export class UxaPages extends LightView {
       { key: "converted_rate", label: "Reached a goal", num: true, fmt: (r) => H.pct(r.converted_rate) },
     ];
     const q = this.query.trim().toLowerCase();
-    const rows: Data[] = (P?.pages || []).filter((r: Data) => !q || r.path.toLowerCase().includes(q) || (r.topic || "").toLowerCase().includes(q));
+    const rows: Data[] = (P?.pages || []).filter((r: Data) => !q || r.path.toLowerCase().includes(q) || (r.name || "").toLowerCase().includes(q) || (r.topic || "").toLowerCase().includes(q));
     const dir = this.desc ? -1 : 1;
     rows.sort((a, b) => {
       const x = a[this.sort], y = b[this.sort];
@@ -105,7 +105,7 @@ export class UxaPages extends LightView {
           : rows.length ? html`<div class="m3-table-wrap"><table class="m3-table m3-pages-table">
             <thead><tr><th scope="col" aria-sort=${this.sortState("path")}>${this.head("path", "Page")}</th>${cols.map((c) => html`<th scope="col" class="num" aria-sort=${this.sortState(c.key)}>${this.head(c.key, c.label)}</th>`)}</tr></thead>
             <tbody>${shown.map((r: Data) => html`<tr>
-              <th scope="row"><code>${r.path}</code>${r.topic || r.stage ? html`<span class="m3-hint">${[r.topic ? H.cap(r.topic) : "", r.stage ? `${H.cap(r.stage)} stage` : ""].filter(Boolean).join(", ")}</span>` : nothing}</th>
+              <th scope="row"><span class="m3-page-name">${r.name || r.path}</span><span class="m3-hint m3-page-path">${r.path}</span>${r.topic || r.stage ? html`<span class="m3-hint">${[r.topic ? H.cap(r.topic) : "", r.stage ? `${H.cap(r.stage)} stage` : ""].filter(Boolean).join(", ")}</span>` : nothing}</th>
               ${cols.map((c) => html`<td class="num">${c.fmt(r)}${c.key === "struggle_rate" && r.top_signal_label ? html`<span class="m3-hint">${r.top_signal_label}</span>` : nothing}</td>`)}
             </tr>`)}</tbody></table></div>
             ${rows.length > LIMIT ? html`<md-text-button @click=${() => { this.all = !this.all; }}><span slot="icon">${icon(this.all ? "chevron-up" : "chevron-down")}</span>

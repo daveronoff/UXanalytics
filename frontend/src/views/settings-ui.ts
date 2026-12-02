@@ -8,7 +8,7 @@ import { LightView, icon, type Data } from "./ui";
 
 export async function getJson(url: string): Promise<Data> {
   const r = await fetch(url);
-  if (!r.ok) throw new Error(`The server answered ${r.status}`);
+  if (!r.ok) throw new Error(`Something went wrong on the server (${r.status}). Try again`);
   return r.json();
 }
 
@@ -16,7 +16,7 @@ export async function getJson(url: string): Promise<Data> {
 export async function saveSettings(url: string, body: Data, busyText: string, done: string): Promise<Data> {
   const r = await fetch(url, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   if (!r.ok) {
-    let msg = `The server answered ${r.status}`;
+    let msg = `Something went wrong on the server (${r.status}). Try again`;
     try { msg = (await r.json()).detail || msg; } catch { /* not JSON */ }
     throw new Error(msg);
   }

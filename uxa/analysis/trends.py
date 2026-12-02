@@ -232,14 +232,15 @@ def trend_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, personas: l
                   (len(pain_week[key][wk]) >= k or not pain_week[key][wk]) else None for wk in weeks]
         pains.append({
             "signal": key[0], "signal_label": FRICTION_LABELS[key[0]], "where": key[1],
-            "statement": pain_statement(*key),
+            "statement": pain_statement(*key, tax),
             "current_share": round(c_rate, 4), "previous_share": round(p_rate, 4),   # of exposed visitors
             "change": change,
             "direction": "new" if pv == 0 else "resolved" if c == 0 else
                          "rising" if (change or 0) > 0.25 else "falling" if (change or 0) < -0.25 else "stable",
             "weekly": weekly,
             "exposed_visitors": {"current": c_exp, "previous": p_exp},
-            "linked_event": _link_event([(len(pain_week[key][wk]), len(expo_week[ek][wk])) for wk in weeks], weeks, annotations),
+            "linked_event": _link_event([(len(pain_week[key][wk]), len(expo_week[ek][wk])) for wk in weeks], weeks,
+                                        [a for a in annotations if _targets_pain(a, key, tax)]),
         })
     pains.sort(key=lambda r: -abs((r["current_share"] - r["previous_share"])))
 
@@ -292,6 +293,20 @@ def trend_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, personas: l
             "searches": searches[:10], "channels": channels, "tasks": task_rows, "annotations": annotations}
 
 
+def _targets_pain(a: dict, key: tuple, tax: Taxonomy) -> bool:
+    """An event can explain a pain when it targets nothing in particular, or targets the pain's page or task."""
+    t = a.get("targets") or {}
+    if not (t.get("pages") or t.get("tasks")):
+        return True
+    from .impact import page_matches
+    sig, where = key
+    if sig == "task_fail":
+        labels = {x.label for x in tax.tasks if x.id in (t.get("tasks") or [])}
+        return any(where.startswith(f"{lb} →") for lb in labels)
+    path = where.split(" (")[0]
+    return path.startswith("/") and any(page_matches(path, pg) for pg in t.get("pages") or [])
+
+
 def _link_event(counts: list[tuple[int, int]], weeks: list[date], annotations: list[dict]) -> Optional[dict]:
     """Test each logged event: split the weekly series at the event and compare the rate before
     and after with a two-proportion z-test. Link the event with the clearest step change, if the
@@ -317,6 +332,7 @@ def _link_event(counts: list[tuple[int, int]], weeks: list[date], annotations: l
         if abs(z) >= 3 and (ratio >= 1.5 or ratio <= 1 / 1.5):
             if not best or abs(z) > best[0]:
                 best = (abs(z), {"id": a["id"], "label": a["label"], "kind": a["kind"], "start": a["start"],
+                                 "targeted": bool((a.get("targets") or {}).get("pages") or (a.get("targets") or {}).get("tasks")),
                                  "change_week": a["start"], "effect": "up" if ratio > 1 else "down",
                                  "ratio": round(ratio, 2), "z": round(z, 1),
                                  "before": round(p1, 3), "after": round(p2, 3)})

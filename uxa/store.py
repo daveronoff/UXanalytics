@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -29,11 +30,56 @@ CREATE TABLE IF NOT EXISTS audit_log (
 """
 
 
+class _LockedConnection:
+    """One SQLite connection shared by all request threads, used by one thread at a time.
+
+    FastAPI runs sync endpoints in a thread pool, so several requests reach the store at once. A bare
+    shared connection then mixes up cursors (rows come back as None, or from another query), which showed
+    as random HTTP 500s. Every statement runs, and its rows are read in full, while holding the lock."""
+
+    def __init__(self, conn: sqlite3.Connection):
+        self._conn, self.lock = conn, threading.RLock()
+
+    def execute(self, sql: str, params=()) -> "_Result":
+        with self.lock:
+            cur = self._conn.execute(sql, params)
+            return _Result(cur.fetchall(), cur.rowcount)
+
+    def executemany(self, sql: str, rows) -> None:
+        with self.lock:
+            self._conn.executemany(sql, rows)
+
+    def executescript(self, sql: str) -> None:
+        with self.lock:
+            self._conn.executescript(sql)
+
+    def commit(self) -> None:
+        with self.lock:
+            self._conn.commit()
+
+
+class _Result:
+    def __init__(self, rows: list, rowcount: int):
+        self.rows, self.rowcount = rows, rowcount
+
+    def fetchone(self):
+        return self.rows[0] if self.rows else None
+
+    def fetchall(self) -> list:
+        return self.rows
+
+    def __iter__(self):
+        return iter(self.rows)
+
+
 class Store:
-    """Holds only sanitised, pseudonymous sessions."""
+    """Holds only sanitised, pseudonymous sessions. Safe to use from several threads."""
 
     def __init__(self, path: str | Path = ":memory:"):
-        self.db = sqlite3.connect(str(path), check_same_thread=False)
+        conn = sqlite3.connect(str(path), check_same_thread=False, timeout=30)
+        if str(path) != ":memory:":
+            conn.execute("PRAGMA journal_mode=WAL")
+        self.db = _LockedConnection(conn)
         self.db.executescript(SCHEMA)
 
     def upsert(self, sessions: list[Session]) -> None:
