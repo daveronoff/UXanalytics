@@ -15,13 +15,15 @@ export const raw = (s: string | undefined | null) => (s ? unsafeHTML(s) : nothin
 export const icon = (name: string, cls = "", filled = false) => unsafeHTML(ICON(name, cls, filled));
 
 export class LightView extends LitElement {
-  static properties = { data: { attribute: false }, scope: {} };
+  static properties = { data: { attribute: false }, scope: {}, item: {} };
   data: Data = null;
   scope = "all";
+  /** something inside the section, such as the task id on /jobs/<task id> */
+  item = "";
   createRenderRoot() { return this; }
   /** go to a section, optionally changing the persona focus; `from` morphs into the persona's detail */
-  go(tab: string, scope?: string, from?: Element | null) {
-    containerTransform(from, () => { legacy()?.navigate(tab, scope); window.scrollTo(0, 0); }, ".m3-detail .m3-hero");
+  go(tab: string, scope?: string, from?: Element | null, item = "") {
+    containerTransform(from, () => { legacy()?.navigate(tab, scope, item); window.scrollTo(0, 0); }, ".m3-detail .m3-hero");
   }
 }
 
@@ -47,10 +49,13 @@ export function cardHead(name: string, title: string, trailing?: unknown) {
   return html`<div class="m3-card-head"><span class="m3-icon-box">${icon(name)}</span><h2>${title}</h2>${trailing ?? nothing}</div>`;
 }
 
-export interface Stat { icon: string; label: string; value: string | number; delta?: string }
-/** A row of stat cards (KPIs). */
+export interface Stat { icon: string; label: string; value: string | number; delta?: string; open?: () => void; hint?: string }
+/** A row of stat cards (KPIs). A stat with `open` is a button that leads to its explanation. */
 export function statRow(stats: Stat[], cls = "") {
-  return html`<div class="m3-stats ${cls}">${stats.map((s) => html`<div class="m3-stat">
-    <div class="m3-stat-label">${icon(s.icon)}<span>${s.label}</span></div>
-    <div class="m3-stat-value">${s.value}</div>${raw(s.delta)}</div>`)}</div>`;
+  return html`<div class="m3-stats ${cls}">${stats.map((s) => {
+    const inner = html`<div class="m3-stat-label">${icon(s.icon)}<span>${s.label}</span>${s.open ? icon("arrow-right", "sm m3-stat-go") : nothing}</div>
+      <div class="m3-stat-value">${s.value}</div>${raw(s.delta)}`;
+    return s.open ? html`<button class="m3-stat interactive" @click=${s.open} aria-label=${`${s.label}: ${s.value}. ${s.hint || "Show details"}`}>${inner}</button>`
+      : html`<div class="m3-stat">${inner}</div>`;
+  })}</div>`;
 }

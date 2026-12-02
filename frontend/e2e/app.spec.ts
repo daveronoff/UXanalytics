@@ -5,6 +5,7 @@ const SECTIONS: [string, string][] = [
   ["/", "Overview"], ["/personas", "Personas"], ["/journeys", "Journeys"], ["/jobs", "Jobs to be done"],
   ["/pains", "Pains and needs"], ["/trends", "Trends"], ["/assumptions", "Assumptions"],
   ["/connectors", "Connectors"], ["/privacy", "Privacy and compliance"],
+  ["/conversions", "Key conversion rate"], ["/tasks-setup", "Tasks"],
 ];
 
 /** open a page and wait until its section has drawn; collects console errors */
@@ -16,6 +17,28 @@ async function open(page: Page, path: string) {
   await expect(page.locator("#app h1.m3-headline")).toBeVisible();
   return errors;
 }
+
+test("a job opens its task page with steps, measurement and personas, and passes axe", async ({ page }) => {
+  const errors = await open(page, "/jobs");
+  await page.getByRole("link", { name: "Order through procurement" }).click();
+  await expect(page).toHaveURL(/\/jobs\/procurement_order$/);
+  await expect(page.locator("#app h1")).toHaveText("Order through procurement");
+  await expect(page.getByRole("heading", { name: "Steps from start to success" })).toBeVisible();
+  await expect(page.locator(".m3-funnel-step")).toHaveCount(3);
+  await expect(page.getByRole("heading", { name: "Who does it" })).toBeVisible();
+  const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
+  expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(", ")}`)).toEqual([]);
+  await page.goBack();
+  await expect(page.locator("#app h1")).toHaveText("Jobs to be done");
+  expect(errors).toEqual([]);
+});
+
+test("the key conversion rate opens its explanation", async ({ page }) => {
+  await open(page, "/");
+  await page.locator("button.m3-stat.interactive").click();
+  await expect(page).toHaveURL(/\/conversions$/);
+  await expect(page.getByRole("heading", { name: "Goals that make up the rate" })).toBeVisible();
+});
 
 const isCompact = (page: Page) => (page.viewportSize()?.width ?? 0) < 600;
 

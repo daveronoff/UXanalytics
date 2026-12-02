@@ -1,6 +1,7 @@
 // Trends: period stats, logged events as assist chips, four weekly charts, then what is moving:
 // personas, pains, searches, channels and tasks. The old tables become lists with trailing numbers.
 import { html, nothing } from "lit";
+import "@material/web/button/text-button.js";
 import { legacy } from "../legacy";
 import { LightView, cardHead, filterRow, h, icon, pageHeader, raw, type Data } from "./ui";
 import { periodStats } from "./overview";
@@ -18,14 +19,14 @@ export class UxaTrends extends LightView {
       why: d.available.click_signals ? "Click-level friction from session analytics plus GA4 behaviour." : "Derived from GA4 behaviour only." };
     return html`
       ${pageHeader("Trends", `Weekly, last ${w.length} weeks; a dashed line is the week in progress`, undefined, filterRow(this, "trends"))}
-      ${periodStats(d)}
+      ${periodStats(d, (tab) => this.go(tab))}
       ${ann.length ? html`<section class="m3-card">${cardHead("flag", "Logged events", html`<span class="m3-hint">Marked on every chart</span>`)}
         <div class="m3-chips-inline">${ann.map((a: Data) => html`<span class="m3-assist">${icon(H.KIND_ICON[a.kind] || "flag", "sm")}
           <strong>${a.label}</strong>&nbsp;${H.fmtDate(a.start)}${a.end ? ` to ${H.fmtDate(a.end)}` : " onward"}</span>`)}</div></section>` : nothing}
       <div class="m3-charts">
         <section class="m3-card">${cardHead("users", "Visitors per week")}${chart("Visitors per week",
           [{ name: "Active visitors", values: s("visitors"), color: "var(--series-1)" }, { name: "New visitors", values: s("new_visitors"), color: "var(--series-2)" }])}</section>
-        <section class="m3-card">${cardHead("target", "Key conversion rate")}${chart("Conversion rate per week",
+        <section class="m3-card">${cardHead("target", "Key conversion rate", html`<md-text-button class="m3-head-action" @click=${() => this.go("conversions")}>How it's counted</md-text-button>`)}${chart("Conversion rate per week",
           [{ name: "Conversion rate", values: s("conversion_rate"), color: "var(--series-1)" }], (v) => H.pct(v))}</section>
         <section class="m3-card">${cardHead("circle-check", "Task success rate", d.tasks[0] ? raw(H.ev(d.tasks[0].claims.success)) : nothing)}${chart("Task success per week",
           [{ name: "Task success", values: s("task_success_rate"), color: "var(--series-1)" }], (v) => H.pct(v))}</section>

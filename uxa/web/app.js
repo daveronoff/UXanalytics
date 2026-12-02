@@ -5,6 +5,7 @@ const $tip = document.getElementById("tip");
 let DATA = null;
 let scope = "all";          // "all" or a persona id; applies to every tab
 let currentTab = "overview";
+let currentItem = "";       // an item inside the section, e.g. the task on /jobs/procurement_order
 
 // ---------------------------------------------------------------- helpers
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -48,7 +49,7 @@ function S() {
     journeys: p.journey, journey_map: p.journey_map, trends: p.trends, insights: p.insights, _persona: p };
 }
 // Tabs whose content doesn't change with the persona: the scope bar is hidden there.
-const UNSCOPED_TABS = new Set(["orgs", "connectors", "privacy", "goals", "page-mapping"]);
+const UNSCOPED_TABS = new Set(["orgs", "connectors", "privacy", "goals", "page-mapping", "tasks-setup"]);
 const scoped = () => !UNSCOPED_TABS.has(currentTab);
 function scopeName() { const p = scope !== "all" && persona(scope); return p ? `${p.alias}, ${p.title}` : "All visitors"; }
 
@@ -530,15 +531,16 @@ function render(tab = currentTab) {
   if (!window.uxaViews[tab] || (tab === "orgs" && !DATA.available.organizations)) tab = "overview";
   currentTab = tab;
   renderShell();
-  const el = document.createElement(window.uxaViews[tab]); el.data = S(); el.scope = scope;
-  const newSection = drawnTab !== null && drawnTab !== tab;
+  const el = document.createElement(window.uxaViews[tab]); el.data = S(); el.scope = scope; el.item = currentItem;
+  const drawn = `${tab}/${currentItem}`;
+  const newSection = drawnTab !== null && drawnTab !== drawn;
   // Material 3 fade through between sections; on a new section, focus moves to its headline so that
   // keyboard and screen reader users start reading there (no focus ring after a pointer click)
   if (newSection) el.classList.add("m3-fade-through");
   $app.replaceChildren(el);
   if (newSection) afterRender(() => { const hd = $app.querySelector(".m3-headline"); if (hd) { hd.tabIndex = -1; hd.focus({ preventScroll: true }); } });
-  drawnTab = tab;
-  window.dispatchEvent(new CustomEvent("uxa:render", { detail: { tab: currentTab, scope } }));
+  drawnTab = drawn;
+  window.dispatchEvent(new CustomEvent("uxa:render", { detail: { tab: currentTab, scope, item: currentItem } }));
 }
 
 // the Lit views draw asynchronously: run fn once the current section has drawn
@@ -546,7 +548,7 @@ const afterRender = (fn) => Promise.resolve($app.firstElementChild && $app.first
 
 function setScope(id) {
   scope = id;
-  if (!scoped()) currentTab = "personas";   // e.g. a persona chip on Connectors opens that persona
+  if (!scoped()) { currentTab = "personas"; currentItem = ""; }   // e.g. a persona chip on Connectors opens that persona
   render();
 }
 
@@ -638,7 +640,7 @@ document.addEventListener("click", (e) => {
   const s = e.target.closest("[data-scope]");
   if (s) { setScope(s.dataset.scope); return; }
   const l = e.target.closest("[data-tab-link]");
-  if (l) { e.preventDefault(); render(l.dataset.tabLink); afterRender(() => { const a = l.dataset.anchor && document.getElementById(l.dataset.anchor);
+  if (l) { e.preventDefault(); currentItem = l.dataset.item || ""; render(l.dataset.tabLink); afterRender(() => { const a = l.dataset.anchor && document.getElementById(l.dataset.anchor);
     if (a) a.scrollIntoView({ block: "start" }); else window.scrollTo(0, 0); }); return; }
   const dm = e.target.closest("[data-demo]");
   if (dm) { toggleDemo(dm.dataset.demo, dm.dataset.enable === "true"); return; }
@@ -697,8 +699,8 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") $tip.hidde
 // Bridge for the app shell: it navigates through here and learns about every render from "uxa:render".
 window.uxa = {
   data: () => DATA,
-  state: () => ({ tab: currentTab, scope }),
-  navigate(tab, id = scope) { scope = resolvePersona(id); render(tab); },
+  state: () => ({ tab: currentTab, scope, item: currentItem }),
+  navigate(tab, id = scope, item = "") { scope = resolvePersona(id); currentItem = item || ""; render(tab); },
   slug: (id) => { const p = persona(id); return p ? personaSlug(p) : id; },
   scoped: (tab) => !UNSCOPED_TABS.has(tab),
   avatar: (p, size) => avatar(p, size),
@@ -715,6 +717,7 @@ window.uxa = {
   const [, tab = "", item = ""] = location.pathname.match(/^\/([a-z-]*)\/?([\w-]*)/) || [];
   currentTab = tab || "overview";
   scope = (tab === "personas" && item) || new URLSearchParams(location.search).get("persona") || "all";
+  currentItem = tab !== "personas" ? item : "";
 }
 load().then(() => render(currentTab)).catch((err) => {
   $app.innerHTML = `<p class="warnbox"><strong>Could not load the analysis.</strong> ${esc(err.message)}. Check the terminal where the server runs.</p>`;

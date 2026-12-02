@@ -49,7 +49,7 @@ export class UxaAppShell extends LitElement {
     measure();
     window.addEventListener("uxa:data", (e) => { this.data = e.detail; });
     window.addEventListener("uxa:render", (e) => this.onRender(e.detail));
-    window.addEventListener("popstate", () => { const s = parse(); this.popping = true; legacy()?.navigate(s.tab, s.scope); this.popping = false; });
+    window.addEventListener("popstate", () => { const s = parse(); this.popping = true; legacy()?.navigate(s.tab, s.scope, s.item); this.popping = false; });
     window.addEventListener("scroll", () => { this.scrolled = window.scrollY > 4; }, { passive: true });
     // the views may have rendered before this module loaded
     const b = legacy(); if (b?.data()) { this.data = b.data(); this.onRender(b.state()); }
@@ -58,13 +58,14 @@ export class UxaAppShell extends LitElement {
   private onRender(v: ViewState) {
     this.view = v;
     const b = legacy();
-    const url = format({ tab: v.tab, scope: v.scope === "all" || !b ? v.scope : b.slug(v.scope) }), here = location.pathname + location.search;
+    const url = format({ tab: v.tab, item: v.item, scope: v.scope === "all" || !b ? v.scope : b.slug(v.scope) }), here = location.pathname + location.search;
     if (url !== here) {
       if (this.firstRender || this.popping) history.replaceState(null, "", url); else history.pushState(null, "", url);
     }
     this.firstRender = false;
     const d = sections(!!this.data?.available.organizations).flatMap((s) => s.items).find((x) => x.id === v.tab);
-    document.title = `${d ? d.label : "UX Analytics"} · UX Analytics`;
+    const title = v.tab === "conversions" ? "Key conversions" : d ? d.label : "UX Analytics";
+    document.title = `${title} · UX Analytics`;
   }
 
   private get railMode(): RailMode {
@@ -115,7 +116,7 @@ export class UxaAppShell extends LitElement {
     const mode = this.railMode;
     const site = this.data?.site.name;
     return html`
-      <uxa-nav-rail class="nav" .sections=${sections(!!this.data?.available.organizations)} .active=${this.view.tab} .mode=${mode}
+      <uxa-nav-rail class="nav" .sections=${sections(!!this.data?.available.organizations)} .active=${this.view.tab === "conversions" ? "overview" : this.view.tab} .mode=${mode}
         ?open=${this.navOpen} ?can-expand=${this.size === "large"}
         @navigate=${(e: CustomEvent<string>) => this.navigate(e.detail)} @toggle=${this.toggleRail} @close=${() => { this.navOpen = false; }}></uxa-nav-rail>
       <div class="body" data-rail=${mode}>

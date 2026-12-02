@@ -124,6 +124,14 @@ role_groups:
   other: {label: Other visitors, color: 4, icon: users, roles: [job_seeker]}
 
 key_conversions: [purchase, generate_lead, po_upload, training_registration, event_registration, job_application]
+# Goals reached by visiting a page. Mouseflow sends no conversion events, so with Mouseflow alone
+# these are the only goals. Paths seen in the Mouseflow export of December 1, 2026. The first
+# matching rule names the goal, so the specific ones come before "thank-you".
+goal_pages:
+  - {pattern: "^/(shop/)?checkout/confirmation", label: Online order placed}
+  - {pattern: "^/support/ordering/purchase-order-(confirmation|upload/thank-you)", label: Purchase order sent}
+  - {pattern: "^/lp/.*confirmation", label: Landing page form sent}
+  - {pattern: "thank-you", label: Form sent}
 
 topic_groups:
   decision: [quote or demo request, instrument product page, service contracts, contact and sales reps, cell manufacturing platform]
@@ -158,7 +166,7 @@ pages:
   - {pattern: "request-a-quote|request-further-information|request-more-information|contact-local-[a-z-]*specialist|contact-your-local|contact-info-demo|us-lead-form",
      topic: quote or demo request, stage: decision, roles: {lab_head: 1.5, core_facility: 0.5, cgt_manufacturing: 0.5}, needs: [get a quote or demo tailored to my lab]}
   # --- shop and account (assumed paths, see header)
-  - {pattern: "^/shop/(cart|checkout)",       topic: shop cart and checkout, stage: decision, roles: {research_scientist: 0.5, procurement: 0.5}, needs: [order quickly]}
+  - {pattern: "^/(shop/)?(cart|checkout)",    topic: shop cart and checkout, stage: decision, roles: {research_scientist: 0.5, procurement: 0.5}, needs: [order quickly]}
   - {pattern: "^/(myaccount|favorites)",       topic: account and order history, stage: adoption, roles: {research_scientist: 0.5, procurement: 1}, needs: [reorder without searching again]}
   - {pattern: "^/(login|register)",            topic: login and registration, stage: decision}
   - {pattern: "^/search",                      topic: site search, stage: consideration}
@@ -227,6 +235,10 @@ pages:
   - {pattern: "^/lp",                         topic: campaign landing page, stage: awareness}
   - {pattern: "^/$",                          topic: home, stage: awareness}
 
+# A task starts on the first page matching `start` and succeeds, in the same visit, on one of its
+# `success_goals` (names from goal_pages or key_conversions), `success_events` or `success_pages`.
+# Optional `steps` are the pages in between, in order: the task page shows them as a funnel.
+# All of this can also be changed in the app under Setup > Tasks.
 tasks:
   - id: find_reagent
     label: Find the right reagent for an experiment
@@ -245,8 +257,13 @@ tasks:
     job: {motivation: "combine antibodies and fluorophores into a panel that works", outcome: "get clean data without endless compensation", dimension: functional}
   - id: order_online
     label: Order products in the webshop
-    start: ["^/shop/cart"]
+    start: ["^/(shop/)?cart", "^/(shop/)?checkout/(?!confirmation)"]
+    success_goals: [Online order placed]
     success_events: ["conversion:purchase"]
+    steps:
+      - {label: Cart, pattern: "^/(shop/)?cart"}
+      - {label: Contact and addresses, pattern: "^/(shop/)?checkout/(contact-details|quote-info|shipping-address|billing-address)"}
+      - {label: Review and payment, pattern: "^/(shop/)?checkout/(review|payment)"}
     job: {motivation: "reorder consumables quickly", outcome: "keep my experiments on schedule", dimension: functional}
   - id: request_quote_demo
     label: Request a quote or demo for an instrument
@@ -272,8 +289,11 @@ tasks:
     job: {motivation: "collect certificates of analysis, SDS, and manuals", outcome: "pass audits with complete documentation", dimension: functional}
   - id: procurement_order
     label: Order through procurement
-    start: ["^/support/ordering"]
+    start: ["^/support/ordering/(eprocurement|purchase-order-upload|b2b-webshop)"]
+    success_goals: [Purchase order sent]
     success_events: ["conversion:po_upload"]
+    steps:
+      - {label: Purchase order upload form, pattern: "^/support/ordering/purchase-order-upload"}
     job: {motivation: "place orders through our purchasing system and terms", outcome: "stay compliant with our procurement rules", dimension: functional}
   - id: book_training
     label: Register for training or an event

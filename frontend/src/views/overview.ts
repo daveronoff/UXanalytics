@@ -4,14 +4,15 @@ import "@material/web/button/filled-button.js";
 import { html, nothing } from "lit";
 import { LightView, cardHead, filterRow, h, icon, pageHeader, raw, statRow, type Data } from "./ui";
 
-export function periodStats(d: Data) {
+export function periodStats(d: Data, open?: (tab: string) => void) {
   const per = d.trends.periods, H = h();
   if (!per || !per.current) return nothing;
   const c = per.current, p = per.previous;
   const pts = (a: number | null, b: number | null, hib: boolean) => (a == null || b == null ? H.delta(null) : H.delta(a - b, hib, { points: true }));
   return statRow([
     { icon: "users", label: `Visitors, last ${per.days} days`, value: H.num(c.visitors), delta: H.delta(per.change.visitors, true) },
-    { icon: "target", label: "Key conversion rate", value: H.pct(c.conversion_rate, 1), delta: pts(c.conversion_rate, p.conversion_rate, true) },
+    { icon: "target", label: "Key conversion rate", value: H.pct(c.conversion_rate, 1), delta: pts(c.conversion_rate, p.conversion_rate, true),
+      open: open && (() => open("conversions")), hint: "See which goals it counts and how it is defined" },
     { icon: "circle-check", label: "Task success rate", value: H.pct(c.task_success_rate), delta: pts(c.task_success_rate, p.task_success_rate, true) },
     { icon: "triangle-alert", label: "Friction signals per visit", value: (c.friction_per_session ?? 0).toFixed(2), delta: H.delta(per.change.friction_per_session, false) },
     { icon: "layers", label: "Pages per visit", value: (c.pages_per_session ?? 0).toFixed(1), delta: H.delta(per.change.pages_per_session, null) },
@@ -73,7 +74,7 @@ export class UxaOverview extends LightView {
     return html`
       ${pageHeader("Overview", `Last ${days} days compared with the ${days} days before`, undefined, filterRow(this, "overview"))}
       ${p ? this.personaBanner(p) : nothing}
-      ${periodStats(d)}
+      ${periodStats(d, (tab) => this.go(tab))}
       <div class="m3-feed ${p ? "single" : ""}">
         <div class="m3-feed-main">${insightCards(d.insights)}</div>
         ${p ? nothing : html`<aside class="m3-feed-side" aria-label="Persona groups">${this.groupsPane(d)}</aside>`}
