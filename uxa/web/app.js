@@ -257,18 +257,18 @@ function whoCards(d, p) {
   const roleNote = "Inferred from which pages people read and where they come from.";
   const demo = p ? p.demographics_estimate : null;
   return `<div class="grid g3">
-    <section class="card">${cardHead("id-card", "Job role", "", ev(p ? p.claims.identity : { basis: "assumption", confidence: "medium", why: roleNote, validate: "Ask in an optional survey or compare with CRM job titles.", improve_with: ["survey", "crm"] }))}
-      ${dist(d.who.role, "Share of visitors", { icon: (r) => roleIcon(r.label), color: col })}</section>
-    <section class="card">${cardHead("users", "Role in the purchase", "", ev(p ? p.claims.buying_role : { basis: "assumption", confidence: "low", why: "Deciding, gatekeeping or using is inferred from the content mix.", improve_with: ["crm"] }))}
-      ${dist(d.who.buying_role, "Share of visitors", { color: col, icon: (r) => ({ "decision maker": "award", gatekeeper: "shield-check", "end user": "user", influencer: "message-circle-question" }[r.label] || "user") })}</section>
+    <section class="card">${cardHead("id-card", "Job role")}
+      ${dist(d.who.role, "Share of visitors", { icon: (r) => roleIcon(r.label), color: col, claim: p ? p.claims.identity : { basis: "assumption", confidence: "medium", why: roleNote, validate: "Ask in an optional survey or compare with CRM job titles.", improve_with: ["survey", "crm"] } })}</section>
+    <section class="card">${cardHead("users", "Role in the purchase")}
+      ${dist(d.who.buying_role, "Share of visitors", { claim: p ? p.claims.buying_role : { basis: "assumption", confidence: "low", why: "Deciding, gatekeeping or using is inferred from the content mix.", improve_with: ["crm"] }, color: col, icon: (r) => ({ "decision maker": "award", gatekeeper: "shield-check", "end user": "user", influencer: "message-circle-question" }[r.label] || "user") })}</section>
     <section class="card">${cardHead("share-2", "How they arrive")}${dist(d.who.channel, "First-touch channel", { icon: (r) => CHANNEL_ICON[r.label] || "link", color: col })}</section>
     <section class="card">${cardHead("monitor", "Device and timing")}${dist(d.who.device, "Primary device", { icon: (r) => DEVICE_ICON[r.label] || "monitor", color: col })}
       <div style="margin-top:14px">${dist(d.who.work_context, "When they visit", { icon: () => "calendar", color: col })}</div></section>
-    ${p && demo ? `<section class="card">${cardHead("users", "Age and gender", "", ev(demo.claim))}
-        ${demo.age ? `<div><h3>Age</h3>${bars(demo.age, { value: "share", fmt: (v) => pct(v), max: 1, color: col })}</div>` : ""}
+    ${p && demo ? `<section class="card">${cardHead("users", "Age and gender")}
+        ${demo.age ? `<div><h3>Age ${ev(demo.claim)}</h3>${bars(demo.age, { value: "share", fmt: (v) => pct(v), max: 1, color: col })}</div>` : ""}
         ${demo.gender ? `<div style="margin-top:14px"><h3>Gender</h3>${bars(demo.gender, { value: "share", fmt: (v) => pct(v), max: 1, color: col })}</div>` : ""}</section>`
-      : !p && d.who.gender && d.who.gender.basis === "google" ? `<section class="card">${cardHead("users", "Age and gender", "", ev({ basis: "google", confidence: "medium", why: "From Google Signals: only users signed in to Google with personalised ads enabled, modelled and thresholded by Google." }))}
-        ${dist(d.who.age_band, "Age")}<div style="margin-top:14px">${dist(d.who.gender, "Gender")}</div></section>` : ""}
+      : !p && d.who.gender && d.who.gender.basis === "google" ? `<section class="card">${cardHead("users", "Age and gender")}
+        ${dist(d.who.age_band, "Age", { claim: { basis: "google", confidence: "medium", why: "From Google Signals: only users signed in to Google with personalised ads enabled, modelled and thresholded by Google." } })}<div style="margin-top:14px">${dist(d.who.gender, "Gender")}</div></section>` : ""}
     ${d.available.organizations && d.who.industry && d.who.industry.values.length ? `<section class="card">${cardHead("building-2", "Organisations")}${dist(d.who.industry, "Industry", { icon: () => "building-2", color: col, limit: 5, noun: "industries" })}</section>` : ""}
     <section class="card">${cardHead("globe", "Where they are")}${dist(d.who.country, "Country", { icon: () => "globe", color: col, limit: 5, noun: "countries" })}</section>
   </div>`;
