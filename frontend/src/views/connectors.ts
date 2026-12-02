@@ -9,6 +9,7 @@ import "@material/web/button/outlined-button.js";
 import "@material/web/button/text-button.js";
 import { legacy } from "../legacy";
 import { LightView, cardHead, h, icon, pageHeader, raw, type Data } from "./ui";
+import { fitExplainer, fitParts, fitPct, fitStrength } from "./fit";
 
 const STATE_ICON: Record<string, string> = { connected: "circle-check", available: "circle", planned: "clock" };
 const SECTIONS: [string, string, string][] = [
@@ -59,12 +60,14 @@ export class UxaConnectors extends LightView {
       </div>
       ${cr.uploaded ? html`<div class="m3-grid-2 m3-sedcard-result">
         <div><h3 class="m3-subhead">Matched to the data</h3>${cr.matched.length ? html`<ul class="m3-list dense">${cr.matched.map((m: Data) => { const p = H.persona(m.persona); return p ? html`<li class="m3-list-item">
-            <span class="m3-lead tone-positive">${icon("circle-check")}</span><div class="m3-list-text"><div>${chip(p)}</div></div><span class="m3-trailing">fit ${m.fit.toFixed(2)}</span></li>` : nothing; })}</ul>`
+            <span class="m3-lead tone-positive">${icon("circle-check")}</span><div class="m3-list-text"><div>${chip(p)}</div>${m.topic != null ? html`<div class="m3-list-supporting">${fitParts(m)}</div>` : nothing}</div>
+            <span class="m3-trailing m3-fit" title="Match score ${m.fit.toFixed(2)} on a 0 to 1 scale"><strong>${fitPct(m.fit)}</strong> ${fitStrength(m.fit)}</span></li>` : nothing; })}</ul>`
           : html`<p class="m3-supporting">None.</p>`}</div>
         <div><h3 class="m3-subhead">Not found in the data</h3>${unmatched.length ? html`<ul class="m3-list dense">${unmatched.map((x) => html`<li class="m3-list-item">
             <span class="m3-lead tone-negative">${icon("circle-x")}</span><div class="m3-list-text"><div class="m3-list-headline wrap"><strong>${x.name}</strong>${x.title ? `, ${x.title}` : ""}</div>
-            <div class="m3-list-supporting">No behaviour group fits (best fit ${x.best_fit.toFixed(2)}). Check whether this persona uses the website at all.</div></div></li>`)}</ul>`
+            <div class="m3-list-supporting">No behaviour group fits (best match ${fitPct(x.best_fit)}, a card needs at least 30%). Check whether this persona uses the website at all.</div></div></li>`)}</ul>`
           : html`<p class="m3-supporting">Every card matches a group.</p>`}</div>
+        <div class="m3-expanders m3-fit-help">${fitExplainer()}</div>
         ${suggested.length ? html`<div><h3 class="m3-subhead">Groups your cards don't describe yet</h3>
           <div class="m3-chips-inline">${suggested.map((p) => chip(p, `, ${p.title}, ${H.pct(p.share)}`))}</div>
           <p class="m3-note">Consider writing new sedcards for these groups.</p></div>` : nothing}
