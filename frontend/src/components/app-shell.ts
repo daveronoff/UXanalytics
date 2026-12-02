@@ -15,7 +15,7 @@ import type { MdMenu } from "@material/web/menu/menu.js";
 import "./nav-rail";
 import type { RailMode } from "./nav-rail";
 import { legacy, type AnalysisData, type Persona, type ViewState } from "../legacy";
-import { sections } from "../nav";
+import { SETUP_TABS, sections, setupSections } from "../nav";
 import { format, parse } from "../router";
 import { theme, THEMES, type Contrast, type ThemeMode } from "../theme";
 import { iconStyles } from "../styles";
@@ -40,6 +40,10 @@ export class UxaAppShell extends LitElement {
   contrast: Contrast = theme.contrast();
   palette: string = theme.palette();
   private firstRender = true;
+  private lastInsight = "overview";
+  private lastScope = "all";
+  private lastSetup = "connectors";
+  private lastItem = "";
   private popping = false;
 
   connectedCallback() {
@@ -57,13 +61,16 @@ export class UxaAppShell extends LitElement {
 
   private onRender(v: ViewState) {
     this.view = v;
+    // remember where each area was left, so the setup button and "Back to insights" return there
+    if (SETUP_TABS.has(v.tab)) this.lastSetup = v.tab;
+    else { this.lastInsight = v.tab; this.lastScope = v.scope; this.lastItem = v.item || ""; }
     const b = legacy();
     const url = format({ tab: v.tab, item: v.item, scope: v.scope === "all" || !b ? v.scope : b.slug(v.scope) }), here = location.pathname + location.search;
     if (url !== here) {
       if (this.firstRender || this.popping) history.replaceState(null, "", url); else history.pushState(null, "", url);
     }
     this.firstRender = false;
-    const d = sections(!!this.data?.available.organizations).flatMap((s) => s.items).find((x) => x.id === v.tab);
+    const d = [...sections(!!this.data?.available.organizations), ...setupSections()].flatMap((s) => s.items).find((x) => x.id === v.tab);
     const title = v.tab === "conversions" ? "Key conversions" : d ? d.label : "UX Analytics";
     document.title = `${title} · UX Analytics`;
   }
@@ -73,9 +80,9 @@ export class UxaAppShell extends LitElement {
     return this.size === "large" && this.railExpanded ? "expanded" : "collapsed";
   }
 
-  private navigate(tab: string, scope = this.view.scope) {
+  private navigate(tab: string, scope = this.view.scope, item = "") {
     this.navOpen = false;
-    legacy()?.navigate(tab, scope);
+    legacy()?.navigate(tab, scope, item);
     window.scrollTo(0, 0);
   }
 
@@ -115,15 +122,22 @@ export class UxaAppShell extends LitElement {
   render() {
     const mode = this.railMode;
     const site = this.data?.site.name;
+    const setup = SETUP_TABS.has(this.view.tab);
     return html`
-      <uxa-nav-rail class="nav" .sections=${sections(!!this.data?.available.organizations)} .active=${this.view.tab === "conversions" ? "overview" : this.view.tab} .mode=${mode}
+      <uxa-nav-rail class="nav" .sections=${setup ? setupSections() : sections(!!this.data?.available.organizations)}
+        .active=${this.view.tab === "conversions" ? "overview" : this.view.tab} .mode=${mode}
+        .brand=${setup ? "Setup" : "UX Analytics"} .back=${setup ? "Back to insights" : ""}
         ?open=${this.navOpen} ?can-expand=${this.size === "large"}
-        @navigate=${(e: CustomEvent<string>) => this.navigate(e.detail)} @toggle=${this.toggleRail} @close=${() => { this.navOpen = false; }}></uxa-nav-rail>
+        @navigate=${(e: CustomEvent<string>) => this.navigate(e.detail)} @back=${() => this.navigate(this.lastInsight, this.lastScope, this.lastItem)}
+        @toggle=${this.toggleRail} @close=${() => { this.navOpen = false; }}></uxa-nav-rail>
       <div class="body" data-rail=${mode}>
         <header class="bar ${this.scrolled ? "scrolled" : ""}">
           ${mode === "modal" ? html`<md-icon-button aria-label="Open navigation" @click=${() => { this.navOpen = true; }}>${unsafeHTML(ICON("menu"))}</md-icon-button>` : nothing}
-          <div class="title">${mode === "modal" ? "UX Analytics" : site || "UX Analytics"}</div>
-          <slot name="legend" class=${this.size === "large" ? "" : "hide"}></slot>
+          <div class="title">${mode === "modal" ? (setup ? "Setup" : "UX Analytics") : site || "UX Analytics"}</div>
+          <slot name="legend" class=${this.size === "large" && !setup ? "" : "hide"}></slot>
+          <md-icon-button toggle ?selected=${setup} aria-label=${setup ? "Close setup" : "Setup: connectors, privacy, goals, page mapping and tasks"}
+            title=${setup ? "Close setup" : "Setup"} @click=${() => (setup ? this.navigate(this.lastInsight, this.lastScope, this.lastItem) : this.navigate(this.lastSetup, "all"))}>
+            ${unsafeHTML(ICON("settings"))}<span slot="selected">${unsafeHTML(ICON("close"))}</span></md-icon-button>
           ${this.themeMenu()}
         </header>
         <slot name="content"></slot>

@@ -12,19 +12,29 @@ export function sections(hasOrgs: boolean): Section[] {
       { id: "pains", label: "Pains and needs", icon: "triangle-alert" },
       { id: "trends", label: "Trends", icon: "trending-up" },
     ] },
-    { label: "Evidence", items: [{ id: "assumptions", label: "Assumptions", icon: "lightbulb" }] },
-    { label: "Data", items: [
+    { label: "Evidence", items: [
+      { id: "assumptions", label: "Assumptions", icon: "lightbulb" },
       ...(hasOrgs ? [{ id: "orgs", label: "Organisations", icon: "building-2" }] : []),
+    ] },
+  ];
+}
+
+/** The setup area, opened from the settings button in the top app bar: data sources and how things are measured. */
+export function setupSections(): Section[] {
+  return [
+    { label: "Data", items: [
       { id: "connectors", label: "Connectors", icon: "link" },
       { id: "privacy", label: "Privacy", icon: "shield-check" },
     ] },
-    { label: "Setup", items: [
+    { label: "Measurement", items: [
       { id: "goals", label: "Goals", icon: "flag" },
       { id: "page-mapping", label: "Page mapping", icon: "map" },
       { id: "tasks-setup", label: "Tasks", icon: "list-checks" },
     ] },
   ];
 }
+
+export const SETUP_TABS = new Set(setupSections().flatMap((s) => s.items.map((d) => d.id)));
 
 /** Short labels for the collapsed rail, where labels sit under the icon. */
 export const SHORT: Record<string, string> = { jobs: "Jobs", pains: "Pains", orgs: "Orgs", "page-mapping": "Pages", "tasks-setup": "Tasks" };

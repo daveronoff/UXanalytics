@@ -21,17 +21,28 @@ export class UxaNavRail extends LitElement {
     mode: { reflect: true },
     open: { type: Boolean, reflect: true },
     canExpand: { type: Boolean, attribute: "can-expand" },
+    brand: {},
+    back: {},
   };
   sections: Section[] = [];
   active = "";
   mode: RailMode = "expanded";
   open = false;
   canExpand = false;
+  /** the rail's title, e.g. "Setup" in the setup area */
+  brand = "UX Analytics";
+  /** when set, a first item that leaves the area (e.g. "Back to insights") */
+  back = "";
 
   private go(e: MouseEvent, id: string) {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;   // let the browser open a new tab
     e.preventDefault();
     this.dispatchEvent(new CustomEvent("navigate", { detail: id, bubbles: true, composed: true }));
+  }
+  private leave(e: MouseEvent) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    this.dispatchEvent(new CustomEvent("back", { bubbles: true, composed: true }));
   }
   private toggle() { this.dispatchEvent(new CustomEvent("toggle", { bubbles: true, composed: true })); }
   private close() { this.dispatchEvent(new CustomEvent("close", { bubbles: true, composed: true })); }
@@ -48,7 +59,7 @@ export class UxaNavRail extends LitElement {
       ${this.mode === "modal" || this.canExpand ? html`<md-icon-button @click=${this.mode === "modal" ? this.close : this.toggle}
           aria-label=${this.mode === "collapsed" ? "Expand navigation" : this.mode === "modal" ? "Close navigation" : "Collapse navigation"}>
           ${unsafeHTML(ICON(this.mode === "collapsed" ? "menu" : "menu-open"))}</md-icon-button>` : nothing}
-      ${expanded ? html`<span class="brand">UX Analytics</span>` : nothing}
+      ${expanded ? html`<span class="brand">${this.brand}</span>` : nothing}
     </div>`;
     const list = this.sections.map((s, si) => html`
       ${expanded ? html`<h2 class="section">${s.label}</h2>` : si ? html`<div class="gap"></div>` : nothing}
@@ -61,7 +72,11 @@ export class UxaNavRail extends LitElement {
           ${expanded ? nothing : html`<span class="label">${SHORT[d.id] || d.label}</span>`}
         </a>`;
       })}`);
-    const rail = html`<nav class="rail" aria-label="Sections">${header}<div class="items">${list}</div></nav>`;
+    const back = this.back ? html`<a href="/" class="item back" @click=${(e: MouseEvent) => this.leave(e)}>
+        <span class="indicator"><md-focus-ring part="focus-ring"></md-focus-ring><md-ripple></md-ripple>
+          ${unsafeHTML(ICON("arrow-back"))}${expanded ? html`<span class="label">${this.back}</span>` : nothing}</span>
+        ${expanded ? nothing : html`<span class="label">Back</span>`}</a>` : nothing;
+    const rail = html`<nav class="rail" aria-label=${this.back ? "Setup sections" : "Sections"}>${header}<div class="items">${back}${list}</div></nav>`;
     return this.mode === "modal"
       ? html`<div class="scrim" @click=${this.close}></div>
           <div class="modal" role="dialog" aria-modal="true" aria-label="Navigation" @keydown=${(e: KeyboardEvent) => e.key === "Escape" && this.close()}>${rail}</div>`
@@ -81,6 +96,7 @@ export class UxaNavRail extends LitElement {
       letter-spacing: var(--md-sys-typescale-title-small-tracking); }
     .section:first-of-type { margin-top: 0; }
     .gap { height: 12px; }
+    .back { margin-bottom: 8px; }
     a { text-decoration: none; color: var(--md-sys-color-on-surface-variant); outline: none; -webkit-tap-highlight-color: transparent; }
     .indicator { position: relative; display: flex; align-items: center; justify-content: center; border-radius: var(--md-sys-shape-corner-full);
       --md-focus-ring-shape: var(--md-sys-shape-corner-full);

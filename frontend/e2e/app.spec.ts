@@ -65,6 +65,20 @@ test("the navigation changes the URL, and Back returns", async ({ page }) => {
   await expect(page.locator("#app h1")).toHaveText("Overview");
 });
 
+test("the setup button opens the setup area, and Back to insights returns", async ({ page }) => {
+  await open(page, "/trends");
+  await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: /^Connectors$/ })).toHaveCount(0);
+  await page.getByRole("button", { name: /^Setup/ }).click();
+  await expect(page).toHaveURL(/\/connectors$/);
+  if (isCompact(page)) await page.getByRole("button", { name: "Open navigation" }).click();
+  const nav = page.getByRole("navigation", { name: "Setup sections" });
+  await nav.getByRole("link", { name: /^Goals$/ }).click();
+  await expect(page.locator("#app h1")).toHaveText("Goals");
+  if (isCompact(page)) await page.getByRole("button", { name: "Open navigation" }).click();
+  await nav.getByRole("link", { name: /Back to insights|Back/ }).click();
+  await expect(page).toHaveURL(/\/trends$/);
+});
+
 test("a persona has its own URL and focuses every section", async ({ page }) => {
   await open(page, "/personas/charlie");
   await expect(page.locator(".m3-detail .m3-hero h2")).toContainText("Charlie");
