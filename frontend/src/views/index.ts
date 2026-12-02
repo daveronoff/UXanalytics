@@ -11,12 +11,15 @@ import "./assumptions";
 import "./orgs";
 import "./connectors";
 import "./privacy";
+import "./goals";
+import "./page-mapping";
 
 declare global { interface Window { uxaViews?: Record<string, string> } }
 
 window.uxaViews = { overview: "uxa-overview", personas: "uxa-personas", journeys: "uxa-journeys",
   jobs: "uxa-jobs", pains: "uxa-pains", trends: "uxa-trends", assumptions: "uxa-assumptions",
-  orgs: "uxa-orgs", connectors: "uxa-connectors", privacy: "uxa-privacy" };
+  orgs: "uxa-orgs", connectors: "uxa-connectors", privacy: "uxa-privacy",
+  goals: "uxa-goals", "page-mapping": "uxa-page-mapping" };
 // the dashboard may already have drawn its own version of the current section: draw it again
 const b = window.uxa;
 if (b && b.data()) { const s = b.state(); b.navigate(s.tab, s.scope); }

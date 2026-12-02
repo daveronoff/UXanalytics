@@ -18,8 +18,12 @@ export function sections(hasOrgs: boolean): Section[] {
       { id: "connectors", label: "Connectors", icon: "link" },
       { id: "privacy", label: "Privacy", icon: "shield-check" },
     ] },
+    { label: "Setup", items: [
+      { id: "goals", label: "Goals", icon: "flag" },
+      { id: "page-mapping", label: "Page mapping", icon: "map" },
+    ] },
   ];
 }
 
 /** Short labels for the collapsed rail, where labels sit under the icon. */
-export const SHORT: Record<string, string> = { jobs: "Jobs", pains: "Pains", orgs: "Orgs" };
+export const SHORT: Record<string, string> = { jobs: "Jobs", pains: "Pains", orgs: "Orgs", "page-mapping": "Pages" };

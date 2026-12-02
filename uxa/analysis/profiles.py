@@ -159,8 +159,7 @@ def build_profiles(sessions: list[Session], tax: Taxonomy) -> dict[str, Profile]
                         p.search_problems.append(e.props["query"])
                 elif e.type == "search" and e.props.get("query"):
                     p.searches.append((e.props["query"], int(e.props.get("results", -1) or 0)))
-                elif e.type == "conversion" and (tax.key_conversions is None
-                                                 or e.props.get("goal") in tax.key_conversions):
+                if tax.goal(e):
                     p.converted = True
             p.tasks.extend(detect_tasks(s, tax))
             p.declared.update(s.declared)

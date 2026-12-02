@@ -1,7 +1,7 @@
 /* Material 3 views. Light DOM, so these are global; every value comes from the M3 tokens.
    Spacing is on the 4dp grid: 8 inside groups, 16 between items, 24 between panes and sections. */
 
-uxa-overview, uxa-personas, uxa-journeys, uxa-jobs, uxa-pains, uxa-trends, uxa-assumptions, uxa-orgs, uxa-connectors, uxa-privacy { display: grid; gap: 24px; min-width: 0; }
+uxa-overview, uxa-personas, uxa-journeys, uxa-jobs, uxa-pains, uxa-trends, uxa-assumptions, uxa-orgs, uxa-connectors, uxa-privacy, uxa-goals, uxa-page-mapping { display: grid; gap: 24px; min-width: 0; }
 
 /* ---------------------------------------------------------------- type helpers */
 .m3-headline { font-family: var(--md-sys-typescale-headline-large-font); font-size: var(--md-sys-typescale-headline-large-size);
@@ -540,3 +540,52 @@ button.jm-key:hover { background: color-mix(in srgb, currentColor 8%, transparen
 .m3-fit { white-space: nowrap; color: var(--md-sys-color-on-surface-variant); font-size: var(--md-sys-typescale-label-large-size); font-variant-numeric: tabular-nums; }
 .m3-fit strong { color: var(--md-sys-color-on-surface); font-weight: 600; margin-right: 4px; }
 .m3-fit-help { grid-column: 1 / -1; }
+
+/* ---------------------------------------------------------------- Setup pages (Goals, Page mapping) */
+/* text fields: M3 outlined, native inputs. Only the focus outline uses the primary (interactive) color. */
+.m3-field { display: grid; gap: 4px; min-width: 0; font-size: var(--md-sys-typescale-body-small-size); color: var(--md-sys-color-on-surface-variant); }
+.m3-field.grow { flex: 1; }
+.m3-field input, .m3-field select { font: inherit; font-size: var(--md-sys-typescale-body-large-size); color: var(--md-sys-color-on-surface);
+  background: transparent; border: 1px solid var(--md-sys-color-outline); border-radius: var(--md-sys-shape-corner-extra-small);
+  min-height: 40px; padding: 0 12px; box-sizing: border-box; width: 100%; min-width: 0; }
+.m3-field select { padding-right: 4px; }
+.m3-field input:hover, .m3-field select:hover { border-color: var(--md-sys-color-on-surface); }
+.m3-field input:focus-visible, .m3-field select:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: -2px; border-color: transparent; }
+.m3-field small { font-size: var(--md-sys-typescale-body-small-size); line-height: var(--md-sys-typescale-body-small-line-height); }
+.m3-field.bare { gap: 0; }
+.m3-suffix { display: flex; align-items: center; gap: 6px; color: var(--md-sys-color-on-surface); }
+.m3-suffix input { max-width: 120px; }
+.m3-inline-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-top: 12px; }
+.m3-inline-form .m3-field:not(.grow) { width: min(320px, 100%); }
+.m3-number-fields { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); margin-top: 12px; align-items: start; }
+.m3-number-fields input[type=number] { max-width: 140px; }
+.m3-check-list .m3-list-item { grid-template-columns: auto minmax(0, 1fr) auto; padding: 0; min-height: 48px; }
+.m3-check-row { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+.m3-check-list code, .m3-path-code { font-size: var(--md-sys-typescale-body-medium-size); overflow-wrap: anywhere; }
+.m3-row-actions { display: flex; align-items: center; gap: 4px; }
+.m3-rule-table { display: grid; gap: 8px; margin-top: 12px; }
+.m3-rule-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(120px, 0.6fr) 48px; gap: 8px; align-items: center; }
+.m3-rule-table.goals .m3-rule-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 72px 48px; }
+.m3-rule-table.readonly .m3-rule-row { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(100px, 0.5fr); gap: 4px 16px;
+  padding: 6px 0; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.m3-rule-table.readonly code { overflow-wrap: anywhere; font-size: var(--md-sys-typescale-body-small-size); }
+.m3-rule-row.head { color: var(--md-sys-color-on-surface-variant); font-size: var(--md-sys-typescale-label-medium-size); font-weight: 500; }
+.m3-rule-row .m3-trailing { text-align: right; color: var(--md-sys-color-on-surface-variant); font-variant-numeric: tabular-nums; }
+@media (max-width: 599px) {
+  .m3-rule-row, .m3-rule-table.goals .m3-rule-row { grid-template-columns: minmax(0, 1fr) 48px; }
+  .m3-rule-row > :nth-child(2), .m3-rule-row > :nth-child(3) { grid-column: 1; }
+  .m3-rule-row > md-icon-button { grid-row: 1; grid-column: 2; }
+  .m3-rule-row.head { display: none; }
+  .m3-rule-table:not(.readonly) .m3-rule-row { padding-bottom: 12px; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+  .m3-rule-table.readonly .m3-rule-row { grid-template-columns: 1fr; }
+}
+.m3-test-result { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 8px; align-items: start; margin-top: 16px; }
+.m3-test-result > .ico { margin-top: 2px; color: var(--md-sys-color-on-surface-variant); }
+.m3-test-result md-text-button { margin-left: -12px; display: block; width: fit-content; }
+.m3-test-goal { grid-column: 1 / -1; display: inline-flex; gap: 8px; align-items: center; color: var(--md-sys-color-on-surface-variant); }
+.m3-save-bar { position: sticky; bottom: 16px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 8px 8px 16px;
+  background: var(--md-sys-color-inverse-surface); color: var(--md-sys-color-inverse-on-surface); border-radius: var(--md-sys-shape-corner-large);
+  box-shadow: var(--md-sys-elevation-level3); }
+.m3-save-bar > span { flex: 1; min-width: 200px; }
+.m3-save-bar md-text-button { --md-text-button-label-text-color: var(--md-sys-color-inverse-primary); }
+.m3-expand .m3-field { margin: 12px 0 4px; max-width: 320px; }

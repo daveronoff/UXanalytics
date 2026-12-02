@@ -29,6 +29,7 @@ from .privacy.pipeline import PrivacyPipeline
 from .privacy.policy import SuppressionLog
 from .privacy.ropa import record_of_processing
 from .store import Store
+from . import site_settings
 from .taxonomy import Taxonomy
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -73,7 +74,11 @@ class Engine:
         if s.db_path != ":memory:":
             Path(s.db_path).parent.mkdir(parents=True, exist_ok=True)
         self.store = Store(s.db_path)
-        self.taxonomy = Taxonomy.load(s.taxonomy_path)
+        self.base_taxonomy = site_settings.load_base(s.taxonomy_path)
+        try:
+            self.taxonomy = site_settings.build(self.base_taxonomy, self.store.get_kv(site_settings.KEY))
+        except site_settings.SettingsError:   # overrides that no longer fit the file: fall back to the file
+            self.taxonomy = Taxonomy(self.base_taxonomy)
         self.base_hypotheses = load_hypotheses(s.site_dir)
         self.pseudo = Pseudonymizer(s.secret, s.rotation)
         if resolver is None:
@@ -504,6 +509,33 @@ class Engine:
                 c["status"] = "connected" if ai_enabled() else "available"
                 c["mode"] = None
         return out
+
+    # ------------------------------------------------------------------ site settings (Goals, Page mapping)
+
+    def site_overrides(self) -> dict:
+        return self.store.get_kv(site_settings.KEY) or {}
+
+    def update_site_settings(self, changes: dict) -> dict:
+        """Apply changes from the settings pages; a key set to None goes back to taxonomy.yaml."""
+        cleaned = site_settings.clean({k: v for k, v in changes.items() if v is not None})
+        ov = {**self.site_overrides(), **cleaned}
+        for key, v in changes.items():
+            if v is None:
+                ov.pop(key, None)
+        tax = site_settings.build(self.base_taxonomy, ov)   # raises SettingsError before anything is stored
+        with self._lock:
+            self.store.set_kv(site_settings.KEY, ov)
+            self.taxonomy = tax
+            self._cache = None
+        self.store.audit("site_settings", {"changed": sorted(changes)})
+        return ov
+
+    def goals_settings(self) -> dict:
+        return site_settings.goals_view(self.store.all(), self.taxonomy, self.base_taxonomy, self.site_overrides(),
+                                        self.settings.k_anon)
+
+    def pages_settings(self) -> dict:
+        return site_settings.pages_view(self.store.all(), self.taxonomy, self.site_overrides(), self.settings.k_anon)
 
     def set_cards(self, cards: list[dict]) -> None:
         self.store.set_kv("persona_cards", cards)
