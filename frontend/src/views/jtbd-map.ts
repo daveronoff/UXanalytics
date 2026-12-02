@@ -1,5 +1,5 @@
 // The opportunity landscape for jobs to be done, redrawn as a Material 3 component.
-//   x = satisfaction (observed task success, 0 to 10), y = importance (share attempting, 0 to 10)
+//   x = satisfaction (observed task success, 0 to 10), y = importance (the team's 1-10 rating in Setup › Tasks)
 //   the plot is split into the three opportunity zones of outcome-driven innovation:
 //     underserved            opportunity above 10 (important and badly served)
 //     appropriately served   between

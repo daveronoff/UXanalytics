@@ -2,7 +2,7 @@
 import { html, nothing } from "lit";
 import "../components/select-chip";
 import "@material/web/button/text-button.js";
-import { LightView, cardHead, filterRow, h, icon, pageHeader, raw, type Data } from "./ui";
+import { LightView, cardHead, exportMenu, filterRow, h, icon, pageHeader, periodLine, raw, type Data } from "./ui";
 
 let signalFilter = "all";   // kept across re-renders (changing the persona focus redraws the view)
 
@@ -22,7 +22,7 @@ export class UxaPains extends LightView {
     const trend = Object.fromEntries(d.trends.pains.map((p: Data) => [p.signal + p.where, p]));
     const shown = Object.entries(bySignal).filter(([s]) => this.filter === "all" || s === this.filter);
     return html`
-      ${pageHeader("Pains and needs", "Severity = share of visitors affected × signal weight", undefined, filterRow(this, "pains",
+      ${pageHeader("Pains and needs", `${periodLine(d, false)}. Severity = share of visitors affected × signal weight.`, exportMenu(this, "pains"), filterRow(this, "pains",
         Object.keys(bySignal).length > 1 ? html`<uxa-select-chip label="Signal" icon="triangle-alert" .value=${this.filter}
           .options=${Object.entries(bySignal).map(([s, rows]) => ({ value: s, label: H.short(rows[0].signal_label), count: rows.length, icon: H.SIGNAL_ICON[s] || "triangle-alert" }))}
           @change=${(e: CustomEvent<string>) => this.setFilter(e.detail)}></uxa-select-chip>` : nothing))}

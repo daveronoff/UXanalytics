@@ -51,11 +51,24 @@ STOPWORDS = set("""a an the and or of to in on for with how what is are can i my
 vs versus from by at be it this that your you me de der die das und mit für wie""".split())
 
 
+def task_success_rate(attempts) -> float | None:
+    """The one definition of task success used everywhere: of the (visitor, task) pairs where a
+    visitor started a task, the share where that visitor succeeded at least once. Counting a
+    visitor once per task keeps a person who retries five times from weighing five times."""
+    started = {(a.visitor_id, a.task_id) for a in attempts}
+    if not started:
+        return None
+    done = {(a.visitor_id, a.task_id) for a in attempts if a.success}
+    return round(len(done) / len(started), 4)
+
+
 def visitors(profiles: list[Profile]) -> int:
     return len(profiles)
 
 
 # ------------------------------------------------------------------ tasks & JTBD
+
+DEFAULT_IMPORTANCE = 5.0   # a task nobody has rated yet sits in the middle of the scale
 
 def task_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionLog | None = None,
                role: str | None = None) -> list[dict]:
@@ -77,9 +90,12 @@ def task_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionL
             continue
         succ_vis = {a.visitor_id for a in atts if a.success}
         success_rate = len(succ_vis) / len(vis)
-        importance = len(vis) / n_total
-        # Ulwick opportunity score on a 0-10 scale: importance + max(importance - satisfaction, 0)
-        imp10 = min(10.0, 10 * importance / max(0.0001, _max_importance(per_task, n_total)))
+        # Opportunity after Ulwick, on a 0-10 scale: importance + max(importance - satisfaction, 0).
+        # Importance is how much the job matters to the people who do it (the team's rating in
+        # Setup > Tasks, an assumption until a survey asks); satisfaction is the observed success.
+        # How many people try a job is deliberately not part of it: a rare job can matter a lot to the
+        # few who have it. Reach shows as the bubble size and as the number of visitors who fail.
+        imp10 = t.importance if t.importance is not None else DEFAULT_IMPORTANCE
         sat10 = 10 * success_rate
         failed = [a for a in atts if not a.success]
         exit_pages = k_anonymize(dict(Counter(a.exit_url for a in failed if a.exit_url)), k, "task_exit", log)
@@ -92,7 +108,10 @@ def task_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionL
         out.append({
             "id": t.id, "label": t.label,
             "visitors": len(vis), "share": round(len(vis) / n_total, 3), "attempts": len(atts),
-            "importance": round(imp10, 1), "satisfaction": round(sat10, 1),
+            "importance": round(imp10, 1), "importance_source": "team" if t.importance is not None else "default",
+            "satisfaction": round(sat10, 1),
+            "failing_visitors": len(vis) - len(succ_vis),
+            "other_goal_visitors": len({a.visitor_id for a in atts if a.other_goal} - succ_vis),
             "opportunity": round(imp10 + max(imp10 - sat10, 0), 1),
             "success_rate": round(success_rate, 3),
             "median_steps": med([a.steps for a in atts]),
@@ -100,14 +119,10 @@ def task_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionL
             "friction_per_attempt": round(mean(a.friction for a in atts), 2),
             "top_exit_pages": [{"url": u, "visitors": n} for u, n in list(exit_pages.items())[:5]],
             "success_drivers": [{"topic": tp, "lift": round(l, 2)} for tp, l in drivers[:4] if l > 0.05],
-            "job": jtbd_statement(t.job, tax.situation(situation_channel, role)),
+            "job": jtbd_statement(t.job, t.job.get("situation") or tax.situation(situation_channel, role)),
             "job_dimension": t.job.get("dimension", "functional"),
         })
     return sorted(out, key=lambda x: -x["opportunity"])
-
-
-def _max_importance(per_task: dict, n_total: int) -> float:
-    return max((len({a.visitor_id for a in v}) / n_total for v in per_task.values()), default=1)
 
 
 def jtbd_statement(job: dict[str, str], situation: str) -> dict[str, str]:
@@ -359,7 +374,7 @@ def metric_stats(profiles: list[Profile], k: int, min_coverage: float = DECLARED
         "sessions": sess,
         "conversion_rate": round(sum(p.converted for p in profiles) / n, 3),
         "avg_intent": round(mean(p.intent for p in profiles), 1) if profiles else 0,
-        "task_success_rate": round(sum(a.success for a in atts) / len(atts), 3) if atts else None,
+        "task_success_rate": task_success_rate(atts),
         "friction_per_session": round(sum(sum(p.friction.values()) for p in profiles) / sess, 2),
         "pages_per_session": round(sum(p.pageviews for p in profiles) / sess, 1),
         "nps": None, "csat": None,

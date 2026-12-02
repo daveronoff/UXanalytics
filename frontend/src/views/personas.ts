@@ -7,7 +7,7 @@ import "@material/web/tabs/secondary-tab.js";
 import "@material/web/button/filled-button.js";
 import "@material/web/button/text-button.js";
 import "@material/web/iconbutton/icon-button.js";
-import { LightView, cardHead, h, icon, pageHeader, raw, statRow, type Data } from "./ui";
+import { LightView, cardHead, exportMenu, h, icon, pageHeader, periodLine, periodRow, raw, statRow, type Data } from "./ui";
 import { fitExplainer, fitParts, fitPct, fitStrength } from "./fit";
 
 const TABS = ["Profile", "Jobs and pains", "Journey", "Evidence"] as const;
@@ -135,10 +135,12 @@ export class UxaPersonas extends LightView {
   render() {
     const d = this.data;
     if (!d) return nothing;
-    if (!d.personas.length) return html`${pageHeader("Personas")}<p class="m3-supporting">Not enough data to form personas yet.</p>`;
+    if (!d.personas.length) return html`${pageHeader("Personas", periodLine(d, false), undefined, periodRow(this, "personas"))}<p class="m3-supporting">Not enough active personas in this period.</p>`;
     const p = d._persona;
     return html`
-      ${pageHeader("Personas", `${d.personas.length} personas in ${d.groups.length} groups, from behaviour tested against our hypotheses`)}
+      ${pageHeader("Personas", `${periodLine(d, false)}. ${d.personas.length} personas in ${d.groups.length} groups, from behaviour tested against our hypotheses.`
+        + (d.inactive_personas?.length ? ` Not active in this period: ${d.inactive_personas.map((x: Data) => x.alias).join(", ")}.` : ""),
+        exportMenu(this, "personas", p ? `Print ${p.alias}'s brief or save it as PDF` : "Print or save as PDF"), periodRow(this, "personas"))}
       <div class="m3-list-detail ${p ? "has-detail" : ""}">
         ${this.list(d)}
         <div class="m3-detail-pane">${p ? this.detail(d, p) : this.empty(d)}</div>

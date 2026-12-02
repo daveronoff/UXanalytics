@@ -1,0 +1,109 @@
+// Setup › Users (admins only): who can sign in, with which role. Add an account with a first password
+// (the person changes it after signing in), change a role, set a new password, turn an account off or
+// remove it. The server keeps at least one active admin and never lets admins remove their own rights.
+import { html, nothing } from "lit";
+import "@material/web/button/text-button.js";
+import "@material/web/button/filled-tonal-button.js";
+import "@material/web/iconbutton/icon-button.js";
+import { legacy } from "../legacy";
+import { LightView, cardHead, h, icon, pageHeader, type Data } from "./ui";
+import { failed, getJson, val } from "./settings-ui";
+
+const ROLE_LABEL: Record<string, string> = { viewer: "Viewer", editor: "Editor", admin: "Admin" };
+
+async function send(method: string, url: string, body?: Data): Promise<Data> {
+  const r = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.detail || `The server answered ${r.status}`);
+  return d;
+}
+
+export class UxaUsers extends LightView {
+  static properties = { ...LightView.properties, list: { state: true }, error: { state: true }, adding: { state: true }, reset: { state: true } };
+  list: Data = null;
+  error = "";
+  adding: Data = null;
+  reset: string | null = null;
+
+  connectedCallback() { super.connectedCallback(); this.load(); }
+  private async load() {
+    try { this.list = await getJson("/api/users"); this.error = ""; }
+    catch (e) { this.error = e instanceof Error ? e.message : String(e); }
+  }
+
+  private async act(fn: () => Promise<unknown>, done: string, title: string): Promise<boolean> {
+    try { await fn(); await this.load(); window.uxaUI?.snackbar(done); return true; } catch (e) { failed(title, e); return false; }
+  }
+
+  private addForm() {
+    const a = this.adding;
+    const set = (patch: Data) => { this.adding = { ...this.adding, ...patch }; };
+    return html`<form class="m3-user-form" @submit=${(e: Event) => { e.preventDefault();
+        this.act(() => send("POST", "/api/users", a), `${a.email} can sign in now`, "Could not add the account").then((ok) => { if (ok) this.adding = null; }); }}>
+      <label class="m3-field"><span>E-mail address</span><input type="email" required autocomplete="off" .value=${a.email} @input=${(e: Event) => set({ email: val(e) })}></label>
+      <label class="m3-field"><span>Name</span><input .value=${a.name} autocomplete="off" @input=${(e: Event) => set({ name: val(e) })}></label>
+      <label class="m3-field"><span>Role</span><select .value=${a.role} @change=${(e: Event) => set({ role: val(e) })}>
+        ${Object.entries(ROLE_LABEL).map(([k, l]) => html`<option value=${k} ?selected=${a.role === k}>${l}</option>`)}</select></label>
+      <label class="m3-field"><span>First password, at least 10 characters</span><input type="text" required minlength="10" autocomplete="off" spellcheck="false"
+        .value=${a.password} @input=${(e: Event) => set({ password: val(e) })}></label>
+      <p class="m3-note">Send the password to the person yourself, for example in person or by phone. They can change it in the account menu after signing in.</p>
+      <div class="m3-actions"><md-text-button type="button" @click=${() => { this.adding = null; }}>Cancel</md-text-button>
+        <md-filled-tonal-button type="submit">Add account</md-filled-tonal-button></div>
+    </form>`;
+  }
+
+  private user(u: Data, me: Data, boot: string | null) {
+    const H = h(), self = me?.id === u.id;
+    const change = (patch: Data, done: string) => this.act(() => send("PATCH", `/api/users/${u.id}`, patch), done, "Could not change the account");
+    return html`<li class="m3-list-item m3-user-row ${u.active ? "" : "off"}">
+      <span class="m3-lead"><span class="m3-initial" aria-hidden="true">${(u.name || u.email)[0].toUpperCase()}</span></span>
+      <div class="m3-list-text"><div class="m3-list-headline">${u.name}${self ? " (you)" : ""}${u.active ? "" : ", turned off"}</div>
+        <div class="m3-list-supporting">${u.email}${u.email === boot ? ", set on the server" : ""} · ${u.last_login ? `last signed in ${H.fmtDateTime(u.last_login)}` : "never signed in"}</div>
+        ${this.reset === u.id ? html`<form class="m3-inline-form" @submit=${(e: Event) => { e.preventDefault();
+            const pw = (e.target as HTMLFormElement).querySelector("input")!.value;
+            change({ password: pw }, `New password set for ${u.email}`).then((ok) => { if (ok) this.reset = null; }); }}>
+          <label class="m3-field grow"><span>New password, at least 10 characters</span><input type="text" required minlength="10" autocomplete="off" spellcheck="false"></label>
+          <md-text-button type="button" @click=${() => { this.reset = null; }}>Cancel</md-text-button>
+          <md-filled-tonal-button type="submit">Set password</md-filled-tonal-button></form>` : nothing}
+      </div>
+      <label class="m3-field bare m3-role-pick"><span class="sr-only">Role of ${u.email}</span>
+        <select ?disabled=${self} @change=${(e: Event) => change({ role: val(e) }, `${u.email} is now ${ROLE_LABEL[val(e)].toLowerCase()}`)}>
+          ${Object.entries(ROLE_LABEL).map(([k, l]) => html`<option value=${k} ?selected=${u.role === k}>${l}</option>`)}</select></label>
+      <span class="m3-row-actions">
+        <md-icon-button aria-label=${`Set a new password for ${u.email}`} title="Set a new password" @click=${() => { this.reset = u.id; }}>${icon("key")}</md-icon-button>
+        ${self ? nothing : html`<md-icon-button aria-label=${u.active ? `Turn off ${u.email}` : `Turn on ${u.email}`} title=${u.active ? "Turn off" : "Turn on"}
+          @click=${() => change({ active: !u.active }, u.active ? `${u.email} can't sign in any more` : `${u.email} can sign in again`)}>${icon(u.active ? "ban" : "check")}</md-icon-button>
+        <md-icon-button aria-label=${`Remove ${u.email}`} title="Remove" @click=${async () => {
+          if (!(await window.uxaUI?.confirm({ icon: "delete", title: `Remove ${u.email}?`, text: "The account is deleted and signed out everywhere. What it changed stays.", confirm: "Remove" }))) return;
+          this.act(() => send("DELETE", `/api/users/${u.id}`), `${u.email} removed`, "Could not remove the account"); }}>${icon("delete")}</md-icon-button>`}
+      </span>
+    </li>`;
+  }
+
+  render() {
+    const head = pageHeader("Users", "Who can sign in, and what each role may do.");
+    if (this.error) return html`${head}<section class="m3-card m3-banner error">${icon("circle-alert")}<p>${this.error}</p>
+      <md-text-button @click=${() => this.load()}>Try again</md-text-button></section>`;
+    const l = this.list, me = legacy()?.me();
+    if (!l) return html`${head}<p class="m3-supporting">Loading…</p>`;
+    if (!me?.enabled) return html`${head}<section class="m3-card m3-banner">${icon("info")}<p>Sign-in is off: this app has no accounts yet, so it is open to anyone who
+      can reach it. To turn it on, set <code>UXA_ADMIN_EMAIL</code> and <code>UXA_ADMIN_PASSWORD</code> on the server and restart it, or run
+      <code>python -m uxa user add</code>. That first account is an admin and can add everyone else here.</p></section>`;
+    return html`${head}
+      ${l.persistent ? nothing : html`<section class="m3-card m3-banner error">${icon("circle-alert")}<p><strong>Accounts are not stored permanently.</strong>
+        The database lives inside the server and is rebuilt on every deploy, so accounts added here disappear then (the admin set on the server comes back).
+        Add a volume and set <code>UXA_DB</code>, as described in the README under Deploying.</p></section>`}
+      <section class="m3-card">${cardHead("user-cog", "Accounts", !this.adding ? html`<md-filled-tonal-button class="m3-head-action"
+          @click=${() => { this.adding = { email: "", name: "", role: "viewer", password: "" }; }}><span slot="icon">${icon("user-plus")}</span>Add account</md-filled-tonal-button>` : nothing)}
+        ${this.adding ? this.addForm() : nothing}
+        <ul class="m3-list divided">${l.users.map((u: Data) => this.user(u, me.user, l.bootstrap_admin))}</ul>
+      </section>
+      <section class="m3-card">${cardHead("shield-check", "Roles")}
+        <ul class="m3-list dense">${Object.entries(l.roles as Record<string, string>).map(([k, t]) => html`<li class="m3-list-item">
+          <span class="m3-lead">${icon(k === "admin" ? "user-cog" : k === "editor" ? "pencil" : "scan-eye")}</span>
+          <div class="m3-list-text"><div class="m3-list-headline">${ROLE_LABEL[k]}</div><div class="m3-list-supporting">${t}</div></div></li>`)}</ul>
+        <p class="m3-note">Changing a password or turning an account off signs it out in every browser. Sign-ins, changes and downloads are written to the audit log with the account that did them.</p>
+      </section>`;
+  }
+}
+customElements.define("uxa-users", UxaUsers);

@@ -2,12 +2,13 @@ from __future__ import annotations
 
 import os
 import secrets
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any, Literal, Optional
 
-from fastapi import Body, Depends, FastAPI, Header, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi import Body, Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
+from urllib.parse import quote, urlsplit
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -18,7 +19,7 @@ import yaml
 from .analysis.hypotheses import CARD_TEMPLATE, parse_cards
 from .connectors.demo import DEFAULT_SOURCES, DemoConnector, demo_resolver
 from .engine import Engine, Settings, start_daily_sync
-from . import site_settings
+from . import auth, export, site_settings
 from .model import Consent, Event, RawSession
 
 WEB = Path(__file__).parent / "web"
@@ -39,6 +40,38 @@ class CardsUpload(BaseModel):
 
 
 DEMO_VERSION = 4   # bump when the demo data format changes, so old databases are rebuilt
+
+
+class LoginRequest(BaseModel):
+    email: str = Field(..., max_length=254)
+    password: str = Field(..., max_length=200)
+    next: Optional[str] = Field(None, max_length=500)
+
+
+class PasswordChange(BaseModel):
+    current: str = Field(..., max_length=200)
+    new: str = Field(..., max_length=200)
+
+
+class NewUser(BaseModel):
+    email: str = Field(..., max_length=254)
+    name: str = Field("", max_length=80)
+    role: Literal["viewer", "editor", "admin"] = "viewer"
+    password: str = Field(..., max_length=200)
+
+
+class UserChange(BaseModel):
+    name: Optional[str] = Field(None, max_length=80)
+    role: Optional[Literal["viewer", "editor", "admin"]] = None
+    active: Optional[bool] = None
+    password: Optional[str] = Field(None, max_length=200)
+
+
+def _safe_next(nxt: Optional[str]) -> str:
+    """Only a path inside this app: never another site after signing in."""
+    if not nxt or not nxt.startswith("/") or nxt.startswith("//") or "\\" in nxt:
+        return "/"
+    return nxt
 
 
 class DSARRequest(BaseModel):
@@ -66,8 +99,8 @@ class CollectRequest(BaseModel):
 
 
 
-UI_SECTIONS = {"overview", "personas", "journeys", "jobs", "pains", "trends", "assumptions", "orgs", "connectors", "privacy",
-               "goals", "page-mapping", "tasks-setup", "conversions"}
+UI_SECTIONS = {"overview", "personas", "journeys", "jobs", "pains", "trends", "marketing", "assumptions", "orgs", "connectors",
+               "privacy", "goals", "page-mapping", "tasks-setup", "conversions", "users"}
 
 
 def create_app(engine: Engine | None = None) -> FastAPI:
@@ -81,7 +114,164 @@ def create_app(engine: Engine | None = None) -> FastAPI:
                   description="User-centred, GDPR-first analytics: personas, journeys, JTBD, pains.")
     app.state.engine = eng
 
-    # Optional password lock for the whole app (e.g. a shared test deployment).
+    # ------------------------------------------------------------------ accounts and sign-in
+    accounts = auth.Accounts(eng.store, auth.session_secret(eng.settings.secret),
+                             float(os.environ.get("UXA_SESSION_DAYS", "7")))
+    boot_email, boot_pw = os.environ.get("UXA_ADMIN_EMAIL"), os.environ.get("UXA_ADMIN_PASSWORD")
+    if boot_email and boot_pw:
+        accounts.ensure_admin(boot_email, boot_pw)
+    app.state.accounts = accounts
+    throttle = auth.Throttle()
+
+    def need(role: str):
+        """A route for this role and up (viewer < editor < admin). With accounts, the signed-in
+        account's role decides; without accounts the app is open, unless UXA_ADMIN_TOKEN guards changes."""
+        def dep(request: Request, authorization: Optional[str] = Header(default=None)) -> None:
+            if accounts.enabled:
+                u = getattr(request.state, "user", None)
+                if u is None:
+                    raise HTTPException(401, "Sign in first.")
+                if auth.RANK[u["role"]] < auth.RANK[role]:
+                    raise HTTPException(403, f"Your role ({auth.ROLE_LABEL[u['role']]}) can't do this. "
+                                             f"It needs {auth.ROLE_LABEL[role].lower()} rights: ask an admin.")
+                return
+            if not admin_token:
+                return  # local/dev mode
+            if not authorization or not secrets.compare_digest(authorization, f"Bearer {admin_token}"):
+                raise HTTPException(401, "admin token required")
+        return dep
+    # reachable without signing in: the sign-in page and what it loads, the tracking beacon, health check
+    open_exact = {"/healthz", "/api/collect", "/login", "/api/auth/login", "/api/auth/me", "/favicon.ico"}
+
+    def _is_open(path: str) -> bool:
+        return path in open_exact or path.startswith("/static/")
+
+    @app.middleware("http")
+    async def sign_in(request: Request, call_next):
+        user = None
+        if accounts.enabled:
+            header = request.headers.get("authorization", "")
+            if admin_token and secrets.compare_digest(header, f"Bearer {admin_token}"):
+                user = {"id": "api-token", "email": "admin token", "name": "Admin token", "role": "admin"}
+            else:
+                user = accounts.from_token(request.cookies.get(auth.COOKIE))
+            path = request.url.path
+            if user is None and not _is_open(path):
+                if path.startswith("/api/") or path in ("/docs", "/openapi.json", "/redoc"):
+                    return JSONResponse({"detail": "Sign in first."}, status_code=401)
+                nxt = path + (f"?{request.url.query}" if request.url.query else "")
+                return RedirectResponse(f"/login?next={quote(nxt)}", status_code=303)
+            # a change sent with the sign-in cookie must come from this app's own pages
+            if user and request.method not in ("GET", "HEAD", "OPTIONS") and user["id"] != "api-token":
+                origin = request.headers.get("origin") or request.headers.get("referer") or ""
+                host = request.headers.get("x-forwarded-host") or request.headers.get("host") or ""
+                if origin and urlsplit(origin).netloc != host:
+                    return JSONResponse({"detail": "This request came from another site."}, status_code=403)
+        request.state.user = user
+        token = auth.current_user.set(user)
+        try:
+            return await call_next(request)
+        finally:
+            auth.current_user.reset(token)
+
+    def _cookie(response: Response, request: Request, value: str, max_age: int) -> None:
+        secure = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
+        response.set_cookie(auth.COOKIE, value, max_age=max_age, httponly=True, samesite="lax", secure=secure, path="/")
+
+    @app.get("/login", include_in_schema=False)
+    def login_page(request: Request):
+        if not accounts.enabled:
+            return RedirectResponse("/", status_code=303)
+        if getattr(request.state, "user", None):
+            return RedirectResponse(_safe_next(request.query_params.get("next")), status_code=303)
+        return FileResponse(WEB / "login.html", headers={"X-Robots-Tag": "noindex, nofollow"})
+
+    @app.post("/api/auth/login")
+    def login(request: Request, response: Response, body: LoginRequest) -> dict:
+        if not accounts.enabled:
+            raise HTTPException(400, "Sign-in is not set up: this app has no accounts.")
+        client = request.client.host if request.client else "?"
+        keys = (f"e:{body.email.strip().lower()}", f"c:{client}")
+        if throttle.blocked(*keys):
+            raise HTTPException(429, "Too many attempts. Wait 15 minutes, then try again.")
+        try:
+            u = accounts.login(body.email, body.password)
+        except auth.AuthError as e:
+            throttle.fail(*keys)
+            raise HTTPException(401, str(e))
+        throttle.clear(*keys)
+        _cookie(response, request, accounts.token(u), int(accounts.session_days * 86400))
+        token = auth.current_user.set(u)
+        eng.store.audit("sign_in", {})
+        auth.current_user.reset(token)
+        return {"user": auth.public(u), "next": _safe_next(body.next)}
+
+    @app.post("/api/auth/logout")
+    def logout(request: Request, response: Response) -> dict:
+        _cookie(response, request, "", 0)
+        return {"ok": True}
+
+    @app.get("/api/auth/me")
+    def me(request: Request) -> dict:
+        u = getattr(request.state, "user", None)
+        if not accounts.enabled:
+            return {"enabled": False, "user": {"name": "Local", "role": "admin" if not admin_token else "viewer"},
+                    "roles": auth.ROLE_HINT}
+        return {"enabled": True, "user": auth.public(u) if u else None, "roles": auth.ROLE_HINT,
+                "persistent": bool(os.environ.get("UXA_DB")), "bootstrap_admin": (boot_email or "").lower() or None}
+
+    @app.post("/api/auth/password")
+    def change_password(request: Request, body: PasswordChange) -> dict:
+        u = getattr(request.state, "user", None)
+        if not accounts.enabled or not u or u["id"] == "api-token":
+            raise HTTPException(400, "Sign in with an account first.")
+        if not auth.check_password(body.current, u["pw"]):
+            raise HTTPException(400, "The current password is not right.")
+        try:
+            accounts.update(u["id"], u["id"], password=body.new)
+        except auth.AuthError as e:
+            raise HTTPException(400, str(e))
+        eng.store.audit("password_changed", {})
+        return {"ok": True, "detail": "Password changed. Other browsers are signed out; sign in again here."}
+
+    @app.get("/api/users", dependencies=[Depends(need("admin"))])
+    def list_users() -> dict:
+        return {"users": [auth.public(u) for u in accounts.all()], "roles": auth.ROLE_HINT,
+                "persistent": bool(os.environ.get("UXA_DB")), "bootstrap_admin": (boot_email or "").lower() or None}
+
+    @app.post("/api/users", dependencies=[Depends(need("admin"))])
+    def add_user(body: NewUser) -> dict:
+        try:
+            u = accounts.create(body.email, body.name, body.role, body.password)
+        except auth.AuthError as e:
+            raise HTTPException(400, str(e))
+        eng.store.audit("user_added", {"account": u["email"], "role": u["role"]})
+        return auth.public(u)
+
+    @app.patch("/api/users/{uid}", dependencies=[Depends(need("admin"))])
+    def change_user(uid: str, body: UserChange, request: Request) -> dict:
+        actor = getattr(request.state, "user", None) or {}
+        try:
+            u = accounts.update(uid, actor.get("id"), **body.model_dump(exclude_none=True))
+        except auth.AuthError as e:
+            raise HTTPException(400, str(e))
+        eng.store.audit("user_changed", {"account": u["email"], **{k: v for k, v in body.model_dump(exclude_none=True).items()
+                                                                    if k != "password"},
+                                         **({"password": "reset"} if body.password else {})})
+        return auth.public(u)
+
+    @app.delete("/api/users/{uid}", dependencies=[Depends(need("admin"))])
+    def remove_user(uid: str, request: Request) -> dict:
+        actor = getattr(request.state, "user", None) or {}
+        u = accounts.by_id(uid)
+        try:
+            accounts.delete(uid, actor.get("id"))
+        except auth.AuthError as e:
+            raise HTTPException(400, str(e))
+        eng.store.audit("user_removed", {"account": u["email"] if u else uid})
+        return {"ok": True}
+
+    # Optional password lock for the whole app (e.g. a shared test deployment). Not used once accounts exist.
     # Set UXA_SITE_PASSWORD; the browser then asks for a password (any username).
     # The tracking beacon (/api/collect) and /healthz stay open: website visitors can't log in.
     site_password = os.environ.get("UXA_SITE_PASSWORD")
@@ -96,7 +286,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
 
         @app.middleware("http")
         async def password_lock(request: Request, call_next):
-            if request.url.path in open_paths:
+            if request.url.path in open_paths or accounts.enabled:
                 return await call_next(request)
             header = request.headers.get("authorization", "")
             if header.startswith("Basic "):
@@ -120,26 +310,32 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         eng.store.set_kv("demo_version", DEMO_VERSION)
     app.state.sync_thread = start_daily_sync(eng)
 
-    def require_admin(authorization: Optional[str] = Header(default=None)) -> None:
-        if not admin_token:
-            return  # local/dev mode
-        if not authorization or not secrets.compare_digest(authorization, f"Bearer {admin_token}"):
-            raise HTTPException(401, "admin token required")
 
     # ------------------------------------------------------------------ read (cohort-level only)
 
+    # Every read takes an optional period: ?from=2026-11-01&to=2026-11-30 (default: the last 30 days).
+    # All numbers in one response belong to that period; changes compare it with the period of the
+    # same length right before it.
+    def period(period: Optional[str] = Query(None, description="7d, 30d, 90d, month or month:YYYY-MM"),
+               from_: Optional[date] = Query(None, alias="from"), to: Optional[date] = None) -> dict:
+        try:
+            start, end, name = eng.parse_period(period, from_, to)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        return {"start": start, "end": end, "name": name}
+
     @app.get("/api/analysis")
-    def analysis() -> dict:
-        return eng.analyze()
+    def analysis(p: dict = Depends(period)) -> dict:
+        return eng.analyze(**p)
 
     for key in ("personas", "groups", "tasks", "pains", "needs", "journeys", "journey_map", "trends", "who",
-                "organizations", "insights", "metrics", "privacy", "assumptions", "unsupported_hypotheses"):
-        app.add_api_route(f"/api/{key}", (lambda k=key: eng.analyze()[k]), methods=["GET"], name=key)
+                "organizations", "insights", "metrics", "privacy", "assumptions", "unsupported_hypotheses", "period", "marketing"):
+        app.add_api_route(f"/api/{key}", (lambda p=Depends(period), k=key: eng.analyze(**p)[k]), methods=["GET"], name=key)
 
     @app.get("/api/jtbd")
-    def jtbd() -> list[dict]:
+    def jtbd(p: dict = Depends(period)) -> list[dict]:
         return [{"task": t["label"], **t["job"], "dimension": t["job_dimension"], "importance": t["importance"],
-                 "satisfaction": t["satisfaction"], "opportunity": t["opportunity"]} for t in eng.analyze()["tasks"]]
+                 "satisfaction": t["satisfaction"], "opportunity": t["opportunity"]} for t in eng.analyze(**p)["tasks"]]
 
     # ------------------------------------------------------------------ connectors & persona cards
 
@@ -147,7 +343,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def connectors() -> list[dict]:
         return eng.connectors()
 
-    @app.post("/api/connectors/{source}/demo", dependencies=[Depends(require_admin)])
+    @app.post("/api/connectors/{source}/demo", dependencies=[Depends(need("admin"))])
     def toggle_demo_source(source: str, req: SourceToggle) -> dict:
         """Rebuild the demo data as if this source were (dis)connected."""
         try:
@@ -158,7 +354,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
 
     max_upload = int(os.environ.get("UXA_MAX_UPLOAD_MB", "200")) * 1024 * 1024
 
-    @app.post("/api/connectors/{connector_id}/upload", dependencies=[Depends(require_admin)])
+    @app.post("/api/connectors/{connector_id}/upload", dependencies=[Depends(need("admin"))])
     async def upload_export(connector_id: str, request: Request, filename: str = "upload") -> dict:
         """Upload one export file (raw request body; the browser sends the file as is)."""
         import tempfile
@@ -188,7 +384,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         finally:
             os.unlink(tmp.name)
 
-    @app.post("/api/connectors/mouseflow/test", dependencies=[Depends(require_admin)])
+    @app.post("/api/connectors/mouseflow/test", dependencies=[Depends(need("admin"))])
     def mouseflow_test() -> dict:
         """Check the Mouseflow credentials and website without pulling data."""
         out = eng.test_mouseflow()
@@ -196,7 +392,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             raise HTTPException(400, "\n\n".join(x for x in (out.get("error") or "Mouseflow test failed", out.get("detail")) if x))
         return out
 
-    @app.post("/api/connectors/mouseflow/sync", status_code=202, dependencies=[Depends(require_admin)])
+    @app.post("/api/connectors/mouseflow/sync", status_code=202, dependencies=[Depends(need("admin"))])
     def mouseflow_sync() -> dict:
         """Start pulling the latest Mouseflow recordings in the background (the first run loads the
         backfill period). Poll GET /api/connectors/mouseflow/status until `running` is false."""
@@ -206,7 +402,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def mouseflow_status() -> dict:
         return eng.mouseflow_status()
 
-    @app.delete("/api/uploads", dependencies=[Depends(require_admin)])
+    @app.delete("/api/uploads", dependencies=[Depends(need("admin"))])
     def back_to_demo() -> dict:
         """Remove all uploaded data and go back to the demo data."""
         return {"ingest": eng.reset_to_demo()}
@@ -217,23 +413,23 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def sync_status() -> dict:
         return eng.sync_status()
 
-    @app.post("/api/sync/run", dependencies=[Depends(require_admin)])
+    @app.post("/api/sync/run", dependencies=[Depends(need("admin"))])
     def sync_now() -> dict:
         return eng.run_sync("manual")
 
-    @app.post("/api/drafts/{key}/accept", dependencies=[Depends(require_admin)])
+    @app.post("/api/drafts/{key}/accept", dependencies=[Depends(need("editor"))])
     def accept_draft(key: str) -> dict:
         try:
             return eng.accept_draft(key)
         except KeyError:
             raise HTTPException(404, "No draft for this persona")
 
-    @app.post("/api/drafts/{key}/redraft", dependencies=[Depends(require_admin)])
+    @app.post("/api/drafts/{key}/redraft", dependencies=[Depends(need("editor"))])
     def redraft(key: str) -> dict:
         eng.redraft(key)
         return {"ok": True}
 
-    @app.delete("/api/hypotheses/{hypothesis_id}", dependencies=[Depends(require_admin)])
+    @app.delete("/api/hypotheses/{hypothesis_id}", dependencies=[Depends(need("editor"))])
     def remove_hypothesis(hypothesis_id: str) -> dict:
         eng.remove_accepted(hypothesis_id)
         return {"ok": True}
@@ -246,7 +442,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def get_cards() -> list[dict]:
         return eng.store.get_kv("persona_cards", []) or []
 
-    @app.post("/api/persona-cards", dependencies=[Depends(require_admin)])
+    @app.post("/api/persona-cards", dependencies=[Depends(need("editor"))])
     def upload_cards(req: CardsUpload) -> dict:
         try:
             try:
@@ -259,7 +455,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         eng.set_cards(cards)
         return {"cards": len(cards), "report": eng.analyze()["cards"]}
 
-    @app.delete("/api/persona-cards", dependencies=[Depends(require_admin)])
+    @app.delete("/api/persona-cards", dependencies=[Depends(need("editor"))])
     def delete_cards() -> dict:
         eng.set_cards([])
         return {"cards": 0}
@@ -276,7 +472,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def get_goals() -> dict:
         return eng.goals_settings()
 
-    @app.put("/api/settings/goals", dependencies=[Depends(require_admin)])
+    @app.put("/api/settings/goals", dependencies=[Depends(need("editor"))])
     def put_goals(body: dict = Body(...)) -> dict:
         """{key_conversions: [...], goal_pages: [{pattern, label}]}; a key set to null resets it to taxonomy.yaml."""
         _apply({k: body[k] for k in ("key_conversions", "goal_pages") if k in body})
@@ -286,25 +482,53 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def get_pages() -> dict:
         return eng.pages_settings()
 
-    @app.put("/api/settings/pages", dependencies=[Depends(require_admin)])
+    @app.put("/api/settings/pages", dependencies=[Depends(need("editor"))])
     def put_pages(body: dict = Body(...)) -> dict:
         """{custom_pages: [{pattern, topic, stage}], feeling: {...}}; null resets a key to taxonomy.yaml."""
         _apply({k: body[k] for k in ("custom_pages", "feeling") if k in body})
         return eng.pages_settings()
 
+    @app.get("/api/export/{section}.csv")
+    def export_csv(section: str, request: Request, p: dict = Depends(period), persona: Optional[str] = None,
+                   sep: Literal[",", ";"] = ","):
+        """The tables behind a section as CSV, for the period and persona chosen in the app."""
+        if section not in export.SECTIONS:
+            raise HTTPException(404, "No such section.")
+        r = eng.analyze(**p)
+        try:
+            text = export.to_csv(r, section, persona, sep)
+        except KeyError:
+            raise HTTPException(404, "No such persona in this period.")
+        eng.store.audit("export", {"section": section, "period": r["period"]["label"], "persona": persona or "all"})
+        return Response(text, media_type="text/csv; charset=utf-8",
+                        headers={"Content-Disposition": f'attachment; filename="{export.filename(r, section, persona)}"'})
+
+    @app.get("/api/events")
+    def get_events() -> dict:
+        """Campaigns, releases and other events marked on the charts; the ones logged in the app are editable."""
+        return {"events": eng.logged_events(), "kinds": list(eng.EVENT_KINDS)}
+
+    @app.put("/api/events", dependencies=[Depends(need("editor"))])
+    def put_events(body: dict = Body(...)) -> dict:
+        """{events: [{id?, label, kind: campaign|release|other, start: YYYY-MM-DD, end?}]}: replaces the events logged in the app."""
+        try:
+            return {"events": eng.save_events(body.get("events") or []), "kinds": list(eng.EVENT_KINDS)}
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+
     @app.get("/api/settings/tasks")
     def get_tasks() -> dict:
         return eng.tasks_settings()
 
-    @app.put("/api/settings/tasks", dependencies=[Depends(require_admin)])
+    @app.put("/api/settings/tasks", dependencies=[Depends(need("editor"))])
     def put_tasks(body: dict = Body(...)) -> dict:
         """{tasks: [{id, label, start, success_goals, success_events, success_pages, steps}]}; null resets to taxonomy.yaml."""
         _apply({k: body[k] for k in ("tasks",) if k in body})
         return eng.tasks_settings()
 
     @app.get("/api/tasks/{task_id}")
-    def task(task_id: str, persona: Optional[str] = None) -> dict:
-        d = eng.task_detail(task_id, persona)
+    def task(task_id: str, persona: Optional[str] = None, p: dict = Depends(period)) -> dict:
+        d = eng.task_detail(task_id, persona, p["start"], p["end"])
         if d is None:
             raise HTTPException(404, "No such task or persona.")
         return d
@@ -317,13 +541,13 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def ropa() -> dict:
         return eng.ropa()
 
-    @app.get("/api/privacy/audit", dependencies=[Depends(require_admin)])
+    @app.get("/api/privacy/audit", dependencies=[Depends(need("admin"))])
     def audit() -> list[dict]:
         return eng.store.audit_entries()
 
     # ------------------------------------------------------------------ admin
 
-    @app.post("/api/sync", dependencies=[Depends(require_admin)])
+    @app.post("/api/sync", dependencies=[Depends(need("admin"))])
     def sync(req: SyncRequest) -> dict:
         o = req.options
         if req.source == "demo":
@@ -340,11 +564,11 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             conn = FileConnector(o["path"], name=o.get("name", "file"))
         return eng.sync(conn, days=req.days)
 
-    @app.post("/api/dsar/export", dependencies=[Depends(require_admin)])
+    @app.post("/api/dsar/export", dependencies=[Depends(need("admin"))])
     def dsar_export(req: DSARRequest) -> dict:
         return eng.dsar_export(req.source, req.visitor_id)
 
-    @app.post("/api/dsar/erase", dependencies=[Depends(require_admin)])
+    @app.post("/api/dsar/erase", dependencies=[Depends(need("admin"))])
     def dsar_erase(req: DSARRequest) -> dict:
         return eng.dsar_erase(req.source, req.visitor_id)
 

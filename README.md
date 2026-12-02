@@ -131,7 +131,21 @@ as if the source were connected.
 ## What you get
 
 Tabs: **Overview**, **Personas**, **Journeys**, **Jobs to be done**, **Pains and needs**, **Trends**,
-**Assumptions**, **Organisations** (once company lookup is connected), **Connectors**, **Privacy**.
+**Marketing**, **Assumptions**, **Organisations** (once company lookup is connected). Connectors,
+Privacy, Goals, Page mapping, Tasks and Users live in the Setup area behind the settings button.
+
+- **One period for every number.** The period chip under each page headline picks the last 7, 30
+  or 90 days, this month, a past month or a custom range (default: the last 30 days). Every number
+  on the page is for that period and is compared with the same number of days right before it.
+  Each metric has one definition everywhere: the *key conversion rate* is the share of visitors
+  who reached a key conversion; *task success* is the share of (visitor, task) pairs where the
+  visitor succeeded at least once.
+- **Download and print.** Every insight page has a download menu: the tables behind the page as
+  CSV (semicolons for German spreadsheets) for the chosen period and persona, or a print view.
+- **Marketing**: channels, campaigns (`utm_campaign`), landing pages and referring sites with
+  visitors, the share that reached a goal in the same visit, single-page visits, pages per visit
+  and which personas they bring. Editors log campaigns and releases there; they are marked on
+  every trend chart.
 
 - **One persona focus for the whole app.** Pick a persona in the bar under the tabs and every tab
   shows that persona's data: KPIs, insights, journey map, jobs, pains, needs and trends.
@@ -141,9 +155,36 @@ Tabs: **Overview**, **Personas**, **Journeys**, **Jobs to be done**, **Pains and
   significant (two-proportion z-test, |z| >= 3) and large (1.5x) step.
 - **Journey map**: one column per stage with reach, activities, feeling, main problem, next step.
 - **Jobs to be done**: job statements, opportunity scores, success drivers, drop-off pages.
+  Opportunity follows Ulwick: importance + max(importance − satisfaction, 0), where satisfaction
+  is 10 × task success and importance is the team's 1–10 rating per task (Setup › Tasks, or
+  `importance:` in `taxonomy.yaml`; unrated tasks count as 5). Traffic does not change the score.
+  An attempt that ends in another goal (for example a quote request while looking for a reagent)
+  is not counted as a drop-off.
 
 API: everything in the UI is JSON at `/api/analysis` and per section (`/api/personas`,
-`/api/assumptions`, `/api/connectors`, `/api/trends`, ...); OpenAPI docs at `/docs`.
+`/api/assumptions`, `/api/connectors`, `/api/trends`, `/api/marketing`, ...); OpenAPI docs at `/docs`.
+Add `?period=7d|30d|90d|month|month:2026-11` or `?from=2026-11-01&to=2026-11-30` for another
+period. CSV: `/api/export/<section>.csv?period=…&persona=…&sep=;`.
+
+## Accounts and roles
+
+Sign-in is on as soon as there is one account. Three roles, each including the one before:
+
+- **Viewer** reads every insight.
+- **Editor** also changes goals, page mapping and tasks, logs campaigns and releases, and
+  accepts drafted personas.
+- **Admin** also manages connectors, uploads, privacy requests and the users (Setup › Users).
+
+Create the first admin with `UXA_ADMIN_EMAIL` and `UXA_ADMIN_PASSWORD` (checked at every start,
+so this account always gets in), or with `python -m uxa user add --email you@example.com --role admin`.
+Admins add everyone else in the app and pass on the first password themselves; people change it in
+the account menu. Passwords are stored as scrypt hashes; the session cookie is HttpOnly, SameSite=Lax
+and signed. Changing a password or turning an account off signs it out everywhere. After 5 wrong
+passwords for one address or one client, sign-in pauses for 15 minutes. Sign-ins, changes and
+downloads are written to the audit log with the account that did them.
+
+Accounts are stored in the app's database, so on Railway add a volume and set `UXA_DB` (see below),
+or accounts added in the app are lost at the next deploy.
 
 ## GDPR by design
 
@@ -228,7 +269,10 @@ Never commit API keys.
 | `UXA_PSEUDONYM_ROTATION` | `quarterly` | `monthly` / `quarterly` / `yearly` / `none` |
 | `UXA_K_ANON` | `5` | Minimum cohort size for any reported cell |
 | `UXA_RETENTION_DAYS` | `395` | |
-| `UXA_ADMIN_TOKEN` | unset (open, dev only) | Bearer token for sync, DSAR and audit endpoints |
+| `UXA_ADMIN_TOKEN` | unset (open, dev only) | Bearer token for sync, DSAR and audit endpoints (acts as admin) |
+| `UXA_ADMIN_EMAIL`, `UXA_ADMIN_PASSWORD` | unset | First admin account; turns sign-in on |
+| `UXA_SESSION_SECRET` | derived from the pseudonym secret | Key that signs the session cookie |
+| `UXA_SESSION_DAYS` | `7` | How long a sign-in lasts |
 | `UXA_DEMO` | `1` | Load synthetic data when the store is empty |
 | `UXA_TRUST_PROXY` | `0` | Read the client IP from `X-Forwarded-For`; enable only behind your own proxy |
 | `IPINFO_TOKEN` | unset | Company lookup (plan must include company data) |
@@ -346,8 +390,9 @@ Company lookup has no upload: it needs the IP address at the moment of the visit
 The repo includes `railway.json` (start command and health check) and a `Procfile`.
 
 1. In Railway: New Project → Deploy from GitHub repo → this repo (branch `main`).
-2. Under **Variables**, add `UXA_SITE_PASSWORD` with the password testers should use.
-   The browser then asks for a password; any username works. Without this variable the app is open.
+2. Under **Variables**, add `UXA_ADMIN_EMAIL` and `UXA_ADMIN_PASSWORD` for the first admin, and a
+   volume with `UXA_DB` (step 4) so accounts survive deploys. (The older `UXA_SITE_PASSWORD`, one
+   shared password asked by the browser, still works and is skipped once accounts exist.)
 3. Under **Settings → Networking**, click **Generate Domain**.
 
 The first start builds the demo data (about 30 s). Don't set `UXA_ADMIN_TOKEN` together with the

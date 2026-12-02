@@ -11,6 +11,7 @@ export function sections(hasOrgs: boolean): Section[] {
       { id: "jobs", label: "Jobs to be done", icon: "target" },
       { id: "pains", label: "Pains and needs", icon: "triangle-alert" },
       { id: "trends", label: "Trends", icon: "trending-up" },
+      { id: "marketing", label: "Marketing", icon: "megaphone" },
     ] },
     { label: "Evidence", items: [
       { id: "assumptions", label: "Assumptions", icon: "lightbulb" },
@@ -19,22 +20,26 @@ export function sections(hasOrgs: boolean): Section[] {
   ];
 }
 
-/** The setup area, opened from the settings button in the top app bar: data sources and how things are measured. */
-export function setupSections(): Section[] {
+/** The setup area, opened from the settings button in the top app bar: data sources, how things are
+ *  measured, and who has access. Each part shows only to the roles that may change it: editors see
+ *  Measurement, admins everything. */
+export function setupSections(role = "admin"): Section[] {
+  const admin = role === "admin", editor = admin || role === "editor";
   return [
-    { label: "Data", items: [
+    ...(admin ? [{ label: "Data", items: [
       { id: "connectors", label: "Connectors", icon: "link" },
       { id: "privacy", label: "Privacy", icon: "shield-check" },
-    ] },
-    { label: "Measurement", items: [
+    ] }] : []),
+    ...(editor ? [{ label: "Measurement", items: [
       { id: "goals", label: "Goals", icon: "flag" },
       { id: "page-mapping", label: "Page mapping", icon: "map" },
       { id: "tasks-setup", label: "Tasks", icon: "list-checks" },
-    ] },
+    ] }] : []),
+    ...(admin ? [{ label: "Access", items: [{ id: "users", label: "Users", icon: "user-cog" }] }] : []),
   ];
 }
 
 export const SETUP_TABS = new Set(setupSections().flatMap((s) => s.items.map((d) => d.id)));
 
 /** Short labels for the collapsed rail, where labels sit under the icon. */
-export const SHORT: Record<string, string> = { jobs: "Jobs", pains: "Pains", orgs: "Orgs", "page-mapping": "Pages", "tasks-setup": "Tasks" };
+export const SHORT: Record<string, string> = { jobs: "Jobs", pains: "Pains", orgs: "Orgs", "page-mapping": "Pages", "tasks-setup": "Tasks", marketing: "Marketing" };

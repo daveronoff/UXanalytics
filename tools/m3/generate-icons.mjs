@@ -127,7 +127,10 @@ const ICONS = {
   // app shell
   "menu": "menu", "menu-open": "menu_open", "check": "check", "theme-auto": "brightness_auto",
   "light-mode": "light_mode", "dark-mode": "dark_mode", "contrast": "contrast", "arrow-drop-down": "arrow_drop_down",
-  "settings": "settings", "arrow-back": "arrow_back", "chevron-down": "keyboard_arrow_down", "chevron-up": "keyboard_arrow_up", "add": "add"
+  "settings": "settings", "arrow-back": "arrow_back",
+  // reporting, marketing and accounts
+  "star": "star", "printer": "print", "account": "account_circle", "user-plus": "person_add", "user-cog": "manage_accounts",
+  "key": "key", "login": "login", "web": "web", "table": "table_view", "pencil": "edit", "delete": "delete", "event-note": "event_note", "chevron-down": "keyboard_arrow_down", "chevron-up": "keyboard_arrow_up", "add": "add"
 };
 
 // Filled variants, for icons that can show a selected state (the section tabs).

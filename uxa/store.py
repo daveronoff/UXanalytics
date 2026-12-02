@@ -80,7 +80,8 @@ class Store:
         return json.loads(row[0]) if row else default
 
     def clear_annotations(self) -> None:
-        self.db.execute("DELETE FROM annotations")
+        """Remove the events a data source logged; the ones people logged in the app stay."""
+        self.db.execute("DELETE FROM annotations WHERE source != 'app'")
         self.db.commit()
 
     def set_annotations(self, source: str, items: list[dict]) -> None:
@@ -94,6 +95,10 @@ class Store:
         return sorted(out, key=lambda a: a["start"])
 
     def audit(self, action: str, detail: dict) -> None:
+        from .auth import current_user   # who did it, when someone is signed in
+        u = current_user.get()
+        if u and "by" not in detail:
+            detail = {**detail, "by": u.get("email")}
         self.db.execute("INSERT INTO audit_log VALUES (?,?,?)",
                         (datetime.now(timezone.utc).isoformat(), action, json.dumps(detail)))
         self.db.commit()

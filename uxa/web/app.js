@@ -6,6 +6,14 @@ let DATA = null;
 let scope = "all";          // "all" or a persona id; applies to every tab
 let currentTab = "overview";
 let currentItem = "";       // an item inside the section, e.g. the task on /jobs/procurement_order
+let period = "";           // the reporting period: "" (last 30 days), "7d", "90d", "month", "month:2026-11" or "<from>_<to>"
+
+/** The API query for a period token (see the period chooser). */
+function periodQuery(p = period) {
+  if (!p) return "";
+  const m = p.match(/^(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})$/);
+  return m ? `from=${m[1]}&to=${m[2]}` : `period=${encodeURIComponent(p)}`;
+}
 
 // ---------------------------------------------------------------- helpers
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -46,10 +54,12 @@ function S() {
   const p = persona(scope);
   if (!p) { scope = "all"; return DATA; }
   return { ...DATA, metrics: p.metrics, who: p.who, tasks: p.tasks, pains: p.pains, needs: p.needs,
-    journeys: p.journey, journey_map: p.journey_map, trends: p.trends, insights: p.insights, _persona: p };
+    journeys: p.journey, journey_map: p.journey_map, trends: p.trends, insights: p.insights, marketing: p.marketing, _persona: p };
 }
 // Tabs whose content doesn't change with the persona: the scope bar is hidden there.
-const UNSCOPED_TABS = new Set(["orgs", "connectors", "privacy", "goals", "page-mapping", "tasks-setup"]);
+// Setup sections only the roles that may change them can open (the server checks every change too).
+const TAB_ROLE = { connectors: "admin", privacy: "admin", users: "admin", goals: "editor", "page-mapping": "editor", "tasks-setup": "editor" };
+const UNSCOPED_TABS = new Set(["orgs", "connectors", "privacy", "goals", "page-mapping", "tasks-setup", "users"]);
 const scoped = () => !UNSCOPED_TABS.has(currentTab);
 function scopeName() { const p = scope !== "all" && persona(scope); return p ? `${p.alias}, ${p.title}` : "All visitors"; }
 
@@ -529,6 +539,7 @@ function render(tab = currentTab) {
   currentTab = tab;
   if (!window.uxaViews) return;
   if (!window.uxaViews[tab] || (tab === "orgs" && !DATA.available.organizations)) tab = "overview";
+  if (TAB_ROLE[tab] && !window.uxa.can(TAB_ROLE[tab])) tab = "overview";   // a section this account's role can't open
   currentTab = tab;
   renderShell();
   const el = document.createElement(window.uxaViews[tab]); el.data = S(); el.scope = scope; el.item = currentItem;
@@ -559,9 +570,12 @@ function busy(text) {
 }
 
 async function load() {
-  const r = await fetch("/api/analysis");
-  if (!r.ok) throw new Error(`The server answered ${r.status}`);
+  const q = periodQuery();
+  const [r, m] = await Promise.all([fetch(`/api/analysis${q ? `?${q}` : ""}`), fetch("/api/auth/me")]);
+  if (r.status === 401) { location.assign(`/login?next=${encodeURIComponent(location.pathname + location.search)}`); return new Promise(() => {}); }
+  if (!r.ok) throw new Error(r.status === 400 ? (await r.json().catch(() => ({}))).detail || "Bad request" : `The server answered ${r.status}`);
   DATA = await r.json();
+  DATA.me = m.ok ? await m.json() : { enabled: false, user: { role: "viewer" } };
   const mf = (DATA.connectors || []).find((x) => x.id === "mouseflow");
   if (mf && mf.live && mf.live.running && !mfPolling) setTimeout(() => watchMouseflow(mf.live), 0);   // e.g. after a reload
   window.dispatchEvent(new CustomEvent("uxa:data", { detail: DATA }));
@@ -699,8 +713,21 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") $tip.hidde
 // Bridge for the app shell: it navigates through here and learns about every render from "uxa:render".
 window.uxa = {
   data: () => DATA,
-  state: () => ({ tab: currentTab, scope, item: currentItem }),
-  navigate(tab, id = scope, item = "") { scope = resolvePersona(id); currentItem = item || ""; render(tab); },
+  /** the signed-in account ({enabled, user: {name, email, role}}); without accounts the app is open */
+  me: () => (DATA && DATA.me) || { enabled: false, user: { role: "admin" } },
+  can: (role) => { const r = ((DATA && DATA.me && DATA.me.user) || { role: "admin" }).role; const rank = { viewer: 0, editor: 1, admin: 2 }; return (rank[r] ?? 0) >= rank[role]; },
+  state: () => ({ tab: currentTab, scope, item: currentItem, period }),
+  periodQuery: () => periodQuery(),
+  async navigate(tab, id = scope, item = "", p = period) {
+    if ((p || "") !== period) {
+      const before = period;
+      period = p || "";
+      busy("Calculating the numbers for this period");
+      try { await load(); } catch (err) { period = before; ui.snackbar(`Could not load that period: ${err.message}`); }
+      finally { busy(null); }
+    }
+    scope = resolvePersona(id); currentItem = item || ""; render(tab);
+  },
   slug: (id) => { const p = persona(id); return p ? personaSlug(p) : id; },
   scoped: (tab) => !UNSCOPED_TABS.has(tab),
   avatar: (p, size) => avatar(p, size),
@@ -718,6 +745,7 @@ window.uxa = {
   currentTab = tab || "overview";
   scope = (tab === "personas" && item) || new URLSearchParams(location.search).get("persona") || "all";
   currentItem = tab !== "personas" ? item : "";
+  period = new URLSearchParams(location.search).get("period") || "";
 }
 load().then(() => render(currentTab)).catch((err) => {
   $app.innerHTML = `<p class="warnbox"><strong>Could not load the analysis.</strong> ${esc(err.message)}. Check the terminal where the server runs.</p>`;
