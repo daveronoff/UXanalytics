@@ -582,9 +582,51 @@ class Engine:
     EVENT_KINDS = ("campaign", "release", "other")
 
     def logged_events(self) -> list[dict]:
-        """Every logged event; the ones logged in the app carry editable=True."""
+        """Every logged event; the ones logged in the app carry editable=True. What an event is meant
+        to change (its targets: tasks and pages) can be set for any event, also one from a data source."""
         app_ids = {a["id"] for a in self.store.get_kv("app_events", []) or []}
-        return [{**a, "editable": a["id"] in app_ids} for a in self.store.annotations()]
+        return [{**a, "editable": a["id"] in app_ids} for a in self._annotations()]
+
+    def _annotations(self) -> list[dict]:
+        """Logged events with the targets the team set in the app laid over the ones they came with."""
+        own = self.store.get_kv("event_targets", {}) or {}
+        return [{**a, "targets": own[a["id"]]} if a["id"] in own else a for a in self.store.annotations()]
+
+    def set_event_targets(self, event_id: str, tasks: list, pages: list) -> dict:
+        """What a release or campaign is meant to change: tasks by id, pages by path (or the start of one)."""
+        if event_id not in {a["id"] for a in self.store.annotations()}:
+            raise ValueError("No such event.")
+        known = {t.id for t in self.taxonomy.tasks}
+        bad = [t for t in tasks or [] if t not in known]
+        if bad:
+            raise ValueError(f"Unknown task: {bad[0]}.")
+        clean_pages = []
+        for raw in pages or []:
+            pth = str(raw or "").strip()
+            if not pth:
+                continue
+            if not pth.startswith("/"):
+                raise ValueError(f"“{pth[:60]}”: a page starts with /, such as /shop/cart.")
+            clean_pages.append((self.taxonomy.normalize(pth).rstrip("/") or "/")[:200])
+        own = self.store.get_kv("event_targets", {}) or {}
+        own[event_id] = {"tasks": list(dict.fromkeys(tasks or []))[:10], "pages": list(dict.fromkeys(clean_pages))[:10]}
+        self.store.set_kv("event_targets", own)
+        self.store.audit("event_targets", {"event": event_id, **own[event_id]})
+        self._cache = None
+        return own[event_id]
+
+    def release_impacts(self) -> list[dict]:
+        """Before/after numbers for every logged event, newest first (cached with the analysis)."""
+        from .analysis.impact import event_impact
+        self.analyze()
+        with self._lock:
+            cache = self._cache
+            if "impact" not in cache:
+                base = cache["base"]
+                cache["impact"] = sorted((event_impact(a, base["sessions"], self.taxonomy, self.settings.k_anon,
+                                                       base["first_day"], base["last_day"]) for a in base["annotations"]),
+                                         key=lambda r: r["start"], reverse=True)
+            return cache["impact"]
 
     def save_events(self, items: list[dict]) -> list[dict]:
         """Replace the events logged in the app (events from a data source are left alone)."""
@@ -626,16 +668,73 @@ class Engine:
             raise ValueError("Choose open, in progress, fixed or verified.")
         if not re.match(r"^[a-z_]+-[0-9a-f]{10}$", pain_id or ""):
             raise ValueError("No such pain.")
+        return self.update_pain(pain_id, {"status": status, "note": note})
+
+    EFFORTS = ("", "S", "M", "L")
+
+    def update_pain(self, pain_id: str, patch: dict) -> dict:
+        """The team's backlog fields for a pain: status, note, owner, effort (S, M, L) and the link to its
+        ticket. Kept apart from the analysis, so they stay when the period changes. Only fields in `patch` change."""
+        if not re.match(r"^[a-z_]+-[0-9a-f]{10}$", pain_id or ""):
+            raise ValueError("No such pain.")
         from . import auth
         who = (auth.current_user.get() or {}).get("name")
         all_ = self.pain_statuses()
-        if status == "open" and not note:
+        cur = dict(all_.get(pain_id) or {"status": "open"})
+        if "status" in patch:
+            if patch["status"] not in self.PAIN_STATUSES:
+                raise ValueError("Choose open, in progress, fixed or verified.")
+            if patch["status"] != cur.get("status"):
+                cur.update(status=patch["status"], since=self.clock().date().isoformat(), by=who)
+        if "note" in patch:
+            cur["note"] = str(patch.get("note") or "")[:300]
+        if "owner" in patch:
+            cur["owner"] = str(patch.get("owner") or "").strip()[:60]
+        if "effort" in patch:
+            if (patch.get("effort") or "") not in self.EFFORTS:
+                raise ValueError("Effort is S, M or L.")
+            cur["effort"] = patch.get("effort") or ""
+        if "ticket" in patch:
+            t = str(patch.get("ticket") or "").strip()
+            if t and not re.match(r"^https://\S+$", t):
+                raise ValueError("The ticket link must start with https://")
+            cur["ticket"] = t[:300]
+        if cur.get("status", "open") == "open" and not any(cur.get(f) for f in ("note", "owner", "effort", "ticket")):
             all_.pop(pain_id, None)
         else:
-            all_[pain_id] = {"status": status, "since": self.clock().date().isoformat(), "note": str(note or "")[:300], "by": who}
+            all_[pain_id] = cur
         self.store.set_kv("pain_status", all_)
-        self.store.audit("pain_status", {"pain": pain_id, "status": status})
+        self.store.audit("pain_updated", {"pain": pain_id, **{f: patch[f] for f in ("status", "owner", "effort", "ticket") if f in patch}})
         return all_
+
+    # ------------------------------------------------------------------ issue tracker (backlog links)
+
+    TRACKERS = ("", "jira", "azure")
+
+    def tracker(self) -> dict:
+        return self.store.get_kv("issue_tracker", {}) or {"tool": ""}
+
+    def set_tracker(self, body: dict) -> dict:
+        """Where "Create issue" opens a pre-filled ticket. No token is stored: the browser opens the
+        tracker's own create form, signed in as the person who clicked."""
+        tool = body.get("tool") or ""
+        if tool not in self.TRACKERS:
+            raise ValueError("Choose Jira or Azure DevOps.")
+        if not tool:
+            self.store.set_kv("issue_tracker", {"tool": ""})
+            return self.tracker()
+        url = str(body.get("url") or "").strip().rstrip("/")
+        if not re.match(r"^https://[\w.-]+(:\d+)?(/[\w.~%-]+)*$", url):
+            raise ValueError("Give the address as https://…, such as https://yourcompany.atlassian.net or https://dev.azure.com/yourorg.")
+        project, itype = str(body.get("project") or "").strip()[:80], str(body.get("issue_type") or "").strip()[:60]
+        if tool == "jira" and not (project.isdigit() and itype.isdigit()):
+            raise ValueError("For Jira, enter the project's ID and the issue type's ID (numbers, see the help below).")
+        if tool == "azure" and not (project and itype):
+            raise ValueError("For Azure DevOps, enter the project name and the work item type, such as Bug.")
+        cfg = {"tool": tool, "url": url, "project": project, "issue_type": itype}
+        self.store.set_kv("issue_tracker", cfg)
+        self.store.audit("tracker_saved", {"tool": tool})
+        return cfg
 
     def pain_recordings(self, pain_id: str, start: Optional[date] = None, end: Optional[date] = None,
                         connector=None) -> dict:
@@ -859,7 +958,7 @@ class Engine:
         return {
             "now": now, "sessions": sessions, "profiles": profiles, "personas": personas, "built": built,
             "registry": registry, "log": log, "cards": cards, "engaged": engaged,
-            "annotations": self.store.annotations(),
+            "annotations": self._annotations(),
             "demographics": self.store.get_kv("demographics"),
             "has_clicks": any(e.props.get("source") == "mouseflow" for s in sessions[:3000] for e in s.events),
             "has_survey": any(p.declared for p in plist),
@@ -977,7 +1076,7 @@ class Engine:
             "who": who,
             "tasks": agg.task_stats(plist, tax, k, log, role=role),
             "pains": agg.pain_stats(plist, tax, k, log),
-            "needs": agg.need_stats(plist, k, log),
+            "needs": agg.need_stats(plist, k, log, tax=tax),
             "journeys": agg.journey_stats(plist, k, log),
             "journey_map": agg.journey_map(plist, tax, k, log, baseline),
             "trends": trend_stats({p.visitor_id: p for p in history}, tax, k, personas or [], annotations,

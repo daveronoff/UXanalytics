@@ -14,6 +14,11 @@ site:
   name: Miltenyi Biotec DE-en (synthetic demo data)
   domain: miltenyibiotec.com
   locale_prefix: "^/[A-Z]{2}-[a-z]{2}(?=/|$)"
+  # how brand names and acronyms are written when the app turns addresses and search terms into words
+  words: {macs: MACS, clinimacs: CliniMACS, macsquant: MACSQuant, macsima: MACSima, stemmacs: StemMACS,
+          macsprep: MACSprep, macsxpress: MACSxpress, gentlemacs: gentleMACS, autmacs: autoMACS, automacs: autoMACS,
+          prodigy: Prodigy, tyto: Tyto, transact: TransAct, treg: Treg, tregs: Tregs, lrs: LRS, miltenyi: Miltenyi, t: T, nk: NK, b: B,
+          eprocurement: e-procurement}
 
 # evidence_cap: the highest confidence a role can reach from behaviour alone (default 0.7).
 # Only unambiguous content (careers, purchase-order upload) justifies more.

@@ -58,8 +58,8 @@ function S() {
 }
 // Tabs whose content doesn't change with the persona: the scope bar is hidden there.
 // Setup sections only the roles that may change them can open (the server checks every change too).
-const TAB_ROLE = { connectors: "admin", privacy: "admin", users: "admin", alerts: "admin", goals: "editor", "page-mapping": "editor", "tasks-setup": "editor" };
-const UNSCOPED_TABS = new Set(["orgs", "connectors", "privacy", "goals", "page-mapping", "tasks-setup", "users", "alerts"]);
+const TAB_ROLE = { connectors: "admin", privacy: "admin", users: "admin", alerts: "admin", tracker: "admin", goals: "editor", "page-mapping": "editor", "tasks-setup": "editor" };
+const UNSCOPED_TABS = new Set(["orgs", "connectors", "privacy", "goals", "page-mapping", "tasks-setup", "users", "alerts", "releases", "tracker"]);
 const scoped = () => !UNSCOPED_TABS.has(currentTab);
 function scopeName() { const p = scope !== "all" && persona(scope); return p ? `${p.alias}, ${p.title}` : "All visitors"; }
 
@@ -538,8 +538,10 @@ let drawnTab = null;   // the section on screen, to tell a change of section fro
 function render(tab = currentTab) {
   currentTab = tab;
   if (!window.uxaViews) return;
-  if (!window.uxaViews[tab] || (tab === "orgs" && !DATA.available.organizations)) tab = "overview";
-  if (TAB_ROLE[tab] && !window.uxa.can(TAB_ROLE[tab])) tab = "overview";   // a section this account's role can't open
+  // a section that doesn't exist here, or that this account's role can't open: say so, then show the Overview
+  const why = !window.uxaViews[tab] ? "" : tab === "orgs" && !DATA.available.organizations ? "There are no organisations in this data yet, so the Overview is shown instead."
+    : TAB_ROLE[tab] && !window.uxa.can(TAB_ROLE[tab]) ? `Only ${TAB_ROLE[tab]}s can open that page, so the Overview is shown instead.` : null;
+  if (why !== null) { if (why) setTimeout(() => window.uxaUI?.snackbar(why), 300); tab = "overview"; }
   currentTab = tab;
   renderShell();
   const el = document.createElement(window.uxaViews[tab]); el.data = S(); el.scope = scope; el.item = currentItem;
@@ -571,9 +573,18 @@ function busy(text) {
 
 async function load() {
   const q = periodQuery();
-  const [r, m] = await Promise.all([fetch(`/api/analysis${q ? `?${q}` : ""}`), fetch("/api/auth/me")]);
+  // A busy server or a dropped connection gets two quiet retries before anyone sees an error.
+  let r, m;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      [r, m] = await Promise.all([fetch(`/api/analysis${q ? `?${q}` : ""}`), fetch("/api/auth/me")]);
+      if (r.status < 500 || attempt >= 2) break;
+    } catch (err) { if (attempt >= 2) throw new Error("The app can't reach its server. Check your connection and try again"); }
+    await new Promise((ok) => setTimeout(ok, 600 * (attempt + 1)));
+  }
   if (r.status === 401) { location.assign(`/login?next=${encodeURIComponent(location.pathname + location.search)}`); return new Promise(() => {}); }
-  if (!r.ok) throw new Error(r.status === 400 ? (await r.json().catch(() => ({}))).detail || "Bad request" : `The server answered ${r.status}`);
+  if (!r.ok) throw new Error(r.status === 400 ? (await r.json().catch(() => ({}))).detail || "That period isn't available"
+    : "The server couldn't calculate the numbers just now. Try again in a moment; if it keeps happening, tell your admin");
   DATA = await r.json();
   DATA.me = m.ok ? await m.json() : { enabled: false, user: { role: "viewer" } };
   const mf = (DATA.connectors || []).find((x) => x.id === "mouseflow");
@@ -621,7 +632,7 @@ async function uploadExport(id, file, input) {
   try {
     const r = await fetch(`/api/connectors/${encodeURIComponent(id)}/upload?filename=${encodeURIComponent(file.name)}`,
       { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: file });
-    if (!r.ok) { let msg = `The server answered ${r.status}`; try { msg = (await r.json()).detail || msg; } catch (_) { /* not JSON */ } throw new Error(msg); }
+    if (!r.ok) { let msg = `Something went wrong on the server (${r.status}). Try again`; try { msg = (await r.json()).detail || msg; } catch (_) { /* not JSON */ } throw new Error(msg); }
     await load();
     render("connectors");
     afterRender(() => { const card = document.getElementById(`conn-${id}`); if (card) { card.scrollIntoView({ block: "center" }); card.classList.add("fresh"); } });
@@ -747,6 +758,13 @@ window.uxa = {
   currentItem = tab !== "personas" ? item : "";
   period = new URLSearchParams(location.search).get("period") || "";
 }
-load().then(() => render(currentTab)).catch((err) => {
-  $app.innerHTML = `<p class="warnbox"><strong>Could not load the analysis.</strong> ${esc(err.message)}. Check the terminal where the server runs.</p>`;
-});
+function start() {
+  load().then(() => render(currentTab)).catch((err) => {
+    $app.innerHTML = `<div class="warnbox" role="alert"><p><strong>The analysis didn't load.</strong> ${esc(err.message)}.</p>
+      <p><button type="button" class="btn" id="retry-load">Try again</button></p></div>`;
+    document.getElementById("retry-load")?.addEventListener("click", () => {
+      $app.innerHTML = `<p class="muted">Loading the analysis…</p>`; start();
+    });
+  });
+}
+start();

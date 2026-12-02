@@ -101,7 +101,7 @@ class CollectRequest(BaseModel):
 
 
 
-UI_SECTIONS = {"overview", "personas", "journeys", "jobs", "pains", "trends", "marketing", "pages", "alerts", "assumptions", "orgs", "connectors",
+UI_SECTIONS = {"overview", "personas", "journeys", "jobs", "pains", "trends", "marketing", "pages", "releases", "backlog", "tracker", "alerts", "assumptions", "orgs", "connectors",
                "privacy", "goals", "page-mapping", "tasks-setup", "conversions", "users"}
 
 
@@ -529,9 +529,21 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     # ------------------------------------------------------------------ pains: status and "why"
     @app.put("/api/pains/{pain_id}/status", dependencies=[Depends(need("editor"))])
     def put_pain_status(pain_id: str, body: dict = Body(...)) -> dict:
-        """{status: open|in_progress|fixed|verified, note?}"""
+        """{status?: open|in_progress|fixed|verified, note?, owner?, effort?: S|M|L, ticket?: https://…}"""
         try:
-            return {"pain_status": eng.set_pain_status(pain_id, str(body.get("status") or ""), str(body.get("note") or ""))}
+            patch = {f: body[f] for f in ("status", "note", "owner", "effort", "ticket") if f in body}
+            return {"pain_status": eng.update_pain(pain_id, patch)}
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+
+    @app.get("/api/settings/tracker")
+    def get_tracker() -> dict:
+        return eng.tracker()
+
+    @app.put("/api/settings/tracker", dependencies=[Depends(need("admin"))])
+    def put_tracker(body: dict = Body(...)) -> dict:
+        try:
+            return eng.set_tracker(body)
         except ValueError as e:
             raise HTTPException(400, str(e))
 
@@ -593,6 +605,20 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return {"events": eng.save_events(body.get("events") or []), "kinds": list(eng.EVENT_KINDS)}
         except ValueError as e:
             raise HTTPException(400, str(e))
+
+    @app.put("/api/events/{event_id}/targets", dependencies=[Depends(need("editor"))])
+    def put_event_targets(event_id: str, body: dict = Body(...)) -> dict:
+        """{tasks: [task id], pages: ["/path"]}: what a release or campaign is meant to change."""
+        try:
+            return {"targets": eng.set_event_targets(event_id, list(body.get("tasks") or []), list(body.get("pages") or []))}
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+
+    @app.get("/api/releases")
+    def releases() -> dict:
+        """Before/after numbers for every logged release and campaign."""
+        return {"releases": eng.release_impacts(), "k_anonymity": eng.settings.k_anon,
+                "tasks": [{"id": t.id, "label": t.label} for t in eng.taxonomy.tasks]}
 
     @app.get("/api/settings/tasks")
     def get_tasks() -> dict:

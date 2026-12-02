@@ -47,6 +47,20 @@ class TaskDef:
     importance: float | None = None
 
 
+DEFAULT_WORDS = {w.lower(): w for w in (
+    "FAQ", "FAQs", "SDS", "PDF", "GMP", "GLP", "FDA", "EMA", "ISO", "CFR", "PBMC", "PBMCs", "NK", "MSC", "MSCs", "DNA", "RNA",
+    "CAR", "TCR", "CDMO", "SOP", "SOPs", "CoA", "QC", "QA", "iPSC", "iPSCs", "ELISA", "PCR", "qPCR", "UK", "US", "USA", "EU", "AI", "API", "CRM", "B2B", "PO", "HR", "IT")}
+
+
+def _word(w: str, words: dict[str, str]) -> str:
+    lw = w.lower()
+    if lw in words:
+        return words[lw]
+    if re.fullmatch(r"[a-z]{1,4}\d+[a-z]?", lw):    # cd4, cd34, il2: marker names are upper case
+        return lw.upper()
+    return w
+
+
 class Taxonomy:
     def __init__(self, data: dict[str, Any]):
         self.raw = data
@@ -78,6 +92,9 @@ class Taxonomy:
         groups = data.get("topic_groups", {})
         self.topic_groups: dict[str, set[str]] = {g: set(groups.get(g, [])) for g in
                                                   ("decision", "gatekeeper", "user", "expertise", "intent")}
+        # How words in page addresses and search terms are written (brand names, acronyms): the defaults
+        # below plus the site's own `site.words` map in taxonomy.yaml.
+        self.words: dict[str, str] = {**DEFAULT_WORDS, **{str(k).lower(): str(v) for k, v in (self.site.get("words") or {}).items()}}
         prefix = self.site.get("locale_prefix")
         self._prefix_re = re.compile(prefix) if prefix else None
         self.referrer_roles: dict[str, dict[str, float]] = data.get("referrer_role_signals", {})
@@ -142,6 +159,31 @@ class Taxonomy:
     def role_needs(self, role: str | None) -> set[str]:
         """Needs on pages that count as evidence for this role (page rules with a weight for it)."""
         return {n for p in self.pages if p.roles.get(role or "", 0) > 0 for n in p.needs}
+
+    def display_words(self, text: str) -> str:
+        """Write known acronyms and brand names the way they are spelled: "cd4 microbeads" -> "CD4 microbeads"."""
+        return re.sub(r"[A-Za-z][A-Za-z0-9]*", lambda m: _word(m.group(0), self.words), text)
+
+    def page_name(self, path: str) -> str:
+        """A readable name for a page address: its last part without the file ending, in words.
+        /products/cd4-microbeads-human.html -> "CD4 microbeads human"; /shop/cart -> "Cart"; / -> "Home page"."""
+        parts = [x for x in re.split(r"[/?#]", path or "") if x]
+        if not parts:
+            return "Home page"
+        last = re.sub(r"\.(html?|php|aspx?)$", "", parts[-1])
+        if last in ("index", "default", "overview") and len(parts) > 1:
+            last = parts[-2]
+        words = re.sub(r"[-_]+", " ", last).strip() or path
+        named = self.display_words(words)
+        return named[:1].upper() + named[1:]
+
+    def where_label(self, where: str) -> str:
+        """A pain's place in words: "/shop/cart (shop cart and checkout)" -> '“Cart” (shop cart and checkout)'."""
+        m = re.match(r"^(/\S*)(?: \((.+)\))?$", where or "")
+        if not m:
+            return self.display_words(where) if where.startswith("search: ") else where
+        name = self.page_name(m.group(1))
+        return f"“{name}” ({m.group(2)})" if m.group(2) else f"“{name}”"
 
     def normalize(self, url: str) -> str:
         """Path without query string and without the locale prefix (e.g. /DE-en)."""

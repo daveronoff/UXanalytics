@@ -441,6 +441,7 @@ timeline:
     end: 0
     friction: [[/shop/cart, form_error, 2.4]]
     conversions: {purchase: 0.75}
+    targets: {tasks: [order_online], pages: [/shop/cart]}
   - id: car_t_series
     label: "Campaign: European CAR T event series"
     kind: campaign
@@ -448,12 +449,14 @@ timeline:
     end: 42
     volume: {cgt_manufacturing: 2.2}
     conversions: {event_registration: 2.5}
+    targets: {tasks: [book_training]}
   - id: spectra_viewer_fix
     label: Spectra Viewer fix released
     kind: release
     start: 20
     end: 0
     friction: [[/resources/tools/spectra-viewer.html, dead_click, 0.15], [/resources/tools/spectra-viewer.html, error, 0.1]]
+    targets: {tasks: [design_panel], pages: [/resources/tools/spectra-viewer]}
   - id: year_end_budget
     label: Year-end budget spending
     kind: season
@@ -461,3 +464,4 @@ timeline:
     end: 0
     volume: {procurement: 1.8, lab_head: 1.4}
     conversions: {po_upload: 1.3, generate_lead: 1.2}
+    targets: {tasks: [procurement_order]}

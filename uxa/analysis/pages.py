@@ -88,7 +88,7 @@ def page_stats(profiles: Iterable[Profile], tax: Taxonomy, k: int, segment: Opti
         rule = tax.page(path)
         secs = sorted(seconds[path])
         rows.append({
-            "path": path, "topic": rule.topic if rule else None, "stage": rule.stage if rule else None,
+            "path": path, "name": tax.page_name(path), "topic": rule.topic if rule else None, "stage": rule.stage if rule else None,
             "visitors": len(vis), "views": views[path],
             "entries": entries[path], "exit_rate": round(exits[path] / views[path], 3) if views[path] else None,
             "seconds": round(secs[len(secs) // 2]) if len(secs) >= k else None,

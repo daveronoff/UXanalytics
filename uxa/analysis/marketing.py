@@ -2,12 +2,15 @@
 whether those visits reach a goal. Cohort-level and k-anonymous like everything else: a row with
 fewer than k visitors is left out, and so is any persona share inside a row below k.
 
-Attribution is deliberately simple and stated in the app: a visit counts for the channel,
-source, campaign and landing page it arrived with, and converts when that same visit reaches a
-goal (Setup > Goals). No cross-visit attribution model, so the numbers can be checked by hand.
+A visit counts for the channel, source, campaign and landing page it arrived with; a visitor counts for
+every row one of their visits arrived through. Each row's key conversion rate uses the app's one definition
+(share of these visitors who reached a key conversion in the period, in any visit), so the rows sit around the
+headline rate instead of all below it. The share that converted in a visit from that row itself (last touch)
+is shown next to it. No other attribution model, so the numbers can be checked by hand.
 """
 from __future__ import annotations
 
+import re
 from collections import Counter, defaultdict
 from typing import Iterable, Optional
 
@@ -21,6 +24,7 @@ def _row(sessions: list, tax: Taxonomy, k: int, persona_of: dict[str, tuple[str,
     vis = {p.visitor_id for p, _ in sessions}
     if len(vis) < k:
         return None
+    conv_any = {p.visitor_id for p, _ in sessions if p.converted}
     conv = {p.visitor_id for p, s in sessions if any(tax.goal(e) for e in s.events)}
     single = sum(1 for _, s in sessions if len(s.pageviews) <= 1)
     pages = sum(len(s.pageviews) for _, s in sessions)
@@ -31,8 +35,9 @@ def _row(sessions: list, tax: Taxonomy, k: int, persona_of: dict[str, tuple[str,
     return {
         "visitors": len(vis), "visits": len(sessions),
         "share": round(len(vis) / all_visitors, 3) if all_visitors else 0,
-        "converted": len(conv) if len(conv) >= k or not conv else None,
-        "conversion_rate": round(len(conv) / len(vis), 3),
+        "converted": len(conv_any) if len(conv_any) >= k or not conv_any else None,
+        "conversion_rate": round(len(conv_any) / len(vis), 3),
+        "conversion_rate_in_visit": round(len(conv) / len(vis), 3),
         "single_page_rate": round(single / len(sessions), 3),
         "pages_per_visit": round(pages / len(sessions), 1),
         "personas": mix,
@@ -53,6 +58,12 @@ def _table(groups: dict[str, list], tax: Taxonomy, k: int, log: Optional[Suppres
         rows.append(r)
     rows.sort(key=lambda r: -r["visitors"])
     return rows[:limit]
+
+
+def _campaign_name(tag: str, tax: Taxonomy) -> str:
+    """A utm_campaign tag in words: "macs-cell-separation-hero-days" -> "MACS cell separation hero days"."""
+    words = tax.display_words(re.sub(r"[-_+]+", " ", tag or "").strip())
+    return words[:1].upper() + words[1:] if words else tag
 
 
 def marketing_stats(profiles: Iterable[Profile], tax: Taxonomy, k: int, log: Optional[SuppressionLog],
@@ -82,12 +93,13 @@ def marketing_stats(profiles: Iterable[Profile], tax: Taxonomy, k: int, log: Opt
         days = sorted(s.started_at.date() for _, s in ss)
         land = Counter(tax.normalize(next((e.url for e in s.events if e.type == "pageview"), "")) for _, s in ss)
         top = next((u for u, c in land.most_common(1) if u and c >= k), None)
-        return {"first_day": days[0].isoformat(), "last_day": days[-1].isoformat(), "landing_page": top,
+        return {"name": _campaign_name(_key, tax), "first_day": days[0].isoformat(), "last_day": days[-1].isoformat(),
+                "landing_page": top, "landing_name": tax.page_name(top) if top else None,
                 **channel_of(_key, ss)}
 
     def landing_extra(key, ss):
         rule = tax.page(key)
-        return {"topic": rule.topic if rule else None, "stage": rule.stage if rule else None, **channel_of(key, ss)}
+        return {"name": tax.page_name(key), "topic": rule.topic if rule else None, "stage": rule.stage if rule else None, **channel_of(key, ss)}
 
     return {
         "visitors": n,

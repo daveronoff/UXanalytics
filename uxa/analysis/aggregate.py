@@ -117,7 +117,7 @@ def task_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionL
             "median_steps": med([a.steps for a in atts]),
             "median_seconds": med([a.seconds for a in atts]),
             "friction_per_attempt": round(mean(a.friction for a in atts), 2),
-            "top_exit_pages": [{"url": u, "visitors": n} for u, n in list(exit_pages.items())[:5]],
+            "top_exit_pages": [{"url": u, "visitors": n, "name": _exit_name(u, tax)} for u, n in list(exit_pages.items())[:5]],
             "success_drivers": [{"topic": tp, "lift": round(l, 2)} for tp, l in drivers[:4] if l > 0.05],
             "job": jtbd_statement(t.job, t.job.get("situation") or tax.situation(situation_channel, role)),
             "job_dimension": t.job.get("dimension", "functional"),
@@ -218,7 +218,7 @@ def pain_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionL
             "path": paths.get((sig, where)),
             "visitors": len(vis), "share": round(share, 3), "events": count[(sig, where)],
             "severity": round(100 * share * FRICTION_WEIGHT[sig], 1),
-            "statement": pain_statement(sig, where),
+            "statement": pain_statement(sig, where, tax),
             "impact": impact(sig, where, vis),
             # how we know: measured by a tool, or derived from GA4 behaviour by a rule
             "basis": "measured" if (sig, where) in measured else "derived",
@@ -243,11 +243,25 @@ def _page_key(url: str, tax: Taxonomy) -> str:
     return f"{path} ({r.topic})" if r else path
 
 
+def _exit_name(url: str, tax: Taxonomy) -> str:
+    """An exit page in words; the k-anonymity bucket keeps its own label."""
+    if not url or not url.startswith("/") and "://" not in url:
+        return url
+    return tax.page_name(tax.normalize(url))
+
+
 def _task_label(task_id: str, tax: Taxonomy) -> str:
     return next((t.label for t in tax.tasks if t.id == task_id), task_id)
 
 
-def pain_statement(sig: str, where: str) -> str:
+def pain_statement(sig: str, where: str, tax: Taxonomy | None = None) -> str:
+    """The pain in one sentence. With the taxonomy, pages are named in words instead of addresses."""
+    if tax is not None:
+        if sig == "task_fail":
+            task, _, page = where.partition(" → left at ")
+            where = f"{task} → left at {tax.where_label(page)}"
+        else:
+            where = tax.where_label(where)
     return {
         "rage_click": f"Something on {where} doesn't respond the way people expect, so they click repeatedly.",
         "dead_click": f"People on {where} expect elements to be clickable that aren't.",
@@ -268,7 +282,7 @@ def pain_statement(sig: str, where: str) -> str:
 # ------------------------------------------------------------------ needs
 
 def need_stats(profiles: list[Profile], k: int, log: SuppressionLog | None = None,
-               min_coverage: float = DECLARED_MIN_COVERAGE) -> dict:
+               min_coverage: float = DECLARED_MIN_COVERAGE, tax: Taxonomy | None = None) -> dict:
     need_vis: dict[str, set] = defaultdict(set)
     term_vis: dict[str, set] = defaultdict(set)
     gap_vis: dict[str, set] = defaultdict(set)
@@ -296,13 +310,24 @@ def need_stats(profiles: list[Profile], k: int, log: SuppressionLog | None = Non
         safe.pop("", None)
         return [{key: kk, "visitors": vv, "share": round(vv / n, 3)} for kk, vv in safe.items()]
 
+    # A single word that almost only appears inside one longer phrase ("cd4" in "cd4 microbeads") is the
+    # same search counted twice: keep the phrase.
+    terms = sorted(table(term_vis, "search_term", "term"), key=lambda r: -r["visitors"])
+    phrases = [r for r in terms if " " in r["term"]]
+    terms = [r for r in terms if " " in r["term"] or not any(
+        r["term"] in ph["term"].split() and ph["visitors"] >= 0.8 * r["visitors"] for ph in phrases)]
+    say = tax.display_words if tax is not None else (lambda x: x)
+    for r in terms:
+        r["label"] = say(r["term"])
+    gaps = table(zero_vis, "content_gap", "query")[:10] if zero_vis else _search_gaps(gap_vis, searched_vis, k, n, log)
+    for r in gaps:
+        r["label"] = say(r["query"])
     return {
         "content_needs": table(need_vis, "need")[:12],
-        "search_terms": table(term_vis, "search_term", "term")[:15],
+        "search_terms": terms[:15],
         # with a result count (site search tracking) we know a search found nothing; with plain
         # GA4 we only see people rewording the search or leaving after it
-        "content_gaps": table(zero_vis, "content_gap", "query")[:10] if zero_vis
-        else _search_gaps(gap_vis, searched_vis, k, n, log),
+        "content_gaps": sorted(gaps, key=lambda r: -r["visitors"]),
         "content_gaps_basis": "measured" if zero_vis else "derived",
         "declared_goals": table(goal_vis, "declared_goal")[:10]
         if len({v for vs in goal_vis.values() for v in vs}) >= min_coverage * n else [],
@@ -565,7 +590,7 @@ def journey_map(profiles: list[Profile], tax: Taxonomy, k: int, log: Suppression
             "emotion": max(0.5, emotion_score(ratio, fs["band"])) if share < fs["floor"] else emotion_score(ratio, fs["band"]),
             "median_seconds_per_page": round(sorted(dwell[st])[len(dwell[st]) // 2]) if dwell[st] else None,
             "pain": {"signal": pains[0][0], "signal_label": FRICTION_LABELS[pains[0][0]], "where": pains[0][1],
-                     "visitors": pains[0][2], "statement": pain_statement(pains[0][0], pains[0][1])} if pains else None,
+                     "visitors": pains[0][2], "statement": pain_statement(pains[0][0], pains[0][1], tax)} if pains else None,
             "next": [{"to": b, "visitors": c, "share": round(c / nxt_total, 3)} for b, c in nxt[:3]],
             "converted_later": round(len(converted_after[st]) / len(vis), 3),
         })

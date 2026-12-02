@@ -103,7 +103,7 @@ export class UxaPersonas extends LightView {
             : html`<p class="m3-supporting">No pain clears the threshold.</p>`}</section>
         <section class="m3-card">${cardHead("book-open", "Needs", raw(H.ev(p.claims.needs)))}${raw(H.bars(p.needs.content_needs.filter((n: Data) => n.core !== false).slice(0, 6), { value: "share", fmt: (v: number) => H.pct(v), max: 1, color: col }))}
           ${alsoSeen(p.needs.content_needs.filter((n: Data) => n.core === false).slice(0, 3), H)}
-          ${p.needs.content_gaps.length ? html`<p class="m3-note">${icon("search-x", "sm")} Searches that don't find anything: ${p.needs.content_gaps.slice(0, 4).map((g: Data) => `“${g.query}”`).join(", ")}</p>` : nothing}</section>
+          ${p.needs.content_gaps.length ? html`<p class="m3-note">${icon("search-x", "sm")} ${p.needs.content_gaps_basis === "measured" ? "Searches that find nothing" : "Searches they struggle with"}: ${p.needs.content_gaps.slice(0, 4).map((g: Data) => `“${g.label || g.query}”`).join(", ")}</p>` : nothing}</section>
       </div>`;
       case 2: return html`<section class="m3-card">${cardHead("route", "Journey at a glance")}
         <ol class="m3-stage-chain">${p.journey_map.stages.map((s: Data) => html`<li class="m3-stage">
