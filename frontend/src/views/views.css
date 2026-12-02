@@ -1,7 +1,8 @@
 /* Material 3 views. Light DOM, so these are global; every value comes from the M3 tokens.
    Spacing is on the 4dp grid: 8 inside groups, 16 between items, 24 between panes and sections. */
 
-uxa-overview, uxa-personas, uxa-journeys, uxa-jobs, uxa-pains, uxa-trends, uxa-assumptions, uxa-orgs, uxa-connectors, uxa-privacy, uxa-goals, uxa-page-mapping { display: grid; gap: 24px; min-width: 0; }
+/* every page (all views extend LightView, which adds .m3-view): 24 between the header, banners and cards */
+.m3-view { display: grid; gap: 24px; min-width: 0; align-content: start; }
 
 /* ---------------------------------------------------------------- type helpers */
 .m3-headline { font-family: var(--md-sys-typescale-headline-large-font); font-size: var(--md-sys-typescale-headline-large-size);

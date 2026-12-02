@@ -26,6 +26,8 @@ export class LightView extends LitElement {
   /** something inside the section, such as the task id on /jobs/<task id> */
   item = "";
   createRenderRoot() { return this; }
+  /** every page gets the same vertical rhythm from one class (views.css .m3-view) */
+  connectedCallback() { super.connectedCallback(); this.classList.add("m3-view"); }
   /** go to a section, optionally changing the persona focus; `from` morphs into the persona's detail */
   go(tab: string, scope?: string, from?: Element | null, item = "") {
     containerTransform(from, () => { legacy()?.navigate(tab, scope, item); window.scrollTo(0, 0); }, ".m3-detail .m3-hero");

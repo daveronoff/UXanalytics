@@ -3545,6 +3545,9 @@ var H = () => V().h, U = (e) => e ? w(e) : S, W = (e, t = "", n = !1) => w(ICON(
 	createRenderRoot() {
 		return this;
 	}
+	connectedCallback() {
+		super.connectedCallback(), this.classList.add("m3-view");
+	}
 	go(e, t, n, r = "") {
 		Dr(n, () => {
 			V()?.navigate(e, t, r), window.scrollTo(0, 0);
@@ -6222,7 +6225,7 @@ var Pa = (e) => Q(e).split("\n"), Fa = class extends Li {
       <section class="m3-card m3-banner">${W("info")}<p>A task starts on the first page of a visit that matches a start pattern. It succeeds when the
         <strong>same visit</strong> reaches one of its goals, events or success pages. Goals come from <a href="/goals" data-tab-link="goals">Setup › Goals</a>,
         so a page goal such as an order confirmation also works with Mouseflow alone.</p></section>
-      ${t.map((t, n) => this.task(t, n, e))}
+      <div class="m3-stack">${t.map((t, n) => this.task(t, n, e))}</div>
       <div class="m3-actions"><md-text-button @click=${() => this.add()}><span slot="icon">${W("add")}</span>Add a task</md-text-button></div>
       ${e.customised ? b`<section class="m3-card m3-banner">${W("info")}<p>Tasks were changed in the app. The site file (<code>taxonomy.yaml</code>) still holds the originals.</p>
         <md-text-button @click=${() => this.reset()}>Reset to the site file</md-text-button></section>` : S}
