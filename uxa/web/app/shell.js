@@ -4887,8 +4887,8 @@ var Yi = {
         <div><h3 class="m3-subhead">Matched to the data</h3>${r.matched.length ? C`<ul class="m3-list dense">${r.matched.map((e) => {
 			let n = t.persona(e.persona);
 			return n ? C`<li class="m3-list-item">
-            <span class="m3-lead tone-positive">${q("circle-check")}</span><div class="m3-list-text"><div>${o(n)}</div>${e.topic == null ? T : C`<div class="m3-list-supporting">${Qr(e)}</div>`}</div>
-            <span class="m3-trailing m3-fit" title="Match score ${e.fit.toFixed(2)} on a 0 to 1 scale"><strong>${Xr(e.fit)}</strong> ${Zr(e.fit)}</span></li>` : T;
+            <span class="m3-lead tone-positive">${q("circle-check")}</span><div class="m3-list-text"><div class="m3-fit-line">${o(n)}<span class="m3-fit" title="Match score ${e.fit.toFixed(2)} on a 0 to 1 scale"><strong>${Xr(e.fit)}</strong> ${Zr(e.fit)}</span></div>
+            ${e.topic == null ? T : C`<div class="m3-list-supporting">${Qr(e)}</div>`}</div></li>` : T;
 		})}</ul>` : C`<p class="m3-supporting">None.</p>`}</div>
         <div><h3 class="m3-subhead">Not found in the data</h3>${i.length ? C`<ul class="m3-list dense">${i.map((e) => C`<li class="m3-list-item">
             <span class="m3-lead tone-negative">${q("circle-x")}</span><div class="m3-list-text"><div class="m3-list-headline wrap"><strong>${e.name}</strong>${e.title ? `, ${e.title}` : ""}</div>
