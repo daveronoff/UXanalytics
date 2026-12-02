@@ -66,6 +66,10 @@ IBAN_RE = re.compile(r"\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}\b")
 CARD_RE = re.compile(r"\b(?:\d[ -]?){13,19}\b")
 UUIDISH_RE = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b", re.I)
 LONG_ID_RE = re.compile(r"(?<=/)\d{5,}(?=/|$)")
+# Product catalog (order) numbers such as 130-123-154: three groups of three digits joined by
+# dashes. They look like a phone number to PHONE_RE but name a product, not a person, so they
+# are kept. Phone numbers are not written in this exact 3-3-3 shape.
+CATALOG_NO_RE = re.compile(r"\d{3}-\d{3}-\d{3}")
 
 # Query parameters that commonly carry personal data or secrets.
 PII_PARAMS = {
@@ -83,7 +87,7 @@ def scrub_text(text: str) -> str:
     text = EMAIL_RE.sub("[email]", text)
     text = IBAN_RE.sub("[iban]", text)
     text = CARD_RE.sub("[number]", text)
-    text = PHONE_RE.sub("[phone]", text)
+    text = PHONE_RE.sub(lambda m: m.group(0) if CATALOG_NO_RE.fullmatch(m.group(0)) else "[phone]", text)
     return text
 
 

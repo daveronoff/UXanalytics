@@ -14,6 +14,9 @@ from .privacy.policy import validate_taxonomy_tags
 STAGES = ["awareness", "consideration", "decision", "onboarding", "adoption", "support", "retention"]
 
 
+_CATALOG_NO = re.compile(r"\d{3}-\d{3}-\d{3}")  # e.g. 130-123-154, see uxa.privacy.core
+
+
 @dataclass
 class PageRule:
     pattern: re.Pattern
@@ -171,6 +174,12 @@ class Taxonomy:
         if not parts:
             return "Home page"
         last = re.sub(r"\.(html?|php|aspx?)$", "", parts[-1])
+        if _CATALOG_NO.fullmatch(last):
+            # /search/130-123-154: a product catalog number typed into search (or a redirect link)
+            return f"Catalog number search: {last}" if "search" in parts[:-1] else f"Catalog number {last}"
+        if last == "[phone]" and "search" in parts[:-1]:
+            # Older data: before catalog numbers were kept, privacy masking replaced them with [phone]
+            return "Catalog number search (number hidden)"
         if last in ("index", "default", "overview") and len(parts) > 1:
             last = parts[-2]
         words = re.sub(r"[-_]+", " ", last).strip() or path
