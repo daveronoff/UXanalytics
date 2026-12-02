@@ -186,7 +186,7 @@ privacy notice.
 
 | Source | What it adds | Setup |
 |---|---|---|
-| **GA4 → BigQuery export** | Event-level journeys, tasks, searches, conversions; Consent Mode state per event | Link BigQuery in GA4 admin, then `GA4_BQ_PROJECT`, `GA4_BQ_DATASET`, `pip install google-cloud-bigquery`, `python -m uxa sync --source ga4` |
+| **GA4 → BigQuery export** | Event-level journeys, tasks, searches, conversions; Consent Mode state per event | Link BigQuery in GA4 admin (daily export), then `GA4_BQ_PROJECT`, `GA4_BQ_DATASET` and `GA4_BQ_CREDENTIALS_JSON` (key of a service account with BigQuery Data Viewer on the dataset and BigQuery Job User on the project; on a laptop `GOOGLE_APPLICATION_CREDENTIALS` works too), then Sync now or `python -m uxa sync --source ga4` |
 | **GA4 Data API** | Google's own aggregated gender/age/interest reports (needs Google Signals) | `GA4DemographicsConnector(property_id)`, `pip install google-analytics-data` |
 | **Mouseflow** | Friction signals: rage/dead clicks, u-turns, form analytics, friction score | Set `MOUSEFLOW_EMAIL` (account e-mail), `MOUSEFLOW_API_KEY`, `MOUSEFLOW_WEBSITE_ID` (id or domain) and `MOUSEFLOW_REGION=eu` on the server. The daily sync then pulls it; **Connectors → Mouseflow** has *Test connection* and *Pull now*. CLI: `python -m uxa sync --source mouseflow` |
 | **Anything else** (Matomo, Piwik PRO, Hotjar, Amplitude, server logs, your warehouse) | Event-level data in a simple schema | Export to JSONL/CSV as described in `uxa/connectors/file.py`, then `python -m uxa sync --source file --path events.jsonl` |

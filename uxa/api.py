@@ -334,7 +334,8 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         elif req.source == "ga4":
             from .connectors.ga4 import GA4BigQueryConnector
             conn = GA4BigQueryConnector(o.get("project") or os.environ["GA4_BQ_PROJECT"],
-                                        o.get("dataset") or os.environ["GA4_BQ_DATASET"])
+                                        o.get("dataset") or os.environ["GA4_BQ_DATASET"],
+                                        key_events=eng.taxonomy.key_conversions or ())
         else:
             from .connectors.file import FileConnector
             conn = FileConnector(o["path"], name=o.get("name", "file"))
