@@ -2,6 +2,7 @@
 k-anonymous, JSON-serialisable results. Used both site-wide and per persona."""
 from __future__ import annotations
 
+import math
 import re
 from collections import Counter, defaultdict
 from statistics import mean
@@ -369,26 +370,82 @@ def metric_stats(profiles: list[Profile], k: int, min_coverage: float = DECLARED
 
 # ------------------------------------------------------------------ journey map
 
-EMOTION = [(0.06, "positive"), (0.14, "neutral"), (9e9, "frustrated")]
-# Mood score from -2 to +2 for the emotion curve, linear between these (friction per page, score) points.
-# The thresholds above sit at +0.5 and -0.5, so the curve and the feeling label always agree.
-EMOTION_CURVE = [(0.0, 2.0), (0.06, 0.5), (0.14, -0.5), (0.25, -2.0)]
+# "How it feels" compares each stage with the site's own baseline instead of a fixed cutoff, because
+# how many friction signals a site produces depends mostly on the tools measuring it (Mouseflow records
+# far more than GA4 lets us derive). A visitor *struggled* in a stage when the severity-weighted friction
+# they hit there (FRICTION_WEIGHT: a rage click 1.0, a quick exit 0.3, ...) reaches `struggle_at`.
+# The stage's struggle share is then compared with the share across all stages and visitors of the site:
+#   ratio <= 1 / band   positive (clearly fewer people struggle than usual)
+#   ratio >= band       frustrated (clearly more)
+#   otherwise           neutral
+# Stages where almost nobody struggles (below `floor`) are positive whatever the ratio.
+# All three can be set per site in taxonomy.yaml under `feeling:`.
+FEELING_DEFAULTS = {"struggle_at": 1.0, "band": 1.25, "floor": 0.02}
 
 
-def emotion_score(rate: float) -> float:
-    """Friction signals per page -> mood from +2 (smooth) to -2 (frustrating)."""
-    if rate <= EMOTION_CURVE[0][0]:
-        return EMOTION_CURVE[0][1]
-    for (r0, s0), (r1, s1) in zip(EMOTION_CURVE, EMOTION_CURVE[1:]):
-        if rate <= r1:
-            return round(s0 + (s1 - s0) * (rate - r0) / (r1 - r0), 2)
-    return EMOTION_CURVE[-1][1]
+def feeling_settings(tax: Taxonomy | None) -> dict:
+    return {**FEELING_DEFAULTS, **(getattr(tax, "feeling", None) or {})}
 
 
-def journey_map(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionLog | None = None) -> dict:
+def emotion_score(ratio: float, band: float = FEELING_DEFAULTS["band"]) -> float:
+    """Struggle share relative to the site baseline -> mood from +2 (smooth) to -2 (frustrating).
+    Logarithmic, so twice as many strugglers is as bad as half as many is good. The feeling
+    thresholds (ratio = band, ratio = 1/band) land exactly on -0.5 and +0.5."""
+    if ratio <= 0:
+        return 2.0
+    score = -0.5 * math.log(ratio) / math.log(band)
+    return round(max(-2.0, min(2.0, score)), 2)
+
+
+def feeling_label(share: float, ratio: float, band: float = FEELING_DEFAULTS["band"],
+                  floor: float = FEELING_DEFAULTS["floor"]) -> str:
+    if share < floor:
+        return "positive"
+    s = emotion_score(ratio, band)
+    return "positive" if s >= 0.5 else "frustrated" if s <= -0.5 else "neutral"
+
+
+def _stage_struggle(profiles: list[Profile], tax: Taxonomy) -> tuple[dict[str, set], dict[str, set]]:
+    """Per stage: the visitors who reached it, and those who struggled there."""
+    limit = feeling_settings(tax)["struggle_at"]
+    reached: dict[str, set] = defaultdict(set)
+    weight: dict[tuple, float] = defaultdict(float)
+    for p in profiles:
+        for s in p.sessions:
+            current = None
+            for e in s.events:
+                if e.type == "pageview":
+                    rule = tax.page(e.url) if e.url else None
+                    if rule:
+                        current = rule.stage
+                        reached[current].add(p.visitor_id)
+                elif e.type in FRICTION_TYPES and current:
+                    weight[(current, p.visitor_id)] += FRICTION_WEIGHT.get(e.type, 0.5)
+    struggled: dict[str, set] = defaultdict(set)
+    for (st, vid), w in weight.items():
+        if w >= limit - 1e-9:
+            struggled[st].add(vid)
+    return reached, struggled
+
+
+def struggle_baseline(profiles: list[Profile], tax: Taxonomy) -> float:
+    """Share of (visitor, stage) pairs in which the visitor struggled, across the whole site."""
+    reached, struggled = _stage_struggle(profiles, tax)
+    total = sum(len(v) for v in reached.values())
+    return sum(len(v) for v in struggled.values()) / total if total else 0.0
+
+
+def journey_map(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionLog | None = None,
+                baseline: float | None = None) -> dict:
     """Classic UX journey map: one column per stage with what people do, how it feels,
-    what goes wrong and where they go next. All cells are k-anonymous."""
+    what goes wrong and where they go next. All cells are k-anonymous.
+    `baseline` is the site-wide struggle share (struggle_baseline); pass it when `profiles` is a
+    subset such as one persona, so the persona is compared with the whole site, not with itself."""
     n = len(profiles) or 1
+    fs = feeling_settings(tax)
+    _, struggled = _stage_struggle(profiles, tax)
+    if baseline is None:
+        baseline = struggle_baseline(profiles, tax)
     reach: dict[str, set] = defaultdict(set)
     topic_vis: dict[str, dict[str, set]] = defaultdict(lambda: defaultdict(set))
     pageviews: Counter = Counter()
@@ -429,7 +486,8 @@ def journey_map(profiles: list[Profile], tax: Taxonomy, k: int, log: Suppression
         if len(vis) < k:
             continue
         rate = friction[st] / max(1, pageviews[st])
-        feeling = next(label for limit, label in EMOTION if rate < limit)
+        share = len(struggled.get(st, set())) / len(vis)
+        ratio = share / baseline if baseline else 0.0
         topics = k_anonymize({t: len(v) for t, v in topic_vis[st].items()}, k, "journey_topic", log, other_label="")
         topics.pop("", None)
         pains = sorted(((sig, where, len(v)) for (sig, where), v in pain_vis[st].items() if len(v) >= k),
@@ -442,12 +500,15 @@ def journey_map(profiles: list[Profile], tax: Taxonomy, k: int, log: Suppression
             "share": round(len(vis) / n, 3),
             "doing": [{"topic": t, "visitors": c, "share": round(c / len(vis), 3)} for t, c in list(topics.items())[:3]],
             "friction_rate": round(rate, 3),
-            "feeling": feeling,
-            "emotion": emotion_score(rate),
+            "struggle_share": round(share, 3),
+            "struggle_ratio": round(ratio, 2),
+            "feeling": feeling_label(share, ratio, fs["band"], fs["floor"]),
+            "emotion": max(0.5, emotion_score(ratio, fs["band"])) if share < fs["floor"] else emotion_score(ratio, fs["band"]),
             "median_seconds_per_page": round(sorted(dwell[st])[len(dwell[st]) // 2]) if dwell[st] else None,
             "pain": {"signal": pains[0][0], "signal_label": FRICTION_LABELS[pains[0][0]], "where": pains[0][1],
                      "visitors": pains[0][2], "statement": pain_statement(pains[0][0], pains[0][1])} if pains else None,
             "next": [{"to": b, "visitors": c, "share": round(c / nxt_total, 3)} for b, c in nxt[:3]],
             "converted_later": round(len(converted_after[st]) / len(vis), 3),
         })
-    return {"stages": stages, "visitors": len(profiles)}
+    return {"stages": stages, "visitors": len(profiles), "struggle_baseline": round(baseline, 3),
+            "feeling_settings": fs}

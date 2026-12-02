@@ -57,10 +57,25 @@ Searches count as content gaps when at least half of the people who used them re
 ## Emotion curve in the journey map
 
 The journey map opens with an emotion curve, one smooth line per persona across the stages (or one
-line for all visitors). Each point is a mood score from +2 (smooth) to −2 (frustrating), computed from
-friction signals per page (`emotion_score` in `uxa/analysis/aggregate.py`). The score lines up with
-the "How it feels" label: above +0.5 positive, below −0.5 frustrated. Focused on one persona, the
-curve is compared with all visitors. Gaps mean too few visitors of that persona reached the stage.
+line for all visitors). Each point is a mood score from +2 (smooth) to −2 (frustrating).
+
+**How the "How it feels" label is decided** (`uxa/analysis/aggregate.py`):
+
+1. A visitor *struggled* in a stage when the friction they hit there, weighted by severity, adds up
+   to at least one rage click (rage click 1.0, dead click 0.6, U-turn 0.5, quick exit 0.3, ...).
+2. Each stage's struggle share is compared with the site average (all stages, all visitors).
+   Personas are compared with the whole site too, not with themselves.
+3. At least 25% more strugglers than average is **frustrated**, at least 20% fewer is **positive**,
+   in between is **neutral**. Stages where under 2% struggle are always positive.
+
+The mood score is logarithmic in that ratio, so the label and the curve always agree (±0.5).
+Comparing with the site's own average matters because the raw number of signals depends mostly on
+the tool measuring it: Mouseflow records many more than GA4 lets us derive. All three numbers can be
+tuned per site in `taxonomy.yaml`:
+
+```yaml
+feeling: {struggle_at: 1.0, band: 1.25, floor: 0.02}
+```
 
 ## Evidence markers and the Assumptions tab
 

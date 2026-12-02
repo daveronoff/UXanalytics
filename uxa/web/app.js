@@ -79,16 +79,20 @@ function ev(c, { compact = false } = {}) {
 }
 
 // ---------------------------------------------------------------- building blocks
-function bars(rows, { label = "label", value = "visitors", fmt = num, max = null, tip = null, icon = null, color = null } = {}) {
+// `limit` shows only the first rows, with a text button to show the rest ("Show all 31 countries").
+function bars(rows, { label = "label", value = "visitors", fmt = num, max = null, tip = null, icon = null, color = null, limit = 0, noun = "rows" } = {}) {
   if (!rows || !rows.length) return `<p class="muted small">Not enough data yet: every group shown must have at least ${DATA.k_anonymity} visitors.</p>`;
   const m = max ?? Math.max(...rows.map((r) => r[value]));
-  return `<div class="bars" ${color ? `style="--bar-color:${color}"` : ""}>${rows.map((r) => {
+  const cut = limit && rows.length > limit + 1 ? limit : 0;   // never hide a single row behind a button
+  const more = cut ? `<button type="button" class="btn text bars-more" data-bars-more aria-expanded="false">
+      <span class="when-closed">${ICON("chevron-down", "sm")}Show all ${rows.length} ${esc(noun)}</span><span class="when-open">${ICON("chevron-up", "sm")}Show less</span></button>` : "";
+  return `<div class="bars${cut ? " limited" : ""}" ${color ? `style="--bar-color:${color}"` : ""}>${rows.map((r, i) => {
     const w = m ? Math.max(0.5, (100 * r[value]) / m) : 0;
     const t = tip ? tip(r) : `${r[label]}: ${fmt(r[value])}`;
     const ic = icon ? icon(r) : null;
-    return `<div class="bar" data-tip="${esc(t)}"><span class="lab">${ic ? ICON(ic, "sm") : ""}<span>${esc(cap(r[label]))}</span></span>
+    return `<div class="bar${cut && i >= cut ? " extra" : ""}" data-tip="${esc(t)}"><span class="lab">${ic ? ICON(ic, "sm") : ""}<span>${esc(cap(r[label]))}</span></span>
       <span class="trk"><span class="fill" style="width:${w}%"></span></span><span class="val">${fmt(r[value])}</span></div>`;
-  }).join("")}</div>`;
+  }).join("")}</div>${more}`;
 }
 
 function dist(d, title, opts = {}) {
@@ -254,8 +258,8 @@ function whoCards(d, p) {
         ${demo.gender ? `<div style="margin-top:14px"><h3>Gender</h3>${bars(demo.gender, { value: "share", fmt: (v) => pct(v), max: 1, color: col })}</div>` : ""}</section>`
       : !p && d.who.gender && d.who.gender.basis === "google" ? `<section class="card">${cardHead("users", "Age and gender", "", ev({ basis: "google", confidence: "medium", why: "From Google Signals: only users signed in to Google with personalised ads enabled, modelled and thresholded by Google." }))}
         ${dist(d.who.age_band, "Age")}<div style="margin-top:14px">${dist(d.who.gender, "Gender")}</div></section>` : ""}
-    ${d.available.organizations && d.who.industry && d.who.industry.values.length ? `<section class="card">${cardHead("building-2", "Organisations")}${dist(d.who.industry, "Industry", { icon: () => "building-2", color: col })}</section>` : ""}
-    <section class="card">${cardHead("globe", "Where they are")}${dist(d.who.country, "Country", { icon: () => "globe", color: col })}</section>
+    ${d.available.organizations && d.who.industry && d.who.industry.values.length ? `<section class="card">${cardHead("building-2", "Organisations")}${dist(d.who.industry, "Industry", { icon: () => "building-2", color: col, limit: 5, noun: "industries" })}</section>` : ""}
+    <section class="card">${cardHead("globe", "Where they are")}${dist(d.who.country, "Country", { icon: () => "globe", color: col, limit: 5, noun: "countries" })}</section>
   </div>`;
 }
 
@@ -464,7 +468,7 @@ function emotionCurve(jm) {
   const dots = lines.flatMap((l) => st.map((s, i) => {
     const v = l.values[s.stage];
     if (!v || v.emotion == null) return "";
-    const tip = `${l.name}, ${s.stage}: mood ${signed(v.emotion)} (${moodWord(v.emotion)}), ${v.friction_rate.toFixed(2)} friction signals per page, ${num(v.visitors)} visitors`;
+    const tip = `${l.name}, ${s.stage}: mood ${signed(v.emotion)} (${moodWord(v.emotion)}), ${v.struggle_share != null ? `${pct(v.struggle_share)} struggled` : `${v.friction_rate.toFixed(2)} friction signals per page`}, ${num(v.visitors)} visitors`;
     return `<span class="emo-dot${l.faded ? " faded" : ""}" data-line="${l.id}" tabindex="0" role="img" aria-label="${esc(tip)}" data-tip="${esc(tip)}"
       style="left:${(100 * (i + 0.5)) / n}%;top:${yOf(v.emotion)}%;--c:${l.color}"></span>`;
   })).join("");
@@ -494,7 +498,7 @@ function journeyMap(jm) {
   st.forEach((s) => cells.push(`<div><ul>${s.doing.map((x) => `<li>${esc(x.topic)} <span class="muted">${pct(x.share)}</span></li>`).join("") || "–"}</ul></div>`));
   cells.push(rowh("smile", "How it feels", ev(c.feeling)));
   st.forEach((s) => cells.push(`<div><span class="feel ${s.feeling}">${ICON(FEEL_ICON[s.feeling])}${esc(cap(s.feeling))}${s.emotion != null ? ` <span class="emo-score">${signed(s.emotion)}</span>` : ""}</span>
-    <div class="muted small">${s.friction_rate.toFixed(2)} friction signals per page${s.median_seconds_per_page ? `, ${s.median_seconds_per_page} s per page` : ""}</div></div>`));
+    <div class="muted small">${s.struggle_share != null ? `${pct(s.struggle_share)} struggled` : `${s.friction_rate.toFixed(2)} friction signals per page`}${s.median_seconds_per_page ? `, ${s.median_seconds_per_page} s per page` : ""}</div></div>`));
   cells.push(rowh("triangle-alert", "Main problem"));
   st.forEach((s) => cells.push(`<div>${s.pain ? `<span data-tip="${esc(s.pain.statement)}">${ICON(SIGNAL_ICON[s.pain.signal] || "triangle-alert", "sm")} ${esc(short(s.pain.signal_label))}</span>
     <div class="muted small" style="overflow-wrap:anywhere">${esc(s.pain.where)}</div>` : `<span class="muted">No problem clears the threshold</span>`}</div>`));
@@ -640,6 +644,8 @@ document.addEventListener("click", (e) => {
   if (dm) { toggleDemo(dm.dataset.demo, dm.dataset.enable === "true"); return; }
   const em = e.target.closest("[data-emo]");
   if (em) { emoMode = em.dataset.emo; store.set("uxa-emo", emoMode); render(); return; }
+  const bm = e.target.closest("[data-bars-more]");
+  if (bm) { const open = bm.getAttribute("aria-expanded") !== "true"; bm.setAttribute("aria-expanded", String(open)); bm.previousElementSibling.classList.toggle("expanded", open); return; }
   if (e.target.closest("[data-reset-demo]")) { backToDemo(); return; }
   if (e.target.closest("[data-download-template]")) { downloadTemplate(); return; }
   if (e.target.closest("[data-mf-test]")) { mouseflowTest(); return; }

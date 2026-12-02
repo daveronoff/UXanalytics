@@ -533,7 +533,8 @@ class Engine:
         has_survey = any(p.declared for p in plist)
         cards = self.store.get_kv("persona_cards", []) or []
 
-        built = build_personas(profiles, tax, k, log, self.hypotheses, cards)
+        baseline = agg.struggle_baseline(plist, tax)
+        built = build_personas(profiles, tax, k, log, self.hypotheses, cards, baseline=baseline)
         now = self.clock()
         registry = self._apply_continuity(built, now.date())
         personas = built["personas"]
@@ -545,7 +546,7 @@ class Engine:
             "k_anonymity": k,
             "available": {"organizations": has_orgs, "click_signals": has_clicks,
                           "demographics": bool(demographics), "survey": has_survey},
-            **self._view(plist, tax, k, log, annotations, demographics, has_clicks, personas=personas),
+            **self._view(plist, tax, k, log, annotations, demographics, has_clicks, personas=personas, baseline=baseline),
             "personas": personas,
             "unsupported_hypotheses": built["unsupported"],
             "cards": {**built["cards"], "uploaded": len(cards)},
@@ -564,7 +565,8 @@ class Engine:
                 p["content_mix"] = [{"topic": t, "share": round(v / total, 3)}
                                     for t, v in sorted(sig["topics"].items(), key=lambda kv: -kv[1])[:10]]
             p["trend"] = {"weekly": change[p["id"]]["weekly"], "change": change[p["id"]]["change"]}
-            view = self._view(list(members.values()), tax, k, log, annotations, demographics, has_clicks)
+            view = self._view(list(members.values()), tax, k, log, annotations, demographics, has_clicks,
+                              baseline=baseline)
             p["trends"] = view["trends"]
             p["insights"] = view["insights"]
             p["journey_map"] = view["journey_map"]
@@ -611,7 +613,8 @@ class Engine:
         return result
 
     def _view(self, plist: list[Profile], tax: Taxonomy, k: int, log: SuppressionLog, annotations: list,
-              demographics: Optional[dict], has_clicks: bool, personas: Optional[list] = None) -> dict:
+              demographics: Optional[dict], has_clicks: bool, personas: Optional[list] = None,
+              baseline: Optional[float] = None) -> dict:
         """Everything a tab needs, for any set of visitors (the whole site or one persona)."""
         profiles = {p.visitor_id: p for p in plist}
         who = agg.who_stats(plist, tax, k, log)
@@ -630,7 +633,7 @@ class Engine:
             "pains": agg.pain_stats(plist, tax, k, log),
             "needs": agg.need_stats(plist, k, log),
             "journeys": agg.journey_stats(plist, k, log),
-            "journey_map": agg.journey_map(plist, tax, k, log),
+            "journey_map": agg.journey_map(plist, tax, k, log, baseline),
             "trends": trend_stats(profiles, tax, k, personas or [], annotations, now=self.clock()),
         }
         _annotate(view, has_clicks)
@@ -689,9 +692,11 @@ def _annotate(view: dict, has_clicks: bool) -> None:
     feel = 0.65 if has_clicks else 0.4
     for st in view["journey_map"]["stages"]:
         st["claims"] = {"feeling": claim("assumption", feel,
-                                         why=("Based on click-level friction (Mouseflow) and GA4 behaviour per page." if has_clicks else
-                                              "Based only on indirect GA4 signals (going back, unsent forms, reworded searches). "
-                                              "Connect a session analytics tool to measure friction directly."),
+                                         why=("Share of visitors who struggled in this stage (hit friction weighing at least one rage click), "
+                                              "compared with the site average. "
+                                              + ("Based on click-level friction (Mouseflow) and GA4 behaviour per page." if has_clicks else
+                                                 "Based only on indirect GA4 signals (going back, unsent forms, reworded searches). "
+                                                 "Connect a session analytics tool to measure friction directly.")),
                                          validate="Usability test of this stage with 5 people.", improve_with=["mouseflow"]),
                         "stage": claim("derived", 0.7, why="Pages are assigned to stages in taxonomy.yaml.")}
     for p in view["trends"]["pains"]:

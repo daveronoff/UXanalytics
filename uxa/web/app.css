@@ -30,7 +30,7 @@
   --ink-3: var(--md-sys-color-outline);
   --line: var(--md-sys-color-outline-variant);
   --focus: var(--md-sys-color-primary);
-  --track: var(--md-sys-color-secondary-container);
+  --track: var(--md-sys-color-surface-container-highest);   /* neutral: violet is for clickable things only */
   --good: var(--md-sys-color-success); --warn: var(--md-sys-color-warning); --bad: var(--md-sys-color-error);
   /* evidence markers: measured is plain on-surface, derived the primary, assumed the warning, validated the success role */
   --ev-measured: var(--md-sys-color-on-surface); --ev-derived: var(--md-sys-color-on-surface-variant); --ev-assumed: var(--md-sys-color-warning);
@@ -229,6 +229,12 @@ details > summary.card-head::-webkit-details-marker { display: none; }
 .bar .fill { height: 100%; display: block; background: var(--bar-color, var(--series-1)); border-radius: var(--md-sys-shape-corner-full); min-width: 4px;
   transform-origin: left; animation: md-grow var(--md-sys-motion-spring-spatial-slow-duration) var(--md-sys-motion-spring-spatial-slow) both; }
 @keyframes md-grow { from { transform: scaleX(0); } }
+.bars.limited:not(.expanded) .bar.extra { display: none; }
+.btn.text { background-color: transparent; color: var(--md-sys-color-primary); padding: 0 12px; margin: 8px 0 0 -12px; }
+.btn.text:hover { box-shadow: none; }
+.bars-more .ico { margin-right: -2px; }
+.bars-more[aria-expanded="true"] .when-closed, .bars-more:not([aria-expanded="true"]) .when-open { display: none; }
+.bars-more span { display: inline-flex; gap: 6px; align-items: center; }
 .bar .val { text-align: right; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .note { color: var(--ink-2); margin-top: 8px; font-size: var(--md-sys-typescale-body-small-size); line-height: var(--md-sys-typescale-body-small-line-height); letter-spacing: var(--md-sys-typescale-body-small-tracking); }
 
