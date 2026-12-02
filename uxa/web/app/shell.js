@@ -3682,13 +3682,23 @@ Gr.styleSheet;
 // node_modules/@material/web/tabs/secondary-tab.js
 var Kr = class extends Ur {};
 Kr.styles = [Gr, Wr], Kr = k([A("md-secondary-tab")], Kr);
-// src/views/personas.ts
-var qr = [
+// src/views/fit.ts
+var qr = .3, Jr = .45, Yr = .6, Xr = (e) => `${Math.round(100 * e)}%`, Zr = (e) => e >= Yr ? "Strong match" : e >= Jr ? "Moderate match" : e >= qr ? "Weak match" : "No match", Qr = (e) => `Content mix ${Xr(e.topic)} · Role ${Xr(e.role)} · Tasks ${Xr(e.tasks)}`, $r = () => w`<details class="m3-expand"><summary>${q("info", "sm")}<span>How is the match calculated?</span>${q("arrow-drop-down", "m3-chevron")}</summary>
+  <p class="m3-body">The match says how well a persona's description agrees with what one group of real visitors actually does on the website.
+    It combines three comparisons:</p>
+  <ul class="m3-bullets">
+    <li><strong>Content mix (45%)</strong>: are the topics the persona should read the ones this group reads?</li>
+    <li><strong>Role (40%)</strong>: what share of the group behaves like the persona's role, for example a researcher?</li>
+    <li><strong>Tasks (15%)</strong>: does the group attempt the tasks the persona is expected to do?</li>
+  </ul>
+  <p class="m3-note">Below 30%: no match. 30 to 44%: weak, worth checking. 45 to 59%: moderate. 60% and up: strong.
+    Each group is matched to at most one persona, best matches first. Behaviour alone can't prove who someone is, so even a strong match is a lead, not proof.</p>
+</details>`, ei = [
 	"Profile",
 	"Jobs and pains",
 	"Journey",
 	"Evidence"
-], Jr = class extends J {
+], ti = class extends J {
 	constructor(...e) {
 		super(...e), this.tab = 0;
 	}
@@ -3787,9 +3797,9 @@ var qr = [
       <md-tabs aria-label="Persona details" .activeTabIndex=${this.tab} @change=${(e) => {
 			this.tab = e.target.activeTabIndex;
 		}}>
-        ${qr.map((e) => w`<md-secondary-tab>${e}</md-secondary-tab>`)}
+        ${ei.map((e) => w`<md-secondary-tab>${e}</md-secondary-tab>`)}
       </md-tabs>
-      <div class="m3-tab-panel" role="tabpanel" aria-label=${qr[this.tab]}>${this.panel(e, t)}</div>
+      <div class="m3-tab-panel" role="tabpanel" aria-label=${ei[this.tab]}>${this.panel(e, t)}</div>
     </article>`;
 	}
 	panel(e, t) {
@@ -3832,8 +3842,9 @@ var qr = [
           <dl class="m3-defs">
             <dt>Why we assumed it</dt><dd>${t.hypothesis.rationale || ""}</dd>
             <dt>How to check</dt><dd>${t.hypothesis.validate || ""}</dd>
-            <dt>Fit with the data</dt><dd>${t.hypothesis.fit.score.toFixed(2)} (content mix ${t.hypothesis.fit.topic.toFixed(2)}, role ${n.pct(t.hypothesis.fit.role)}, tasks ${t.hypothesis.fit.tasks.toFixed(2)})</dd>
+            <dt>Match with the data</dt><dd>${Xr(t.hypothesis.fit.score)}, ${Zr(t.hypothesis.fit.score).toLowerCase()} (${Qr(t.hypothesis.fit).toLowerCase()})</dd>
             <dt>Origin</dt><dd>${t.hypothesis.origin || ""}</dd></dl>
+          <div class="m3-expanders">${$r()}</div>
           ${String(t.hypothesis.id).startsWith("draft_") ? w`<div class="m3-actions"><md-text-button data-remove-hyp=${t.hypothesis.id}>Remove this accepted draft</md-text-button></div>` : E}
         </section>` : E}
         ${t.draft ? K(n.draftPanel(t)) : E}
@@ -3855,9 +3866,9 @@ var qr = [
       </div>`;
 	}
 };
-customElements.define("uxa-personas", Jr);
+customElements.define("uxa-personas", ti);
 // src/views/journey-map.ts
-var Yr = {
+var ni = {
 	get: (e, t) => {
 		try {
 			return localStorage.getItem(e) || t;
@@ -3870,25 +3881,25 @@ var Yr = {
 			localStorage.setItem(e, t);
 		} catch {}
 	}
-}, Q = Yr.get("uxa-emo", "aggregated") === "individual", Xr = (e) => Math.abs(e) < .05 ? "0.0" : e > 0 ? `+${e.toFixed(1)}` : e.toFixed(1), Zr = {
+}, Q = ni.get("uxa-emo", "aggregated") === "individual", ri = (e) => Math.abs(e) < .05 ? "0.0" : e > 0 ? `+${e.toFixed(1)}` : e.toFixed(1), ii = {
 	positive: "positive",
 	neutral: "neutral",
 	frustrated: "negative"
-}, Qr = (e) => {
+}, ai = (e) => {
 	let t = /^(.*?)\s*\(([^)]+)\)\s*$/.exec(e || "");
 	return t ? [t[2], t[1]] : [e, ""];
-}, $r = (e) => {
+}, oi = (e) => {
 	let t = e.split("/").filter(Boolean);
 	return t.length > 1 ? `…/${t[t.length - 1]}` : e;
-}, ei = (e) => e.struggle_share == null ? `${e.friction_rate.toFixed(2)} friction signals per page` : `${Math.round(100 * e.struggle_share)}% struggled`;
-function ti(e) {
+}, si = (e) => e.struggle_share == null ? `${e.friction_rate.toFixed(2)} friction signals per page` : `${Math.round(100 * e.struggle_share)}% struggled`;
+function ci(e) {
 	let t = e.feeling_settings || {
 		band: 1.25,
 		floor: .02
 	};
 	return `A visitor struggled when the friction they hit in this stage weighs at least as much as one rage click (a dead click counts 0.6, a quick exit 0.3). Across the site, ${Math.round(100 * (e.struggle_baseline || 0))}% of visitors struggle per stage. Frustrated: at least ${Math.round(100 * (t.band - 1))}% more struggle here than that. Positive: at least ${Math.round(100 * (1 - 1 / t.band))}% fewer, or under ${Math.round(100 * t.floor)}% overall. Neutral: in between.`;
 }
-function ni(e, t) {
+function li(e, t) {
 	let n = window.uxa?.data(), r = G(), i = (e, t, n, r, i = !1) => ({
 		id: e,
 		name: t,
@@ -3898,7 +3909,7 @@ function ni(e, t) {
 	}), a = t !== "all" && e._persona;
 	return a ? [i("all", "All visitors", n.journey_map, "var(--md-sys-color-outline)", !0), i(a.id, a.alias, e.journey_map, r.gc(a.group))] : Q ? n.personas.map((e, t) => i(e.id, e.alias, e.journey_map, `var(--emo-${t % 10 + 1})`)) : [i("all", "All visitors", e.journey_map, "var(--series-1)")];
 }
-function ri(e) {
+function ui(e) {
 	let t = [], n = [];
 	return e.forEach((e) => {
 		e ? n.push(e) : (n.length && t.push(n), n = []);
@@ -3911,11 +3922,11 @@ function ri(e) {
 		return t;
 	}).join(" ");
 }
-function ii(e, t, n, r) {
-	let i = ni(e, t), a = n.length, o = 100 * a, s = (e) => (2 - Math.max(-2, Math.min(2, e))) / 4 * 100, c = (e) => n.map((t, n) => {
+function di(e, t, n, r) {
+	let i = li(e, t), a = n.length, o = 100 * a, s = (e) => (2 - Math.max(-2, Math.min(2, e))) / 4 * 100, c = (e) => n.map((t, n) => {
 		let r = e.values[t.stage];
 		return r && r.emotion != null ? [100 * n + 50, s(r.emotion)] : null;
-	}), l = c(i[i.length - 1]).filter(Boolean), u = l.length > 1 ? `${ri(l)} L${l[l.length - 1][0]},50 L${l[0][0]},50 Z` : "", d = G();
+	}), l = c(i[i.length - 1]).filter(Boolean), u = l.length > 1 ? `${ui(l)} L${l[l.length - 1][0]},50 L${l[0][0]},50 Z` : "", d = G();
 	return w`<div class="jm-emo"><div class="jm-emo-area">
     <svg class="jm-emo-plot" viewBox="0 0 ${o} ${100}" preserveAspectRatio="none" aria-hidden="true">
       <defs><clipPath id="jm-up"><rect x="0" y="0" width=${o} height="50"/></clipPath><clipPath id="jm-down"><rect x="0" y="50" width=${o} height="50"/></clipPath></defs>
@@ -3927,29 +3938,29 @@ function ii(e, t, n, r) {
 	].map((e) => De`<line class="grid" x1="0" x2=${o} y1=${e} y2=${e}/>`)}
       <line class="zero" x1="0" x2=${o} y1="50" y2="50"/>
       ${i.length <= 2 && u ? De`<path class="area up" d=${u} clip-path="url(#jm-up)"/><path class="area down" d=${u} clip-path="url(#jm-down)"/>` : E}
-      ${i.map((e) => De`<path class="line ${e.ref ? "ref" : ""} ${i.length > 2 ? "thin" : ""}" d=${ri(c(e))} stroke=${e.color} vector-effect="non-scaling-stroke"/>`)}
+      ${i.map((e) => De`<path class="line ${e.ref ? "ref" : ""} ${i.length > 2 ? "thin" : ""}" d=${ui(c(e))} stroke=${e.color} vector-effect="non-scaling-stroke"/>`)}
     </svg>
     ${i.flatMap((e) => n.map((t, n) => {
 		let r = e.values[t.stage];
 		if (!r || r.emotion == null) return E;
-		let o = `${e.name}, ${t.stage}: mood ${Xr(r.emotion)} (${r.feeling}), ${ei(r)}, ${d.num(r.visitors)} visitors`, c = i.length <= 2 && !e.ref;
-		return w`<span class="jm-dot ${c ? `big tone-${Zr[r.feeling] || "neutral"}` : ""} ${e.ref ? "ref" : ""}" tabindex="0" role="img" aria-label=${o} data-tip=${o}
+		let o = `${e.name}, ${t.stage}: mood ${ri(r.emotion)} (${r.feeling}), ${si(r)}, ${d.num(r.visitors)} visitors`, c = i.length <= 2 && !e.ref;
+		return w`<span class="jm-dot ${c ? `big tone-${ii[r.feeling] || "neutral"}` : ""} ${e.ref ? "ref" : ""}" tabindex="0" role="img" aria-label=${o} data-tip=${o}
         style="left:${100 * (n + .5) / a}%;top:${s(r.emotion)}%;--c:${e.color}">${c ? q(d.FEEL_ICON[r.feeling] || "meh", "sm") : E}</span>`;
 	}))}
     <div class="jm-emo-scale" aria-hidden="true"><span>smooth</span><span>frustrating</span></div></div>
     <div class="jm-emo-legend">
       ${t === "all" ? w`<div class="m3-seg" role="group" aria-label="Emotion curve">
           <button aria-pressed=${String(!Q)} @click=${() => {
-		Q && (Q = !1, Yr.set("uxa-emo", "aggregated"), r());
+		Q && (Q = !1, ni.set("uxa-emo", "aggregated"), r());
 	}}>${Q ? E : q("check", "sm")}All visitors</button>
           <button aria-pressed=${String(Q)} @click=${() => {
-		Q || (Q = !0, Yr.set("uxa-emo", "individual"), r());
+		Q || (Q = !0, ni.set("uxa-emo", "individual"), r());
 	}}>${Q ? q("check", "sm") : E}Compare personas</button></div>` : E}
       ${i.length > 1 ? i.map((e) => e.id !== "all" && e.id !== t ? w`<button class="jm-key" data-scope=${e.id} style="--c:${e.color}" data-tip=${`Focus on ${e.name}`}><i></i>${e.name}</button>` : w`<span class="jm-key ${e.ref ? "ref" : ""}" style="--c:${e.color}"><i></i>${e.name}</span>`) : E}
     </div>
   </div>`;
 }
-function ai(e, t, n) {
+function fi(e, t, n) {
 	let r = G(), i = e.journey_map, a = i.stages || [];
 	if (!a.length) return w`<p class="m3-supporting">Not enough data for a journey map.</p>`;
 	let o = a[0].claims, s = a.length, c = Math.max(...a.map((e) => e.share), .01), l = (e, t, n, i) => w`<div class="jm-rowh" role="rowheader"><span class="jm-rowh-t">${q(e, "sm")}${t}${n ? K(r.ev(n, { compact: !0 })) : E}</span>${i ? w`<span class="jm-rowh-s">${i}</span>` : E}</div>`, u = (e, t) => w`<div class="jm-stage" style="--i:${t}">
@@ -3957,15 +3968,15 @@ function ai(e, t, n) {
     <h3 class="jm-stage-name">${r.cap(e.stage)}</h3></div>`, d = (e) => w`<div class="jm-reach" data-tip=${`${r.num(e.visitors)} visitors reach this stage`}>
     <div class="jm-reach-bar"><span style="height:${100 * e.share / c}%"></span></div>
     <div class="jm-reach-n"><strong>${r.pct(e.share)}</strong><span>${r.num(e.visitors)} visitors</span></div></div>`, f = (e) => w`<div class="jm-feel">
-    <span class="jm-feel-chip tone-${Zr[e.feeling] || "neutral"}" tabindex="0" data-tip=${ti(i)}>${q(r.FEEL_ICON[e.feeling] || "meh", "sm")}${r.cap(e.feeling)}${e.emotion == null ? E : w`<b>${Xr(e.emotion)}</b>`}</span>
-    <span class="jm-sub">${ei(e)}${i.struggle_baseline == null ? E : w`<br>site average ${r.pct(i.struggle_baseline)}`}${e.median_seconds_per_page ? w`<br>${e.median_seconds_per_page} s per page` : E}</span></div>`, p = (e) => e.doing.length ? w`<ul class="jm-bars">${e.doing.map((e) => w`<li>
+    <span class="jm-feel-chip tone-${ii[e.feeling] || "neutral"}" tabindex="0" data-tip=${ci(i)}>${q(r.FEEL_ICON[e.feeling] || "meh", "sm")}${r.cap(e.feeling)}${e.emotion == null ? E : w`<b>${ri(e.emotion)}</b>`}</span>
+    <span class="jm-sub">${si(e)}${i.struggle_baseline == null ? E : w`<br>site average ${r.pct(i.struggle_baseline)}`}${e.median_seconds_per_page ? w`<br>${e.median_seconds_per_page} s per page` : E}</span></div>`, p = (e) => e.doing.length ? w`<ul class="jm-bars">${e.doing.map((e) => w`<li>
       <span class="jm-bar-label">${e.topic}</span><span class="jm-bar-val">${r.pct(e.share)}</span>
       <span class="jm-bar"><span style="width:${100 * e.share}%"></span></span></li>`)}</ul>` : w`<span class="jm-sub">–</span>`, m = (e) => {
 		if (!e.pain) return w`<span class="jm-sub">No problem clears the threshold</span>`;
-		let [t, n] = Qr(e.pain.where);
+		let [t, n] = ai(e.pain.where);
 		return w`<div class="jm-pain" data-tip=${e.pain.statement}>
       <span class="jm-pain-signal">${q(r.SIGNAL_ICON[e.pain.signal] || "triangle-alert", "sm")}${r.short(e.pain.signal_label)}</span>
-      <span class="jm-pain-where">${r.cap(t)}</span>${n ? w`<span class="jm-pain-path" title=${n}>${$r(n)}</span>` : E}
+      <span class="jm-pain-where">${r.cap(t)}</span>${n ? w`<span class="jm-pain-path" title=${n}>${oi(n)}</span>` : E}
       <span class="jm-pain-n">${r.num(e.pain.visitors)} visitors</span></div>`;
 	}, h = (e) => w`<ul class="jm-next">${e.next.map((e) => {
 		let t = e.to === "converted" ? "conv" : e.to === "left the site" ? "left" : "";
@@ -3985,7 +3996,7 @@ function ai(e, t, n) {
         ${a.map((e, t) => w`<div class="jm-cell" role="columnheader">${u(e, t)}</div>`)}</div>
       <div class="jm-row" role="row">${g[0][0]}${a.map((e) => w`<div class="jm-cell" role="cell">${g[0][1](e)}</div>`)}</div>
       <div class="jm-row jm-emo-row" role="row">${l("heart", "Emotion", o.feeling, "+2 smooth, −2 frustrating")}
-        <div class="jm-emo-cell" role="cell">${ii(e, t, a, n)}</div></div>
+        <div class="jm-emo-cell" role="cell">${di(e, t, a, n)}</div></div>
       ${g.slice(1).map(([e, t]) => w`<div class="jm-row" role="row">${e}${a.map((e) => w`<div class="jm-cell" role="cell">${t(e)}</div>`)}</div>`)}
     </div>
     <div class="jm-cards">${a.map((e, t) => w`<article class="jm-card">
@@ -3996,7 +4007,7 @@ function ai(e, t, n) {
       <h4 class="jm-card-h">Where they go next</h4>${h(e)}</article>`)}</div>`;
 }
 // src/views/journeys.ts
-var oi = class extends J {
+var pi = class extends J {
 	render() {
 		let e = this.data;
 		if (!e) return E;
@@ -4022,7 +4033,7 @@ var oi = class extends J {
 		])}
       <section class="m3-card m3-full-bleed">
         ${X("route", "Journey map", w`<span class="m3-hint">Read a column top to bottom. “Next” can point to an earlier stage.</span>`)}
-        ${ai(e, this.scope, () => this.requestUpdate())}
+        ${fi(e, this.scope, () => this.requestUpdate())}
       </section>
       <section class="m3-card">${X("workflow", "Most common stage sequences")}
         ${(n.top_paths || []).length ? w`<ul class="m3-list">${n.top_paths.map((e) => w`<li class="m3-list-item m3-path">
@@ -4035,22 +4046,22 @@ var oi = class extends J {
       </section>`;
 	}
 };
-customElements.define("uxa-journeys", oi);
+customElements.define("uxa-journeys", pi);
 // src/views/jtbd-map.ts
-var si = {
+var mi = {
 	functional: "var(--g1)",
 	emotional: "var(--g2)",
 	social: "var(--g3)"
-}, ci = {
+}, hi = {
 	functional: "Getting something done",
 	emotional: "How it makes them feel",
 	social: "How it makes them look to others"
-}, li = (e) => e.satisfaction > e.importance ? "overserved" : e.opportunity > 10 ? "underserved" : "served", ui = {
+}, gi = (e) => e.satisfaction > e.importance ? "overserved" : e.opportunity > 10 ? "underserved" : "served", _i = {
 	underserved: "Underserved",
 	served: "Appropriately served",
 	overserved: "Overserved"
-}, di = () => window.matchMedia("(max-width: 599px)").matches;
-function fi(e, t, n, r) {
+}, vi = () => window.matchMedia("(max-width: 599px)").matches;
+function yi(e, t, n, r) {
 	let i = Math.max(1, ...e.map((e) => e.visitors)), a = e.map((e, a) => {
 		let o = e.satisfaction / 10 * t, s = (1 - e.importance / 10) * n;
 		return {
@@ -4078,10 +4089,10 @@ function fi(e, t, n, r) {
 	}
 	return a;
 }
-function pi(e, t, n) {
+function bi(e, t, n) {
 	let r = G();
 	if (!e.length) return w`<p class="m3-supporting">No jobs found in this data.</p>`;
-	let i = di(), a = i ? 260 : 640, o = i ? 300 : 340, s = fi(e, a, o, i ? .75 : 1), c = (e, t) => `${100 * e / t}%`, l = [...new Set(e.map((e) => e.job_dimension))], u = [
+	let i = vi(), a = i ? 260 : 640, o = i ? 300 : 340, s = yi(e, a, o, i ? .75 : 1), c = (e, t) => `${100 * e / t}%`, l = [...new Set(e.map((e) => e.job_dimension))], u = [
 		0,
 		2,
 		4,
@@ -4094,7 +4105,7 @@ function pi(e, t, n) {
 		overserved: 0
 	};
 	return e.forEach((e) => {
-		d[li(e)] += 1;
+		d[gi(e)] += 1;
 	}), w`<div class="jt" @pointerleave=${() => n(null)}>
     <div class="jt-y-title" aria-hidden="true">Importance</div>
     <div class="jt-y-ticks" aria-hidden="true">${u.map((e) => w`<span style="bottom:${c(e, 10)}">${e}</span>`)}</div>
@@ -4114,10 +4125,10 @@ function pi(e, t, n) {
         ${s.filter((e) => Math.hypot(e.x - e.px, e.y - e.py) > 3).map((e) => De`<line x1=${e.px} y1=${e.py} x2=${e.x} y2=${e.y}/>`)}
       </svg>
       ${[...s].sort((e, t) => t.r - e.r).map((e) => {
-		let i = e.t, s = `${e.n}. ${i.label}\n${r.cap(i.job_dimension)} job, ${ui[li(i)].toLowerCase()}\nImportance ${i.importance}, satisfaction ${i.satisfaction}, opportunity ${i.opportunity}\n${r.num(i.visitors)} visitors`;
+		let i = e.t, s = `${e.n}. ${i.label}\n${r.cap(i.job_dimension)} job, ${_i[gi(i)].toLowerCase()}\nImportance ${i.importance}, satisfaction ${i.satisfaction}, opportunity ${i.opportunity}\n${r.num(i.visitors)} visitors`;
 		return w`<span class="jt-bubble ${t === i.id ? "hl" : ""} ${t && t !== i.id ? "dim" : ""}" tabindex="0" role="img"
           aria-label=${s.replace(/\n/g, ". ")} data-tip=${s}
-          style="left:${c(e.x, a)};top:${c(e.y, o)};--r:${e.r}px;--c:${si[i.job_dimension] || "var(--series-1)"}"
+          style="left:${c(e.x, a)};top:${c(e.y, o)};--r:${e.r}px;--c:${mi[i.job_dimension] || "var(--series-1)"}"
           @pointerenter=${() => n(i.id)} @focus=${() => n(i.id)} @blur=${() => n(null)}>${e.n}</span>`;
 	})}
     </div>
@@ -4125,7 +4136,7 @@ function pi(e, t, n) {
     <div class="jt-x-title" aria-hidden="true">Satisfaction</div>
   </div>
   <div class="jt-legend">
-    ${l.map((e) => w`<span class="jt-key" title=${ci[e] || ""}><i style="--c:${si[e] || "var(--series-1)"}"></i>${r.cap(e)}</span>`)}
+    ${l.map((e) => w`<span class="jt-key" title=${hi[e] || ""}><i style="--c:${mi[e] || "var(--series-1)"}"></i>${r.cap(e)}</span>`)}
     <span class="jt-key zone"><i class="under"></i>Underserved ${d.underserved}</span>
     <span class="jt-key zone"><i class="served"></i>Appropriately served ${d.served}</span>
     <span class="jt-key zone"><i class="over"></i>Overserved ${d.overserved}</span>
@@ -4134,7 +4145,7 @@ function pi(e, t, n) {
   </div>`;
 }
 // src/views/jobs.ts
-var mi = class extends J {
+var xi = class extends J {
 	constructor(...e) {
 		super(...e), this.hl = null;
 	}
@@ -4151,7 +4162,7 @@ var mi = class extends J {
 		return w`
       ${Y("Jobs to be done", "Opportunity = importance + max(importance − satisfaction, 0)", void 0, Tr(this, "jobs"))}
       <section class="m3-card">${X("chart-line", "Opportunity landscape", w`${n ? K(t.ev(n.success)) : E}`)}
-        ${pi(e.tasks, this.hl, (e) => {
+        ${bi(e.tasks, this.hl, (e) => {
 			this.hl = e;
 		})}
         <p class="m3-note">Importance: share of visitors attempting the job, scaled 0 to 10. Satisfaction: observed task success, 0 to 10. Underserved means opportunity above 10, overserved means satisfaction above importance.</p></section>
@@ -4163,13 +4174,13 @@ var mi = class extends J {
 		}} @pointerleave=${() => {
 			this.hl = null;
 		}}>
-          <span class="m3-lead jt-num" style="--c:${si[e.job_dimension] || "var(--series-1)"}" aria-label=${`Rank ${n + 1}`}>${n + 1}</span>
+          <span class="m3-lead jt-num" style="--c:${mi[e.job_dimension] || "var(--series-1)"}" aria-label=${`Rank ${n + 1}`}>${n + 1}</span>
           <div class="m3-list-text">
             <div class="m3-list-headline">${e.label}</div>
             <div class="m3-list-supporting">${e.job.text} ${K(t.ev(e.claims.job, { compact: !0 }))}</div>
             <div class="m3-chips-inline">
               <span class="m3-assist">${q(t.DIM_ICON[e.job_dimension] || "wrench", "sm")}${t.cap(e.job_dimension)}</span>
-              <span class="m3-assist plain zone-${li(e)}">${q(li(e) === "underserved" ? "target" : li(e) === "overserved" ? "trending-down" : "circle-check", "sm")}${ui[li(e)]}</span>
+              <span class="m3-assist plain zone-${gi(e)}">${q(gi(e) === "underserved" ? "target" : gi(e) === "overserved" ? "trending-down" : "circle-check", "sm")}${_i[gi(e)]}</span>
               ${e.success_drivers.length ? w`<span class="m3-assist plain" data-tip=${`Success more likely after: ${e.success_drivers.map((e) => e.topic).join(", ")}`}>${q("lightbulb", "sm")}Success after ${e.success_drivers[0].topic}${e.success_drivers.length > 1 ? ` +${e.success_drivers.length - 1}` : ""}</span>` : E}
               ${e.top_exit_pages.length ? w`<span class="m3-assist plain" data-tip=${`Drop-off at: ${e.top_exit_pages.slice(0, 3).map((e) => e.url).join(", ")}`}>${q("log-out", "sm")}Drop-off at ${e.top_exit_pages[0].url}</span>` : E}
             </div>
@@ -4181,9 +4192,9 @@ var mi = class extends J {
         </li>`)}</ul></section>`;
 	}
 };
-customElements.define("uxa-jobs", mi);
+customElements.define("uxa-jobs", xi);
 // src/components/select-chip.ts
-var hi = class extends D {
+var Si = class extends D {
 	constructor(...e) {
 		super(...e), this.label = "", this.icon = "", this.value = "all", this.options = [];
 	}
@@ -4228,11 +4239,11 @@ var hi = class extends D {
 		this.styles = [Kn, Cr];
 	}
 };
-customElements.define("uxa-select-chip", hi);
+customElements.define("uxa-select-chip", Si);
 // src/views/pains.ts
-var gi = "all", _i = class extends J {
+var Ci = "all", wi = class extends J {
 	constructor(...e) {
-		super(...e), this.filter = gi;
+		super(...e), this.filter = Ci;
 	}
 	static {
 		this.properties = {
@@ -4241,7 +4252,7 @@ var gi = "all", _i = class extends J {
 		};
 	}
 	setFilter(e) {
-		this.filter = gi = e;
+		this.filter = Ci = e;
 	}
 	render() {
 		let e = this.data;
@@ -4293,9 +4304,9 @@ var gi = "all", _i = class extends J {
       </div>`;
 	}
 };
-customElements.define("uxa-pains", _i);
+customElements.define("uxa-pains", wi);
 // src/views/trends.ts
-var vi = class extends J {
+var Ti = class extends J {
 	render() {
 		let e = this.data;
 		if (!e) return E;
@@ -4389,9 +4400,9 @@ var vi = class extends J {
       </div>`;
 	}
 };
-customElements.define("uxa-trends", vi);
+customElements.define("uxa-trends", Ti);
 // node_modules/@material/web/chips/internal/chip.js
-var yi = Pt(D), $ = class extends yi {
+var Ei = Pt(D), $ = class extends Ei {
 	get rippleDisabled() {
 		return this.disabled || this.softDisabled;
 	}
@@ -4473,7 +4484,7 @@ $.shadowRootOptions = {
 	attribute: "has-icon"
 })], $.prototype, "hasIcon", void 0);
 // node_modules/@material/web/chips/internal/chip-set.js
-var bi = class extends D {
+var Di = class extends D {
 	get chips() {
 		return this.childElements.filter((e) => e instanceof $);
 	}
@@ -4517,27 +4528,27 @@ var bi = class extends D {
 		t && (t.tabIndex = 0);
 	}
 };
-k([Qe()], bi.prototype, "childElements", void 0);
+k([Qe()], Di.prototype, "childElements", void 0);
 // node_modules/@material/web/chips/internal/chip-set-styles.cssresult.js
-var xi = d`:host{display:flex;flex-wrap:wrap;gap:8px}
+var Oi = d`:host{display:flex;flex-wrap:wrap;gap:8px}
 `;
-xi.styleSheet;
+Oi.styleSheet;
 // node_modules/@material/web/chips/chip-set.js
-var Si = class extends bi {};
-Si.styles = [xi], Si = k([A("md-chip-set")], Si);
+var ki = class extends Di {};
+ki.styles = [Oi], ki = k([A("md-chip-set")], ki);
 // node_modules/@material/web/chips/internal/elevated-styles.cssresult.js
-var Ci = d`.elevated{--md-elevation-level: var(--_elevated-container-elevation);--md-elevation-shadow-color: var(--_elevated-container-shadow-color)}.elevated::before{background:var(--_elevated-container-color)}.elevated:hover{--md-elevation-level: var(--_elevated-hover-container-elevation)}.elevated:focus-within{--md-elevation-level: var(--_elevated-focus-container-elevation)}.elevated:active{--md-elevation-level: var(--_elevated-pressed-container-elevation)}.elevated.disabled{--md-elevation-level: var(--_elevated-disabled-container-elevation)}.elevated.disabled::before{background:var(--_elevated-disabled-container-color);opacity:var(--_elevated-disabled-container-opacity)}@media(forced-colors: active){.elevated md-elevation{border:1px solid CanvasText}.elevated.disabled md-elevation{border-color:GrayText}}
+var Ai = d`.elevated{--md-elevation-level: var(--_elevated-container-elevation);--md-elevation-shadow-color: var(--_elevated-container-shadow-color)}.elevated::before{background:var(--_elevated-container-color)}.elevated:hover{--md-elevation-level: var(--_elevated-hover-container-elevation)}.elevated:focus-within{--md-elevation-level: var(--_elevated-focus-container-elevation)}.elevated:active{--md-elevation-level: var(--_elevated-pressed-container-elevation)}.elevated.disabled{--md-elevation-level: var(--_elevated-disabled-container-elevation)}.elevated.disabled::before{background:var(--_elevated-disabled-container-color);opacity:var(--_elevated-disabled-container-opacity)}@media(forced-colors: active){.elevated md-elevation{border:1px solid CanvasText}.elevated.disabled md-elevation{border-color:GrayText}}
 `;
-Ci.styleSheet;
+Ai.styleSheet;
 // node_modules/@material/web/chips/internal/multi-action-chip.js
-var wi = "aria-label-remove", Ti = class extends $ {
+var ji = "aria-label-remove", Mi = class extends $ {
 	get ariaLabelRemove() {
-		if (this.hasAttribute(wi)) return this.getAttribute(wi);
+		if (this.hasAttribute(ji)) return this.getAttribute(ji);
 		let { ariaLabel: e } = this;
 		return e || this.label ? `Remove ${e || this.label}` : null;
 	}
 	set ariaLabelRemove(e) {
-		e !== this.ariaLabelRemove && (e === null ? this.removeAttribute(wi) : this.setAttribute(wi, e), this.requestUpdate());
+		e !== this.ariaLabelRemove && (e === null ? this.removeAttribute(ji) : this.setAttribute(ji, e), this.requestUpdate());
 	}
 	constructor() {
 		super(), this.handleTrailingActionFocus = this.handleTrailingActionFocus.bind(this), this.addEventListener("keydown", this.handleKeyDown.bind(this));
@@ -4565,7 +4576,7 @@ var wi = "aria-label-remove", Ti = class extends $ {
 	}
 };
 // node_modules/@material/web/chips/internal/trailing-icons.js
-function Ei({ ariaLabel: e, disabled: t, focusListener: n, tabbable: r = !1 }) {
+function Ni({ ariaLabel: e, disabled: t, focusListener: n, tabbable: r = !1 }) {
 	return w`
     <span id="remove-label" hidden aria-hidden="true">Remove</span>
     <button
@@ -4573,7 +4584,7 @@ function Ei({ ariaLabel: e, disabled: t, focusListener: n, tabbable: r = !1 }) {
       aria-label=${e || E}
       aria-labelledby=${e ? E : "remove-label label"}
       tabindex=${r ? E : -1}
-      @click=${Di}
+      @click=${Pi}
       @focus=${n}>
       <md-focus-ring part="trailing-focus-ring"></md-focus-ring>
       <md-ripple ?disabled=${t}></md-ripple>
@@ -4589,11 +4600,11 @@ function Ei({ ariaLabel: e, disabled: t, focusListener: n, tabbable: r = !1 }) {
     </button>
   `;
 }
-function Di(e) {
+function Pi(e) {
 	this.disabled || this.softDisabled || (e.stopPropagation(), this.dispatchEvent(new Event("remove", { cancelable: !0 })) && this.remove());
 }
 // node_modules/@material/web/chips/internal/filter-chip.js
-var Oi = class extends Ti {
+var Fi = class extends Mi {
 	constructor() {
 		super(...arguments), this.elevated = !1, this.removable = !1, this.selected = !1, this.hasSelectedIcon = !1;
 	}
@@ -4635,7 +4646,7 @@ var Oi = class extends Ti {
     ` : super.renderLeadingIcon();
 	}
 	renderTrailingAction(e) {
-		return this.removable ? Ei({
+		return this.removable ? Ni({
 			focusListener: e,
 			ariaLabel: this.ariaLabelRemove,
 			disabled: this.disabled || this.softDisabled
@@ -4650,50 +4661,50 @@ var Oi = class extends Ti {
 		this.selected = !this.selected, $n(this, e) || (this.selected = t);
 	}
 };
-k([j({ type: Boolean })], Oi.prototype, "elevated", void 0), k([j({ type: Boolean })], Oi.prototype, "removable", void 0), k([j({
+k([j({ type: Boolean })], Fi.prototype, "elevated", void 0), k([j({ type: Boolean })], Fi.prototype, "removable", void 0), k([j({
 	type: Boolean,
 	reflect: !0
-})], Oi.prototype, "selected", void 0), k([j({
+})], Fi.prototype, "selected", void 0), k([j({
 	type: Boolean,
 	reflect: !0,
 	attribute: "has-selected-icon"
-})], Oi.prototype, "hasSelectedIcon", void 0), k([N(".primary.action")], Oi.prototype, "primaryAction", void 0), k([N(".trailing.action")], Oi.prototype, "trailingAction", void 0);
+})], Fi.prototype, "hasSelectedIcon", void 0), k([N(".primary.action")], Fi.prototype, "primaryAction", void 0), k([N(".trailing.action")], Fi.prototype, "trailingAction", void 0);
 // node_modules/@material/web/chips/internal/filter-styles.cssresult.js
-var ki = d`:host{--_container-height: var(--md-filter-chip-container-height, 32px);--_disabled-label-text-color: var(--md-filter-chip-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-label-text-opacity: var(--md-filter-chip-disabled-label-text-opacity, 0.38);--_elevated-container-elevation: var(--md-filter-chip-elevated-container-elevation, 1);--_elevated-container-shadow-color: var(--md-filter-chip-elevated-container-shadow-color, var(--md-sys-color-shadow, #000));--_elevated-disabled-container-color: var(--md-filter-chip-elevated-disabled-container-color, var(--md-sys-color-on-surface, #1d1b20));--_elevated-disabled-container-elevation: var(--md-filter-chip-elevated-disabled-container-elevation, 0);--_elevated-disabled-container-opacity: var(--md-filter-chip-elevated-disabled-container-opacity, 0.12);--_elevated-focus-container-elevation: var(--md-filter-chip-elevated-focus-container-elevation, 1);--_elevated-hover-container-elevation: var(--md-filter-chip-elevated-hover-container-elevation, 2);--_elevated-pressed-container-elevation: var(--md-filter-chip-elevated-pressed-container-elevation, 1);--_elevated-selected-container-color: var(--md-filter-chip-elevated-selected-container-color, var(--md-sys-color-secondary-container, #e8def8));--_label-text-font: var(--md-filter-chip-label-text-font, var(--md-sys-typescale-label-large-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-filter-chip-label-text-line-height, var(--md-sys-typescale-label-large-line-height, 1.25rem));--_label-text-size: var(--md-filter-chip-label-text-size, var(--md-sys-typescale-label-large-size, 0.875rem));--_label-text-weight: var(--md-filter-chip-label-text-weight, var(--md-sys-typescale-label-large-weight, var(--md-ref-typeface-weight-medium, 500)));--_selected-focus-label-text-color: var(--md-filter-chip-selected-focus-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-hover-label-text-color: var(--md-filter-chip-selected-hover-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-hover-state-layer-color: var(--md-filter-chip-selected-hover-state-layer-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-hover-state-layer-opacity: var(--md-filter-chip-selected-hover-state-layer-opacity, 0.08);--_selected-label-text-color: var(--md-filter-chip-selected-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-pressed-label-text-color: var(--md-filter-chip-selected-pressed-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-pressed-state-layer-color: var(--md-filter-chip-selected-pressed-state-layer-color, var(--md-sys-color-on-surface-variant, #49454f));--_selected-pressed-state-layer-opacity: var(--md-filter-chip-selected-pressed-state-layer-opacity, 0.12);--_elevated-container-color: var(--md-filter-chip-elevated-container-color, var(--md-sys-color-surface-container-low, #f7f2fa));--_disabled-outline-color: var(--md-filter-chip-disabled-outline-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-outline-opacity: var(--md-filter-chip-disabled-outline-opacity, 0.12);--_disabled-selected-container-color: var(--md-filter-chip-disabled-selected-container-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-selected-container-opacity: var(--md-filter-chip-disabled-selected-container-opacity, 0.12);--_focus-outline-color: var(--md-filter-chip-focus-outline-color, var(--md-sys-color-on-surface-variant, #49454f));--_outline-color: var(--md-filter-chip-outline-color, var(--md-sys-color-outline, #79747e));--_outline-width: var(--md-filter-chip-outline-width, 1px);--_selected-container-color: var(--md-filter-chip-selected-container-color, var(--md-sys-color-secondary-container, #e8def8));--_selected-outline-width: var(--md-filter-chip-selected-outline-width, 0px);--_focus-label-text-color: var(--md-filter-chip-focus-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-label-text-color: var(--md-filter-chip-hover-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-state-layer-color: var(--md-filter-chip-hover-state-layer-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-state-layer-opacity: var(--md-filter-chip-hover-state-layer-opacity, 0.08);--_label-text-color: var(--md-filter-chip-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_pressed-label-text-color: var(--md-filter-chip-pressed-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_pressed-state-layer-color: var(--md-filter-chip-pressed-state-layer-color, var(--md-sys-color-on-secondary-container, #1d192b));--_pressed-state-layer-opacity: var(--md-filter-chip-pressed-state-layer-opacity, 0.12);--_icon-size: var(--md-filter-chip-icon-size, 18px);--_disabled-leading-icon-color: var(--md-filter-chip-disabled-leading-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-leading-icon-opacity: var(--md-filter-chip-disabled-leading-icon-opacity, 0.38);--_selected-focus-leading-icon-color: var(--md-filter-chip-selected-focus-leading-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-hover-leading-icon-color: var(--md-filter-chip-selected-hover-leading-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-leading-icon-color: var(--md-filter-chip-selected-leading-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-pressed-leading-icon-color: var(--md-filter-chip-selected-pressed-leading-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_focus-leading-icon-color: var(--md-filter-chip-focus-leading-icon-color, var(--md-sys-color-primary, #6750a4));--_hover-leading-icon-color: var(--md-filter-chip-hover-leading-icon-color, var(--md-sys-color-primary, #6750a4));--_leading-icon-color: var(--md-filter-chip-leading-icon-color, var(--md-sys-color-primary, #6750a4));--_pressed-leading-icon-color: var(--md-filter-chip-pressed-leading-icon-color, var(--md-sys-color-primary, #6750a4));--_disabled-trailing-icon-color: var(--md-filter-chip-disabled-trailing-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-trailing-icon-opacity: var(--md-filter-chip-disabled-trailing-icon-opacity, 0.38);--_selected-focus-trailing-icon-color: var(--md-filter-chip-selected-focus-trailing-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-hover-trailing-icon-color: var(--md-filter-chip-selected-hover-trailing-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-pressed-trailing-icon-color: var(--md-filter-chip-selected-pressed-trailing-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-trailing-icon-color: var(--md-filter-chip-selected-trailing-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_focus-trailing-icon-color: var(--md-filter-chip-focus-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-trailing-icon-color: var(--md-filter-chip-hover-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_pressed-trailing-icon-color: var(--md-filter-chip-pressed-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_trailing-icon-color: var(--md-filter-chip-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_container-shape-start-start: var(--md-filter-chip-container-shape-start-start, var(--md-filter-chip-container-shape, var(--md-sys-shape-corner-small, 8px)));--_container-shape-start-end: var(--md-filter-chip-container-shape-start-end, var(--md-filter-chip-container-shape, var(--md-sys-shape-corner-small, 8px)));--_container-shape-end-end: var(--md-filter-chip-container-shape-end-end, var(--md-filter-chip-container-shape, var(--md-sys-shape-corner-small, 8px)));--_container-shape-end-start: var(--md-filter-chip-container-shape-end-start, var(--md-filter-chip-container-shape, var(--md-sys-shape-corner-small, 8px)));--_leading-space: var(--md-filter-chip-leading-space, 16px);--_trailing-space: var(--md-filter-chip-trailing-space, 16px);--_icon-label-space: var(--md-filter-chip-icon-label-space, 8px);--_with-leading-icon-leading-space: var(--md-filter-chip-with-leading-icon-leading-space, 8px);--_with-trailing-icon-trailing-space: var(--md-filter-chip-with-trailing-icon-trailing-space, 8px)}.selected.elevated::before{background:var(--_elevated-selected-container-color)}.checkmark{height:var(--_icon-size);width:var(--_icon-size)}.disabled .checkmark{opacity:var(--_disabled-leading-icon-opacity)}@media(forced-colors: active){.disabled .checkmark{opacity:1}}
+var Ii = d`:host{--_container-height: var(--md-filter-chip-container-height, 32px);--_disabled-label-text-color: var(--md-filter-chip-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-label-text-opacity: var(--md-filter-chip-disabled-label-text-opacity, 0.38);--_elevated-container-elevation: var(--md-filter-chip-elevated-container-elevation, 1);--_elevated-container-shadow-color: var(--md-filter-chip-elevated-container-shadow-color, var(--md-sys-color-shadow, #000));--_elevated-disabled-container-color: var(--md-filter-chip-elevated-disabled-container-color, var(--md-sys-color-on-surface, #1d1b20));--_elevated-disabled-container-elevation: var(--md-filter-chip-elevated-disabled-container-elevation, 0);--_elevated-disabled-container-opacity: var(--md-filter-chip-elevated-disabled-container-opacity, 0.12);--_elevated-focus-container-elevation: var(--md-filter-chip-elevated-focus-container-elevation, 1);--_elevated-hover-container-elevation: var(--md-filter-chip-elevated-hover-container-elevation, 2);--_elevated-pressed-container-elevation: var(--md-filter-chip-elevated-pressed-container-elevation, 1);--_elevated-selected-container-color: var(--md-filter-chip-elevated-selected-container-color, var(--md-sys-color-secondary-container, #e8def8));--_label-text-font: var(--md-filter-chip-label-text-font, var(--md-sys-typescale-label-large-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-filter-chip-label-text-line-height, var(--md-sys-typescale-label-large-line-height, 1.25rem));--_label-text-size: var(--md-filter-chip-label-text-size, var(--md-sys-typescale-label-large-size, 0.875rem));--_label-text-weight: var(--md-filter-chip-label-text-weight, var(--md-sys-typescale-label-large-weight, var(--md-ref-typeface-weight-medium, 500)));--_selected-focus-label-text-color: var(--md-filter-chip-selected-focus-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-hover-label-text-color: var(--md-filter-chip-selected-hover-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-hover-state-layer-color: var(--md-filter-chip-selected-hover-state-layer-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-hover-state-layer-opacity: var(--md-filter-chip-selected-hover-state-layer-opacity, 0.08);--_selected-label-text-color: var(--md-filter-chip-selected-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-pressed-label-text-color: var(--md-filter-chip-selected-pressed-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-pressed-state-layer-color: var(--md-filter-chip-selected-pressed-state-layer-color, var(--md-sys-color-on-surface-variant, #49454f));--_selected-pressed-state-layer-opacity: var(--md-filter-chip-selected-pressed-state-layer-opacity, 0.12);--_elevated-container-color: var(--md-filter-chip-elevated-container-color, var(--md-sys-color-surface-container-low, #f7f2fa));--_disabled-outline-color: var(--md-filter-chip-disabled-outline-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-outline-opacity: var(--md-filter-chip-disabled-outline-opacity, 0.12);--_disabled-selected-container-color: var(--md-filter-chip-disabled-selected-container-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-selected-container-opacity: var(--md-filter-chip-disabled-selected-container-opacity, 0.12);--_focus-outline-color: var(--md-filter-chip-focus-outline-color, var(--md-sys-color-on-surface-variant, #49454f));--_outline-color: var(--md-filter-chip-outline-color, var(--md-sys-color-outline, #79747e));--_outline-width: var(--md-filter-chip-outline-width, 1px);--_selected-container-color: var(--md-filter-chip-selected-container-color, var(--md-sys-color-secondary-container, #e8def8));--_selected-outline-width: var(--md-filter-chip-selected-outline-width, 0px);--_focus-label-text-color: var(--md-filter-chip-focus-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-label-text-color: var(--md-filter-chip-hover-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-state-layer-color: var(--md-filter-chip-hover-state-layer-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-state-layer-opacity: var(--md-filter-chip-hover-state-layer-opacity, 0.08);--_label-text-color: var(--md-filter-chip-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_pressed-label-text-color: var(--md-filter-chip-pressed-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_pressed-state-layer-color: var(--md-filter-chip-pressed-state-layer-color, var(--md-sys-color-on-secondary-container, #1d192b));--_pressed-state-layer-opacity: var(--md-filter-chip-pressed-state-layer-opacity, 0.12);--_icon-size: var(--md-filter-chip-icon-size, 18px);--_disabled-leading-icon-color: var(--md-filter-chip-disabled-leading-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-leading-icon-opacity: var(--md-filter-chip-disabled-leading-icon-opacity, 0.38);--_selected-focus-leading-icon-color: var(--md-filter-chip-selected-focus-leading-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-hover-leading-icon-color: var(--md-filter-chip-selected-hover-leading-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-leading-icon-color: var(--md-filter-chip-selected-leading-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-pressed-leading-icon-color: var(--md-filter-chip-selected-pressed-leading-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_focus-leading-icon-color: var(--md-filter-chip-focus-leading-icon-color, var(--md-sys-color-primary, #6750a4));--_hover-leading-icon-color: var(--md-filter-chip-hover-leading-icon-color, var(--md-sys-color-primary, #6750a4));--_leading-icon-color: var(--md-filter-chip-leading-icon-color, var(--md-sys-color-primary, #6750a4));--_pressed-leading-icon-color: var(--md-filter-chip-pressed-leading-icon-color, var(--md-sys-color-primary, #6750a4));--_disabled-trailing-icon-color: var(--md-filter-chip-disabled-trailing-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-trailing-icon-opacity: var(--md-filter-chip-disabled-trailing-icon-opacity, 0.38);--_selected-focus-trailing-icon-color: var(--md-filter-chip-selected-focus-trailing-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-hover-trailing-icon-color: var(--md-filter-chip-selected-hover-trailing-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-pressed-trailing-icon-color: var(--md-filter-chip-selected-pressed-trailing-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-trailing-icon-color: var(--md-filter-chip-selected-trailing-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_focus-trailing-icon-color: var(--md-filter-chip-focus-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-trailing-icon-color: var(--md-filter-chip-hover-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_pressed-trailing-icon-color: var(--md-filter-chip-pressed-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_trailing-icon-color: var(--md-filter-chip-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_container-shape-start-start: var(--md-filter-chip-container-shape-start-start, var(--md-filter-chip-container-shape, var(--md-sys-shape-corner-small, 8px)));--_container-shape-start-end: var(--md-filter-chip-container-shape-start-end, var(--md-filter-chip-container-shape, var(--md-sys-shape-corner-small, 8px)));--_container-shape-end-end: var(--md-filter-chip-container-shape-end-end, var(--md-filter-chip-container-shape, var(--md-sys-shape-corner-small, 8px)));--_container-shape-end-start: var(--md-filter-chip-container-shape-end-start, var(--md-filter-chip-container-shape, var(--md-sys-shape-corner-small, 8px)));--_leading-space: var(--md-filter-chip-leading-space, 16px);--_trailing-space: var(--md-filter-chip-trailing-space, 16px);--_icon-label-space: var(--md-filter-chip-icon-label-space, 8px);--_with-leading-icon-leading-space: var(--md-filter-chip-with-leading-icon-leading-space, 8px);--_with-trailing-icon-trailing-space: var(--md-filter-chip-with-trailing-icon-trailing-space, 8px)}.selected.elevated::before{background:var(--_elevated-selected-container-color)}.checkmark{height:var(--_icon-size);width:var(--_icon-size)}.disabled .checkmark{opacity:var(--_disabled-leading-icon-opacity)}@media(forced-colors: active){.disabled .checkmark{opacity:1}}
 `;
-ki.styleSheet;
+Ii.styleSheet;
 // node_modules/@material/web/chips/internal/selectable-styles.cssresult.js
-var Ai = d`.selected{--md-ripple-hover-color: var(--_selected-hover-state-layer-color);--md-ripple-hover-opacity: var(--_selected-hover-state-layer-opacity);--md-ripple-pressed-color: var(--_selected-pressed-state-layer-color);--md-ripple-pressed-opacity: var(--_selected-pressed-state-layer-opacity)}:where(.selected)::before{background:var(--_selected-container-color)}:where(.selected) .outline{border-width:var(--_selected-outline-width)}:where(.selected.disabled)::before{background:var(--_disabled-selected-container-color);opacity:var(--_disabled-selected-container-opacity)}:where(.selected) .label{color:var(--_selected-label-text-color)}:where(.selected:hover) .label{color:var(--_selected-hover-label-text-color)}:where(.selected:focus) .label{color:var(--_selected-focus-label-text-color)}:where(.selected:active) .label{color:var(--_selected-pressed-label-text-color)}:where(.selected) .leading.icon{color:var(--_selected-leading-icon-color)}:where(.selected:hover) .leading.icon{color:var(--_selected-hover-leading-icon-color)}:where(.selected:focus) .leading.icon{color:var(--_selected-focus-leading-icon-color)}:where(.selected:active) .leading.icon{color:var(--_selected-pressed-leading-icon-color)}@media(forced-colors: active){:where(.selected:not(.elevated))::before{border:1px solid CanvasText}:where(.selected) .outline{border-width:1px}}
+var Li = d`.selected{--md-ripple-hover-color: var(--_selected-hover-state-layer-color);--md-ripple-hover-opacity: var(--_selected-hover-state-layer-opacity);--md-ripple-pressed-color: var(--_selected-pressed-state-layer-color);--md-ripple-pressed-opacity: var(--_selected-pressed-state-layer-opacity)}:where(.selected)::before{background:var(--_selected-container-color)}:where(.selected) .outline{border-width:var(--_selected-outline-width)}:where(.selected.disabled)::before{background:var(--_disabled-selected-container-color);opacity:var(--_disabled-selected-container-opacity)}:where(.selected) .label{color:var(--_selected-label-text-color)}:where(.selected:hover) .label{color:var(--_selected-hover-label-text-color)}:where(.selected:focus) .label{color:var(--_selected-focus-label-text-color)}:where(.selected:active) .label{color:var(--_selected-pressed-label-text-color)}:where(.selected) .leading.icon{color:var(--_selected-leading-icon-color)}:where(.selected:hover) .leading.icon{color:var(--_selected-hover-leading-icon-color)}:where(.selected:focus) .leading.icon{color:var(--_selected-focus-leading-icon-color)}:where(.selected:active) .leading.icon{color:var(--_selected-pressed-leading-icon-color)}@media(forced-colors: active){:where(.selected:not(.elevated))::before{border:1px solid CanvasText}:where(.selected) .outline{border-width:1px}}
 `;
-Ai.styleSheet;
+Li.styleSheet;
 // node_modules/@material/web/chips/internal/shared-styles.cssresult.js
-var ji = d`:host{border-start-start-radius:var(--_container-shape-start-start);border-start-end-radius:var(--_container-shape-start-end);border-end-start-radius:var(--_container-shape-end-start);border-end-end-radius:var(--_container-shape-end-end);display:inline-flex;height:var(--_container-height);cursor:pointer;-webkit-tap-highlight-color:rgba(0,0,0,0);--md-ripple-hover-color: var(--_hover-state-layer-color);--md-ripple-hover-opacity: var(--_hover-state-layer-opacity);--md-ripple-pressed-color: var(--_pressed-state-layer-color);--md-ripple-pressed-opacity: var(--_pressed-state-layer-opacity)}:host(:is([disabled],[soft-disabled])){pointer-events:none}:host([touch-target=wrapper]){margin:max(0px,(48px - var(--_container-height))/2) 0}md-focus-ring{--md-focus-ring-shape-start-start: var(--_container-shape-start-start);--md-focus-ring-shape-start-end: var(--_container-shape-start-end);--md-focus-ring-shape-end-end: var(--_container-shape-end-end);--md-focus-ring-shape-end-start: var(--_container-shape-end-start)}.container{border-radius:inherit;box-sizing:border-box;display:flex;height:100%;position:relative;width:100%}.container::before{border-radius:inherit;content:"";inset:0;pointer-events:none;position:absolute}.container:not(.disabled){cursor:pointer}.container.disabled{pointer-events:none}.cell{display:flex}.action{align-items:baseline;appearance:none;background:none;border:none;border-radius:inherit;display:flex;outline:none;padding:0;position:relative;text-decoration:none}.primary.action{min-width:0;padding-inline-start:var(--_leading-space);padding-inline-end:var(--_trailing-space)}.has-icon .primary.action{padding-inline-start:var(--_with-leading-icon-leading-space)}.touch{height:48px;inset:50% 0 0;position:absolute;transform:translateY(-50%);width:100%}:host([touch-target=none]) .touch{display:none}.outline{border:var(--_outline-width) solid var(--_outline-color);border-radius:inherit;inset:0;pointer-events:none;position:absolute}:where(:focus) .outline{border-color:var(--_focus-outline-color)}:where(.disabled) .outline{border-color:var(--_disabled-outline-color);opacity:var(--_disabled-outline-opacity)}md-ripple{border-radius:inherit}.label,.icon,.touch{z-index:1}.label{align-items:center;color:var(--_label-text-color);display:flex;font-family:var(--_label-text-font);font-size:var(--_label-text-size);font-weight:var(--_label-text-weight);height:100%;line-height:var(--_label-text-line-height);overflow:hidden;user-select:none}.label-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}:where(:hover) .label{color:var(--_hover-label-text-color)}:where(:focus) .label{color:var(--_focus-label-text-color)}:where(:active) .label{color:var(--_pressed-label-text-color)}:where(.disabled) .label{color:var(--_disabled-label-text-color);opacity:var(--_disabled-label-text-opacity)}.icon{align-self:center;display:flex;fill:currentColor;position:relative}.icon ::slotted(:first-child){font-size:var(--_icon-size);height:var(--_icon-size);width:var(--_icon-size)}.leading.icon{color:var(--_leading-icon-color)}.leading.icon ::slotted(*),.leading.icon svg{margin-inline-end:var(--_icon-label-space)}:where(:hover) .leading.icon{color:var(--_hover-leading-icon-color)}:where(:focus) .leading.icon{color:var(--_focus-leading-icon-color)}:where(:active) .leading.icon{color:var(--_pressed-leading-icon-color)}:where(.disabled) .leading.icon{color:var(--_disabled-leading-icon-color);opacity:var(--_disabled-leading-icon-opacity)}@media(forced-colors: active){:where(.disabled) :is(.label,.outline,.leading.icon){color:GrayText;opacity:1}}a,button{text-transform:inherit}a,button:not(:disabled,[aria-disabled=true]){cursor:inherit}
+var Ri = d`:host{border-start-start-radius:var(--_container-shape-start-start);border-start-end-radius:var(--_container-shape-start-end);border-end-start-radius:var(--_container-shape-end-start);border-end-end-radius:var(--_container-shape-end-end);display:inline-flex;height:var(--_container-height);cursor:pointer;-webkit-tap-highlight-color:rgba(0,0,0,0);--md-ripple-hover-color: var(--_hover-state-layer-color);--md-ripple-hover-opacity: var(--_hover-state-layer-opacity);--md-ripple-pressed-color: var(--_pressed-state-layer-color);--md-ripple-pressed-opacity: var(--_pressed-state-layer-opacity)}:host(:is([disabled],[soft-disabled])){pointer-events:none}:host([touch-target=wrapper]){margin:max(0px,(48px - var(--_container-height))/2) 0}md-focus-ring{--md-focus-ring-shape-start-start: var(--_container-shape-start-start);--md-focus-ring-shape-start-end: var(--_container-shape-start-end);--md-focus-ring-shape-end-end: var(--_container-shape-end-end);--md-focus-ring-shape-end-start: var(--_container-shape-end-start)}.container{border-radius:inherit;box-sizing:border-box;display:flex;height:100%;position:relative;width:100%}.container::before{border-radius:inherit;content:"";inset:0;pointer-events:none;position:absolute}.container:not(.disabled){cursor:pointer}.container.disabled{pointer-events:none}.cell{display:flex}.action{align-items:baseline;appearance:none;background:none;border:none;border-radius:inherit;display:flex;outline:none;padding:0;position:relative;text-decoration:none}.primary.action{min-width:0;padding-inline-start:var(--_leading-space);padding-inline-end:var(--_trailing-space)}.has-icon .primary.action{padding-inline-start:var(--_with-leading-icon-leading-space)}.touch{height:48px;inset:50% 0 0;position:absolute;transform:translateY(-50%);width:100%}:host([touch-target=none]) .touch{display:none}.outline{border:var(--_outline-width) solid var(--_outline-color);border-radius:inherit;inset:0;pointer-events:none;position:absolute}:where(:focus) .outline{border-color:var(--_focus-outline-color)}:where(.disabled) .outline{border-color:var(--_disabled-outline-color);opacity:var(--_disabled-outline-opacity)}md-ripple{border-radius:inherit}.label,.icon,.touch{z-index:1}.label{align-items:center;color:var(--_label-text-color);display:flex;font-family:var(--_label-text-font);font-size:var(--_label-text-size);font-weight:var(--_label-text-weight);height:100%;line-height:var(--_label-text-line-height);overflow:hidden;user-select:none}.label-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}:where(:hover) .label{color:var(--_hover-label-text-color)}:where(:focus) .label{color:var(--_focus-label-text-color)}:where(:active) .label{color:var(--_pressed-label-text-color)}:where(.disabled) .label{color:var(--_disabled-label-text-color);opacity:var(--_disabled-label-text-opacity)}.icon{align-self:center;display:flex;fill:currentColor;position:relative}.icon ::slotted(:first-child){font-size:var(--_icon-size);height:var(--_icon-size);width:var(--_icon-size)}.leading.icon{color:var(--_leading-icon-color)}.leading.icon ::slotted(*),.leading.icon svg{margin-inline-end:var(--_icon-label-space)}:where(:hover) .leading.icon{color:var(--_hover-leading-icon-color)}:where(:focus) .leading.icon{color:var(--_focus-leading-icon-color)}:where(:active) .leading.icon{color:var(--_pressed-leading-icon-color)}:where(.disabled) .leading.icon{color:var(--_disabled-leading-icon-color);opacity:var(--_disabled-leading-icon-opacity)}@media(forced-colors: active){:where(.disabled) :is(.label,.outline,.leading.icon){color:GrayText;opacity:1}}a,button{text-transform:inherit}a,button:not(:disabled,[aria-disabled=true]){cursor:inherit}
 `;
-ji.styleSheet;
+Ri.styleSheet;
 // node_modules/@material/web/chips/internal/trailing-icon-styles.cssresult.js
-var Mi = d`.trailing.action{align-items:center;justify-content:center;padding-inline-start:var(--_icon-label-space);padding-inline-end:var(--_with-trailing-icon-trailing-space)}.trailing.action :is(md-ripple,md-focus-ring){border-radius:50%;height:calc(1.3333333333*var(--_icon-size));width:calc(1.3333333333*var(--_icon-size))}.trailing.action md-focus-ring{inset:unset}.has-trailing .primary.action{padding-inline-end:0}.trailing.icon{color:var(--_trailing-icon-color);height:var(--_icon-size);width:var(--_icon-size)}:where(:hover) .trailing.icon{color:var(--_hover-trailing-icon-color)}:where(:focus) .trailing.icon{color:var(--_focus-trailing-icon-color)}:where(:active) .trailing.icon{color:var(--_pressed-trailing-icon-color)}:where(.disabled) .trailing.icon{color:var(--_disabled-trailing-icon-color);opacity:var(--_disabled-trailing-icon-opacity)}:where(.selected) .trailing.icon{color:var(--_selected-trailing-icon-color)}:where(.selected:hover) .trailing.icon{color:var(--_selected-hover-trailing-icon-color)}:where(.selected:focus) .trailing.icon{color:var(--_selected-focus-trailing-icon-color)}:where(.selected:active) .trailing.icon{color:var(--_selected-pressed-trailing-icon-color)}@media(forced-colors: active){.trailing.icon{color:ButtonText}:where(.disabled) .trailing.icon{color:GrayText;opacity:1}}
+var zi = d`.trailing.action{align-items:center;justify-content:center;padding-inline-start:var(--_icon-label-space);padding-inline-end:var(--_with-trailing-icon-trailing-space)}.trailing.action :is(md-ripple,md-focus-ring){border-radius:50%;height:calc(1.3333333333*var(--_icon-size));width:calc(1.3333333333*var(--_icon-size))}.trailing.action md-focus-ring{inset:unset}.has-trailing .primary.action{padding-inline-end:0}.trailing.icon{color:var(--_trailing-icon-color);height:var(--_icon-size);width:var(--_icon-size)}:where(:hover) .trailing.icon{color:var(--_hover-trailing-icon-color)}:where(:focus) .trailing.icon{color:var(--_focus-trailing-icon-color)}:where(:active) .trailing.icon{color:var(--_pressed-trailing-icon-color)}:where(.disabled) .trailing.icon{color:var(--_disabled-trailing-icon-color);opacity:var(--_disabled-trailing-icon-opacity)}:where(.selected) .trailing.icon{color:var(--_selected-trailing-icon-color)}:where(.selected:hover) .trailing.icon{color:var(--_selected-hover-trailing-icon-color)}:where(.selected:focus) .trailing.icon{color:var(--_selected-focus-trailing-icon-color)}:where(.selected:active) .trailing.icon{color:var(--_selected-pressed-trailing-icon-color)}@media(forced-colors: active){.trailing.icon{color:ButtonText}:where(.disabled) .trailing.icon{color:GrayText;opacity:1}}
 `;
-Mi.styleSheet;
+zi.styleSheet;
 // node_modules/@material/web/chips/filter-chip.js
-var Ni = class extends Oi {};
-Ni.styles = [
-	ji,
-	Ci,
-	Mi,
+var Bi = class extends Fi {};
+Bi.styles = [
+	Ri,
 	Ai,
-	ki
-], Ni = k([A("md-filter-chip")], Ni);
+	zi,
+	Li,
+	Ii
+], Bi = k([A("md-filter-chip")], Bi);
 // src/views/assumptions.ts
-var Pi = {
+var Vi = {
 	area: "all",
 	confidence: "all"
-}, Fi = [
+}, Hi = [
 	"low",
 	"medium",
 	"high"
-], Ii = class extends J {
+], Ui = class extends J {
 	constructor(...e) {
-		super(...e), this.area = Pi.area, this.confidence = Pi.confidence;
+		super(...e), this.area = Vi.area, this.confidence = Vi.confidence;
 	}
 	static {
 		this.properties = {
@@ -4704,7 +4715,7 @@ var Pi = {
 	}
 	set(e, t) {
 		let n = this[e] === t ? "all" : t;
-		this[e] = Pi[e] = n;
+		this[e] = Vi[e] = n;
 	}
 	render() {
 		let e = this.data;
@@ -4735,16 +4746,16 @@ var Pi = {
 			count: i.filter((t) => t.area === e).length
 		}))}
           @change=${(e) => {
-			this.area = Pi.area = e.detail;
+			this.area = Vi.area = e.detail;
 		}}></uxa-select-chip>
         <md-chip-set class="m3-filters" aria-label="Filter by confidence">
-          ${Fi.map((e) => w`<md-filter-chip label=${`${t.cap(e)} confidence`} ?selected=${this.confidence === e} ?disabled=${!a[e]}
+          ${Hi.map((e) => w`<md-filter-chip label=${`${t.cap(e)} confidence`} ?selected=${this.confidence === e} ?disabled=${!a[e]}
             @click=${() => this.set("confidence", e)}></md-filter-chip>`)}
         </md-chip-set>`))}
       <section class="m3-card">
         ${X("lightbulb", `${i.length} assumptions`, w`<span class="m3-hint">${a.low} low, ${a.medium} medium, ${a.high} high confidence</span>`)}
         <div class="m3-conf-bar" role="img" aria-label=${`${a.low} low, ${a.medium} medium, ${a.high} high confidence`}>
-          ${Fi.map((e) => a[e] ? w`<span class="c-${e}" style="flex-grow:${a[e] / o}"></span>` : E)}</div>
+          ${Hi.map((e) => a[e] ? w`<span class="c-${e}" style="flex-grow:${a[e] / o}"></span>` : E)}</div>
         <p class="m3-note">Each one says why we believe it, how to check it with real people, and which connector would make it more certain.</p>
       </section>
       ${Object.keys(l).length ? Object.entries(l).map(([e, i]) => w`<section class="m3-card">
@@ -4766,13 +4777,13 @@ var Pi = {
         </li>`;
 		})}</ul></section>`) : w`<section class="m3-card m3-empty">${q("filter-x")}<p>No assumptions match these filters.</p>
           <md-text-button @click=${() => {
-			this.area = Pi.area = "all", this.confidence = Pi.confidence = "all";
+			this.area = Vi.area = "all", this.confidence = Vi.confidence = "all";
 		}}>Show all</md-text-button></section>`}`;
 	}
 };
-customElements.define("uxa-assumptions", Ii);
+customElements.define("uxa-assumptions", Ui);
 // src/views/orgs.ts
-var Li = class extends J {
+var Wi = class extends J {
 	render() {
 		let e = this.data;
 		if (!e) return E;
@@ -4800,39 +4811,39 @@ var Li = class extends J {
           and per-role counts inside an organisation are never shown.</p></section>`;
 	}
 };
-customElements.define("uxa-orgs", Li);
+customElements.define("uxa-orgs", Wi);
 // node_modules/@material/web/button/internal/filled-tonal-button.js
-var Ri = class extends W {
+var Gi = class extends W {
 	renderElevationOrOutline() {
 		return w`<md-elevation part="elevation"></md-elevation>`;
 	}
-}, zi = d`:host{--_container-color: var(--md-filled-tonal-button-container-color, var(--md-sys-color-secondary-container, #e8def8));--_container-elevation: var(--md-filled-tonal-button-container-elevation, 0);--_container-height: var(--md-filled-tonal-button-container-height, 40px);--_container-shadow-color: var(--md-filled-tonal-button-container-shadow-color, var(--md-sys-color-shadow, #000));--_disabled-container-color: var(--md-filled-tonal-button-disabled-container-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-container-elevation: var(--md-filled-tonal-button-disabled-container-elevation, 0);--_disabled-container-opacity: var(--md-filled-tonal-button-disabled-container-opacity, 0.12);--_disabled-label-text-color: var(--md-filled-tonal-button-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-label-text-opacity: var(--md-filled-tonal-button-disabled-label-text-opacity, 0.38);--_focus-container-elevation: var(--md-filled-tonal-button-focus-container-elevation, 0);--_focus-label-text-color: var(--md-filled-tonal-button-focus-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-container-elevation: var(--md-filled-tonal-button-hover-container-elevation, 1);--_hover-label-text-color: var(--md-filled-tonal-button-hover-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-state-layer-color: var(--md-filled-tonal-button-hover-state-layer-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-state-layer-opacity: var(--md-filled-tonal-button-hover-state-layer-opacity, 0.08);--_label-text-color: var(--md-filled-tonal-button-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_label-text-font: var(--md-filled-tonal-button-label-text-font, var(--md-sys-typescale-label-large-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-filled-tonal-button-label-text-line-height, var(--md-sys-typescale-label-large-line-height, 1.25rem));--_label-text-size: var(--md-filled-tonal-button-label-text-size, var(--md-sys-typescale-label-large-size, 0.875rem));--_label-text-weight: var(--md-filled-tonal-button-label-text-weight, var(--md-sys-typescale-label-large-weight, var(--md-ref-typeface-weight-medium, 500)));--_pressed-container-elevation: var(--md-filled-tonal-button-pressed-container-elevation, 0);--_pressed-label-text-color: var(--md-filled-tonal-button-pressed-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_pressed-state-layer-color: var(--md-filled-tonal-button-pressed-state-layer-color, var(--md-sys-color-on-secondary-container, #1d192b));--_pressed-state-layer-opacity: var(--md-filled-tonal-button-pressed-state-layer-opacity, 0.12);--_disabled-icon-color: var(--md-filled-tonal-button-disabled-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-icon-opacity: var(--md-filled-tonal-button-disabled-icon-opacity, 0.38);--_focus-icon-color: var(--md-filled-tonal-button-focus-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-icon-color: var(--md-filled-tonal-button-hover-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_icon-color: var(--md-filled-tonal-button-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_icon-size: var(--md-filled-tonal-button-icon-size, 18px);--_pressed-icon-color: var(--md-filled-tonal-button-pressed-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_container-shape-start-start: var(--md-filled-tonal-button-container-shape-start-start, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-start-end: var(--md-filled-tonal-button-container-shape-start-end, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-end: var(--md-filled-tonal-button-container-shape-end-end, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-start: var(--md-filled-tonal-button-container-shape-end-start, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_leading-space: var(--md-filled-tonal-button-leading-space, 24px);--_trailing-space: var(--md-filled-tonal-button-trailing-space, 24px);--_with-leading-icon-leading-space: var(--md-filled-tonal-button-with-leading-icon-leading-space, 16px);--_with-leading-icon-trailing-space: var(--md-filled-tonal-button-with-leading-icon-trailing-space, 24px);--_with-trailing-icon-leading-space: var(--md-filled-tonal-button-with-trailing-icon-leading-space, 24px);--_with-trailing-icon-trailing-space: var(--md-filled-tonal-button-with-trailing-icon-trailing-space, 16px)}
+}, Ki = d`:host{--_container-color: var(--md-filled-tonal-button-container-color, var(--md-sys-color-secondary-container, #e8def8));--_container-elevation: var(--md-filled-tonal-button-container-elevation, 0);--_container-height: var(--md-filled-tonal-button-container-height, 40px);--_container-shadow-color: var(--md-filled-tonal-button-container-shadow-color, var(--md-sys-color-shadow, #000));--_disabled-container-color: var(--md-filled-tonal-button-disabled-container-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-container-elevation: var(--md-filled-tonal-button-disabled-container-elevation, 0);--_disabled-container-opacity: var(--md-filled-tonal-button-disabled-container-opacity, 0.12);--_disabled-label-text-color: var(--md-filled-tonal-button-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-label-text-opacity: var(--md-filled-tonal-button-disabled-label-text-opacity, 0.38);--_focus-container-elevation: var(--md-filled-tonal-button-focus-container-elevation, 0);--_focus-label-text-color: var(--md-filled-tonal-button-focus-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-container-elevation: var(--md-filled-tonal-button-hover-container-elevation, 1);--_hover-label-text-color: var(--md-filled-tonal-button-hover-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-state-layer-color: var(--md-filled-tonal-button-hover-state-layer-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-state-layer-opacity: var(--md-filled-tonal-button-hover-state-layer-opacity, 0.08);--_label-text-color: var(--md-filled-tonal-button-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_label-text-font: var(--md-filled-tonal-button-label-text-font, var(--md-sys-typescale-label-large-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-filled-tonal-button-label-text-line-height, var(--md-sys-typescale-label-large-line-height, 1.25rem));--_label-text-size: var(--md-filled-tonal-button-label-text-size, var(--md-sys-typescale-label-large-size, 0.875rem));--_label-text-weight: var(--md-filled-tonal-button-label-text-weight, var(--md-sys-typescale-label-large-weight, var(--md-ref-typeface-weight-medium, 500)));--_pressed-container-elevation: var(--md-filled-tonal-button-pressed-container-elevation, 0);--_pressed-label-text-color: var(--md-filled-tonal-button-pressed-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_pressed-state-layer-color: var(--md-filled-tonal-button-pressed-state-layer-color, var(--md-sys-color-on-secondary-container, #1d192b));--_pressed-state-layer-opacity: var(--md-filled-tonal-button-pressed-state-layer-opacity, 0.12);--_disabled-icon-color: var(--md-filled-tonal-button-disabled-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-icon-opacity: var(--md-filled-tonal-button-disabled-icon-opacity, 0.38);--_focus-icon-color: var(--md-filled-tonal-button-focus-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-icon-color: var(--md-filled-tonal-button-hover-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_icon-color: var(--md-filled-tonal-button-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_icon-size: var(--md-filled-tonal-button-icon-size, 18px);--_pressed-icon-color: var(--md-filled-tonal-button-pressed-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_container-shape-start-start: var(--md-filled-tonal-button-container-shape-start-start, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-start-end: var(--md-filled-tonal-button-container-shape-start-end, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-end: var(--md-filled-tonal-button-container-shape-end-end, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-start: var(--md-filled-tonal-button-container-shape-end-start, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_leading-space: var(--md-filled-tonal-button-leading-space, 24px);--_trailing-space: var(--md-filled-tonal-button-trailing-space, 24px);--_with-leading-icon-leading-space: var(--md-filled-tonal-button-with-leading-icon-leading-space, 16px);--_with-leading-icon-trailing-space: var(--md-filled-tonal-button-with-leading-icon-trailing-space, 24px);--_with-trailing-icon-leading-space: var(--md-filled-tonal-button-with-trailing-icon-leading-space, 24px);--_with-trailing-icon-trailing-space: var(--md-filled-tonal-button-with-trailing-icon-trailing-space, 16px)}
 `;
-zi.styleSheet;
+Ki.styleSheet;
 // node_modules/@material/web/button/filled-tonal-button.js
-var Bi = class extends Ri {};
-Bi.styles = [
+var qi = class extends Gi {};
+qi.styles = [
 	or,
 	yr,
-	zi
-], Bi = k([A("md-filled-tonal-button")], Bi);
+	Ki
+], qi = k([A("md-filled-tonal-button")], qi);
 // node_modules/@material/web/button/internal/outlined-button.js
-var Vi = class extends W {
+var Ji = class extends W {
 	renderElevationOrOutline() {
 		return w`<div class="outline"></div>`;
 	}
-}, Hi = d`:host{--_container-height: var(--md-outlined-button-container-height, 40px);--_disabled-label-text-color: var(--md-outlined-button-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-label-text-opacity: var(--md-outlined-button-disabled-label-text-opacity, 0.38);--_disabled-outline-color: var(--md-outlined-button-disabled-outline-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-outline-opacity: var(--md-outlined-button-disabled-outline-opacity, 0.12);--_focus-label-text-color: var(--md-outlined-button-focus-label-text-color, var(--md-sys-color-primary, #6750a4));--_hover-label-text-color: var(--md-outlined-button-hover-label-text-color, var(--md-sys-color-primary, #6750a4));--_hover-state-layer-color: var(--md-outlined-button-hover-state-layer-color, var(--md-sys-color-primary, #6750a4));--_hover-state-layer-opacity: var(--md-outlined-button-hover-state-layer-opacity, 0.08);--_label-text-color: var(--md-outlined-button-label-text-color, var(--md-sys-color-primary, #6750a4));--_label-text-font: var(--md-outlined-button-label-text-font, var(--md-sys-typescale-label-large-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-outlined-button-label-text-line-height, var(--md-sys-typescale-label-large-line-height, 1.25rem));--_label-text-size: var(--md-outlined-button-label-text-size, var(--md-sys-typescale-label-large-size, 0.875rem));--_label-text-weight: var(--md-outlined-button-label-text-weight, var(--md-sys-typescale-label-large-weight, var(--md-ref-typeface-weight-medium, 500)));--_outline-color: var(--md-outlined-button-outline-color, var(--md-sys-color-outline, #79747e));--_outline-width: var(--md-outlined-button-outline-width, 1px);--_pressed-label-text-color: var(--md-outlined-button-pressed-label-text-color, var(--md-sys-color-primary, #6750a4));--_pressed-outline-color: var(--md-outlined-button-pressed-outline-color, var(--md-sys-color-outline, #79747e));--_pressed-state-layer-color: var(--md-outlined-button-pressed-state-layer-color, var(--md-sys-color-primary, #6750a4));--_pressed-state-layer-opacity: var(--md-outlined-button-pressed-state-layer-opacity, 0.12);--_disabled-icon-color: var(--md-outlined-button-disabled-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-icon-opacity: var(--md-outlined-button-disabled-icon-opacity, 0.38);--_focus-icon-color: var(--md-outlined-button-focus-icon-color, var(--md-sys-color-primary, #6750a4));--_hover-icon-color: var(--md-outlined-button-hover-icon-color, var(--md-sys-color-primary, #6750a4));--_icon-color: var(--md-outlined-button-icon-color, var(--md-sys-color-primary, #6750a4));--_icon-size: var(--md-outlined-button-icon-size, 18px);--_pressed-icon-color: var(--md-outlined-button-pressed-icon-color, var(--md-sys-color-primary, #6750a4));--_container-shape-start-start: var(--md-outlined-button-container-shape-start-start, var(--md-outlined-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-start-end: var(--md-outlined-button-container-shape-start-end, var(--md-outlined-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-end: var(--md-outlined-button-container-shape-end-end, var(--md-outlined-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-start: var(--md-outlined-button-container-shape-end-start, var(--md-outlined-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_leading-space: var(--md-outlined-button-leading-space, 24px);--_trailing-space: var(--md-outlined-button-trailing-space, 24px);--_with-leading-icon-leading-space: var(--md-outlined-button-with-leading-icon-leading-space, 16px);--_with-leading-icon-trailing-space: var(--md-outlined-button-with-leading-icon-trailing-space, 24px);--_with-trailing-icon-leading-space: var(--md-outlined-button-with-trailing-icon-leading-space, 24px);--_with-trailing-icon-trailing-space: var(--md-outlined-button-with-trailing-icon-trailing-space, 16px);--_container-color: none;--_disabled-container-color: none;--_disabled-container-opacity: 0}.outline{inset:0;border-style:solid;position:absolute;box-sizing:border-box;border-color:var(--_outline-color);border-start-start-radius:var(--_container-shape-start-start);border-start-end-radius:var(--_container-shape-start-end);border-end-start-radius:var(--_container-shape-end-start);border-end-end-radius:var(--_container-shape-end-end)}:host(:active) .outline{border-color:var(--_pressed-outline-color)}:host(:is([disabled],[soft-disabled])) .outline{border-color:var(--_disabled-outline-color);opacity:var(--_disabled-outline-opacity)}@media(forced-colors: active){:host(:is([disabled],[soft-disabled])) .background{border-color:GrayText}:host(:is([disabled],[soft-disabled])) .outline{opacity:1}}.outline,md-ripple{border-width:var(--_outline-width)}md-ripple{inline-size:calc(100% - 2*var(--_outline-width));block-size:calc(100% - 2*var(--_outline-width));border-style:solid;border-color:rgba(0,0,0,0)}
+}, Yi = d`:host{--_container-height: var(--md-outlined-button-container-height, 40px);--_disabled-label-text-color: var(--md-outlined-button-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-label-text-opacity: var(--md-outlined-button-disabled-label-text-opacity, 0.38);--_disabled-outline-color: var(--md-outlined-button-disabled-outline-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-outline-opacity: var(--md-outlined-button-disabled-outline-opacity, 0.12);--_focus-label-text-color: var(--md-outlined-button-focus-label-text-color, var(--md-sys-color-primary, #6750a4));--_hover-label-text-color: var(--md-outlined-button-hover-label-text-color, var(--md-sys-color-primary, #6750a4));--_hover-state-layer-color: var(--md-outlined-button-hover-state-layer-color, var(--md-sys-color-primary, #6750a4));--_hover-state-layer-opacity: var(--md-outlined-button-hover-state-layer-opacity, 0.08);--_label-text-color: var(--md-outlined-button-label-text-color, var(--md-sys-color-primary, #6750a4));--_label-text-font: var(--md-outlined-button-label-text-font, var(--md-sys-typescale-label-large-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-outlined-button-label-text-line-height, var(--md-sys-typescale-label-large-line-height, 1.25rem));--_label-text-size: var(--md-outlined-button-label-text-size, var(--md-sys-typescale-label-large-size, 0.875rem));--_label-text-weight: var(--md-outlined-button-label-text-weight, var(--md-sys-typescale-label-large-weight, var(--md-ref-typeface-weight-medium, 500)));--_outline-color: var(--md-outlined-button-outline-color, var(--md-sys-color-outline, #79747e));--_outline-width: var(--md-outlined-button-outline-width, 1px);--_pressed-label-text-color: var(--md-outlined-button-pressed-label-text-color, var(--md-sys-color-primary, #6750a4));--_pressed-outline-color: var(--md-outlined-button-pressed-outline-color, var(--md-sys-color-outline, #79747e));--_pressed-state-layer-color: var(--md-outlined-button-pressed-state-layer-color, var(--md-sys-color-primary, #6750a4));--_pressed-state-layer-opacity: var(--md-outlined-button-pressed-state-layer-opacity, 0.12);--_disabled-icon-color: var(--md-outlined-button-disabled-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-icon-opacity: var(--md-outlined-button-disabled-icon-opacity, 0.38);--_focus-icon-color: var(--md-outlined-button-focus-icon-color, var(--md-sys-color-primary, #6750a4));--_hover-icon-color: var(--md-outlined-button-hover-icon-color, var(--md-sys-color-primary, #6750a4));--_icon-color: var(--md-outlined-button-icon-color, var(--md-sys-color-primary, #6750a4));--_icon-size: var(--md-outlined-button-icon-size, 18px);--_pressed-icon-color: var(--md-outlined-button-pressed-icon-color, var(--md-sys-color-primary, #6750a4));--_container-shape-start-start: var(--md-outlined-button-container-shape-start-start, var(--md-outlined-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-start-end: var(--md-outlined-button-container-shape-start-end, var(--md-outlined-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-end: var(--md-outlined-button-container-shape-end-end, var(--md-outlined-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-start: var(--md-outlined-button-container-shape-end-start, var(--md-outlined-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_leading-space: var(--md-outlined-button-leading-space, 24px);--_trailing-space: var(--md-outlined-button-trailing-space, 24px);--_with-leading-icon-leading-space: var(--md-outlined-button-with-leading-icon-leading-space, 16px);--_with-leading-icon-trailing-space: var(--md-outlined-button-with-leading-icon-trailing-space, 24px);--_with-trailing-icon-leading-space: var(--md-outlined-button-with-trailing-icon-leading-space, 24px);--_with-trailing-icon-trailing-space: var(--md-outlined-button-with-trailing-icon-trailing-space, 16px);--_container-color: none;--_disabled-container-color: none;--_disabled-container-opacity: 0}.outline{inset:0;border-style:solid;position:absolute;box-sizing:border-box;border-color:var(--_outline-color);border-start-start-radius:var(--_container-shape-start-start);border-start-end-radius:var(--_container-shape-start-end);border-end-start-radius:var(--_container-shape-end-start);border-end-end-radius:var(--_container-shape-end-end)}:host(:active) .outline{border-color:var(--_pressed-outline-color)}:host(:is([disabled],[soft-disabled])) .outline{border-color:var(--_disabled-outline-color);opacity:var(--_disabled-outline-opacity)}@media(forced-colors: active){:host(:is([disabled],[soft-disabled])) .background{border-color:GrayText}:host(:is([disabled],[soft-disabled])) .outline{opacity:1}}.outline,md-ripple{border-width:var(--_outline-width)}md-ripple{inline-size:calc(100% - 2*var(--_outline-width));block-size:calc(100% - 2*var(--_outline-width));border-style:solid;border-color:rgba(0,0,0,0)}
 `;
-Hi.styleSheet;
+Yi.styleSheet;
 // node_modules/@material/web/button/outlined-button.js
-var Ui = class extends Vi {};
-Ui.styles = [or, Hi], Ui = k([A("md-outlined-button")], Ui);
+var Xi = class extends Ji {};
+Xi.styles = [or, Yi], Xi = k([A("md-outlined-button")], Xi);
 // src/views/connectors.ts
-var Wi = {
+var Zi = {
 	connected: "circle-check",
 	available: "circle",
 	planned: "clock"
-}, Gi = [
+}, Qi = [
 	[
 		"connected",
 		"Connected",
@@ -4848,7 +4859,7 @@ var Wi = {
 		"Planned",
 		"Described, not implemented yet"
 	]
-], Ki = (e) => e.currentTarget.parentElement.querySelector("input[type=file]").click(), qi = class extends J {
+], $i = (e) => e.currentTarget.parentElement.querySelector("input[type=file]").click(), ea = class extends J {
 	render() {
 		let e = this.data;
 		if (!e) return E;
@@ -4860,7 +4871,7 @@ var Wi = {
           <md-text-button data-reset-demo>Back to demo data</md-text-button></section>` : w`<section class="m3-card m3-banner">${q("info")}<p>You're looking at demo data. Connectors that are implemented can be tried with demo data first:
           the whole analysis is rebuilt as if the source were connected. Connectors whose tool can export data also take a file, and your first file with visits replaces the demo data.</p></section>`}
       ${this.sedcards(e)}
-      ${Gi.map(([e, r, i]) => {
+      ${Qi.map(([e, r, i]) => {
 			let a = t.filter((t) => t.status === e);
 			return a.length ? w`<section class="m3-conn-section" aria-labelledby=${`sec-${e}`}>
           <div class="m3-section-head"><h2 class="m3-section-title" id=${`sec-${e}`}>${r} <span class="m3-count">${a.length}</span></h2><p class="m3-supporting">${i}</p></div>
@@ -4874,7 +4885,7 @@ var Wi = {
       <p class="m3-body">Upload your team's persona cards as JSON or YAML. Each card is matched to a behaviour group, every field is checked against the data,
         and you get concrete suggestions. Matched personas then carry your names and titles across the app.</p>
       <div class="m3-actions">
-        <span class="m3-file"><md-filled-button @click=${Ki}><span slot="icon">${q("upload", "", !1)}</span>Upload sedcards</md-filled-button>
+        <span class="m3-file"><md-filled-button @click=${$i}><span slot="icon">${q("upload", "", !1)}</span>Upload sedcards</md-filled-button>
           <input type="file" id="cards-file" accept=".json,.yaml,.yml,application/json" class="sr-only" tabindex="-1" aria-hidden="true"></span>
         <md-outlined-button data-download-template>Download the template</md-outlined-button>
         ${r.uploaded ? w`<md-text-button data-remove-cards>Remove uploaded cards</md-text-button>` : E}
@@ -4883,11 +4894,13 @@ var Wi = {
         <div><h3 class="m3-subhead">Matched to the data</h3>${r.matched.length ? w`<ul class="m3-list dense">${r.matched.map((e) => {
 			let n = t.persona(e.persona);
 			return n ? w`<li class="m3-list-item">
-            <span class="m3-lead tone-positive">${q("circle-check")}</span><div class="m3-list-text"><div>${o(n)}</div></div><span class="m3-trailing">fit ${e.fit.toFixed(2)}</span></li>` : E;
+            <span class="m3-lead tone-positive">${q("circle-check")}</span><div class="m3-list-text"><div class="m3-fit-line">${o(n)}<span class="m3-fit" title="Match score ${e.fit.toFixed(2)} on a 0 to 1 scale"><strong>${Xr(e.fit)}</strong> ${Zr(e.fit)}</span></div>
+            ${e.topic == null ? E : w`<div class="m3-list-supporting">${Qr(e)}</div>`}</div></li>` : E;
 		})}</ul>` : w`<p class="m3-supporting">None.</p>`}</div>
         <div><h3 class="m3-subhead">Not found in the data</h3>${i.length ? w`<ul class="m3-list dense">${i.map((e) => w`<li class="m3-list-item">
             <span class="m3-lead tone-negative">${q("circle-x")}</span><div class="m3-list-text"><div class="m3-list-headline wrap"><strong>${e.name}</strong>${e.title ? `, ${e.title}` : ""}</div>
-            <div class="m3-list-supporting">No behaviour group fits (best fit ${e.best_fit.toFixed(2)}). Check whether this persona uses the website at all.</div></div></li>`)}</ul>` : w`<p class="m3-supporting">Every card matches a group.</p>`}</div>
+            <div class="m3-list-supporting">No behaviour group fits (best match ${Xr(e.best_fit)}, a card needs at least 30%). Check whether this persona uses the website at all.</div></div></li>`)}</ul>` : w`<p class="m3-supporting">Every card matches a group.</p>`}</div>
+        <div class="m3-expanders m3-fit-help">${$r()}</div>
         ${a.length ? w`<div><h3 class="m3-subhead">Groups your cards don't describe yet</h3>
           <div class="m3-chips-inline">${a.map((e) => o(e, `, ${e.title}, ${t.pct(e.share)}`))}</div>
           <p class="m3-note">Consider writing new sedcards for these groups.</p></div>` : E}
@@ -4896,12 +4909,12 @@ var Wi = {
 	}
 	card(e, t) {
 		let n = G(), r = e.uploads || [], i = r[0], a = e.demo_source && !e.required && !t && !r.length, o = e.export ? w`<span class="m3-file">
-        ${r.length ? w`<md-outlined-button @click=${Ki}><span slot="icon">${q("upload")}</span>Upload another file</md-outlined-button>` : w`<md-filled-button @click=${Ki}><span slot="icon">${q("upload")}</span>Upload export</md-filled-button>`}
+        ${r.length ? w`<md-outlined-button @click=${$i}><span slot="icon">${q("upload")}</span>Upload another file</md-outlined-button>` : w`<md-filled-button @click=${$i}><span slot="icon">${q("upload")}</span>Upload export</md-filled-button>`}
         <input type="file" class="sr-only" tabindex="-1" aria-hidden="true" data-upload-connector=${e.id} accept=${e.export.accept}></span>` : E, s = a ? e.status === "connected" ? w`<md-text-button data-demo=${e.demo_source} data-enable="false">Disconnect demo data</md-text-button>` : e.export ? w`<md-filled-tonal-button data-demo=${e.demo_source} data-enable="true"><span slot="icon">${q("sparkles")}</span>Try with demo data</md-filled-tonal-button>` : w`<md-filled-button data-demo=${e.demo_source} data-enable="true"><span slot="icon">${q("sparkles")}</span>Try with demo data</md-filled-button>` : E, c = e.upload ? w`<md-filled-tonal-button data-tab-link="connectors" data-anchor="sedcards"><span slot="icon">${q("id-card")}</span>${e.status === "connected" ? "Review sedcards" : "Upload sedcards"}</md-filled-tonal-button>` : E, l = !!(e.export || a || e.upload);
 		return w`<article class="m3-card m3-conn ${e.status}" id=${`conn-${e.id}`}>
       <header class="m3-conn-head"><span class="m3-icon-box">${q(e.icon)}</span>
         <div class="m3-list-text"><h3 class="m3-conn-name">${e.name}</h3><div class="m3-list-supporting">${e.category}</div></div>
-        <span class="m3-status ${e.status}">${q(Wi[e.status], "sm")}${n.cap(e.status)}${e.mode ? `, ${e.mode}` : ""}</span></header>
+        <span class="m3-status ${e.status}">${q(Zi[e.status], "sm")}${n.cap(e.status)}${e.mode ? `, ${e.mode}` : ""}</span></header>
       <div class="m3-conn-cols">
         <div><h4 class="m3-overline">Adds</h4><ul class="m3-bullets">${e.provides.map((e) => w`<li>${e}</li>`)}</ul></div>
         <div><h4 class="m3-overline">How it helps</h4><ul class="m3-bullets">${e.helps.map((e) => w`<li>${e}</li>`)}</ul></div>
@@ -4958,9 +4971,9 @@ var Wi = {
       <md-text-button data-sync-now>Sync now</md-text-button></div>`;
 	}
 };
-customElements.define("uxa-connectors", qi);
+customElements.define("uxa-connectors", ea);
 // src/views/privacy.ts
-var Ji = class extends J {
+var ta = class extends J {
 	render() {
 		let e = this.data;
 		if (!e) return E;
@@ -5054,7 +5067,7 @@ var Ji = class extends J {
 	}
 };
 // src/views/index.ts
-customElements.define("uxa-privacy", Ji), window.uxaViews = {
+customElements.define("uxa-privacy", ta), window.uxaViews = {
 	overview: "uxa-overview",
 	personas: "uxa-personas",
 	journeys: "uxa-journeys",
@@ -5066,10 +5079,10 @@ customElements.define("uxa-privacy", Ji), window.uxaViews = {
 	connectors: "uxa-connectors",
 	privacy: "uxa-privacy"
 };
-var Yi = window.uxa;
-if (Yi && Yi.data()) {
-	let e = Yi.state();
-	Yi.navigate(e.tab, e.scope);
+var na = window.uxa;
+if (na && na.data()) {
+	let e = na.state();
+	na.navigate(e.tab, e.scope);
 }
 // src/main.ts
 i();

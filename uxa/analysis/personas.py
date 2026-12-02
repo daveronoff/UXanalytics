@@ -196,7 +196,8 @@ def build_personas(profiles: dict[str, Profile], tax: Taxonomy, k_anon: int, log
         p["name"] = f"{card_h['alias']}, {card_h['title']}" if card_h["title"] else card_h["alias"]
         p["identity_source"] = "team"
         p["summary"] = summarize(p, tax)
-        matched_cards.append({"card_id": card_h["id"], "persona": cid, "fit": f["score"]})
+        matched_cards.append({"card_id": card_h["id"], "persona": cid, "fit": f["score"],
+                             "topic": f["topic"], "role": f["role"], "tasks": f["tasks"]})
     matched_ids = {card_h["id"] for card_h, _ in team.values()}
     cards_report = {
         "matched": matched_cards,
