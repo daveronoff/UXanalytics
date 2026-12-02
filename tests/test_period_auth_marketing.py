@@ -212,3 +212,35 @@ def test_changes_from_another_site_are_refused(signed):
     admin, _ = login("admin@example.com", "admin-pass-123")
     res = admin.put("/api/events", json={"events": []}, headers={"Origin": "https://evil.example"})
     assert res.status_code == 403
+
+
+def test_accounts_survive_a_rebuilt_database_through_uxa_users(signed, monkeypatch):
+    """Without a volume, the admin copies the accounts into UXA_USERS; a fresh database reads them back,
+    with the same ids, so existing sign-ins keep working."""
+    app, login = signed
+    admin, _ = login("admin@example.com", "admin-pass-123")
+    admin.post("/api/users", json={"email": "kept@example.com", "name": "Kept", "role": "editor", "password": "kept-pass-123"})
+    listing = admin.get("/api/users").json()
+    assert listing["persistent"] is False and listing["env_up_to_date"] is False
+    value = admin.get("/api/users/env").json()["value"]
+    assert "kept-pass-123" not in value and "scrypt$" in value
+    kept, _ = login("kept@example.com", "kept-pass-123")
+
+    monkeypatch.setenv("UXA_USERS", value)
+    fresh = Engine(Settings(site="miltenyi", db_path=":memory:", secret=SECRET), clock=lambda: NOW)
+    fresh.load_demo(("ga4",), visitors=200)
+    app2 = create_app(fresh)
+    c = TestClient(app2)
+    c.cookies.update(kept.cookies)
+    assert c.get("/api/auth/me").json()["user"]["email"] == "kept@example.com"
+    res = c.post("/api/auth/login", json={"email": "kept@example.com", "password": "kept-pass-123"})
+    assert res.status_code == 200 and res.json()["user"]["role"] == "editor"
+    a2 = TestClient(app2)
+    a2.post("/api/auth/login", json={"email": "admin@example.com", "password": "admin-pass-123"})
+    assert a2.get("/api/users").json()["env_up_to_date"] is True
+
+
+def test_a_railway_volume_is_used_automatically(monkeypatch, tmp_path):
+    monkeypatch.delenv("UXA_DB", raising=False)
+    monkeypatch.setenv("RAILWAY_VOLUME_MOUNT_PATH", str(tmp_path))
+    assert Settings(site="miltenyi", secret=SECRET).db_path == str(tmp_path / "uxa-miltenyi.sqlite")

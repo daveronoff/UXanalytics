@@ -170,6 +170,39 @@ class Accounts:
         self._save(users)
         return self.by_id(u["id"])
 
+    # ---------------------------------------------------------------- accounts kept in a variable
+    ENV_FIELDS = ("id", "email", "name", "role", "active", "pw", "pv", "created")
+
+    def to_env(self) -> str:
+        """All accounts as one line of JSON for the UXA_USERS variable: a way to keep accounts on a
+        host without permanent storage. Holds the scrypt hashes, never a password."""
+        return json.dumps([{k: u.get(k) for k in self.ENV_FIELDS} for u in self.all()], separators=(",", ":"))
+
+    def load_env(self, text: str) -> int:
+        """Adds the accounts from UXA_USERS that the database doesn't have yet (matched by e-mail
+        address). Accounts already stored are left as they are, so changes made in the app win."""
+        try:
+            items = json.loads(text)
+            if not isinstance(items, list):
+                raise ValueError
+        except ValueError:
+            raise AuthError("UXA_USERS is not valid: copy it again from Setup › Users.")
+        users, added = self.all(), 0
+        for x in items:
+            email = str((x or {}).get("email") or "").strip().lower()
+            if not EMAIL.match(email) or x.get("role") not in ROLES or not str(x.get("pw", "")).startswith("scrypt$"):
+                continue
+            if any(u["email"] == email for u in users):
+                continue
+            users.append({"id": str(x.get("id") or secrets.token_hex(8)), "email": email,
+                          "name": str(x.get("name") or email.split("@")[0])[:80], "role": x["role"],
+                          "active": bool(x.get("active", True)), "pw": x["pw"], "pv": int(x.get("pv") or 1),
+                          "created": x.get("created"), "last_login": None})
+            added += 1
+        if added:
+            self._save(users)
+        return added
+
     # ---------------------------------------------------------------- sign-in
     def login(self, email: str, password: str) -> dict:
         u = self.by_email(email)

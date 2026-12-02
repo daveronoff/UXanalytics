@@ -49,8 +49,9 @@ uxa-overview, uxa-personas, uxa-journeys, uxa-jobs, uxa-pains, uxa-trends, uxa-a
 .m3-banner { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 16px; align-items: center; background: var(--md-sys-color-surface-container-high); }
 .m3-banner > .ico { width: 24px; height: 24px; flex: none; color: var(--md-sys-color-on-surface-variant); align-self: start; }
 .m3-banner > p { margin: 0; max-width: 90ch; }
-.m3-banner > md-text-button { justify-self: end; }
-@media (max-width: 839px) { .m3-banner > md-text-button { grid-column: 2 / -1; justify-self: start; margin-left: -12px; } }
+.m3-banner > md-text-button, .m3-banner > md-filled-tonal-button { justify-self: end; }
+@media (max-width: 839px) { .m3-banner > md-text-button { grid-column: 2 / -1; justify-self: start; margin-left: -12px; }
+  .m3-banner > md-filled-tonal-button { grid-column: 2 / -1; justify-self: start; } }
 
 /* hero: a tonal card in the persona's group color */
 .m3-hero { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; padding: 24px;

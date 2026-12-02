@@ -80,6 +80,30 @@ export class UxaUsers extends LightView {
     </li>`;
   }
 
+  /** Hosts without a volume rebuild the database on every deploy. The accounts can then live in the
+   *  server variable UXA_USERS: copy them here and paste them into the host's variables. */
+  private keepCard(l: Data) {
+    const ok = l.env_up_to_date;
+    return html`<section class="m3-card m3-banner">${icon(ok ? "info" : "circle-alert")}
+      <p>${ok
+        ? html`<strong>Accounts are kept in the server variable <code>UXA_USERS</code>.</strong> After you add or change an account, copy them again
+            and replace the variable's value, or the change is lost at the next deploy.`
+        : html`<strong>Copy the accounts to the server, or they are lost at the next deploy.</strong> This server has no permanent storage, so
+            its database is rebuilt on every deploy. Copy the accounts, then in Railway open the service's <strong>Variables</strong>,
+            add <code>UXA_USERS</code> and paste the value. Do it again after each change here. Passwords are copied only as
+            scrypt hashes. With a volume attached to the service, nothing needs to be copied.`}</p>
+        <md-filled-tonal-button @click=${() => this.copyEnv()}><span slot="icon">${icon("key")}</span>Copy accounts</md-filled-tonal-button>
+    </section>`;
+  }
+
+  private async copyEnv() {
+    try {
+      const { value } = await getJson("/api/users/env");
+      await navigator.clipboard.writeText(value);
+      window.uxaUI?.snackbar("Copied. Paste it as the value of UXA_USERS in Railway.");
+    } catch (e) { failed("Could not copy the accounts", e); }
+  }
+
   render() {
     const head = pageHeader("Users", "Who can sign in, and what each role may do.");
     if (this.error) return html`${head}<section class="m3-card m3-banner error">${icon("circle-alert")}<p>${this.error}</p>
@@ -90,9 +114,7 @@ export class UxaUsers extends LightView {
       can reach it. To turn it on, set <code>UXA_ADMIN_EMAIL</code> and <code>UXA_ADMIN_PASSWORD</code> on the server and restart it, or run
       <code>python -m uxa user add</code>. That first account is an admin and can add everyone else here.</p></section>`;
     return html`${head}
-      ${l.persistent ? nothing : html`<section class="m3-card m3-banner error">${icon("circle-alert")}<p><strong>Accounts are not stored permanently.</strong>
-        The database lives inside the server and is rebuilt on every deploy, so accounts added here disappear then (the admin set on the server comes back).
-        Add a volume and set <code>UXA_DB</code>, as described in the README under Deploying.</p></section>`}
+      ${l.persistent ? nothing : this.keepCard(l)}
       <section class="m3-card">${cardHead("user-cog", "Accounts", !this.adding ? html`<md-filled-tonal-button class="m3-head-action"
           @click=${() => { this.adding = { email: "", name: "", role: "viewer", password: "" }; }}><span slot="icon">${icon("user-plus")}</span>Add account</md-filled-tonal-button>` : nothing)}
         ${this.adding ? this.addForm() : nothing}

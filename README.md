@@ -183,8 +183,12 @@ and signed. Changing a password or turning an account off signs it out everywher
 passwords for one address or one client, sign-in pauses for 15 minutes. Sign-ins, changes and
 downloads are written to the audit log with the account that did them.
 
-Accounts are stored in the app's database, so on Railway add a volume and set `UXA_DB` (see below),
-or accounts added in the app are lost at the next deploy.
+Accounts are stored in the app's database. If the database is rebuilt on every deploy (Railway
+without a volume), keep them in a variable instead: Setup › Users › **Copy accounts** copies all
+accounts (with scrypt hashes, never passwords) as one line; paste it as `UXA_USERS` in the host's
+variables and copy again after each change. At start the app adds the accounts from `UXA_USERS`
+that its database doesn't have. With a Railway volume attached, the database goes there
+automatically and nothing needs copying.
 
 ## GDPR by design
 
@@ -271,6 +275,7 @@ Never commit API keys.
 | `UXA_RETENTION_DAYS` | `395` | |
 | `UXA_ADMIN_TOKEN` | unset (open, dev only) | Bearer token for sync, DSAR and audit endpoints (acts as admin) |
 | `UXA_ADMIN_EMAIL`, `UXA_ADMIN_PASSWORD` | unset | First admin account; turns sign-in on |
+| `UXA_USERS` | unset | Accounts copied from Setup › Users, for hosts without a volume |
 | `UXA_SESSION_SECRET` | derived from the pseudonym secret | Key that signs the session cookie |
 | `UXA_SESSION_DAYS` | `7` | How long a sign-in lasts |
 | `UXA_DEMO` | `1` | Load synthetic data when the store is empty |
@@ -390,13 +395,13 @@ Company lookup has no upload: it needs the IP address at the moment of the visit
 The repo includes `railway.json` (start command and health check) and a `Procfile`.
 
 1. In Railway: New Project → Deploy from GitHub repo → this repo (branch `main`).
-2. Under **Variables**, add `UXA_ADMIN_EMAIL` and `UXA_ADMIN_PASSWORD` for the first admin, and a
-   volume with `UXA_DB` (step 4) so accounts survive deploys. (The older `UXA_SITE_PASSWORD`, one
+2. Under **Variables**, add `UXA_ADMIN_EMAIL` and `UXA_ADMIN_PASSWORD` for the first admin. Without a
+   volume, also add `UXA_USERS` once you have added accounts (Setup › Users › Copy accounts). (The older `UXA_SITE_PASSWORD`, one
    shared password asked by the browser, still works and is skipped once accounts exist.)
 3. Under **Settings → Networking**, click **Generate Domain**.
 
 The first start builds the demo data (about 30 s). Don't set `UXA_ADMIN_TOKEN` together with the
 site password: both use the same login header. `/api/collect` and `/healthz` stay reachable without
 the password. Data lives in SQLite inside the container and is rebuilt on each deploy, so uploaded
-files are lost on redeploy. To keep them, add a Railway volume (for example at `/data`) and set
-`UXA_DB=/data/uxa.sqlite`.
+files are lost on redeploy. To keep them, add a Railway volume (for example at `/data`); the app
+then stores its database there automatically (or set `UXA_DB=/data/uxa.sqlite`).

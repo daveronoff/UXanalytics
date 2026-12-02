@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import os
 import secrets
 from datetime import date, datetime, timezone
@@ -22,6 +23,7 @@ from .engine import Engine, Settings, start_daily_sync
 from . import auth, export, site_settings
 from .model import Consent, Event, RawSession
 
+log = logging.getLogger("uxa")
 WEB = Path(__file__).parent / "web"
 
 
@@ -117,7 +119,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     # ------------------------------------------------------------------ accounts and sign-in
     accounts = auth.Accounts(eng.store, auth.session_secret(eng.settings.secret),
                              float(os.environ.get("UXA_SESSION_DAYS", "7")))
+    if os.environ.get("UXA_USERS"):
+        try:
+            accounts.load_env(os.environ["UXA_USERS"])
+        except auth.AuthError as e:
+            log.warning("%s", e)
     boot_email, boot_pw = os.environ.get("UXA_ADMIN_EMAIL"), os.environ.get("UXA_ADMIN_PASSWORD")
+    # accounts survive a deploy when the database is on a volume, or when they are kept in UXA_USERS
+    persistent = bool(os.environ.get("UXA_DB") or os.environ.get("RAILWAY_VOLUME_MOUNT_PATH"))
     if boot_email and boot_pw:
         accounts.ensure_admin(boot_email, boot_pw)
     app.state.accounts = accounts
@@ -218,7 +227,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             return {"enabled": False, "user": {"name": "Local", "role": "admin" if not admin_token else "viewer"},
                     "roles": auth.ROLE_HINT}
         return {"enabled": True, "user": auth.public(u) if u else None, "roles": auth.ROLE_HINT,
-                "persistent": bool(os.environ.get("UXA_DB")), "bootstrap_admin": (boot_email or "").lower() or None}
+                "persistent": persistent, "bootstrap_admin": (boot_email or "").lower() or None}
 
     @app.post("/api/auth/password")
     def change_password(request: Request, body: PasswordChange) -> dict:
@@ -237,7 +246,21 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     @app.get("/api/users", dependencies=[Depends(need("admin"))])
     def list_users() -> dict:
         return {"users": [auth.public(u) for u in accounts.all()], "roles": auth.ROLE_HINT,
-                "persistent": bool(os.environ.get("UXA_DB")), "bootstrap_admin": (boot_email or "").lower() or None}
+                "persistent": persistent, "env_up_to_date": persistent or _env_up_to_date(accounts.to_env()),
+                "bootstrap_admin": (boot_email or "").lower() or None}
+
+    def _env_up_to_date(value: str) -> bool:
+        try:
+            have = sorted(json.dumps(x, sort_keys=True) for x in json.loads(os.environ.get("UXA_USERS") or "[]"))
+        except ValueError:
+            return False
+        return have == sorted(json.dumps(x, sort_keys=True) for x in json.loads(value))
+
+    @app.get("/api/users/env", dependencies=[Depends(need("admin"))])
+    def users_env() -> dict:
+        """The accounts as the value of UXA_USERS, for hosts without permanent storage."""
+        eng.store.audit("users_copied", {"count": len(accounts.all())})
+        return {"name": "UXA_USERS", "value": accounts.to_env()}
 
     @app.post("/api/users", dependencies=[Depends(need("admin"))])
     def add_user(body: NewUser) -> dict:

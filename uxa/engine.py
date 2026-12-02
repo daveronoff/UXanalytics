@@ -55,7 +55,10 @@ class Settings:
     taxonomy_path: str = ""    # default: config/sites/<site>/taxonomy.yaml
 
     def __post_init__(self) -> None:
-        self.db_path = self.db_path or os.environ.get("UXA_DB") or str(ROOT / "data" / f"uxa-{self.site}.sqlite")
+        volume = os.environ.get("RAILWAY_VOLUME_MOUNT_PATH")   # set by Railway when a volume is attached
+        self.db_path = (self.db_path or os.environ.get("UXA_DB")
+                        or (str(Path(volume) / f"uxa-{self.site}.sqlite") if volume else "")
+                        or str(ROOT / "data" / f"uxa-{self.site}.sqlite"))
         self.taxonomy_path = (self.taxonomy_path or os.environ.get("UXA_TAXONOMY")
                               or str(ROOT / "config" / "sites" / self.site / "taxonomy.yaml"))
 
