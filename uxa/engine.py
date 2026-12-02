@@ -87,6 +87,8 @@ class Engine:
                                         own_domain=self.taxonomy.site.get("domain"))
         self._cache: dict[str, Any] | None = None
         self._lock = threading.Lock()
+        self._profiles: dict = {}
+        self._members: dict[str, set] = {}
         self._mf_thread: threading.Thread | None = None
         self._mf_progress: dict | None = None
 
@@ -537,6 +539,27 @@ class Engine:
     def pages_settings(self) -> dict:
         return site_settings.pages_view(self.store.all(), self.taxonomy, self.site_overrides(), self.settings.k_anon)
 
+    def tasks_settings(self) -> dict:
+        return site_settings.tasks_view(self.taxonomy, self.base_taxonomy, self.site_overrides(),
+                                        self.analyze()["tasks"], self.settings.k_anon)
+
+    def task_detail(self, task_id: str, persona: Optional[str] = None) -> Optional[dict]:
+        """One task in depth, for all visitors or one persona's members. None if the task is unknown."""
+        from .analysis.task_detail import task_detail
+        r = self.analyze()
+        t = self.taxonomy.task(task_id)
+        if t is None:
+            return None
+        with self._lock:
+            profiles, members = self._profiles, self._members
+        scope = list(profiles.values())
+        if persona and persona != "all":
+            if persona not in members:
+                return None
+            scope = [profiles[v] for v in members[persona] if v in profiles]
+        site = ((self.store.get_kv("mouseflow_sync", {}) or {}).get("website") or {}).get("id")
+        return task_detail(t, scope, r["personas"], members, self.taxonomy, self.settings.k_anon, site)
+
     def set_cards(self, cards: list[dict]) -> None:
         self.store.set_kv("persona_cards", cards)
         self.store.audit("persona_cards", {"count": len(cards)})
@@ -589,6 +612,8 @@ class Engine:
             "ai_drafts": ai_enabled(),
         }
         change = {r["id"]: r for r in result["trends"]["personas"]}
+        self._profiles = profiles                  # internal only: the task detail reads them, nothing exposes them
+        self._members = {p["id"]: set(p["_members"]) for p in personas}
         for p in personas:
             members = {vid: profiles[vid] for vid in p.pop("_members")}
             sig = p.pop("_sig", None)

@@ -8,6 +8,9 @@ the store (key "site_settings") and laid over the file whenever the taxonomy is 
   custom_pages      page rules added in the app: [{pattern, topic, stage}]; they come before the
                     file's rules, so they win when both match
   feeling           "How it feels" tuning: {struggle_at, band, floor}
+  tasks             tasks changed or added in Setup > Tasks: [{id, label, start, success_goals,
+                    success_events, success_pages, steps: [{label, pattern}], job}]; a task with the
+                    id of one in the file replaces its rules (its job statement stays unless given)
 
 Nothing here is about individual visitors: counts below k are not shown.
 """
@@ -25,6 +28,7 @@ from .model import Session
 from .taxonomy import STAGES, Taxonomy
 
 KEY = "site_settings"
+RULE_KEYS = ("start", "success_goals", "success_events", "success_pages", "steps")
 MAX_RULES = 300
 MAX_PATTERN = 300
 
@@ -50,6 +54,20 @@ def merge(base: dict, ov: dict | None) -> dict:
         data["pages"] = [{**r, "source": "custom"} for r in ov["custom_pages"]] + list(data.get("pages", []))
     if ov.get("feeling"):
         data["feeling"] = {**(data.get("feeling") or {}), **ov["feeling"]}
+    if ov.get("tasks") is not None:
+        tasks = [dict(t) for t in data.get("tasks", []) or []]
+        by_id = {t["id"]: i for i, t in enumerate(tasks)}
+        for t in ov["tasks"]:
+            if t["id"] in by_id:
+                old = tasks[by_id[t["id"]]]
+                new = {**old, **{k: v for k, v in t.items() if k != "job" or v}}
+                same = all((new.get(k) or []) == (old.get(k) or []) for k in RULE_KEYS) and new["label"] == old["label"]
+                tasks[by_id[t["id"]]] = {**new, "source": old.get("source", "site") if same else "edited"}
+            else:
+                tasks.append({**t, "job": t.get("job") or {"motivation": t["label"][0].lower() + t["label"][1:],
+                                                           "outcome": "get it done", "dimension": "functional"},
+                              "source": "custom"})
+        data["tasks"] = tasks
     return data
 
 
@@ -110,6 +128,49 @@ def clean(ov: dict) -> dict:
         if not 0 <= fe.get("floor", 0) <= 0.5:
             raise SettingsError("The minimum share must be between 0% and 50%.")
         out["feeling"] = fe
+    if "tasks" in ov:
+        out["tasks"] = None if ov["tasks"] is None else [_task(t, i) for i, t in enumerate(ov["tasks"] or [])]
+        if out["tasks"] and len(out["tasks"]) > 50:
+            raise SettingsError("At most 50 tasks.")
+        ids = [t["id"] for t in out["tasks"] or []]
+        if len(ids) != len(set(ids)):
+            raise SettingsError("Two tasks have the same id.")
+    return out
+
+
+def _task(t: dict, i: int) -> dict:
+    label = str(t.get("label") or "").strip()[:80]
+    if not label:
+        raise SettingsError(f"Task {i + 1}: give the task a name, such as “Order through procurement”.")
+    tid = str(t.get("id") or "").strip() or re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_")
+    if not re.fullmatch(r"[a-z0-9_]{1,60}", tid):
+        raise SettingsError(f"“{label}”: the id may only contain small letters, digits and _.")
+    pats = lambda key, what: [_pattern(p, f"“{label}”, {what}") for p in (t.get(key) or []) if str(p or "").strip()]  # noqa: E731
+    start = pats("start", "start page")
+    if not start:
+        raise SettingsError(f"“{label}”: add at least one start page.")
+    goals = [str(g).strip()[:80] for g in t.get("success_goals") or [] if str(g or "").strip()]
+    events = [str(e).strip() for e in t.get("success_events") or [] if str(e or "").strip()]
+    if any(not re.fullmatch(r"[\w.\-:]{1,80}", e) for e in events):
+        raise SettingsError(f"“{label}”: event names may only contain letters, digits, _ . - and :")
+    pages = pats("success_pages", "success page")
+    if not (goals or events or pages):
+        raise SettingsError(f"“{label}”: choose how the task succeeds (a goal, an event or a page).")
+    steps = []
+    for j, st in enumerate(t.get("steps") or []):
+        if not str(st.get("pattern") or "").strip():
+            continue
+        steps.append({"label": str(st.get("label") or "").strip()[:60] or f"Step {j + 1}",
+                      "pattern": _pattern(st.get("pattern"), f"“{label}”, step {j + 1}")})
+    if len(steps) > 8:
+        raise SettingsError(f"“{label}”: at most 8 steps.")
+    out = {"id": tid, "label": label, "start": start, "success_goals": goals, "success_events": events,
+           "success_pages": pages, "steps": steps}
+    job = t.get("job") or {}
+    if job.get("motivation") or job.get("outcome"):
+        out["job"] = {"motivation": str(job.get("motivation") or label).strip()[:160],
+                      "outcome": str(job.get("outcome") or "get it done").strip()[:160],
+                      "dimension": job.get("dimension") if job.get("dimension") in ("functional", "emotional", "social") else "functional"}
     return out
 
 
@@ -177,6 +238,22 @@ def pages_view(sessions: list[Session], tax: Taxonomy, ov: dict, k: int, limit: 
         "unmapped": [{"path": p, "visitors": n} for p, n in top],
         "feeling": feeling_settings(tax),
         "feeling_customised": bool(ov.get("feeling")),
+        "k": k,
+    }
+
+
+def tasks_view(tax: Taxonomy, base: dict, ov: dict, stats: list[dict], k: int) -> dict:
+    """The task definitions, what each one measured in the current analysis, and the goals a task
+    can use as its success."""
+    from .analysis.task_detail import describe
+    seen = {t["id"]: t for t in stats}
+    base_ids = {t["id"] for t in base.get("tasks", []) or []}
+    return {
+        "tasks": [{**describe(t), "id": t.id, "label": t.label, "in_file": t.id in base_ids,
+                   "job": t.job, "visitors": (seen.get(t.id) or {}).get("visitors"),
+                   "success_rate": (seen.get(t.id) or {}).get("success_rate")} for t in tax.tasks],
+        "goals": [label for _, label in tax.goal_pages] + sorted(tax.key_conversions or []),
+        "customised": ov.get("tasks") is not None,
         "k": k,
     }
 

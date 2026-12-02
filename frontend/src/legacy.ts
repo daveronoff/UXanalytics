@@ -3,12 +3,13 @@
 
 export interface Persona { id: string; alias: string; title: string; share: number; group: { color: number; label: string } }
 export interface AnalysisData { personas: Persona[]; site: { name?: string }; available: { organizations?: boolean } }
-export interface ViewState { tab: string; scope: string }
+export interface ViewState { tab: string; scope: string; item?: string }
 
 export interface LegacyBridge {
   data(): AnalysisData | null;
   state(): ViewState;
-  navigate(tab: string, scope?: string): void;
+  /** go to a section; `item` opens something inside it, such as one task on /jobs/<task id> */
+  navigate(tab: string, scope?: string, item?: string): void;
   scoped(tab: string): boolean;
   avatar(p: Persona, size: number): string;
   /** the URL name of a persona (its alias), from its id */

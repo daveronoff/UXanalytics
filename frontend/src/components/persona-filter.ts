@@ -55,7 +55,7 @@ export class UxaPersonaFilter extends LitElement {
   tab = "overview";
 
   private pick(id: string) {
-    legacy()?.navigate(this.tab, id);
+    legacy()?.navigate(this.tab, id, legacy()?.state().item);   // keep an open item, such as a task
   }
 
   render() {

@@ -1,0 +1,174 @@
+// One task in depth (/jobs/<task id>): how it is measured, its steps as a funnel with drop-off and
+// friction, the pages and routes inside it, where unsuccessful visits end, and which personas do it.
+// The numbers come from /api/tasks/<id>, for all visitors or the focused persona.
+import { html, nothing } from "lit";
+import "@material/web/button/text-button.js";
+import "@material/web/button/outlined-button.js";
+import { LightView, cardHead, filterRow, h, icon, pageHeader, raw, statRow, type Data } from "./ui";
+import { getJson } from "./settings-ui";
+
+const secs = (s: number | null | undefined) => (s == null ? "–" : s < 90 ? `${Math.round(s)} s` : `${(s / 60).toFixed(1)} min`);
+
+export class UxaTaskDetail extends LightView {
+  static properties = { ...LightView.properties, detail: { state: true }, error: { state: true } };
+  detail: Data = null;
+  error = "";
+  private loadedFor = "";
+
+  updated() {
+    const key = `${this.item}|${this.scope}`;
+    if (key !== this.loadedFor) { this.loadedFor = key; this.load(); }
+  }
+
+  private async load() {
+    const q = this.scope && this.scope !== "all" ? `?persona=${encodeURIComponent(this.scope)}` : "";
+    try { this.detail = await getJson(`/api/tasks/${encodeURIComponent(this.item)}${q}`); this.error = ""; }
+    catch (e) { this.detail = null; this.error = e instanceof Error ? e.message : String(e); }
+  }
+
+  render() {
+    const t = (this.data?.tasks as Data[] | undefined)?.find((x) => x.id === this.item);
+    const label = this.detail?.label || t?.label || "Task";
+    const back = html`<md-text-button class="m3-back" @click=${() => this.go("jobs")}><span slot="icon">${icon("arrow-back")}</span>Jobs to be done</md-text-button>`;
+    const head = pageHeader(label, t?.job?.text, undefined, filterRow(this, "jobs"));
+    if (this.error) return html`${back}${head}<section class="m3-card m3-banner error">${icon("circle-alert")}<p>Could not load this task: ${this.error}</p>
+      <md-text-button @click=${() => this.load()}>Try again</md-text-button></section>`;
+    const d = this.detail;
+    if (!d) return html`${back}${head}<p class="m3-supporting">Loading…</p>`;
+    return html`${back}${head}
+      ${d.enough ? this.stats(d) : nothing}
+      ${this.measured(d)}
+      ${d.enough ? html`${this.funnel(d)}${this.who(d)}${this.pages(d)}${this.routes(d)}${this.exits(d)}`
+        : html`<section class="m3-card m3-banner">${icon("info")}<p>Fewer than ${d.k} visitors ${this.scope !== "all" ? "in this persona " : ""}started this task,
+          so no numbers are shown. Small groups could point to individual people.</p></section>`}`;
+  }
+
+  private stats(d: Data) {
+    const H = h();
+    return statRow([
+      { icon: "users", label: "Visitors who started", value: H.num(d.visitors) },
+      { icon: "circle-check", label: "Succeeded", value: H.pct(d.success_rate) },
+      { icon: "layers", label: "Median pages", value: String(d.median_steps) },
+      { icon: "clock", label: "Median time", value: secs(d.median_seconds) },
+      { icon: "triangle-alert", label: "Friction per attempt", value: (d.friction_per_attempt ?? 0).toFixed(2) },
+    ]);
+  }
+
+  private measured(d: Data) {
+    const def = d.definition;
+    const goalsMissing = (def.success_goals as string[]).filter((g) => !(this.data?.trends?.periods?.current?.goals || []).some((x: Data) => x.goal === g));
+    return html`<section class="m3-card">
+      ${cardHead("target", "How it's measured", def.source !== "site" ? html`<span class="m3-hint">Changed in Setup</span>` : nothing)}
+      <ol class="m3-rules-explained">
+        <li><strong>Start.</strong> A visit starts the task on its first page matching:
+          <div class="m3-code-list">${(def.start as string[]).map((p) => html`<code>${p}</code>`)}</div></li>
+        ${def.steps.length ? html`<li><strong>Steps.</strong> The pages in between, in this order:
+          <div class="m3-code-list">${(def.steps as Data[]).map((s, i) => html`<span>${i + 1}. ${s.label} <code>${s.pattern}</code></span>`)}</div></li>` : nothing}
+        <li><strong>Success.</strong> ${def.text.success}</li>
+        <li><strong>Counting.</strong> ${def.text.count}</li>
+      </ol>
+      ${goalsMissing.length ? html`<p class="m3-note">${icon("info", "sm")} No such goal in Setup > Goals: ${goalsMissing.map((g) => `“${g}”`).join(", ")}. Add it there or change the task.</p>` : nothing}
+      <div class="m3-actions">
+        <md-outlined-button @click=${() => this.go("tasks-setup", undefined, null, d.id)}><span slot="icon">${icon("settings")}</span>Change how this task is measured</md-outlined-button>
+        <md-text-button @click=${() => this.go("goals")}>Goals</md-text-button>
+      </div>
+    </section>`;
+  }
+
+  private mf(d: Data, path?: string | null) {
+    if (!d.mouseflow) return nothing;
+    return html`<md-text-button class="m3-mf" href=${d.mouseflow} target="_blank" rel="noopener"
+      title=${path ? `Opens your Mouseflow recordings. Filter them by the visited page ${path}.` : "Opens your Mouseflow recordings"}>
+      <span slot="icon">${icon("scan-eye")}</span>Recordings</md-text-button>`;
+  }
+
+  private funnel(d: Data) {
+    const H = h(), steps: Data[] = d.funnel;
+    return html`<section class="m3-card">
+      ${cardHead("route", "Steps from start to success")}
+      <ol class="m3-funnel">${steps.map((s, i) => {
+        const last = i === steps.length - 1;
+        return html`<li class="m3-funnel-step ${last ? "success" : ""}">
+          <div class="m3-funnel-head"><span class="m3-funnel-num">${last ? icon("circle-check", "sm") : i + 1}</span>
+            <span class="m3-funnel-name">${s.step}</span>
+            <span class="m3-trailing">${s.visitors == null ? `fewer than ${d.k}` : `${H.num(s.visitors)} visitors`}, ${H.pct(s.share)}</span></div>
+          <div class="m3-funnel-bar" role="img" aria-label=${`${s.step}: ${H.pct(s.share)} of the visitors who started`}><span style="width:${Math.max(1, s.share * 100)}%"></span></div>
+          ${s.pattern ? html`<code class="m3-path-code">${s.pattern}</code>` : nothing}
+          ${s.struggled != null || s.signals.length ? html`<div class="m3-chips-inline">
+            ${s.struggled != null ? html`<span class="m3-assist plain">${icon("triangle-alert", "sm")}${H.pct(s.struggled)} had friction here</span>` : nothing}
+            ${(s.signals as Data[]).map((x) => html`<span class="m3-assist plain" data-tip=${x.label}>${icon(H.SIGNAL_ICON[x.signal] || "triangle-alert", "sm")}${H.short ? H.short(x.label) : x.label} (${x.count})</span>`)}
+            ${last ? nothing : this.mf(d, s.pattern)}
+          </div>` : nothing}
+          ${!last && s.dropped ? html`<div class="m3-funnel-drop">${icon("log-out", "sm")}<span><strong>${H.num(s.dropped)}</strong> stopped here
+            (${H.pct(s.drop_share)} of those who got this far)</span></div>` : nothing}
+          ${!last && s.dropped == null ? html`<div class="m3-funnel-drop muted">Fewer than ${d.k} stopped here.</div>` : nothing}
+        </li>`;
+      })}</ol>
+      <p class="m3-note">Each visitor counts once, at the furthest step reached in order. A visitor who succeeded counts as having passed every step.
+        ${steps.length <= 2 ? html`No steps are defined yet, so the funnel only shows start and success. The pages and routes below show what people actually do;
+        add steps in <a href="/tasks-setup" data-tab-link="tasks-setup" data-item=${d.id}>Setup › Tasks</a>.` : nothing}</p>
+    </section>`;
+  }
+
+  private who(d: Data) {
+    const H = h(), u = window.uxa!, rows: Data[] = d.personas;
+    return html`<section class="m3-card">
+      ${cardHead("users", "Who does it")}
+      ${rows.length ? html`<ul class="m3-list dense">${rows.map((r) => {
+        const p = H.persona(r.id);
+        return html`<li><button class="m3-list-item interactive" data-scope=${r.id} style="--gc:${H.gc(r.group || {})}">
+          <span class="m3-lead">${p ? raw(u.avatar(p, 40)) : icon("user")}</span>
+          <span class="m3-list-text"><span class="m3-list-headline">${r.alias}, ${r.title}</span>
+            <span class="m3-list-supporting">${H.pct(r.share_of_task)} of the people doing this task · ${H.pct(r.share_of_persona)} of this persona try it
+              ${r.fits_role ? html` · <span class="m3-tag">${icon("badge-check", "sm")}Their own job</span>` : nothing}</span></span>
+          <span class="m3-trailing">${raw(H.statusFor(r.success_rate))}</span></button></li>`;
+      })}</ul>` : html`<p class="m3-supporting">No persona has at least ${d.k} visitors doing this task.</p>`}
+      ${d.no_persona ? html`<p class="m3-note">${H.num(d.no_persona)} visitors doing it belong to no persona.</p>` : nothing}
+      <p class="m3-note">Counted across all visitors, also when a persona is in focus. The trailing number is each persona's success rate. Choose a persona to see the task through its eyes.</p>
+    </section>`;
+  }
+
+  private pages(d: Data) {
+    const H = h(), rows: Data[] = d.pages;
+    if (!rows.length) return nothing;
+    return html`<section class="m3-card">
+      ${cardHead("file-text", "Pages people use for it")}
+      <div class="m3-cols-head" aria-hidden="true"><span>Page</span><span>Visitors</span><span>Success</span><span>Friction</span></div>
+      <ul class="m3-list divided">${rows.map((r) => html`<li class="m3-list-item m3-task-page">
+        <div class="m3-list-text"><div class="m3-list-headline"><code class="m3-path-code">${r.path}</code></div>
+          <div class="m3-list-supporting">${[r.step ? (r.step === "Start" ? "Start page" : `Step: ${r.step}`) : null, r.topic].filter(Boolean).join(" · ")}</div>
+          ${r.signals.length ? html`<div class="m3-chips-inline">${(r.signals as Data[]).map((x) => html`<span class="m3-assist plain" data-tip=${x.label}>${icon(H.SIGNAL_ICON[x.signal] || "triangle-alert", "sm")}${H.short ? H.short(x.label) : x.label} (${x.count})</span>`)}${this.mf(d, r.path)}</div>` : nothing}</div>
+        <span class="m3-metric" data-label="Visitors">${H.num(r.visitors)}</span>
+        <span class="m3-metric" data-label="Success">${raw(H.statusFor(r.success_rate))}</span>
+        <span class="m3-metric" data-label="Friction">${r.struggled == null ? "–" : H.pct(r.struggled)}</span>
+      </li>`)}</ul>
+      <p class="m3-note">Success: share of visitors on this page whose attempt succeeded. Friction: share who hit a friction signal on it. Pages with fewer than ${d.k} visitors are left out.</p>
+    </section>`;
+  }
+
+  private routes(d: Data) {
+    const H = h(), rows: Data[] = d.paths;
+    if (!rows.length) return nothing;
+    return html`<section class="m3-card">
+      ${cardHead("workflow", "Most common routes")}
+      <ul class="m3-list divided">${rows.map((r) => html`<li class="m3-list-item">
+        <div class="m3-list-text"><div class="m3-route">${(r.pages as string[]).map((p, i) => html`${i ? icon("arrow-right", "sm") : nothing}<span>${p}</span>`)}</div>
+          <div class="m3-list-supporting">${H.num(r.visitors)} visitors, ${H.pct(r.share)}</div></div>
+        <span class="m3-trailing">${raw(H.statusFor(r.success_rate))}</span></li>`)}</ul>
+      <p class="m3-note">Pages grouped by topic from Page mapping, from the start page to success or the end of the visit.</p>
+    </section>`;
+  }
+
+  private exits(d: Data) {
+    const H = h(), rows: Data[] = d.exits;
+    if (!rows.length) return nothing;
+    return html`<section class="m3-card">
+      ${cardHead("log-out", "Where unsuccessful visits ended")}
+      <ul class="m3-list dense">${rows.map((r) => html`<li class="m3-list-item">
+        <span class="m3-lead">${icon("log-out", "sm")}</span>
+        <div class="m3-list-text"><code class="m3-path-code">${r.path}</code></div>
+        <span class="m3-trailing m3-row-actions">${H.num(r.visitors)} visitors${this.mf(d, r.path)}</span></li>`)}</ul>
+    </section>`;
+  }
+}
+customElements.define("uxa-task-detail", UxaTaskDetail);

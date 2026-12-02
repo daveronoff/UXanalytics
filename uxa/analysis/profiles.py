@@ -33,6 +33,9 @@ class TaskAttempt:
     exit_url: str | None           # where a failed attempt ended
     topics_before: set[str]        # topics seen in the session before the attempt ended
     channel: str
+    path: list[str] = field(default_factory=list)       # page paths from start to the end of the attempt
+    friction_at: list[tuple[str, str]] = field(default_factory=list)   # (page path, signal) inside the attempt
+    step: int = 0                  # how many of the task's steps were reached, in order (all of them on success)
 
 
 @dataclass
@@ -99,6 +102,25 @@ def _event_matches(e: Event, spec: str) -> bool:
     return e.type == spec
 
 
+def task_success(e: Event, t, tax: Taxonomy, first: bool) -> bool:
+    """Does this event complete the task? A success page (not the page the attempt started on),
+    a success event, or one of the task's goals from Setup > Goals."""
+    if e.type == "pageview" and not first and any(p.search(tax.normalize(e.url)) for p in t.success_pages):
+        return True
+    if any(_event_matches(e, spec) for spec in t.success_events):
+        return True
+    if t.success_goals:
+        if e.type == "conversion" and (e.props.get("goal") or "conversion") in t.success_goals:
+            return True
+        g = tax.goal(e)
+        if g and g in t.success_goals and not (first and e.type == "pageview"):
+            return True
+    return False
+
+
+MAX_PATH = 40
+
+
 def detect_tasks(s: Session, tax: Taxonomy) -> list[TaskAttempt]:
     attempts = []
     for t in tax.tasks:
@@ -108,9 +130,7 @@ def detect_tasks(s: Session, tax: Taxonomy) -> list[TaskAttempt]:
             continue
         success_i = None
         for j in range(start_i, len(s.events)):
-            e = s.events[j]
-            if (j > start_i and e.type == "pageview" and any(p.search(tax.normalize(e.url)) for p in t.success_pages)) or \
-               any(_event_matches(e, spec) for spec in t.success_events):
+            if task_success(s.events[j], t, tax, j == start_i):
                 success_i = j
                 break
         end_i = success_i if success_i is not None else len(s.events) - 1
@@ -120,6 +140,18 @@ def detect_tasks(s: Session, tax: Taxonomy) -> list[TaskAttempt]:
             if e.type == "pageview" and (r := tax.page(e.url)):
                 topics.add(r.topic)
         last_pv = next((e.url for e in reversed(window) if e.type == "pageview"), None)
+        path, friction_at, here = [], [], None
+        for e in window:
+            if e.type == "pageview":
+                here = tax.normalize(e.url)
+                if not path or path[-1] != here:
+                    path.append(here)
+            elif e.type in FRICTION_TYPES:
+                friction_at.append((tax.normalize(e.url) if e.url else (here or ""), e.type))
+        step = 0
+        for pth in path:
+            if step < len(t.steps) and t.steps[step].pattern.search(pth):
+                step += 1
         attempts.append(TaskAttempt(
             task_id=t.id, visitor_id=s.visitor_id, session_id=s.session_id,
             success=success_i is not None,
@@ -127,10 +159,10 @@ def detect_tasks(s: Session, tax: Taxonomy) -> list[TaskAttempt]:
             seconds=(window[-1].ts - window[0].ts).total_seconds(),
             friction=sum(e.type in FRICTION_TYPES for e in window),
             exit_url=None if success_i is not None else last_pv,
-            topics_before=topics, channel=s.channel))
+            topics_before=topics, channel=s.channel,
+            path=path[:MAX_PATH], friction_at=friction_at[:MAX_PATH],
+            step=len(t.steps) if success_i is not None else step))
     return attempts
-
-
 
 
 def build_profiles(sessions: list[Session], tax: Taxonomy) -> dict[str, Profile]:

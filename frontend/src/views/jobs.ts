@@ -3,6 +3,7 @@
 import { html, nothing } from "lit";
 import { LightView, cardHead, filterRow, h, icon, pageHeader, raw, type Data } from "./ui";
 import { DIM_COLOR, ZONE_LABEL, jtbdMap, zoneOf } from "./jtbd-map";
+import "./task-detail";
 
 export class UxaJobs extends LightView {
   static properties = { ...LightView.properties, hl: { state: true } };
@@ -11,10 +12,11 @@ export class UxaJobs extends LightView {
   render() {
     const d = this.data;
     if (!d) return nothing;
+    if (this.item) return html`<uxa-task-detail .data=${d} .scope=${this.scope} .item=${this.item}></uxa-task-detail>`;
     const H = h(), c0 = d.tasks[0] && d.tasks[0].claims;
     const tch = Object.fromEntries(d.trends.tasks.map((t: Data) => [t.id, t]));
     return html`
-      ${pageHeader("Jobs to be done", "Opportunity = importance + max(importance − satisfaction, 0)", undefined, filterRow(this, "jobs"))}
+      ${pageHeader("Jobs to be done", "Opportunity = importance + max(importance − satisfaction, 0). Choose a job to see its steps, how it is measured and who does it.", undefined, filterRow(this, "jobs"))}
       <section class="m3-card">${cardHead("chart-line", "Opportunity landscape", html`${c0 ? raw(H.ev(c0.success)) : nothing}`)}
         ${jtbdMap(d.tasks, this.hl, (id) => { this.hl = id; })}
         <p class="m3-note">Importance: share of visitors attempting the job, scaled 0 to 10. Satisfaction: observed task success, 0 to 10. Underserved means opportunity above 10, overserved means satisfaction above importance.</p></section>
@@ -24,7 +26,7 @@ export class UxaJobs extends LightView {
           @pointerenter=${() => { this.hl = t.id; }} @pointerleave=${() => { this.hl = null; }}>
           <span class="m3-lead jt-num" style="--c:${DIM_COLOR[t.job_dimension] || "var(--series-1)"}" aria-label=${`Rank ${i + 1}`}>${i + 1}</span>
           <div class="m3-list-text">
-            <div class="m3-list-headline">${t.label}</div>
+            <div class="m3-list-headline"><a class="m3-link" href=${`/jobs/${t.id}`} data-tab-link="jobs" data-item=${t.id}>${t.label}</a></div>
             <div class="m3-list-supporting">${t.job.text} ${raw(H.ev(t.claims.job, { compact: true }))}</div>
             <div class="m3-chips-inline">
               <span class="m3-assist">${icon(H.DIM_ICON[t.job_dimension] || "wrench", "sm")}${H.cap(t.job_dimension)}</span>

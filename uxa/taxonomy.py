@@ -25,6 +25,12 @@ class PageRule:
 
 
 @dataclass
+class TaskStep:
+    label: str
+    pattern: re.Pattern
+
+
+@dataclass
 class TaskDef:
     id: str
     label: str
@@ -32,6 +38,11 @@ class TaskDef:
     success_pages: list[re.Pattern]
     success_events: list[str]
     job: dict[str, str]
+    # Goals (Setup > Goals: a page goal's name or a key event) that complete the task.
+    success_goals: list[str] = field(default_factory=list)
+    # Optional pages between start and success, in order: the steps of the task's funnel.
+    steps: list[TaskStep] = field(default_factory=list)
+    source: str = "site"      # "site" (taxonomy.yaml), "edited" or "custom" (changed or added in Setup > Tasks)
 
 
 class Taxonomy:
@@ -82,9 +93,12 @@ class Taxonomy:
         # Goals reached by visiting a page (a thank-you page), next to the event goals above.
         self.goal_pages: list[tuple[re.Pattern, str]] = [(re.compile(g["pattern"]), g.get("label") or g["pattern"])
                                                          for g in data.get("goal_pages", []) or []]
-        self.tasks = [TaskDef(t["id"], t["label"], [re.compile(x) for x in t.get("start", [])],
-                              [re.compile(x) for x in t.get("success_pages", [])],
-                              t.get("success_events", []), t.get("job", {}))
+        self.tasks = [TaskDef(t["id"], t["label"], [re.compile(x) for x in t.get("start", []) or []],
+                              [re.compile(x) for x in t.get("success_pages", []) or []],
+                              list(t.get("success_events", []) or []), dict(t.get("job", {}) or {}),
+                              list(t.get("success_goals", []) or []),
+                              [TaskStep(st["label"], re.compile(st["pattern"])) for st in t.get("steps", []) or []],
+                              t.get("source", "site"))
                       for t in data.get("tasks", [])]
         self._validate()
 
@@ -93,7 +107,7 @@ class Taxonomy:
         for p in self.pages:
             tags += [p.topic, *p.roles, *p.needs]
         for t in self.tasks:
-            tags += [t.id, t.label, *t.job.values()]
+            tags += [t.id, t.label, *t.job.values(), *(st.label for st in t.steps)]
         for sits in self.role_situations.values():
             tags += list(sits.values())
         validate_taxonomy_tags(tags)
@@ -142,6 +156,9 @@ class Taxonomy:
             path = self.normalize(e.url)
             return next((label for rx, label in self.goal_pages if rx.search(path)), None)
         return None
+
+    def task(self, task_id: str) -> TaskDef | None:
+        return next((t for t in self.tasks if t.id == task_id), None)
 
     def page(self, url: str) -> PageRule | None:
         path = self.normalize(url)

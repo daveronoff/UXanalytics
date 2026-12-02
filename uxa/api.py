@@ -67,7 +67,7 @@ class CollectRequest(BaseModel):
 
 
 UI_SECTIONS = {"overview", "personas", "journeys", "jobs", "pains", "trends", "assumptions", "orgs", "connectors", "privacy",
-               "goals", "page-mapping"}
+               "goals", "page-mapping", "tasks-setup", "conversions"}
 
 
 def create_app(engine: Engine | None = None) -> FastAPI:
@@ -292,6 +292,23 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         _apply({k: body[k] for k in ("custom_pages", "feeling") if k in body})
         return eng.pages_settings()
 
+    @app.get("/api/settings/tasks")
+    def get_tasks() -> dict:
+        return eng.tasks_settings()
+
+    @app.put("/api/settings/tasks", dependencies=[Depends(require_admin)])
+    def put_tasks(body: dict = Body(...)) -> dict:
+        """{tasks: [{id, label, start, success_goals, success_events, success_pages, steps}]}; null resets to taxonomy.yaml."""
+        _apply({k: body[k] for k in ("tasks",) if k in body})
+        return eng.tasks_settings()
+
+    @app.get("/api/tasks/{task_id}")
+    def task(task_id: str, persona: Optional[str] = None) -> dict:
+        d = eng.task_detail(task_id, persona)
+        if d is None:
+            raise HTTPException(404, "No such task or persona.")
+        return d
+
     @app.get("/api/settings/pages/test")
     def test_page(url: str) -> dict:
         return site_settings.test_url(eng.taxonomy, url[:2000])
@@ -370,6 +387,13 @@ def create_app(engine: Engine | None = None) -> FastAPI:
 
     @app.get("/personas/{persona_id}", include_in_schema=False)
     def persona_page(persona_id: str) -> FileResponse:
+        return FileResponse(WEB / "index.html")
+
+    # one item inside a section: a task on /jobs/<task id>, or that task in Setup › Tasks
+    @app.get("/{section}/{item}", include_in_schema=False)
+    def section_item(section: str, item: str) -> FileResponse:
+        if section not in ("jobs", "tasks-setup"):
+            raise HTTPException(status_code=404)
         return FileResponse(WEB / "index.html")
 
     return app

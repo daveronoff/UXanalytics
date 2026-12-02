@@ -24,6 +24,28 @@ def _pct_change(new: float, old: float) -> Optional[float]:
     return round((new - old) / old, 3)
 
 
+def goal_breakdown(ss: list, tax: Taxonomy, k: int) -> list[dict]:
+    """Per goal (Setup > Goals): visitors who reached it in these sessions, and their share of all
+    visitors. A visitor can reach several goals, so the shares can add up to more than the rate."""
+    vis = {p.visitor_id for p, _ in ss}
+    reached: dict[str, set] = defaultdict(set)
+    for p, s in ss:
+        for e in s.events:
+            g = tax.goal(e)
+            if g:
+                reached[g].add(p.visitor_id)
+    page_goals = {label: rx.pattern for rx, label in tax.goal_pages}
+    names = list(page_goals) + sorted(tax.key_conversions or ())
+    names += sorted(set(reached) - set(names))
+    out = []
+    for g in dict.fromkeys(names):
+        n = len(reached.get(g, ()))
+        out.append({"goal": g, "kind": "page" if g in page_goals else "event", "pattern": page_goals.get(g),
+                    "visitors": n if n >= k or n == 0 else None,
+                    "share": round(n / len(vis), 4) if vis and (n >= k or n == 0) else None})
+    return sorted(out, key=lambda x: -(x["visitors"] or 0))
+
+
 def _rate(a: float, b: float) -> Optional[float]:
     return round(a / b, 4) if b else None
 
@@ -112,12 +134,15 @@ def trend_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, personas: l
         return m if m["visitors"] >= k else {key: (0 if key in ("visitors", "sessions") else None) for key in m}
 
     cur, prev = safe(period_metrics("current")), safe(period_metrics("previous"))
+
     periods = {
         "days": period_days,
         "current": {"from": cur_start.date().isoformat(), "to": now.date().isoformat(), **cur},
         "previous": {"from": prev_start.date().isoformat(), "to": cur_start.date().isoformat(), **prev},
         "change": {key: (_pct_change(cur[key] or 0, prev[key] or 0) if cur["visitors"] and prev["visitors"] else None) for key in cur},
     }
+    periods["current"]["goals"] = goal_breakdown(
+        [(p, s) for p, s in sessions if in_period(s.started_at, "current")], tax, k) if cur["visitors"] else []
 
     # ------------------------------------------------ personas over time
     persona_rows = []

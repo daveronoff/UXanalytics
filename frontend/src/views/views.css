@@ -589,3 +589,62 @@ button.jm-key:hover { background: color-mix(in srgb, currentColor 8%, transparen
 .m3-save-bar > span { flex: 1; min-width: 200px; }
 .m3-save-bar md-text-button { --md-text-button-label-text-color: var(--md-sys-color-inverse-primary); }
 .m3-expand .m3-field { margin: 12px 0 4px; max-width: 320px; }
+
+/* ---------------------------------------------------------------- Task page, key conversions, Setup › Tasks */
+.m3-back { margin: 0 0 4px -12px; }
+.m3-link { color: var(--md-sys-color-primary); text-decoration: none; }
+.m3-link:hover { text-decoration: underline; }
+.m3-link.m3-assist { text-decoration: none; }
+.m3-head-action { margin-left: auto; }
+.m3-stat.interactive { border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; position: relative; isolation: isolate; }
+.m3-stat.interactive::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--md-sys-color-primary); opacity: 0; z-index: -1; }
+.m3-stat.interactive:hover::before { opacity: var(--md-sys-state-hover-state-layer-opacity); }
+.m3-stat.interactive:focus-visible { outline: 3px solid var(--md-sys-color-secondary); outline-offset: 2px; }
+.m3-stat.interactive .m3-stat-label > span { color: var(--md-sys-color-primary); }
+.m3-stat-go { margin-left: auto; color: var(--md-sys-color-primary); }
+.m3-rules-explained { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 10px; max-width: 90ch; }
+.m3-code-list { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 4px; }
+.m3-code-list code { overflow-wrap: anywhere; }
+/* funnel: neutral bars for "reached", status colours only where they carry meaning (success, drop-off) */
+.m3-funnel { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.m3-funnel-step { display: grid; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.m3-funnel-step:last-child { border-bottom: 0; }
+.m3-funnel-head { display: flex; align-items: center; gap: 12px; }
+.m3-funnel-num { width: 28px; height: 28px; border-radius: var(--md-sys-shape-corner-full); display: inline-grid; place-items: center; flex: none;
+  background: var(--md-sys-color-surface-container-highest); font-variant-numeric: tabular-nums; font-size: var(--md-sys-typescale-label-large-size); }
+.m3-funnel-step.success .m3-funnel-num { color: var(--good); }
+.m3-funnel-name { font-weight: 500; }
+.m3-funnel-head .m3-trailing { margin-left: auto; color: var(--md-sys-color-on-surface-variant); font-variant-numeric: tabular-nums; }
+.m3-funnel-bar, .m3-mini-bar { display: block; height: 12px; border-radius: var(--md-sys-shape-corner-full); background: var(--md-sys-color-surface-container-high); overflow: hidden; }
+.m3-funnel-bar > span, .m3-mini-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--md-sys-color-on-surface-variant); }
+.m3-funnel-step.success .m3-funnel-bar > span { background: var(--good); }
+.m3-funnel-drop { display: flex; gap: 8px; align-items: center; color: var(--bad); font-size: var(--md-sys-typescale-body-medium-size); }
+.m3-funnel-drop.muted { color: var(--md-sys-color-on-surface-variant); }
+.m3-mini-bar { display: inline-block; width: 64px; height: 8px; vertical-align: middle; margin-right: 8px; }
+.m3-route { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.m3-route .ico { color: var(--md-sys-color-on-surface-variant); }
+.m3-tag { display: inline-flex; gap: 4px; align-items: center; }
+.m3-mf { --md-text-button-container-height: 32px; }
+.m3-task-page, .m3-goal-row { grid-template-columns: minmax(0, 1fr) 88px 96px 88px; }
+.m3-goal-row { grid-template-columns: auto minmax(0, 1fr) 88px 150px; }
+.m3-card:has(.m3-task-page) .m3-cols-head { grid-template-columns: minmax(0, 1fr) 88px 96px 88px; }
+.m3-card:has(.m3-task-page) .m3-cols-head > span:first-child { grid-column: 1; padding-left: 0; }
+.m3-card:has(.m3-goal-row) .m3-cols-head { grid-template-columns: auto minmax(0, 1fr) 88px 150px; }
+@media (max-width: 839px) {
+  .m3-task-page { grid-template-columns: minmax(0, 1fr) auto; }
+  .m3-task-page .m3-metric:not(:nth-of-type(2)) { display: none; }
+  .m3-goal-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .m3-goal-row .m3-metric[data-label="Visitors"] { display: none; }
+}
+.m3-task-card { padding-top: 8px; padding-bottom: 8px; }
+.m3-task-form { display: grid; gap: 16px; padding-top: 8px; }
+.m3-task-form .m3-field, .m3-expand .m3-task-form .m3-field { margin: 0; max-width: none; }
+.m3-field textarea { font: inherit; font-family: var(--mono, ui-monospace, monospace); font-size: var(--md-sys-typescale-body-medium-size); color: var(--md-sys-color-on-surface);
+  background: transparent; border: 1px solid var(--md-sys-color-outline); border-radius: var(--md-sys-shape-corner-extra-small);
+  padding: 8px 12px; box-sizing: border-box; width: 100%; resize: vertical; }
+.m3-field textarea:hover { border-color: var(--md-sys-color-on-surface); }
+.m3-field textarea:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: -2px; border-color: transparent; }
+.m3-fieldset { border: 1px solid var(--md-sys-color-outline-variant); border-radius: var(--md-sys-shape-corner-medium); padding: 8px 16px 12px; margin: 0; display: grid; gap: 12px; min-width: 0; }
+.m3-fieldset > legend { padding: 0 6px; color: var(--md-sys-color-on-surface-variant); font-size: var(--md-sys-typescale-label-large-size); font-weight: 500; }
+.m3-rule-table.steps .m3-rule-row { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr) auto; }
+@media (max-width: 599px) { .m3-rule-table.steps .m3-rule-row { grid-template-columns: minmax(0, 1fr); } }
