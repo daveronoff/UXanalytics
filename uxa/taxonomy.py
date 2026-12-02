@@ -43,6 +43,8 @@ class TaskDef:
     # Optional pages between start and success, in order: the steps of the task's funnel.
     steps: list[TaskStep] = field(default_factory=list)
     source: str = "site"      # "site" (taxonomy.yaml), "edited" or "custom" (changed or added in Setup > Tasks)
+    # How much the job matters to the people who do it, 1 to 10: the team's rating (None: not rated yet).
+    importance: float | None = None
 
 
 class Taxonomy:
@@ -98,7 +100,8 @@ class Taxonomy:
                               list(t.get("success_events", []) or []), dict(t.get("job", {}) or {}),
                               list(t.get("success_goals", []) or []),
                               [TaskStep(st["label"], re.compile(st["pattern"])) for st in t.get("steps", []) or []],
-                              t.get("source", "site"))
+                              t.get("source", "site"),
+                              float(t["importance"]) if t.get("importance") is not None else None)
                       for t in data.get("tasks", [])]
         self._validate()
 
@@ -107,7 +110,7 @@ class Taxonomy:
         for p in self.pages:
             tags += [p.topic, *p.roles, *p.needs]
         for t in self.tasks:
-            tags += [t.id, t.label, *t.job.values(), *(st.label for st in t.steps)]
+            tags += [t.id, t.label, *(str(v) for v in t.job.values()), *(st.label for st in t.steps)]
         for sits in self.role_situations.values():
             tags += list(sits.values())
         validate_taxonomy_tags(tags)
@@ -142,10 +145,14 @@ class Taxonomy:
 
     def normalize(self, url: str) -> str:
         """Path without query string and without the locale prefix (e.g. /DE-en)."""
-        path = url.split("?")[0] or "/"
-        if self._prefix_re:
-            path = self._prefix_re.sub("", path, count=1) or "/"
-        return path
+        memo = self.__dict__.setdefault("_norm_memo", {})
+        hit = memo.get(url)
+        if hit is None:
+            path = url.split("?")[0] or "/"
+            if self._prefix_re:
+                path = self._prefix_re.sub("", path, count=1) or "/"
+            hit = memo[url] = path
+        return hit
 
     def goal(self, e) -> str | None:
         """The goal an event reaches, or None: a key event (GA4 conversion) or a visit to a goal page."""
@@ -161,11 +168,14 @@ class Taxonomy:
         return next((t for t in self.tasks if t.id == task_id), None)
 
     def page(self, url: str) -> PageRule | None:
+        # Memoised per taxonomy object: the analysis looks up the same few thousand addresses
+        # hundreds of thousands of times. A changed rule set builds a new Taxonomy, so no stale hits.
+        memo = self.__dict__.setdefault("_page_memo", {})
+        if url in memo:
+            return memo[url]
         path = self.normalize(url)
-        for rule in self.pages:
-            if rule.pattern.search(path):
-                return rule
-        return None
+        memo[url] = next((rule for rule in self.pages if rule.pattern.search(path)), None)
+        return memo[url]
 
     def role_evidence(self, s: Session) -> dict[str, float]:
         scores: dict[str, float] = defaultdict(float)

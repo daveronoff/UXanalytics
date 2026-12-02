@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Optional
 
 from ..taxonomy import Taxonomy
-from .aggregate import FRICTION_LABELS, _page_key, _terms, pain_key, pain_statement
+from .aggregate import FRICTION_LABELS, _page_key, _terms, pain_key, pain_statement, task_success_rate
 from .profiles import FRICTION_TYPES, Profile
 
 
@@ -50,9 +50,41 @@ def _rate(a: float, b: float) -> Optional[float]:
     return round(a / b, 4) if b else None
 
 
+def period_bounds(start: date, end: date) -> tuple[datetime, datetime, datetime]:
+    """(previous start, current start, current end): the current period runs from the start of
+    `start` to the end of `end` (UTC); the previous one has the same length and ends where it begins."""
+    cur_start = datetime(start.year, start.month, start.day, tzinfo=timezone.utc)
+    cur_end = datetime(end.year, end.month, end.day, tzinfo=timezone.utc) + timedelta(days=1)
+    return cur_start - (cur_end - cur_start), cur_start, cur_end
+
+
+def period_info(start: date, end: date, first_day: Optional[str], last_day: Optional[str], today: date) -> dict:
+    """What the app shows about the chosen period, and the data it can choose from."""
+    prev_start, cur_start, _ = period_bounds(start, end)
+    days = (end - start).days + 1
+
+    def fmt(a: date, b: date) -> str:
+        if a.year == b.year:
+            return f"{a.strftime('%b')} {a.day} to {b.strftime('%b')} {b.day}, {b.year}"
+        return f"{a.strftime('%b')} {a.day}, {a.year} to {b.strftime('%b')} {b.day}, {b.year}"
+
+    prev_end = (cur_start - timedelta(days=1)).date()
+    return {"from": start.isoformat(), "to": end.isoformat(), "days": days, "label": fmt(start, end),
+            "previous": {"from": prev_start.date().isoformat(), "to": prev_end.isoformat(),
+                         "label": fmt(prev_start.date(), prev_end)},
+            "is_default": end == today and days == 30,
+            "data_from": first_day, "data_to": last_day}
+
+
 def trend_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, personas: list[dict],
-                annotations: list[dict], now: Optional[datetime] = None, period_days: int = 30) -> dict:
+                annotations: list[dict], now: Optional[datetime] = None, period_days: int = 30,
+                start: Optional[date] = None, end: Optional[date] = None) -> dict:
     now = now or datetime.now(timezone.utc)
+    if end is None:
+        end = now.date()
+    if start is None:
+        start = end - timedelta(days=period_days - 1)
+    period_days = (end - start).days + 1
     plist = list(profiles.values())
     sessions = [(p, s) for p in plist for s in p.sessions]
     if not sessions:
@@ -74,8 +106,7 @@ def trend_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, personas: l
     conv: dict[date, set] = defaultdict(set)
     n_sess: Counter = Counter()
     fric: Counter = Counter()
-    att: Counter = Counter()
-    succ: Counter = Counter()
+    att: dict[date, list] = defaultdict(list)
     for p, s in sessions:
         wk = _week(s.started_at)
         active[wk].add(p.visitor_id)
@@ -88,9 +119,7 @@ def trend_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, personas: l
     for p in plist:
         sess_week = {s.session_id: _week(s.started_at) for s in p.sessions}
         for a in p.tasks:
-            wk = sess_week.get(a.session_id)
-            att[wk] += 1
-            succ[wk] += a.success
+            att[sess_week.get(a.session_id)].append(a)
 
     def cell(v: int) -> Optional[int]:
         return v if v >= k or v == 0 else None
@@ -103,16 +132,15 @@ def trend_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, personas: l
             "visitors": cell(len(active[wk])),
             "new_visitors": cell(len(new[wk])),
             "conversion_rate": _rate(len(conv[wk]), len(active[wk])) if len(active[wk]) >= k else None,
-            "task_success_rate": _rate(succ[wk], att[wk]) if att[wk] >= k else None,
+            "task_success_rate": task_success_rate(att[wk]) if len({a.visitor_id for a in att[wk]}) >= k else None,
             "friction_per_session": _rate(fric[wk], n_sess[wk]) if n_sess[wk] >= k else None,
         })
 
     # ------------------------------------------------ period over period
-    cur_start = now - timedelta(days=period_days)
-    prev_start = cur_start - timedelta(days=period_days)
+    prev_start, cur_start, cur_end = period_bounds(start, end)
 
     def in_period(t: datetime, which: str) -> bool:
-        return cur_start <= t <= now if which == "current" else prev_start <= t < cur_start
+        return cur_start <= t < cur_end if which == "current" else prev_start <= t < cur_start
 
     def period_metrics(which: str) -> dict:
         ss = [(p, s) for p, s in sessions if in_period(s.started_at, which)]
@@ -124,7 +152,7 @@ def trend_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, personas: l
             "visitors": len(vis),
             "sessions": len(ss),
             "conversion_rate": _rate(len(conv_v), len(vis)),
-            "task_success_rate": _rate(sum(a.success for a in atts), len(atts)),
+            "task_success_rate": task_success_rate(atts),
             "friction_per_session": _rate(sum(sum(e.type in FRICTION_TYPES for e in s.events) for _, s in ss), len(ss)),
             "pages_per_session": _rate(sum(len(s.pageviews) for _, s in ss), len(ss)),
         }
@@ -137,8 +165,8 @@ def trend_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, personas: l
 
     periods = {
         "days": period_days,
-        "current": {"from": cur_start.date().isoformat(), "to": now.date().isoformat(), **cur},
-        "previous": {"from": prev_start.date().isoformat(), "to": cur_start.date().isoformat(), **prev},
+        "current": {"from": start.isoformat(), "to": end.isoformat(), **cur},
+        "previous": {"from": prev_start.date().isoformat(), "to": (cur_start - timedelta(days=1)).date().isoformat(), **prev},
         "change": {key: (_pct_change(cur[key] or 0, prev[key] or 0) if cur["visitors"] and prev["visitors"] else None) for key in cur},
     }
     periods["current"]["goals"] = goal_breakdown(
@@ -251,13 +279,12 @@ def trend_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, personas: l
         for a in p.tasks:
             which = sess_period.get(a.session_id)
             if which:
-                by_task[a.task_id][which].append(a.success)
+                by_task[a.task_id][which].append(a)
     for t in tax.tasks:
         per = by_task.get(t.id)
-        if not per or len(per["current"]) < k or len(per["previous"]) < k:
+        if not per or min(len({a.visitor_id for a in per[w]}) for w in ("current", "previous")) < k:
             continue
-        c = sum(per["current"]) / len(per["current"])
-        pv = sum(per["previous"]) / len(per["previous"])
+        c, pv = task_success_rate(per["current"]), task_success_rate(per["previous"])
         task_rows.append({"id": t.id, "label": t.label, "current": round(c, 3), "previous": round(pv, 3),
                           "change_points": round(c - pv, 3)})
 

@@ -3,7 +3,7 @@
 import { html, nothing } from "lit";
 import "@material/web/button/outlined-button.js";
 import "@material/web/button/text-button.js";
-import { LightView, cardHead, filterRow, h, icon, pageHeader, raw, statRow, type Data } from "./ui";
+import { LightView, cardHead, filterRow, h, icon, pageHeader, periodLine, raw, statRow, type Data } from "./ui";
 import { getJson } from "./settings-ui";
 
 export class UxaConversions extends LightView {
@@ -24,10 +24,10 @@ export class UxaConversions extends LightView {
     const pageGoals = goals.filter((g) => g.kind === "page").length;
     return html`
       <md-text-button class="m3-back" @click=${() => this.go("overview")}><span slot="icon">${icon("arrow-back")}</span>Overview</md-text-button>
-      ${pageHeader("Key conversion rate", `Last ${per.days || 30} days compared with the ${per.days || 30} days before`, undefined, filterRow(this, "conversions"))}
+      ${pageHeader("Key conversion rate", periodLine(d), undefined, filterRow(this, "conversions"))}
       ${statRow([
         { icon: "target", label: "Key conversion rate", value: H.pct(c.conversion_rate, 1) },
-        { icon: "users", label: `Visitors, last ${per.days || 30} days`, value: H.num(c.visitors) },
+        { icon: "users", label: "Visitors", value: H.num(c.visitors) },
         { icon: "flag", label: "Goals reached at least once", value: `${reached.length} of ${goals.length}` },
       ])}
       <section class="m3-card">

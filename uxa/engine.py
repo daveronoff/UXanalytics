@@ -1,6 +1,7 @@
 """Wires connectors -> privacy pipeline -> store -> analysis."""
 from __future__ import annotations
 
+import copy
 import os
 import threading
 import time
@@ -16,10 +17,11 @@ from .analysis.continuity import faded, fingerprint, update_registry
 from .analysis.drafting import ai_enabled, draft
 from .analysis.hypotheses import compare_card, group_signature, load_hypotheses
 from .analysis.insights import headline_insights
+from .analysis.marketing import marketing_stats
 from .analysis.organizations import org_stats
-from .analysis.personas import build_personas, core as core_rows, summarize
+from .analysis.personas import _voice as persona_voice, build_personas, core, core as core_rows, mark_core, summarize
 from .analysis.profiles import Profile, build_profiles
-from .analysis.trends import trend_stats
+from .analysis.trends import period_bounds, period_info, trend_stats
 from .connectors.base import Connector
 from .connectors.registry import connector_status
 from .enrichment.firmographics import IPinfoResolver, NullResolver, OrgResolver
@@ -34,6 +36,8 @@ from .taxonomy import Taxonomy
 
 ROOT = Path(__file__).resolve().parent.parent
 DEV_SECRET = "dev-only-secret-change-me-0000"
+DEFAULT_PERIOD_DAYS = 30   # the reporting period when none is chosen
+PERIOD_CACHE = 6           # analysed periods kept in memory
 
 
 def utc_now() -> datetime:
@@ -51,7 +55,10 @@ class Settings:
     taxonomy_path: str = ""    # default: config/sites/<site>/taxonomy.yaml
 
     def __post_init__(self) -> None:
-        self.db_path = self.db_path or os.environ.get("UXA_DB") or str(ROOT / "data" / f"uxa-{self.site}.sqlite")
+        volume = os.environ.get("RAILWAY_VOLUME_MOUNT_PATH")   # set by Railway when a volume is attached
+        self.db_path = (self.db_path or os.environ.get("UXA_DB")
+                        or (str(Path(volume) / f"uxa-{self.site}.sqlite") if volume else "")
+                        or str(ROOT / "data" / f"uxa-{self.site}.sqlite"))
         self.taxonomy_path = (self.taxonomy_path or os.environ.get("UXA_TAXONOMY")
                               or str(ROOT / "config" / "sites" / self.site / "taxonomy.yaml"))
 
@@ -87,8 +94,6 @@ class Engine:
                                         own_domain=self.taxonomy.site.get("domain"))
         self._cache: dict[str, Any] | None = None
         self._lock = threading.Lock()
-        self._profiles: dict = {}
-        self._members: dict[str, set] = {}
         self._mf_thread: threading.Thread | None = None
         self._mf_progress: dict | None = None
 
@@ -543,22 +548,61 @@ class Engine:
         return site_settings.tasks_view(self.taxonomy, self.base_taxonomy, self.site_overrides(),
                                         self.analyze()["tasks"], self.settings.k_anon)
 
-    def task_detail(self, task_id: str, persona: Optional[str] = None) -> Optional[dict]:
-        """One task in depth, for all visitors or one persona's members. None if the task is unknown."""
+    def task_detail(self, task_id: str, persona: Optional[str] = None, start: Optional[date] = None,
+                    end: Optional[date] = None) -> Optional[dict]:
+        """One task in depth, for all visitors or one persona's members, in the chosen period.
+        None if the task is unknown."""
         from .analysis.task_detail import task_detail
-        r = self.analyze()
+        r = self.analyze(start, end)
         t = self.taxonomy.task(task_id)
         if t is None:
             return None
-        with self._lock:
-            profiles, members = self._profiles, self._members
+        internals = self._period_internals(start, end)
+        profiles, members = internals["profiles"], internals["members"]
         scope = list(profiles.values())
         if persona and persona != "all":
             if persona not in members:
                 return None
             scope = [profiles[v] for v in members[persona] if v in profiles]
         site = ((self.store.get_kv("mouseflow_sync", {}) or {}).get("website") or {}).get("id")
-        return task_detail(t, scope, r["personas"], members, self.taxonomy, self.settings.k_anon, site)
+        out = task_detail(t, scope, r["personas"], members, self.taxonomy, self.settings.k_anon, site)
+        out["period"] = r["period"]
+        return out
+
+    # ------------------------------------------------------------------ logged events (campaigns, releases)
+
+    EVENT_KINDS = ("campaign", "release", "other")
+
+    def logged_events(self) -> list[dict]:
+        """Every logged event; the ones logged in the app carry editable=True."""
+        app_ids = {a["id"] for a in self.store.get_kv("app_events", []) or []}
+        return [{**a, "editable": a["id"] in app_ids} for a in self.store.annotations()]
+
+    def save_events(self, items: list[dict]) -> list[dict]:
+        """Replace the events logged in the app (events from a data source are left alone)."""
+        clean = []
+        for i, a in enumerate(items or []):
+            label = str(a.get("label") or "").strip()[:120]
+            if not label:
+                raise ValueError(f"Event {i + 1}: give it a name, such as “Spring promotion”.")
+            kind = a.get("kind") if a.get("kind") in self.EVENT_KINDS else "other"
+            try:
+                start = date.fromisoformat(str(a.get("start")))
+                end = date.fromisoformat(str(a["end"])) if a.get("end") else None
+            except ValueError:
+                raise ValueError(f"“{label}”: dates must look like 2026-11-30.")
+            if end and end < start:
+                raise ValueError(f"“{label}”: the end comes before the start.")
+            eid = str(a.get("id") or "").strip() or f"app_{start.isoformat()}_{i}_{abs(hash(label)) % 10_000}"
+            clean.append({"id": eid[:80], "label": label, "kind": kind, "start": start.isoformat(),
+                          "end": end.isoformat() if end else None})
+        if len(clean) > 200:
+            raise ValueError("At most 200 events.")
+        self.store.set_annotations("app", clean)
+        self.store.set_kv("app_events", clean)
+        self.store.audit("events_saved", {"count": len(clean)})
+        self._cache = None
+        return self.logged_events()
 
     def set_cards(self, cards: list[dict]) -> None:
         self.store.set_kv("persona_cards", cards)
@@ -567,79 +611,90 @@ class Engine:
 
     # ------------------------------------------------------------------ analysis
 
-    def analyze(self) -> dict[str, Any]:
+    def period(self, start: Optional[date] = None, end: Optional[date] = None) -> tuple[date, date]:
+        """The reporting period: by default the last 30 days up to today. Every number in one
+        response belongs to this period; the comparison period has the same length right before it."""
+        today = self.clock().date()
+        end = min(end or today, today)
+        start = start or end - timedelta(days=DEFAULT_PERIOD_DAYS - 1)
+        if start > end:
+            start, end = end, start
+        start = max(start, today - timedelta(days=self.settings.retention_days))
+        return start, end
+
+    def parse_period(self, token: Optional[str] = None, start: Optional[date] = None,
+                     end: Optional[date] = None) -> tuple[Optional[date], Optional[date], Optional[str]]:
+        """A period from the app's chooser: "7d", "30d", "90d" (the last n days up to today),
+        "month" (this month so far), "month:2026-11" (one calendar month), or explicit dates.
+        Returns (start, end, name); name is how the chooser shows a preset."""
+        today = self.clock().date()
+        if token:
+            if token.endswith("d") and token[:-1].isdigit():
+                n = max(1, min(int(token[:-1]), self.settings.retention_days))
+                return today - timedelta(days=n - 1), today, f"Last {n} days"
+            if token == "month":
+                return today.replace(day=1), today, "This month"
+            if token.startswith("month:"):
+                try:
+                    first = datetime.strptime(token[6:], "%Y-%m").date()
+                except ValueError:
+                    raise ValueError("Give a month as month:YYYY-MM.")
+                nxt = (first.replace(day=28) + timedelta(days=4)).replace(day=1)
+                return first, min(nxt - timedelta(days=1), today), first.strftime("%B %Y")
+            raise ValueError("Unknown period. Use 7d, 30d, 90d, month, month:YYYY-MM or from/to dates.")
+        if start is None and end is None:
+            return None, None, f"Last {DEFAULT_PERIOD_DAYS} days"
+        return start, end, None
+
+    def analyze(self, start: Optional[date] = None, end: Optional[date] = None, name: Optional[str] = None) -> dict[str, Any]:
+        start, end = self.period(start, end)
         with self._lock:
             if self._cache is None:
-                self._cache = self._analyze()
+                self._cache = {"base": self._analyze_base(), "periods": {}}
+            views = self._cache["periods"]
+            key = (start, end)
+            if key in views:
+                views[key] = views.pop(key)          # most recently used last
+            else:
+                while len(views) >= PERIOD_CACHE:
+                    views.pop(next(iter(views)))
+                views[key] = self._analyze_period(self._cache["base"], start, end)
+            result = views[key]["result"]
             # connector state (a running pull, its progress) changes without new data: always fresh
-            return {**self._cache, "connectors": self.connectors()}
+            return {**result, "period": {**result["period"], "name": name or result["period"]["label"]},
+                    "connectors": self.connectors()}
 
-    def _analyze(self) -> dict[str, Any]:
+    def _period_internals(self, start: Optional[date] = None, end: Optional[date] = None) -> dict:
+        """Profiles and persona members of one period (internal only: nothing exposes them)."""
+        self.analyze(start, end)
+        with self._lock:
+            return self._cache["periods"][self.period(start, end)]
+
+    def _analyze_base(self) -> dict[str, Any]:
+        """Everything that needs all stored data: the behaviour groups (personas), their identity,
+        continuity and drafts. Periods only change the numbers, never who the personas are."""
         k = self.settings.k_anon
         tax = self.taxonomy
         log = SuppressionLog()
-        sessions = self.store.all()
+        sessions = sorted(self.store.all(), key=lambda s: s.started_at)
         profiles = build_profiles(sessions, tax)
         plist = list(profiles.values())
-        annotations = self.store.annotations()
-        demographics = self.store.get_kv("demographics")
-        has_clicks = any(e.props.get("source") == "mouseflow" for s in sessions[:3000] for e in s.events)
-        has_orgs = any(p.org for p in plist)
-        has_survey = any(p.declared for p in plist)
         cards = self.store.get_kv("persona_cards", []) or []
-
         baseline = agg.struggle_baseline(plist, tax)
         built = build_personas(profiles, tax, k, log, self.hypotheses, cards, baseline=baseline)
         now = self.clock()
         registry = self._apply_continuity(built, now.date())
         personas = built["personas"]
-        result: dict[str, Any] = {
-            "generated_at": now.isoformat(),
-            "site": tax.site if self.data_mode == "demo" else
-                    {**tax.site, "name": str(tax.site.get("name", "")).replace(" (synthetic demo data)", "")},
-            "data_mode": self.data_mode,
-            "k_anonymity": k,
-            "available": {"organizations": has_orgs, "click_signals": has_clicks,
-                          "demographics": bool(demographics), "survey": has_survey},
-            **self._view(plist, tax, k, log, annotations, demographics, has_clicks, personas=personas, baseline=baseline),
-            "personas": personas,
-            "unsupported_hypotheses": built["unsupported"],
-            "cards": {**built["cards"], "uploaded": len(cards)},
-            "organizations": org_stats(profiles, tax, k, log) if has_orgs else {"coverage": 0, "organizations": []},
-            "faded_personas": faded(registry, now.date(), {p["id"] for p in personas}),
-            "snapshots": registry["snapshots"],
-            "sync": self.sync_status(),
-            "ai_drafts": ai_enabled(),
-        }
-        change = {r["id"]: r for r in result["trends"]["personas"]}
-        self._profiles = profiles                  # internal only: the task detail reads them, nothing exposes them
-        self._members = {p["id"]: set(p["_members"]) for p in personas}
         for p in personas:
-            members = {vid: profiles[vid] for vid in p.pop("_members")}
+            members = [profiles[vid] for vid in p["_members"]]
             sig = p.pop("_sig", None)
             if sig:   # aggregated content mix, used by drafting and shown nowhere per visitor
                 total = sum(sig["topics"].values()) or 1
                 p["content_mix"] = [{"topic": t, "share": round(v / total, 3)}
                                     for t, v in sorted(sig["topics"].items(), key=lambda kv: -kv[1])[:10]]
-            p["trend"] = {"weekly": change[p["id"]]["weekly"], "change": change[p["id"]]["change"]}
-            view = self._view(list(members.values()), tax, k, log, annotations, demographics, has_clicks,
-                              baseline=baseline)
-            p["trends"] = view["trends"]
-            p["insights"] = view["insights"]
-            p["journey_map"] = view["journey_map"]
-            # keep what only the persona knows: whether a task is its own, and its role's job wording
-            own = {t["id"]: t for t in p["tasks"]}
-            for t in view["tasks"]:
-                if t["id"] in own:
-                    t.update({kk: own[t["id"]][kk] for kk in ("core", "fits_role", "job") if kk in own[t["id"]]})
-            p["tasks"], p["pains"] = view["tasks"], view["pains"]
-            if demographics:
-                p["demographics_estimate"] = _estimate_demographics(members.values(), demographics, k)
             if "_card" in p:
                 card_h, f = p.pop("_card")
-                p["team_card"] = compare_card(card_h, p, group_signature(list(members.values())), f, tax)
-        # descriptions last, so they use each persona's final name and its own view of the data
-        for p in personas:
+                p["team_card"] = compare_card(card_h, p, group_signature(members), f, tax)
             p["summary"] = summarize(p, tax)
         # drafted hypotheses for groups nothing explains (cached: drafted once per persona key)
         drafts = self.store.get_kv("drafts", {}) or {}
@@ -657,14 +712,97 @@ class Engine:
             if p.get("hypothesis"):
                 h = next((x for x in self.hypotheses if x["id"] == p["hypothesis"]["id"]), {})
                 p["hypothesis"]["origin"] = h.get("origin", "written before looking at the data")
+        engaged = {p.visitor_id for p in plist if p.pageviews >= 2}
+        return {
+            "now": now, "sessions": sessions, "profiles": profiles, "personas": personas, "built": built,
+            "registry": registry, "log": log, "cards": cards, "engaged": engaged,
+            "annotations": self.store.annotations(),
+            "demographics": self.store.get_kv("demographics"),
+            "has_clicks": any(e.props.get("source") == "mouseflow" for s in sessions[:3000] for e in s.events),
+            "has_survey": any(p.declared for p in plist),
+            "first_day": sessions[0].started_at.date().isoformat() if sessions else None,
+            "last_day": sessions[-1].started_at.date().isoformat() if sessions else None,
+        }
+
+    def _analyze_period(self, base: dict, start: date, end: date) -> dict[str, Any]:
+        k = self.settings.k_anon
+        tax = self.taxonomy
+        log = SuppressionLog()
+        _, cur_start, cur_end = period_bounds(start, end)
+        sessions = [s for s in base["sessions"] if cur_start <= s.started_at < cur_end]
+        profiles = build_profiles(sessions, tax)
+        plist = list(profiles.values())
+        full = base["profiles"]
+        annotations, demographics, has_clicks = base["annotations"], base["demographics"], base["has_clicks"]
+        has_orgs = any(p.org for p in plist)
+        baseline = agg.struggle_baseline(plist, tax)
+        period = {"start": start, "end": end}
+        personas = copy.deepcopy(base["personas"])
+        persona_of = {v: (p["id"], p["alias"]) for p in personas for v in p["_members"]}
+        result: dict[str, Any] = {
+            "generated_at": base["now"].isoformat(),
+            "site": tax.site if self.data_mode == "demo" else
+                    {**tax.site, "name": str(tax.site.get("name", "")).replace(" (synthetic demo data)", "")},
+            "data_mode": self.data_mode,
+            "k_anonymity": k,
+            "period": period_info(start, end, base["first_day"], base["last_day"], self.clock().date()),
+            "available": {"organizations": has_orgs, "click_signals": has_clicks,
+                          "demographics": bool(demographics), "survey": base["has_survey"]},
+            **self._view(plist, list(full.values()), tax, k, log, annotations, demographics, has_clicks,
+                         personas=personas, baseline=baseline, persona_of=persona_of, **period),
+            "unsupported_hypotheses": base["built"]["unsupported"],
+            "cards": {**base["built"]["cards"], "uploaded": len(base["cards"])},
+            "organizations": org_stats(profiles, tax, k, log) if has_orgs else {"coverage": 0, "organizations": []},
+            "snapshots": base["registry"]["snapshots"],
+            "sync": self.sync_status(),
+            "ai_drafts": ai_enabled(),
+        }
+        change = {r["id"]: r for r in result["trends"]["personas"]}
+        engaged = [v for v in base["engaged"] if v in profiles]
+        members_by_persona: dict[str, set] = {}
+        active, inactive = [], []
+        for p in personas:
+            ids = p.pop("_members")
+            role_key, role_tasks = p.pop("_role_key", None), p.pop("_role_tasks", set())
+            mem = [profiles[v] for v in ids if v in profiles]
+            p["trend"] = {"weekly": change[p["id"]]["weekly"], "change": change[p["id"]]["change"]}
+            p["visitors"] = len(mem)
+            p["share"] = round(len(mem) / len(engaged), 3) if engaged else 0
+            if len(mem) < k:
+                inactive.append({"id": p["id"], "alias": p["alias"], "title": p["title"]})
+                continue
+            members_by_persona[p["id"]] = {m.visitor_id for m in mem}
+            view = self._view(mem, [full[v] for v in ids if v in full], tax, k, log, annotations, demographics,
+                              has_clicks, baseline=baseline, role=role_key, persona_of=persona_of, **period)
+            mark_core(view["tasks"], role_tasks)
+            mark_core(view["needs"]["content_needs"], tax.role_needs(role_key), key="label")
+            p.update({key: view[key] for key in ("who", "tasks", "pains", "needs", "journey_map", "metrics",
+                                                 "trends", "insights", "marketing")})
+            p["journey"] = view["journeys"]
+            p["goals"] = [{"task": t["label"], "visitors": t["visitors"], "success_rate": t["success_rate"]}
+                          for t in sorted(view["tasks"], key=lambda t: -t["visitors"])[:5]]
+            p["jobs"] = [t["job"]["text"] for t in core(view["tasks"])[:3]]
+            p["jobs_also_seen"] = [{"label": t["label"], "share": t["share"]}
+                                   for t in sorted(view["tasks"], key=lambda t: -t["visitors"]) if not t["core"]][:3]
+            p["voice"] = persona_voice(mem, k)
+            if demographics:
+                p["demographics_estimate"] = _estimate_demographics(mem, demographics, k)
+            p["summary"] = summarize(p, tax)
+            active.append(p)
+        personas = active
+        result["personas"] = personas
+        result["inactive_personas"] = inactive
+        result["faded_personas"] = faded(base["registry"], base["now"].date(), {p["id"] for p in base["personas"]})
         result["groups"] = _persona_groups(personas)
         result["insights"] = headline_insights({**result, "personas": personas})
         result["assumptions"] = _assumption_register(result, has_clicks)
         result["connectors"] = self.connectors()
+        blog = base["log"]
+        by_dim = blog.by_dimension + log.by_dimension
         result["privacy"] = {
             "k_anonymity": k,
-            "cells_suppressed": log.cells_suppressed,
-            "suppressed_by_dimension": dict(log.by_dimension),
+            "cells_suppressed": blog.cells_suppressed + log.cells_suppressed,
+            "suppressed_by_dimension": dict(by_dim),
             "pseudonym_rotation": self.settings.rotation,
             "retention_days": self.settings.retention_days,
             "using_dev_secret": self.settings.using_dev_secret,
@@ -672,13 +810,16 @@ class Engine:
             "declared_coverage": round(sum(1 for p in plist if p.declared) / len(plist), 3) if plist else 0,
             "sources": sorted(self.sources),
         }
-        return result
+        return {"result": result, "profiles": profiles, "members": members_by_persona}
 
-    def _view(self, plist: list[Profile], tax: Taxonomy, k: int, log: SuppressionLog, annotations: list,
-              demographics: Optional[dict], has_clicks: bool, personas: Optional[list] = None,
-              baseline: Optional[float] = None) -> dict:
-        """Everything a tab needs, for any set of visitors (the whole site or one persona)."""
-        profiles = {p.visitor_id: p for p in plist}
+    def _view(self, plist: list[Profile], history: list[Profile], tax: Taxonomy, k: int, log: SuppressionLog,
+              annotations: list, demographics: Optional[dict], has_clicks: bool, personas: Optional[list] = None,
+              baseline: Optional[float] = None, role: Optional[str] = None,
+              start: Optional[date] = None, end: Optional[date] = None,
+              persona_of: Optional[dict] = None) -> dict:
+        """Everything a tab needs, for any set of visitors (the whole site or one persona).
+        `plist` holds the visitors' profiles built from the period's visits only; `history` the same
+        visitors over all stored data, which the trends need for the weekly series and the comparison period."""
         who = agg.who_stats(plist, tax, k, log)
         if demographics and personas is not None:
             for dim, key in (("gender", "gender"), ("age", "age_band")):
@@ -691,12 +832,14 @@ class Engine:
         view = {
             "metrics": agg.metric_stats(plist, k),
             "who": who,
-            "tasks": agg.task_stats(plist, tax, k, log),
+            "tasks": agg.task_stats(plist, tax, k, log, role=role),
             "pains": agg.pain_stats(plist, tax, k, log),
             "needs": agg.need_stats(plist, k, log),
             "journeys": agg.journey_stats(plist, k, log),
             "journey_map": agg.journey_map(plist, tax, k, log, baseline),
-            "trends": trend_stats(profiles, tax, k, personas or [], annotations, now=self.clock()),
+            "trends": trend_stats({p.visitor_id: p for p in history}, tax, k, personas or [], annotations,
+                                  now=self.clock(), start=start, end=end),
+            "marketing": marketing_stats(plist, tax, k, log, persona_of or {}),
         }
         _annotate(view, has_clicks)
         view["insights"] = headline_insights({**view, "personas": personas or [], "organizations": {}})
@@ -739,8 +882,14 @@ def _annotate(view: dict, has_clicks: bool) -> None:
                                                  "and as successful when its success page or key event follows in the same visit.",
                              validate="Check the task rules in taxonomy.yaml with the product team."),
             "job": claim("assumption", 0.4 + min(0.2, t["visitors"] / 2000),
-                         why="The job statement is a hypothesis written for this task; the situation comes from the "
-                             "most common channel.", validate="Jobs-to-be-done interviews.", improve_with=["survey"]),
+                         why="The job statement, including its situation, is a hypothesis written for this task.",
+                         validate="Jobs-to-be-done interviews.", improve_with=["survey"]),
+            "importance": claim("assumption", 0.4 if t.get("importance_source") == "team" else 0.2,
+                                why=("Rated by your team in Setup › Tasks: how much this job matters to the people who do it."
+                                     if t.get("importance_source") == "team" else
+                                     "Not rated yet, so it sits in the middle of the scale (5 of 10). Rate it in Setup › Tasks."),
+                                validate="Ask people who do the job how important it is to them, in a survey or interviews.",
+                                improve_with=["survey"]),
         }
     for p in view["pains"]:
         rel = SIGNAL_RELIABILITY.get(p["signal"], 0.5)

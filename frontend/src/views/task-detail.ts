@@ -16,12 +16,14 @@ export class UxaTaskDetail extends LightView {
   private loadedFor = "";
 
   updated() {
-    const key = `${this.item}|${this.scope}`;
+    const key = `${this.item}|${this.scope}|${(window.uxa as Data)?.periodQuery?.() || ""}`;
     if (key !== this.loadedFor) { this.loadedFor = key; this.load(); }
   }
 
   private async load() {
-    const q = this.scope && this.scope !== "all" ? `?persona=${encodeURIComponent(this.scope)}` : "";
+    const qs = [this.scope && this.scope !== "all" ? `persona=${encodeURIComponent(this.scope)}` : "",
+      (window.uxa as Data)?.periodQuery?.() || ""].filter(Boolean).join("&");
+    const q = qs ? `?${qs}` : "";
     try { this.detail = await getJson(`/api/tasks/${encodeURIComponent(this.item)}${q}`); this.error = ""; }
     catch (e) { this.detail = null; this.error = e instanceof Error ? e.message : String(e); }
   }

@@ -61,7 +61,8 @@ def merge(base: dict, ov: dict | None) -> dict:
             if t["id"] in by_id:
                 old = tasks[by_id[t["id"]]]
                 new = {**old, **{k: v for k, v in t.items() if k != "job" or v}}
-                same = all((new.get(k) or []) == (old.get(k) or []) for k in RULE_KEYS) and new["label"] == old["label"]
+                same = (all((new.get(k) or []) == (old.get(k) or []) for k in RULE_KEYS) and new["label"] == old["label"]
+                        and new.get("importance") == old.get("importance") and (new.get("job") or {}) == (old.get("job") or {}))
                 tasks[by_id[t["id"]]] = {**new, "source": old.get("source", "site") if same else "edited"}
             else:
                 tasks.append({**t, "job": t.get("job") or {"motivation": t["label"][0].lower() + t["label"][1:],
@@ -166,11 +167,21 @@ def _task(t: dict, i: int) -> dict:
         raise SettingsError(f"“{label}”: at most 8 steps.")
     out = {"id": tid, "label": label, "start": start, "success_goals": goals, "success_events": events,
            "success_pages": pages, "steps": steps}
+    if t.get("importance") not in (None, ""):
+        try:
+            imp = float(t["importance"])
+        except (TypeError, ValueError):
+            raise SettingsError(f"“{label}”: importance must be a number from 1 to 10.")
+        if not 1 <= imp <= 10:
+            raise SettingsError(f"“{label}”: importance must be from 1 to 10.")
+        out["importance"] = imp
     job = t.get("job") or {}
-    if job.get("motivation") or job.get("outcome"):
+    if job.get("motivation") or job.get("outcome") or job.get("situation"):
         out["job"] = {"motivation": str(job.get("motivation") or label).strip()[:160],
                       "outcome": str(job.get("outcome") or "get it done").strip()[:160],
                       "dimension": job.get("dimension") if job.get("dimension") in ("functional", "emotional", "social") else "functional"}
+        if str(job.get("situation") or "").strip():
+            out["job"]["situation"] = str(job["situation"]).strip().removeprefix("When ").removeprefix("when ")[:160]
     return out
 
 
@@ -250,7 +261,7 @@ def tasks_view(tax: Taxonomy, base: dict, ov: dict, stats: list[dict], k: int) -
     base_ids = {t["id"] for t in base.get("tasks", []) or []}
     return {
         "tasks": [{**describe(t), "id": t.id, "label": t.label, "in_file": t.id in base_ids,
-                   "job": t.job, "visitors": (seen.get(t.id) or {}).get("visitors"),
+                   "job": t.job, "importance": t.importance, "visitors": (seen.get(t.id) or {}).get("visitors"),
                    "success_rate": (seen.get(t.id) or {}).get("success_rate")} for t in tax.tasks],
         "goals": [label for _, label in tax.goal_pages] + sorted(tax.key_conversions or []),
         "customised": ov.get("tasks") is not None,
