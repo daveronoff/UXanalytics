@@ -70,6 +70,13 @@ class Taxonomy:
         self.referrer_roles: dict[str, dict[str, float]] = data.get("referrer_role_signals", {})
         self.campaign_roles: dict[str, dict[str, float]] = data.get("campaign_role_signals", {})
         self.situations: dict[str, str] = data.get("situations", {})
+        # Per role: the tasks that fit it (shown as its jobs to be done even when few attempt them)
+        # and situation sentences that replace the generic per-channel ones above.
+        self.role_keys: dict[str, str] = {v.get("label", k): k for k, v in data.get("roles", {}).items()}
+        self.role_tasks: dict[str, set[str]] = {k: set(v.get("tasks", []) or [])
+                                                for k, v in data.get("roles", {}).items()}
+        self.role_situations: dict[str, dict[str, str]] = {k: dict(v.get("situations", {}) or {})
+                                                           for k, v in data.get("roles", {}).items()}
         self.pages = [PageRule(re.compile(p["pattern"]), p["topic"], p["stage"], p.get("roles", {}),
                                p.get("needs", []), p.get("source", "site")) for p in data.get("pages", [])]
         # Goals reached by visiting a page (a thank-you page), next to the event goals above.
@@ -87,6 +94,8 @@ class Taxonomy:
             tags += [p.topic, *p.roles, *p.needs]
         for t in self.tasks:
             tags += [t.id, t.label, *t.job.values()]
+        for sits in self.role_situations.values():
+            tags += list(sits.values())
         validate_taxonomy_tags(tags)
         if self.feeling.get("band", 2) <= 1:
             raise ValueError("feeling.band must be greater than 1")
@@ -96,6 +105,10 @@ class Taxonomy:
             unknown = set(p.roles) - set(self.roles)
             if unknown:
                 raise ValueError(f"unknown roles {unknown} in {p.pattern.pattern}")
+        task_ids = {t.id for t in self.tasks}
+        for r, ts in self.role_tasks.items():
+            if ts - task_ids:
+                raise ValueError(f"unknown tasks {ts - task_ids} for role {r}")
 
     @classmethod
     def load(cls, path: str | Path) -> "Taxonomy":
@@ -103,6 +116,15 @@ class Taxonomy:
             return cls(yaml.safe_load(f))
 
     # ------------------------------------------------------------------ lookups
+
+    def situation(self, channel: str, role: str | None = None) -> str:
+        """The "When ..." part of a job statement: the role's own sentence for this channel if it
+        has one, else the generic one."""
+        return self.role_situations.get(role or "", {}).get(channel) or self.situations.get(channel, "")
+
+    def role_needs(self, role: str | None) -> set[str]:
+        """Needs on pages that count as evidence for this role (page rules with a weight for it)."""
+        return {n for p in self.pages if p.roles.get(role or "", 0) > 0 for n in p.needs}
 
     def normalize(self, url: str) -> str:
         """Path without query string and without the locale prefix (e.g. /DE-en)."""

@@ -20,6 +20,10 @@ from ..taxonomy import STAGES, Taxonomy
 from . import aggregate as agg
 from .profiles import Profile
 
+# A job or need that does not fit the persona's role still counts as its own when at least this
+# share of the persona shows it; below that it is a side trip, listed as "also seen".
+CORE_MIN_SHARE = 0.10
+
 NEUTRAL_NAMES = ["Alex", "Sam", "Robin", "Kim", "Jordan", "Taylor", "Charlie", "Morgan", "Avery",
                  "Jamie", "Riley", "Quinn", "Noa", "Luca", "Sasha", "Andrea"]
 
@@ -122,9 +126,12 @@ def build_personas(profiles: dict[str, Profile], tax: Taxonomy, k_anon: int, log
         if drafted and identity["basis"] != "validated":
             identity["why"] += (" This hypothesis was drafted from this same group's data, so its fit is circular "
                                 "and cannot raise confidence; it stays low until checked with people or a survey.")
-        tasks = agg.task_stats(members, tax, k_anon, log)
+        role_key = h["role"] if h else tax.role_keys.get(top_role or "")
+        tasks = agg.task_stats(members, tax, k_anon, log, role=role_key)
+        mark_core(tasks, tax.role_tasks.get(role_key or "", set()) | set((h or {}).get("tasks") or []))
         pains = agg.pain_stats(members, tax, k_anon, log, limit=12)
         needs = agg.need_stats(members, k_anon, log)
+        mark_core(needs["content_needs"], tax.role_needs(role_key), key="label")
         journey = agg.journey_stats(members, k_anon, log)
         jmap = agg.journey_map(members, tax, k_anon, log, baseline)
         metrics = agg.metric_stats(members, k_anon)
@@ -144,7 +151,9 @@ def build_personas(profiles: dict[str, Profile], tax: Taxonomy, k_anon: int, log
             "tasks": tasks,
             "goals": [{"task": t["label"], "visitors": t["visitors"], "success_rate": t["success_rate"]}
                       for t in sorted(tasks, key=lambda t: -t["visitors"])[:5]],
-            "jobs": [t["job"]["text"] for t in sorted(tasks, key=lambda t: -t["visitors"])[:3]],
+            "jobs": [t["job"]["text"] for t in core(tasks)[:3]],
+            "jobs_also_seen": [{"label": t["label"], "share": t["share"]}
+                               for t in sorted(tasks, key=lambda t: -t["visitors"]) if not t["core"]][:3],
             "needs": needs,
             "pains": pains,
             "journey": journey,
@@ -160,9 +169,10 @@ def build_personas(profiles: dict[str, Profile], tax: Taxonomy, k_anon: int, log
                                      why=f"{round(100 * bshare)}% of the group read mostly {top_buying or 'unknown'} content "
                                          "(pricing and quotes = deciding, documents and terms = gatekeeping, protocols and FAQs = using).",
                                      validate="Ask sales who signs off purchases in 5 recent deals.", improve_with=["crm", "survey"]),
-                "jobs": claim("assumption", min(0.6, 0.25 + (tasks[0]["visitors"] / len(members) if tasks else 0)),
+                "jobs": claim("assumption", min(0.6, 0.25 + (core(tasks)[0]["share"] if core(tasks) else 0)),
                               why="Job statements are written hypotheses attached to tasks we can observe. That people attempt "
-                                  "the task is measured; their motivation is assumed.",
+                                  "the task is measured; their motivation is assumed. Only tasks that fit the persona's role, "
+                                  f"or that at least {round(100 * CORE_MIN_SHARE)}% of it attempt, count as its jobs.",
                               validate="Five jobs-to-be-done interviews per persona.", improve_with=["survey"]),
                 "needs": claim("assumption", 0.55 if needs.get("content_gaps_basis") == "derived" else 0.65,
                                why="Needs are inferred from the content people read and the searches they struggle with.",
@@ -209,6 +219,20 @@ def build_personas(profiles: dict[str, Profile], tax: Taxonomy, k_anon: int, log
     return {"personas": personas, "unsupported": unsupported, "cards": cards_report}
 
 
+def mark_core(rows: list[dict], fits: set[str], key: str = "id") -> None:
+    """Flag each task or need as the persona's own ("core"): it fits the role, or enough of the
+    persona shows it. Everything else is a side trip of a few members."""
+    for r in rows:
+        r["fits_role"] = r[key] in fits
+        r["core"] = r["fits_role"] or r.get("share", 0) >= CORE_MIN_SHARE
+
+
+def core(rows: list[dict]) -> list[dict]:
+    """The persona's own tasks or needs, most visitors first. Rows from before the core flag
+    existed count as core."""
+    return sorted((r for r in rows if r.get("core", True)), key=lambda r: -r["visitors"])
+
+
 def _survey_validation(members: list[Profile], role: str | None, tax: Taxonomy) -> dict | None:
     """Share of members who told us (in a consented survey) a role matching the hypothesis."""
     from .profiles import _normalise_role
@@ -243,11 +267,11 @@ def summarize(p: dict, tax: Taxonomy) -> str:
 def _narrative(alias, role, buying, arch, tasks, needs, pains, journey, metrics, nouns) -> str:
     parts = [f"{alias} is typically {nouns.get(role, 'a visitor')}"
              + (f" acting as {buying} in the buying process" if buying and buying != "unknown" else "") + "."]
-    if tasks:
-        t = max(tasks, key=lambda t: t["visitors"])
+    if own_tasks := core(tasks):
+        t = own_tasks[0]
         parts.append(f"Their main job: {t['job']['motivation']} (task success {_pct(t['success_rate'])}).")
-    if needs["content_needs"]:
-        parts.append("What they look for: " + "; ".join(n["label"] for n in needs["content_needs"][:3]) + ".")
+    if own_needs := core(needs["content_needs"]):
+        parts.append("What they look for: " + "; ".join(n["label"] for n in own_needs[:3]) + ".")
     if pains:
         parts.append(f"Biggest pain: {pains[0]['statement']}")
     parts.append(f"Converts at {_pct(metrics['conversion_rate'])} after a median of "

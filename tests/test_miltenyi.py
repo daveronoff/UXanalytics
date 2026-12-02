@@ -189,3 +189,22 @@ def test_ui_sections_have_their_own_urls(engine, monkeypatch):
     assert client.get("/not-a-section").status_code == 404
     assert client.get("/static/app/shell.js").status_code == 200
     assert client.get("/healthz").status_code == 200
+
+
+def test_persona_jobs_fit_the_role_or_enough_of_the_persona(result):
+    luca = next(p for p in result["personas"] if p["title"] == "job seeker")
+    own = [t for t in luca["tasks"] if t["core"]]
+    assert {t["id"] for t in own} <= {"find_job"} | {t["id"] for t in luca["tasks"] if t["share"] >= 0.10}
+    assert len(luca["jobs"]) == len(own[:3])
+    assert all("experiment" not in j and "clinic" not in j for j in luca["jobs"])
+    assert "isolate a specific cell type" not in luca["summary"]
+    for p in result["personas"]:                       # side trips are listed, never as jobs
+        for x in p["jobs_also_seen"]:
+            assert x["share"] < 0.10
+
+
+def test_job_statements_use_the_role_situation():
+    tax = Taxonomy.load(f"config/sites/{SITE}/taxonomy.yaml")
+    assert "employer" in tax.situation("direct", "job_seeker")
+    assert tax.situation("organic", "research_scientist") == tax.situations["organic"]
+    assert "find a job that fits my skills and goals" in tax.role_needs("job_seeker")

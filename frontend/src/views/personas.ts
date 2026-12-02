@@ -91,7 +91,9 @@ export class UxaPersonas extends LightView {
     switch (this.tab) {
       case 0: return raw(H.whoCards(d, p));
       case 1: return html`<div class="m3-grid-2">
-        <section class="m3-card">${cardHead("target", "Jobs to be done", raw(H.ev(p.claims.jobs)))}<ol class="m3-numbered">${p.jobs.map((j: string) => html`<li>${j}</li>`)}</ol></section>
+        <section class="m3-card">${cardHead("target", "Jobs to be done", raw(H.ev(p.claims.jobs)))}${p.jobs.length ? html`<ol class="m3-numbered">${p.jobs.map((j: string) => html`<li>${j}</li>`)}</ol>`
+            : html`<p class="m3-supporting">No task fits this role yet or reaches 10% of this persona.</p>`}
+          ${alsoSeen(p.jobs_also_seen, H)}</section>
         <section class="m3-card">${cardHead("list-checks", "Tasks and how well they go", p.tasks[0] ? raw(H.ev(p.tasks[0].claims.success)) : nothing)}
           ${raw(H.bars(p.goals, { label: "task", value: "success_rate", fmt: (v: number) => H.pct(v), max: 1, color: col,
             tip: (r: Data) => `${r.task}: ${H.pct(r.success_rate)} success across ${H.num(r.visitors)} visitors` }))}<p class="m3-note">Bar = task success rate.</p></section>
@@ -99,7 +101,8 @@ export class UxaPersonas extends LightView {
           ${p.pains.length ? html`<ul class="m3-list">${p.pains.slice(0, 5).map((x: Data) => html`<li class="m3-list-item"><span class="m3-lead tone-negative">${icon(H.SIGNAL_ICON[x.signal] || "triangle-alert")}</span>
             <div class="m3-list-text"><div class="m3-list-headline wrap">${x.statement}</div><div class="m3-list-supporting">${H.pct(x.share)} of this persona ${raw(H.ev(x.claims.cause, { compact: true }))}</div></div></li>`)}</ul>`
             : html`<p class="m3-supporting">No pain clears the threshold.</p>`}</section>
-        <section class="m3-card">${cardHead("book-open", "Needs", raw(H.ev(p.claims.needs)))}${raw(H.bars(p.needs.content_needs.slice(0, 6), { value: "share", fmt: (v: number) => H.pct(v), max: 1, color: col }))}
+        <section class="m3-card">${cardHead("book-open", "Needs", raw(H.ev(p.claims.needs)))}${raw(H.bars(p.needs.content_needs.filter((n: Data) => n.core !== false).slice(0, 6), { value: "share", fmt: (v: number) => H.pct(v), max: 1, color: col }))}
+          ${alsoSeen(p.needs.content_needs.filter((n: Data) => n.core === false).slice(0, 3), H)}
           ${p.needs.content_gaps.length ? html`<p class="m3-note">${icon("search-x", "sm")} Searches that don't find anything: ${p.needs.content_gaps.slice(0, 4).map((g: Data) => `“${g.query}”`).join(", ")}</p>` : nothing}</section>
       </div>`;
       case 2: return html`<section class="m3-card">${cardHead("route", "Journey at a glance")}
@@ -143,3 +146,8 @@ export class UxaPersonas extends LightView {
   }
 }
 customElements.define("uxa-personas", UxaPersonas);
+
+/** Tasks or needs a few members showed that neither fit the role nor reach 10% of the persona. */
+function alsoSeen(rows: Data[] | undefined, H: ReturnType<typeof h>) {
+  return rows?.length ? html`<p class="m3-note">Also seen, but not typical for this persona: ${rows.map((r: Data) => `${r.label} (${H.pct(r.share)})`).join("; ")}</p>` : nothing;
+}
