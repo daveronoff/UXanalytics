@@ -819,3 +819,16 @@ button.jm-key:hover { background: color-mix(in srgb, currentColor 8%, transparen
 .m3-impact-table th:nth-child(1) { width: 44%; }
 .m3-impact-table th:nth-child(2), .m3-impact-table th:nth-child(3), .m3-impact-table th:nth-child(4) { width: 12%; }
 .m3-impact-table th:nth-child(5) { width: 20%; }
+
+/* ---- sites: access per account (Setup › Users) and live sources per site (Setup › Sites) */
+.m3-site-access { flex: 1 1 100%; border: 0; margin: 0; padding: 0; min-width: 0; }
+.m3-site-access legend { padding: 0; margin-bottom: 4px; font-size: var(--md-sys-typescale-body-small-size); color: var(--md-sys-color-on-surface-variant); }
+.m3-pick { display: flex; gap: 12px; align-items: center; min-height: 40px; cursor: pointer; color: var(--md-sys-color-on-surface);
+  font-size: var(--md-sys-typescale-body-medium-size); }
+.m3-pick input { width: 18px; height: 18px; margin: 0; accent-color: var(--md-sys-color-primary); cursor: pointer; flex: none; }
+.m3-site-picks { list-style: none; margin: 0 0 0 30px; padding: 0; display: grid; gap: 0; }
+.m3-site-picks li { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; }
+.m3-site-picks .m3-field select { min-height: 36px; padding-top: 4px; padding-bottom: 4px; }
+.m3-access-form { margin-top: 12px; display: grid; gap: 8px; }
+.m3-field-hint { color: var(--md-sys-color-on-surface-variant); font-size: var(--md-sys-typescale-body-small-size); }
+.m3-live-ids { margin: 8px 0 16px; }

@@ -2814,6 +2814,10 @@ function gr(e = "admin") {
 		...t ? [{
 			label: "Access",
 			items: [{
+				id: "sites",
+				label: "Sites",
+				icon: "web"
+			}, {
 				id: "users",
 				label: "Users",
 				icon: "user-cog"
@@ -3061,6 +3065,28 @@ var Cr = [
 	get accountRole() {
 		return this.data?.me?.user?.role || "admin";
 	}
+	siteSwitcher(e) {
+		let t = this.data?.me, n = t?.sites || [], r = (n.find((e) => e.current) || n[0])?.name || e, i = this.accountRole === "admin";
+		return !t || n.length < 2 && !i ? h`<div class="title">${r}</div>` : h`<span class="anchor title-anchor">
+      <button id="site-anchor" class="site-btn" aria-haspopup="menu" aria-label=${`Site: ${r}. Switch site`} @click=${() => this.openMenu("site-menu")}>
+        <md-ripple></md-ripple><md-focus-ring></md-focus-ring>
+        ${y(ICON("web"))}<span class="site-name">${r}</span>${y(ICON("arrow-drop-down"))}</button>
+      <md-menu id="site-menu" anchor="site-anchor" positioning="popover" anchor-corner="end-start" menu-corner="start-start">
+        <div class="menu-label" role="presentation">Sites</div>
+        ${n.map((e) => h`<md-menu-item ?selected=${e.current} ?disabled=${e.status !== "active"} @click=${() => this.switchSite(e)}>
+          <div slot="headline">${e.name}</div><div slot="supporting-text">${e.status === "active" ? e.domain || e.id : "Setup not finished"}</div>
+          ${e.current ? h`<span slot="end" class="check">${y(ICON("check"))}</span>` : _}</md-menu-item>`)}
+        ${i ? h`<md-divider role="separator" tabindex="-1"></md-divider>
+          <md-menu-item @click=${() => this.navigate("sites", "all")}><span slot="start">${y(ICON("settings"))}</span>
+            <div slot="headline">Manage sites</div></md-menu-item>` : _}
+      </md-menu></span>`;
+	}
+	switchSite(e) {
+		if (e.current || e.status !== "active") return;
+		document.cookie = `uxa_site=${encodeURIComponent(e.id)}; path=/; max-age=34560000; samesite=lax`;
+		let t = this.view.tab;
+		location.assign(`/${t === "overview" ? "" : t}`);
+	}
 	accountMenu() {
 		let e = this.data?.me;
 		if (!e?.enabled || !e.user) return _;
@@ -3179,7 +3205,7 @@ var Cr = [
           ${e === "modal" ? h`<md-icon-button aria-label="Open navigation" @click=${() => {
 			this.navOpen = !0;
 		}}>${y(ICON("menu"))}</md-icon-button>` : _}
-          <div class="title">${e === "modal" ? n ? "Setup" : "UX Analytics" : t || "UX Analytics"}</div>
+          ${e === "modal" && n ? h`<div class="title">Setup</div>` : this.siteSwitcher(t || "UX Analytics")}
           <slot name="legend" class=${this.size === "large" && !n ? "" : "hide"}></slot>
           ${gr(this.accountRole).length ? h`<md-icon-button toggle ?selected=${n} aria-label=${n ? "Close setup" : "Setup: data sources, measurement and access"}
             title=${n ? "Close setup" : "Setup"} @click=${() => n ? this.navigate(this.lastInsight, this.lastScope, this.lastItem) : this.navigate(this.firstSetup(), "all")}>
@@ -3211,6 +3237,15 @@ var Cr = [
       font: var(--md-sys-typescale-title-large-weight) var(--md-sys-typescale-title-large-size) / var(--md-sys-typescale-title-large-line-height) var(--md-ref-typeface-brand); }
     .body:not([data-rail="modal"]) .title { font-size: var(--md-sys-typescale-title-medium-size); line-height: var(--md-sys-typescale-title-medium-line-height);
       font-weight: var(--md-sys-typescale-title-medium-weight); letter-spacing: var(--md-sys-typescale-title-medium-tracking); color: var(--md-sys-color-on-surface-variant); }
+    /* the site switcher: the site's name as a text button (clickable, so in the primary color) */
+    .title-anchor { flex: 1; min-width: 0; }
+    .site-btn { position: relative; display: inline-flex; align-items: center; gap: 8px; max-width: 100%; height: 40px; padding: 0 8px 0 12px;
+      margin-left: -12px; border: 0; border-radius: var(--md-sys-shape-corner-full); background: none; cursor: pointer; outline: none;
+      color: var(--md-sys-color-primary); font: var(--md-sys-typescale-title-medium-weight) var(--md-sys-typescale-title-medium-size) / var(--md-sys-typescale-title-medium-line-height) var(--md-ref-typeface-brand);
+      letter-spacing: var(--md-sys-typescale-title-medium-tracking); --md-focus-ring-shape: var(--md-sys-shape-corner-full); }
+    .site-btn .ico { width: 20px; height: 20px; flex: none; }
+    .site-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .body[data-rail="modal"] .site-btn { margin-left: 0; }
     slot.hide { display: none !important; }
     slot[name="legend"] { display: contents; }
     .anchor { position: relative; display: inline-flex; }
@@ -3756,6 +3791,9 @@ var Ur = class extends H {
 		return h`
       ${U("Overview", zr(e), Br(this, "overview", "Print the report or save it as PDF"), W(this, "overview"))}
       ${t ? this.personaBanner(t) : _}
+      ${e.has_demo === !1 && !e.metrics?.visitors && !e.personas?.length ? h`<section class="m3-card m3-banner tonal">${V("database")}
+        <p><strong>No visits for this site yet.</strong> ${R()?.can("admin") ? "Upload an export from Google Analytics or Mouseflow, or set up a live source. Every page fills in once there is data." : "An admin needs to connect a data source first. Every page fills in once there is data."}</p>
+        ${R()?.can("admin") ? h`<md-text-button @click=${() => this.go("connectors", "all")}>Open connectors</md-text-button>` : _}</section>` : _}
       ${Vr(e, (e) => this.go(e))}
       <div class="m3-feed ${t ? "single" : ""}">
         <div class="m3-feed-main">${Hr(e.insights)}</div>
@@ -6402,7 +6440,8 @@ var no = {
 		let t = e.connectors, n = e.data_mode === "uploaded";
 		return h`
       ${U("Connectors", `${t.filter((e) => e.status === "connected").length} of ${t.length} connected. Google Analytics is the base; each further source makes specific assumptions more certain.`)}
-      ${n ? h`<section class="m3-card m3-banner tonal">${V("database")}<p><strong>You're looking at your uploaded data.</strong>
+      ${e.has_demo === !1 ? h`<section class="m3-card m3-banner tonal">${V("database")}<p>${e.metrics?.visitors ? h`<strong>You're looking at this site's own data.</strong> Upload more files below, or set up a live source under Setup › Sites.` : h`<strong>This site has no data yet.</strong> Upload an export from Google Analytics or Mouseflow below, or set up a live source
+            under Setup › Sites. The first day with data fills every page.`}</p></section>` : n ? h`<section class="m3-card m3-banner tonal">${V("database")}<p><strong>You're looking at your uploaded data.</strong>
           The demo data is switched off. Upload more files below, or go back to the demo data, which removes everything you uploaded.</p>
           <md-text-button data-reset-demo>Back to demo data</md-text-button></section>` : h`<section class="m3-card m3-banner">${V("info")}<p>You're looking at demo data. Connectors that are implemented can be tried with demo data first:
           the whole analysis is rebuilt as if the source were connected. Connectors whose tool can export data also take a file, and your first file with visits replaces the demo data.</p></section>`}
@@ -6444,7 +6483,7 @@ var no = {
     </section>`;
 	}
 	card(e, t) {
-		let n = z(), r = e.uploads || [], i = r[0], a = e.demo_source && !e.required && !t && !r.length, o = e.export ? h`<span class="m3-file">
+		let n = z(), r = e.uploads || [], i = r[0], a = e.demo_source && !e.required && !t && !r.length && this.data?.has_demo !== !1, o = e.export ? h`<span class="m3-file">
         ${r.length ? h`<md-outlined-button @click=${ao}><span slot="icon">${V("upload")}</span>Upload another file</md-outlined-button>` : h`<md-filled-button @click=${ao}><span slot="icon">${V("upload")}</span>Upload export</md-filled-button>`}
         <input type="file" class="sr-only" tabindex="-1" aria-hidden="true" data-upload-connector=${e.id} accept=${e.export.accept}></span>` : _, s = a ? e.status === "connected" ? h`<md-text-button data-demo=${e.demo_source} data-enable="false">Disconnect demo data</md-text-button>` : e.export ? h`<md-filled-tonal-button data-demo=${e.demo_source} data-enable="true"><span slot="icon">${V("sparkles")}</span>Try with demo data</md-filled-tonal-button>` : h`<md-filled-button data-demo=${e.demo_source} data-enable="true"><span slot="icon">${V("sparkles")}</span>Try with demo data</md-filled-button>` : _, c = e.upload ? h`<md-filled-tonal-button data-tab-link="connectors" data-anchor="sedcards"><span slot="icon">${V("id-card")}</span>${e.status === "connected" ? "Review sedcards" : "Upload sedcards"}</md-filled-tonal-button>` : _, l = !!(e.export || a || e.upload);
 		return h`<article class="m3-card m3-conn ${e.status}" id=${`conn-${e.id}`}>
@@ -7438,7 +7477,32 @@ var Co = {
 	editor: "Editor",
 	admin: "Admin"
 };
-async function wo(e, t, n) {
+function wo(e, t, n, r) {
+	if (n === "admin") return h`<p class="m3-note m3-site-access">Admins always have every site.</p>`;
+	let i = t !== null, a = n === "editor" ? ["viewer", "editor"] : ["viewer"], o = (e, i) => {
+		let a = { ...t || {} };
+		i ? a[e] = n : delete a[e], r(a);
+	};
+	return h`<fieldset class="m3-site-access"><legend>Sites</legend>
+    <label class="m3-pick"><input type="radio" .checked=${!i} @change=${() => r(null)}> Every site, as ${Co[n].toLowerCase()}</label>
+    <label class="m3-pick"><input type="radio" .checked=${i} @change=${() => r(t || {})}> Only these sites</label>
+    ${i ? h`<ul class="m3-site-picks">${e.map((e) => h`<li>
+      <label class="m3-pick"><input type="checkbox" .checked=${!!t[e.id]} @change=${(t) => o(e.id, t.target.checked)}> ${e.name}</label>
+      ${t[e.id] && a.length > 1 ? h`<label class="m3-field bare"><span class="sr-only">Role on ${e.name}</span>
+        <select @change=${(n) => r({
+		...t,
+		[e.id]: Y(n)
+	})}>${a.map((n) => h`<option value=${n} ?selected=${t[e.id] === n}>${Co[n]}</option>`)}</select></label>` : _}
+    </li>`)}</ul>` : _}
+  </fieldset>`;
+}
+function To(e, t) {
+	if (e.length < 2) return "";
+	if (t.role === "admin" || !t.sites) return "every site";
+	let n = (t) => e.find((e) => e.id === t)?.name || t;
+	return Object.entries(t.sites).map(([e, t]) => `${n(e)} (${Co[t].toLowerCase()})`).join(", ");
+}
+async function Eo(e, t, n) {
 	let r = await fetch(t, {
 		method: e,
 		headers: { "Content-Type": "application/json" },
@@ -7447,9 +7511,9 @@ async function wo(e, t, n) {
 	if (!r.ok) throw Error(i.detail || `Something went wrong on the server (${r.status}). Try again`);
 	return i;
 }
-var To = class extends H {
+var Do = class extends H {
 	constructor(...e) {
-		super(...e), this.list = null, this.error = "", this.adding = null, this.reset = null;
+		super(...e), this.list = null, this.error = "", this.adding = null, this.reset = null, this.access = null;
 	}
 	static {
 		this.properties = {
@@ -7457,7 +7521,8 @@ var To = class extends H {
 			list: { state: !0 },
 			error: { state: !0 },
 			adding: { state: !0 },
-			reset: { state: !0 }
+			reset: { state: !0 },
+			access: { state: !0 }
 		};
 	}
 	connectedCallback() {
@@ -7485,7 +7550,7 @@ var To = class extends H {
 			};
 		};
 		return h`<form class="m3-user-form" @submit=${(t) => {
-			t.preventDefault(), this.act(() => wo("POST", "/api/users", e), `${e.email} can sign in now`, "Could not add the account").then((e) => {
+			t.preventDefault(), this.act(() => Eo("POST", "/api/users", e), `${e.email} can sign in now`, "Could not add the account").then((e) => {
 				e && (this.adding = null);
 			});
 		}}>
@@ -7495,6 +7560,7 @@ var To = class extends H {
         ${Object.entries(Co).map(([t, n]) => h`<option value=${t} ?selected=${e.role === t}>${n}</option>`)}</select></label>
       <label class="m3-field"><span>First password, at least 10 characters</span><input type="text" required minlength="10" autocomplete="off" spellcheck="false"
         .value=${e.password} @input=${(e) => t({ password: Y(e) })}></label>
+      ${(this.list?.sites || []).length > 1 ? wo(this.list.sites, e.sites ?? null, e.role, (e) => t({ sites: e })) : _}
       <p class="m3-note">Send the password to the person yourself, for example in person or by phone. They can change it in the account menu after signing in.</p>
       <div class="m3-actions"><md-text-button type="button" @click=${() => {
 			this.adding = null;
@@ -7503,11 +7569,28 @@ var To = class extends H {
     </form>`;
 	}
 	user(e, t, n) {
-		let r = z(), i = t?.id === e.id, a = (t, n) => this.act(() => wo("PATCH", `/api/users/${e.id}`, t), n, "Could not change the account");
+		let r = z(), i = t?.id === e.id, a = (t, n) => this.act(() => Eo("PATCH", `/api/users/${e.id}`, t), n, "Could not change the account");
 		return h`<li class="m3-list-item m3-user-row ${e.active ? "" : "off"}">
       <span class="m3-lead"><span class="m3-initial" aria-hidden="true">${(e.name || e.email)[0].toUpperCase()}</span></span>
       <div class="m3-list-text"><div class="m3-list-headline">${e.name}${i ? " (you)" : ""}${e.active ? "" : ", turned off"}</div>
-        <div class="m3-list-supporting">${e.email}${e.email === n ? ", set on the server" : ""} · ${e.last_login ? `last signed in ${r.fmtDateTime(e.last_login)}` : "never signed in"}</div>
+        <div class="m3-list-supporting">${e.email}${e.email === n ? ", set on the server" : ""} · ${e.last_login ? `last signed in ${r.fmtDateTime(e.last_login)}` : "never signed in"}${To(this.list.sites || [], e) ? h`<br>Sites: ${To(this.list.sites, e)}` : _}</div>
+        ${this.access?.id === e.id ? h`<form class="m3-access-form" @submit=${(t) => {
+			t.preventDefault();
+			let n = this.access.sites;
+			a(n === null ? { all_sites: !0 } : { sites: n }, `Sites changed for ${e.email}`).then((e) => {
+				e && (this.access = null);
+			});
+		}}>
+          ${wo(this.list.sites, this.access.sites, e.role, (t) => {
+			this.access = {
+				id: e.id,
+				sites: t
+			};
+		})}
+          <div class="m3-actions"><md-text-button type="button" @click=${() => {
+			this.access = null;
+		}}>Cancel</md-text-button>
+            <md-filled-tonal-button type="submit">Save sites</md-filled-tonal-button></div></form>` : _}
         ${this.reset === e.id ? h`<form class="m3-inline-form" @submit=${(t) => {
 			t.preventDefault();
 			let n = t.target.querySelector("input").value;
@@ -7525,6 +7608,13 @@ var To = class extends H {
         <select ?disabled=${i} @change=${(t) => a({ role: Y(t) }, `${e.email} is now ${Co[Y(t)].toLowerCase()}`)}>
           ${Object.entries(Co).map(([t, n]) => h`<option value=${t} ?selected=${e.role === t}>${n}</option>`)}</select></label>
       <span class="m3-row-actions">
+        ${(this.list.sites || []).length > 1 && e.role !== "admin" ? h`<md-icon-button aria-label=${`Choose the sites ${e.email} can open`} title="Choose sites"
+          @click=${() => {
+			this.access = {
+				id: e.id,
+				sites: e.sites ?? null
+			};
+		}}>${V("web")}</md-icon-button>` : _}
         <md-icon-button aria-label=${`Set a new password for ${e.email}`} title="Set a new password" @click=${() => {
 			this.reset = e.id;
 		}}>${V("key")}</md-icon-button>
@@ -7536,7 +7626,7 @@ var To = class extends H {
 				title: `Remove ${e.email}?`,
 				text: "The account is deleted and signed out everywhere. What it changed stays.",
 				confirm: "Remove"
-			}) && this.act(() => wo("DELETE", `/api/users/${e.id}`), `${e.email} removed`, "Could not remove the account");
+			}) && this.act(() => Eo("DELETE", `/api/users/${e.id}`), `${e.email} removed`, "Could not remove the account");
 		}}>${V("delete")}</md-icon-button>`}
       </span>
     </li>`;
@@ -7573,7 +7663,8 @@ var To = class extends H {
 				email: "",
 				name: "",
 				role: "viewer",
-				password: ""
+				password: "",
+				sites: null
 			};
 		}}><span slot="icon">${V("user-plus")}</span>Add account</md-filled-tonal-button>`)}
         ${this.adding ? this.addForm() : _}
@@ -7589,9 +7680,9 @@ var To = class extends H {
       <code>python -m uxa user add</code>. That first account is an admin and can add everyone else here.</p></section>` : h`${e}<p class="m3-supporting">Loading…</p>`;
 	}
 };
-customElements.define("uxa-users", To);
+customElements.define("uxa-users", Do);
 // src/views/pages.ts
-var Eo = [
+var Oo = [
 	{
 		key: "device",
 		label: "Device",
@@ -7613,9 +7704,9 @@ var Eo = [
 		icon: "user-check",
 		name: (e) => e === "new" ? "First visits" : "Return visits"
 	}
-], Do = 50, Oo = {}, ko = class extends H {
+], ko = 50, Ao = {}, jo = class extends H {
 	constructor(...e) {
-		super(...e), this.pages = null, this.segment = { ...Oo }, this.sort = "visitors", this.desc = !0, this.query = "", this.all = !1, this.error = "", this.loadedFor = "";
+		super(...e), this.pages = null, this.segment = { ...Ao }, this.sort = "visitors", this.desc = !0, this.query = "", this.all = !1, this.error = "", this.loadedFor = "";
 	}
 	static {
 		this.properties = {
@@ -7656,7 +7747,7 @@ var Eo = [
 			...this.segment,
 			[e]: t
 		};
-		t === "all" && delete n[e], this.segment = Oo = n, this.all = !1;
+		t === "all" && delete n[e], this.segment = Ao = n, this.all = !1;
 	}
 	sortBy(e) {
 		this.sort === e ? this.desc = !this.desc : (this.sort = e, this.desc = e !== "path");
@@ -7706,7 +7797,7 @@ var Eo = [
 			let n = e[this.sort], r = t[this.sort];
 			return n == null ? 1 : r == null ? -1 : (typeof n == "string" ? n.localeCompare(r) : n - r) * o;
 		});
-		let s = this.all ? a : a.slice(0, Do), c = n?.options || {}, l = Eo.map((e) => (c[e.key] || []).length > 1 || this.segment[e.key] ? h`<uxa-select-chip label=${e.label} icon=${e.icon}
+		let s = this.all ? a : a.slice(0, ko), c = n?.options || {}, l = Oo.map((e) => (c[e.key] || []).length > 1 || this.segment[e.key] ? h`<uxa-select-chip label=${e.label} icon=${e.icon}
         .value=${this.segment[e.key] || "all"}
         .options=${(c[e.key] || []).map((n) => ({
 			value: n.value,
@@ -7714,7 +7805,7 @@ var Eo = [
 			count: n.visitors
 		}))}
         @change=${(t) => this.setSegment(e.key, t.detail)}></uxa-select-chip>` : _), u = Object.entries(this.segment).map(([e, t]) => {
-			let n = Eo.find((t) => t.key === e);
+			let n = Oo.find((t) => t.key === e);
 			return n?.name ? n.name(t) : t;
 		}).join(", ");
 		return h`
@@ -7749,7 +7840,7 @@ var Eo = [
               <th scope="row"><span class="m3-page-name">${e.name || e.path}</span><span class="m3-hint m3-page-path">${e.path}</span>${e.topic || e.stage ? h`<span class="m3-hint">${[e.topic ? t.cap(e.topic) : "", e.stage ? `${t.cap(e.stage)} stage` : ""].filter(Boolean).join(", ")}</span>` : _}</th>
               ${r.map((t) => h`<td class="num">${t.fmt(e)}${t.key === "struggle_rate" && e.top_signal_label ? h`<span class="m3-hint">${e.top_signal_label}</span>` : _}</td>`)}
             </tr>`)}</tbody></table></div>
-            ${a.length > Do ? h`<md-text-button @click=${() => {
+            ${a.length > ko ? h`<md-text-button @click=${() => {
 			this.all = !this.all;
 		}}><span slot="icon">${V(this.all ? "chevron-up" : "chevron-down")}</span>
               ${this.all ? "Show fewer" : `Show all ${a.length}`}</md-text-button>` : _}` : h`<p class="m3-supporting">No page matches “${this.query}”.</p>`}
@@ -7766,9 +7857,9 @@ var Eo = [
       ${t}${n ? V(this.desc ? "arrow-drop-down" : "arrow-drop-up", "sm") : _}</button>`;
 	}
 };
-customElements.define("uxa-pages", ko);
+customElements.define("uxa-pages", jo);
 // node_modules/@material/web/switch/internal/switch.js
-var Ao = Ht(na(tn(Qt(v)))), jo = class extends Ao {
+var Mo = Ht(na(tn(Qt(v)))), No = class extends Mo {
 	constructor() {
 		super(), this.selected = !1, this.icons = !1, this.showOnlySelectedIcon = !1, this.required = !1, this.value = "on", this.addEventListener("click", (e) => {
 			sr(e) && this.input && (this.focus(), or(this.input));
@@ -7880,22 +7971,22 @@ var Ao = Ht(na(tn(Qt(v)))), jo = class extends Ao {
 		return this.input;
 	}
 };
-jo.shadowRootOptions = {
+No.shadowRootOptions = {
 	mode: "open",
 	delegatesFocus: !0
-}, b([S({ type: Boolean })], jo.prototype, "selected", void 0), b([S({ type: Boolean })], jo.prototype, "icons", void 0), b([S({
+}, b([S({ type: Boolean })], No.prototype, "selected", void 0), b([S({ type: Boolean })], No.prototype, "icons", void 0), b([S({
 	type: Boolean,
 	attribute: "show-only-selected-icon"
-})], jo.prototype, "showOnlySelectedIcon", void 0), b([S({ type: Boolean })], jo.prototype, "required", void 0), b([S()], jo.prototype, "value", void 0), b([w("input")], jo.prototype, "input", void 0);
+})], No.prototype, "showOnlySelectedIcon", void 0), b([S({ type: Boolean })], No.prototype, "required", void 0), b([S()], No.prototype, "value", void 0), b([w("input")], No.prototype, "input", void 0);
 // node_modules/@material/web/switch/internal/switch-styles.cssresult.js
-var Mo = d`@layer styles, hcm;@layer styles{:host{display:inline-flex;outline:none;vertical-align:top;-webkit-tap-highlight-color:rgba(0,0,0,0);cursor:pointer}:host([disabled]){cursor:default}:host([touch-target=wrapper]){margin:max(0px,(48px - var(--md-switch-track-height, 32px))/2) 0px}md-focus-ring{--md-focus-ring-shape-start-start: var(--md-switch-track-shape-start-start, var(--md-switch-track-shape, var(--md-sys-shape-corner-full, 9999px)));--md-focus-ring-shape-start-end: var(--md-switch-track-shape-start-end, var(--md-switch-track-shape, var(--md-sys-shape-corner-full, 9999px)));--md-focus-ring-shape-end-end: var(--md-switch-track-shape-end-end, var(--md-switch-track-shape, var(--md-sys-shape-corner-full, 9999px)));--md-focus-ring-shape-end-start: var(--md-switch-track-shape-end-start, var(--md-switch-track-shape, var(--md-sys-shape-corner-full, 9999px)))}.switch{align-items:center;display:inline-flex;flex-shrink:0;position:relative;width:var(--md-switch-track-width, 52px);height:var(--md-switch-track-height, 32px);border-start-start-radius:var(--md-switch-track-shape-start-start, var(--md-switch-track-shape, var(--md-sys-shape-corner-full, 9999px)));border-start-end-radius:var(--md-switch-track-shape-start-end, var(--md-switch-track-shape, var(--md-sys-shape-corner-full, 9999px)));border-end-end-radius:var(--md-switch-track-shape-end-end, var(--md-switch-track-shape, var(--md-sys-shape-corner-full, 9999px)));border-end-start-radius:var(--md-switch-track-shape-end-start, var(--md-switch-track-shape, var(--md-sys-shape-corner-full, 9999px)))}input{appearance:none;background:none;height:max(100%,var(--md-switch-touch-target-size, 48px));outline:none;margin:0;position:absolute;width:max(100%,var(--md-switch-touch-target-size, 48px));z-index:1;cursor:inherit;top:50%;left:50%;transform:translate(-50%, -50%)}:host([touch-target=none]) input{display:none}}@layer styles{.track{position:absolute;width:100%;height:100%;box-sizing:border-box;border-radius:inherit;display:flex;justify-content:center;align-items:center}.track::before{content:"";display:flex;position:absolute;height:100%;width:100%;border-radius:inherit;box-sizing:border-box;transition-property:opacity,background-color;transition-timing-function:linear;transition-duration:67ms}.disabled .track{background-color:rgba(0,0,0,0);border-color:rgba(0,0,0,0)}.disabled .track::before,.disabled .track::after{transition:none;opacity:var(--md-switch-disabled-track-opacity, 0.12)}.disabled .track::before{background-clip:content-box}.selected .track::before{background-color:var(--md-switch-selected-track-color, var(--md-sys-color-primary, #6750a4))}.selected:hover .track::before{background-color:var(--md-switch-selected-hover-track-color, var(--md-sys-color-primary, #6750a4))}.selected:focus-within .track::before{background-color:var(--md-switch-selected-focus-track-color, var(--md-sys-color-primary, #6750a4))}.selected:active .track::before{background-color:var(--md-switch-selected-pressed-track-color, var(--md-sys-color-primary, #6750a4))}.selected.disabled .track{background-clip:border-box}.selected.disabled .track::before{background-color:var(--md-switch-disabled-selected-track-color, var(--md-sys-color-on-surface, #1d1b20))}.unselected .track::before{background-color:var(--md-switch-track-color, var(--md-sys-color-surface-container-highest, #e6e0e9));border-color:var(--md-switch-track-outline-color, var(--md-sys-color-outline, #79747e));border-style:solid;border-width:var(--md-switch-track-outline-width, 2px)}.unselected:hover .track::before{background-color:var(--md-switch-hover-track-color, var(--md-sys-color-surface-container-highest, #e6e0e9));border-color:var(--md-switch-hover-track-outline-color, var(--md-sys-color-outline, #79747e))}.unselected:focus-visible .track::before{background-color:var(--md-switch-focus-track-color, var(--md-sys-color-surface-container-highest, #e6e0e9));border-color:var(--md-switch-focus-track-outline-color, var(--md-sys-color-outline, #79747e))}.unselected:active .track::before{background-color:var(--md-switch-pressed-track-color, var(--md-sys-color-surface-container-highest, #e6e0e9));border-color:var(--md-switch-pressed-track-outline-color, var(--md-sys-color-outline, #79747e))}.unselected.disabled .track::before{background-color:var(--md-switch-disabled-track-color, var(--md-sys-color-surface-container-highest, #e6e0e9));border-color:var(--md-switch-disabled-track-outline-color, var(--md-sys-color-on-surface, #1d1b20))}}@layer hcm{@media(forced-colors: active){.selected .track::before{background:ButtonText;border-color:ButtonText}.disabled .track::before{border-color:GrayText;opacity:1}.disabled.selected .track::before{background:GrayText}}}@layer styles{.handle-container{display:flex;place-content:center;place-items:center;position:relative;transition:margin 300ms cubic-bezier(0.175, 0.885, 0.32, 1.275)}.selected .handle-container{margin-inline-start:calc(var(--md-switch-track-width, 52px) - var(--md-switch-track-height, 32px))}.unselected .handle-container{margin-inline-end:calc(var(--md-switch-track-width, 52px) - var(--md-switch-track-height, 32px))}.disabled .handle-container{transition:none}.handle{border-start-start-radius:var(--md-switch-handle-shape-start-start, var(--md-switch-handle-shape, var(--md-sys-shape-corner-full, 9999px)));border-start-end-radius:var(--md-switch-handle-shape-start-end, var(--md-switch-handle-shape, var(--md-sys-shape-corner-full, 9999px)));border-end-end-radius:var(--md-switch-handle-shape-end-end, var(--md-switch-handle-shape, var(--md-sys-shape-corner-full, 9999px)));border-end-start-radius:var(--md-switch-handle-shape-end-start, var(--md-switch-handle-shape, var(--md-sys-shape-corner-full, 9999px)));height:var(--md-switch-handle-height, 16px);width:var(--md-switch-handle-width, 16px);transform-origin:center;transition-property:height,width;transition-duration:250ms,250ms;transition-timing-function:cubic-bezier(0.2, 0, 0, 1),cubic-bezier(0.2, 0, 0, 1);z-index:0}.handle::before{content:"";display:flex;inset:0;position:absolute;border-radius:inherit;box-sizing:border-box;transition:background-color 67ms linear}.disabled .handle,.disabled .handle::before{transition:none}.selected .handle{height:var(--md-switch-selected-handle-height, 24px);width:var(--md-switch-selected-handle-width, 24px)}.handle.with-icon{height:var(--md-switch-with-icon-handle-height, 24px);width:var(--md-switch-with-icon-handle-width, 24px)}.selected:not(.disabled):active .handle,.unselected:not(.disabled):active .handle{height:var(--md-switch-pressed-handle-height, 28px);width:var(--md-switch-pressed-handle-width, 28px);transition-timing-function:linear;transition-duration:100ms}.selected .handle::before{background-color:var(--md-switch-selected-handle-color, var(--md-sys-color-on-primary, #fff))}.selected:hover .handle::before{background-color:var(--md-switch-selected-hover-handle-color, var(--md-sys-color-primary-container, #eaddff))}.selected:focus-within .handle::before{background-color:var(--md-switch-selected-focus-handle-color, var(--md-sys-color-primary-container, #eaddff))}.selected:active .handle::before{background-color:var(--md-switch-selected-pressed-handle-color, var(--md-sys-color-primary-container, #eaddff))}.selected.disabled .handle::before{background-color:var(--md-switch-disabled-selected-handle-color, var(--md-sys-color-surface, #fef7ff));opacity:var(--md-switch-disabled-selected-handle-opacity, 1)}.unselected .handle::before{background-color:var(--md-switch-handle-color, var(--md-sys-color-outline, #79747e))}.unselected:hover .handle::before{background-color:var(--md-switch-hover-handle-color, var(--md-sys-color-on-surface-variant, #49454f))}.unselected:focus-within .handle::before{background-color:var(--md-switch-focus-handle-color, var(--md-sys-color-on-surface-variant, #49454f))}.unselected:active .handle::before{background-color:var(--md-switch-pressed-handle-color, var(--md-sys-color-on-surface-variant, #49454f))}.unselected.disabled .handle::before{background-color:var(--md-switch-disabled-handle-color, var(--md-sys-color-on-surface, #1d1b20));opacity:var(--md-switch-disabled-handle-opacity, 0.38)}md-ripple{border-radius:var(--md-switch-state-layer-shape, var(--md-sys-shape-corner-full, 9999px));height:var(--md-switch-state-layer-size, 40px);inset:unset;width:var(--md-switch-state-layer-size, 40px)}.selected md-ripple{--md-ripple-hover-color: var(--md-switch-selected-hover-state-layer-color, var(--md-sys-color-primary, #6750a4));--md-ripple-pressed-color: var(--md-switch-selected-pressed-state-layer-color, var(--md-sys-color-primary, #6750a4));--md-ripple-hover-opacity: var(--md-switch-selected-hover-state-layer-opacity, 0.08);--md-ripple-pressed-opacity: var(--md-switch-selected-pressed-state-layer-opacity, 0.12)}.unselected md-ripple{--md-ripple-hover-color: var(--md-switch-hover-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--md-ripple-pressed-color: var(--md-switch-pressed-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--md-ripple-hover-opacity: var(--md-switch-hover-state-layer-opacity, 0.08);--md-ripple-pressed-opacity: var(--md-switch-pressed-state-layer-opacity, 0.12)}}@layer hcm{@media(forced-colors: active){.unselected .handle::before{background:ButtonText}.disabled .handle::before{opacity:1}.disabled.unselected .handle::before{background:GrayText}}}@layer styles{.icons{position:relative;height:100%;width:100%}.icon{position:absolute;inset:0;margin:auto;display:flex;align-items:center;justify-content:center;fill:currentColor;transition:fill 67ms linear,opacity 33ms linear,transform 167ms cubic-bezier(0.2, 0, 0, 1);opacity:0}.disabled .icon{transition:none}.selected .icon--on,.unselected .icon--off{opacity:1}.unselected .handle:not(.with-icon) .icon--on{transform:rotate(-45deg)}.icon--off{width:var(--md-switch-icon-size, 16px);height:var(--md-switch-icon-size, 16px);color:var(--md-switch-icon-color, var(--md-sys-color-surface-container-highest, #e6e0e9))}.unselected:hover .icon--off{color:var(--md-switch-hover-icon-color, var(--md-sys-color-surface-container-highest, #e6e0e9))}.unselected:focus-within .icon--off{color:var(--md-switch-focus-icon-color, var(--md-sys-color-surface-container-highest, #e6e0e9))}.unselected:active .icon--off{color:var(--md-switch-pressed-icon-color, var(--md-sys-color-surface-container-highest, #e6e0e9))}.unselected.disabled .icon--off{color:var(--md-switch-disabled-icon-color, var(--md-sys-color-surface-container-highest, #e6e0e9));opacity:var(--md-switch-disabled-icon-opacity, 0.38)}.icon--on{width:var(--md-switch-selected-icon-size, 16px);height:var(--md-switch-selected-icon-size, 16px);color:var(--md-switch-selected-icon-color, var(--md-sys-color-on-primary-container, #21005d))}.selected:hover .icon--on{color:var(--md-switch-selected-hover-icon-color, var(--md-sys-color-on-primary-container, #21005d))}.selected:focus-within .icon--on{color:var(--md-switch-selected-focus-icon-color, var(--md-sys-color-on-primary-container, #21005d))}.selected:active .icon--on{color:var(--md-switch-selected-pressed-icon-color, var(--md-sys-color-on-primary-container, #21005d))}.selected.disabled .icon--on{color:var(--md-switch-disabled-selected-icon-color, var(--md-sys-color-on-surface, #1d1b20));opacity:var(--md-switch-disabled-selected-icon-opacity, 0.38)}}@layer hcm{@media(forced-colors: active){.icon--off{fill:Canvas}.icon--on{fill:ButtonText}.disabled.unselected .icon--off,.disabled.selected .icon--on{opacity:1}.disabled .icon--on{fill:GrayText}}}
+var Po = d`@layer styles, hcm;@layer styles{:host{display:inline-flex;outline:none;vertical-align:top;-webkit-tap-highlight-color:rgba(0,0,0,0);cursor:pointer}:host([disabled]){cursor:default}:host([touch-target=wrapper]){margin:max(0px,(48px - var(--md-switch-track-height, 32px))/2) 0px}md-focus-ring{--md-focus-ring-shape-start-start: var(--md-switch-track-shape-start-start, var(--md-switch-track-shape, var(--md-sys-shape-corner-full, 9999px)));--md-focus-ring-shape-start-end: var(--md-switch-track-shape-start-end, var(--md-switch-track-shape, var(--md-sys-shape-corner-full, 9999px)));--md-focus-ring-shape-end-end: var(--md-switch-track-shape-end-end, var(--md-switch-track-shape, var(--md-sys-shape-corner-full, 9999px)));--md-focus-ring-shape-end-start: var(--md-switch-track-shape-end-start, var(--md-switch-track-shape, var(--md-sys-shape-corner-full, 9999px)))}.switch{align-items:center;display:inline-flex;flex-shrink:0;position:relative;width:var(--md-switch-track-width, 52px);height:var(--md-switch-track-height, 32px);border-start-start-radius:var(--md-switch-track-shape-start-start, var(--md-switch-track-shape, var(--md-sys-shape-corner-full, 9999px)));border-start-end-radius:var(--md-switch-track-shape-start-end, var(--md-switch-track-shape, var(--md-sys-shape-corner-full, 9999px)));border-end-end-radius:var(--md-switch-track-shape-end-end, var(--md-switch-track-shape, var(--md-sys-shape-corner-full, 9999px)));border-end-start-radius:var(--md-switch-track-shape-end-start, var(--md-switch-track-shape, var(--md-sys-shape-corner-full, 9999px)))}input{appearance:none;background:none;height:max(100%,var(--md-switch-touch-target-size, 48px));outline:none;margin:0;position:absolute;width:max(100%,var(--md-switch-touch-target-size, 48px));z-index:1;cursor:inherit;top:50%;left:50%;transform:translate(-50%, -50%)}:host([touch-target=none]) input{display:none}}@layer styles{.track{position:absolute;width:100%;height:100%;box-sizing:border-box;border-radius:inherit;display:flex;justify-content:center;align-items:center}.track::before{content:"";display:flex;position:absolute;height:100%;width:100%;border-radius:inherit;box-sizing:border-box;transition-property:opacity,background-color;transition-timing-function:linear;transition-duration:67ms}.disabled .track{background-color:rgba(0,0,0,0);border-color:rgba(0,0,0,0)}.disabled .track::before,.disabled .track::after{transition:none;opacity:var(--md-switch-disabled-track-opacity, 0.12)}.disabled .track::before{background-clip:content-box}.selected .track::before{background-color:var(--md-switch-selected-track-color, var(--md-sys-color-primary, #6750a4))}.selected:hover .track::before{background-color:var(--md-switch-selected-hover-track-color, var(--md-sys-color-primary, #6750a4))}.selected:focus-within .track::before{background-color:var(--md-switch-selected-focus-track-color, var(--md-sys-color-primary, #6750a4))}.selected:active .track::before{background-color:var(--md-switch-selected-pressed-track-color, var(--md-sys-color-primary, #6750a4))}.selected.disabled .track{background-clip:border-box}.selected.disabled .track::before{background-color:var(--md-switch-disabled-selected-track-color, var(--md-sys-color-on-surface, #1d1b20))}.unselected .track::before{background-color:var(--md-switch-track-color, var(--md-sys-color-surface-container-highest, #e6e0e9));border-color:var(--md-switch-track-outline-color, var(--md-sys-color-outline, #79747e));border-style:solid;border-width:var(--md-switch-track-outline-width, 2px)}.unselected:hover .track::before{background-color:var(--md-switch-hover-track-color, var(--md-sys-color-surface-container-highest, #e6e0e9));border-color:var(--md-switch-hover-track-outline-color, var(--md-sys-color-outline, #79747e))}.unselected:focus-visible .track::before{background-color:var(--md-switch-focus-track-color, var(--md-sys-color-surface-container-highest, #e6e0e9));border-color:var(--md-switch-focus-track-outline-color, var(--md-sys-color-outline, #79747e))}.unselected:active .track::before{background-color:var(--md-switch-pressed-track-color, var(--md-sys-color-surface-container-highest, #e6e0e9));border-color:var(--md-switch-pressed-track-outline-color, var(--md-sys-color-outline, #79747e))}.unselected.disabled .track::before{background-color:var(--md-switch-disabled-track-color, var(--md-sys-color-surface-container-highest, #e6e0e9));border-color:var(--md-switch-disabled-track-outline-color, var(--md-sys-color-on-surface, #1d1b20))}}@layer hcm{@media(forced-colors: active){.selected .track::before{background:ButtonText;border-color:ButtonText}.disabled .track::before{border-color:GrayText;opacity:1}.disabled.selected .track::before{background:GrayText}}}@layer styles{.handle-container{display:flex;place-content:center;place-items:center;position:relative;transition:margin 300ms cubic-bezier(0.175, 0.885, 0.32, 1.275)}.selected .handle-container{margin-inline-start:calc(var(--md-switch-track-width, 52px) - var(--md-switch-track-height, 32px))}.unselected .handle-container{margin-inline-end:calc(var(--md-switch-track-width, 52px) - var(--md-switch-track-height, 32px))}.disabled .handle-container{transition:none}.handle{border-start-start-radius:var(--md-switch-handle-shape-start-start, var(--md-switch-handle-shape, var(--md-sys-shape-corner-full, 9999px)));border-start-end-radius:var(--md-switch-handle-shape-start-end, var(--md-switch-handle-shape, var(--md-sys-shape-corner-full, 9999px)));border-end-end-radius:var(--md-switch-handle-shape-end-end, var(--md-switch-handle-shape, var(--md-sys-shape-corner-full, 9999px)));border-end-start-radius:var(--md-switch-handle-shape-end-start, var(--md-switch-handle-shape, var(--md-sys-shape-corner-full, 9999px)));height:var(--md-switch-handle-height, 16px);width:var(--md-switch-handle-width, 16px);transform-origin:center;transition-property:height,width;transition-duration:250ms,250ms;transition-timing-function:cubic-bezier(0.2, 0, 0, 1),cubic-bezier(0.2, 0, 0, 1);z-index:0}.handle::before{content:"";display:flex;inset:0;position:absolute;border-radius:inherit;box-sizing:border-box;transition:background-color 67ms linear}.disabled .handle,.disabled .handle::before{transition:none}.selected .handle{height:var(--md-switch-selected-handle-height, 24px);width:var(--md-switch-selected-handle-width, 24px)}.handle.with-icon{height:var(--md-switch-with-icon-handle-height, 24px);width:var(--md-switch-with-icon-handle-width, 24px)}.selected:not(.disabled):active .handle,.unselected:not(.disabled):active .handle{height:var(--md-switch-pressed-handle-height, 28px);width:var(--md-switch-pressed-handle-width, 28px);transition-timing-function:linear;transition-duration:100ms}.selected .handle::before{background-color:var(--md-switch-selected-handle-color, var(--md-sys-color-on-primary, #fff))}.selected:hover .handle::before{background-color:var(--md-switch-selected-hover-handle-color, var(--md-sys-color-primary-container, #eaddff))}.selected:focus-within .handle::before{background-color:var(--md-switch-selected-focus-handle-color, var(--md-sys-color-primary-container, #eaddff))}.selected:active .handle::before{background-color:var(--md-switch-selected-pressed-handle-color, var(--md-sys-color-primary-container, #eaddff))}.selected.disabled .handle::before{background-color:var(--md-switch-disabled-selected-handle-color, var(--md-sys-color-surface, #fef7ff));opacity:var(--md-switch-disabled-selected-handle-opacity, 1)}.unselected .handle::before{background-color:var(--md-switch-handle-color, var(--md-sys-color-outline, #79747e))}.unselected:hover .handle::before{background-color:var(--md-switch-hover-handle-color, var(--md-sys-color-on-surface-variant, #49454f))}.unselected:focus-within .handle::before{background-color:var(--md-switch-focus-handle-color, var(--md-sys-color-on-surface-variant, #49454f))}.unselected:active .handle::before{background-color:var(--md-switch-pressed-handle-color, var(--md-sys-color-on-surface-variant, #49454f))}.unselected.disabled .handle::before{background-color:var(--md-switch-disabled-handle-color, var(--md-sys-color-on-surface, #1d1b20));opacity:var(--md-switch-disabled-handle-opacity, 0.38)}md-ripple{border-radius:var(--md-switch-state-layer-shape, var(--md-sys-shape-corner-full, 9999px));height:var(--md-switch-state-layer-size, 40px);inset:unset;width:var(--md-switch-state-layer-size, 40px)}.selected md-ripple{--md-ripple-hover-color: var(--md-switch-selected-hover-state-layer-color, var(--md-sys-color-primary, #6750a4));--md-ripple-pressed-color: var(--md-switch-selected-pressed-state-layer-color, var(--md-sys-color-primary, #6750a4));--md-ripple-hover-opacity: var(--md-switch-selected-hover-state-layer-opacity, 0.08);--md-ripple-pressed-opacity: var(--md-switch-selected-pressed-state-layer-opacity, 0.12)}.unselected md-ripple{--md-ripple-hover-color: var(--md-switch-hover-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--md-ripple-pressed-color: var(--md-switch-pressed-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--md-ripple-hover-opacity: var(--md-switch-hover-state-layer-opacity, 0.08);--md-ripple-pressed-opacity: var(--md-switch-pressed-state-layer-opacity, 0.12)}}@layer hcm{@media(forced-colors: active){.unselected .handle::before{background:ButtonText}.disabled .handle::before{opacity:1}.disabled.unselected .handle::before{background:GrayText}}}@layer styles{.icons{position:relative;height:100%;width:100%}.icon{position:absolute;inset:0;margin:auto;display:flex;align-items:center;justify-content:center;fill:currentColor;transition:fill 67ms linear,opacity 33ms linear,transform 167ms cubic-bezier(0.2, 0, 0, 1);opacity:0}.disabled .icon{transition:none}.selected .icon--on,.unselected .icon--off{opacity:1}.unselected .handle:not(.with-icon) .icon--on{transform:rotate(-45deg)}.icon--off{width:var(--md-switch-icon-size, 16px);height:var(--md-switch-icon-size, 16px);color:var(--md-switch-icon-color, var(--md-sys-color-surface-container-highest, #e6e0e9))}.unselected:hover .icon--off{color:var(--md-switch-hover-icon-color, var(--md-sys-color-surface-container-highest, #e6e0e9))}.unselected:focus-within .icon--off{color:var(--md-switch-focus-icon-color, var(--md-sys-color-surface-container-highest, #e6e0e9))}.unselected:active .icon--off{color:var(--md-switch-pressed-icon-color, var(--md-sys-color-surface-container-highest, #e6e0e9))}.unselected.disabled .icon--off{color:var(--md-switch-disabled-icon-color, var(--md-sys-color-surface-container-highest, #e6e0e9));opacity:var(--md-switch-disabled-icon-opacity, 0.38)}.icon--on{width:var(--md-switch-selected-icon-size, 16px);height:var(--md-switch-selected-icon-size, 16px);color:var(--md-switch-selected-icon-color, var(--md-sys-color-on-primary-container, #21005d))}.selected:hover .icon--on{color:var(--md-switch-selected-hover-icon-color, var(--md-sys-color-on-primary-container, #21005d))}.selected:focus-within .icon--on{color:var(--md-switch-selected-focus-icon-color, var(--md-sys-color-on-primary-container, #21005d))}.selected:active .icon--on{color:var(--md-switch-selected-pressed-icon-color, var(--md-sys-color-on-primary-container, #21005d))}.selected.disabled .icon--on{color:var(--md-switch-disabled-selected-icon-color, var(--md-sys-color-on-surface, #1d1b20));opacity:var(--md-switch-disabled-selected-icon-opacity, 0.38)}}@layer hcm{@media(forced-colors: active){.icon--off{fill:Canvas}.icon--on{fill:ButtonText}.disabled.unselected .icon--off,.disabled.selected .icon--on{opacity:1}.disabled .icon--on{fill:GrayText}}}
 `;
-Mo.styleSheet;
+Po.styleSheet;
 // node_modules/@material/web/switch/switch.js
-var No = class extends jo {};
-No.styles = [Mo], No = b([x("md-switch")], No);
+var Fo = class extends No {};
+Fo.styles = [Po], Fo = b([x("md-switch")], Fo);
 // src/views/alerts.ts
-async function Po(e, t, n) {
+async function Io(e, t, n) {
 	let r = await fetch(t, {
 		method: e,
 		headers: { "Content-Type": "application/json" },
@@ -7904,11 +7995,11 @@ async function Po(e, t, n) {
 	if (!r.ok) throw Error(i.detail || `Something went wrong on the server (${r.status}). Try again`);
 	return i;
 }
-var Fo = {
+var Lo = {
 	new_pain: "A pain with at least 5 visitors in the last 7 days that wasn't there the week before.",
 	task_drop: "A task's success falls by at least the points below, with at least 20 visitors starting it.",
 	broken_page: "Pages not found (404) or errors appear on a page, or at least double."
-}, Io = class extends H {
+}, Ro = class extends H {
 	constructor(...e) {
 		super(...e), this.view = null, this.draft = null, this.busy = "", this.error = "";
 	}
@@ -7966,18 +8057,18 @@ var Fo = {
 	}
 	save() {
 		return this.run("save the alerts", async () => {
-			this.take(await Po("PUT", "/api/alerts", this.draft)), window.uxaUI?.snackbar(this.draft.enabled ? "Alerts saved. They run after every daily sync." : "Saved. Alerts are off.");
+			this.take(await Io("PUT", "/api/alerts", this.draft)), window.uxaUI?.snackbar(this.draft.enabled ? "Alerts saved. They run after every daily sync." : "Saved. Alerts are off.");
 		});
 	}
 	test() {
 		return this.run("send a test", async () => {
-			let e = await Po("POST", "/api/alerts/test"), t = Object.entries(e.delivery).map(([e, t]) => `${e === "email" ? "E-mail" : "Teams"}: ${t === "sent" ? "sent" : t}`);
+			let e = await Io("POST", "/api/alerts/test"), t = Object.entries(e.delivery).map(([e, t]) => `${e === "email" ? "E-mail" : "Teams"}: ${t === "sent" ? "sent" : t}`);
 			window.uxaUI?.snackbar(t.join(". ") || "No channel to send to");
 		});
 	}
 	check() {
 		return this.run("check now", async () => {
-			let e = await Po("POST", "/api/alerts/check");
+			let e = await Io("POST", "/api/alerts/check");
 			this.take(e);
 			let t = e.new.length;
 			window.uxaUI?.snackbar(t ? e.delivery && Object.keys(e.delivery).length ? `${t} found and sent` : `${t} found${e.enabled ? "" : ". Alerts are off, so nothing was sent"}` : "Nothing new to report");
@@ -8000,7 +8091,7 @@ var Fo = {
 			...n.rules,
 			[e]: t.target.checked
 		} })}></md-checkbox>
-          <span class="m3-list-text"><span class="m3-list-headline">${t}</span><span class="m3-list-supporting">${Fo[e]}</span></span></label></li>`)}</ul>
+          <span class="m3-list-text"><span class="m3-list-headline">${t}</span><span class="m3-list-supporting">${Lo[e]}</span></span></label></li>`)}</ul>
         <div class="m3-inline-form">
           <label class="m3-field"><span>Task drop, in percentage points</span><input type="number" min="1" max="50" step="1" .value=${String(n.task_drop_points)}
             @input=${(e) => this.set({ task_drop_points: Number(Y(e)) })}></label>
@@ -8038,15 +8129,15 @@ var Fo = {
       </section>`;
 	}
 };
-customElements.define("uxa-alerts", Io);
+customElements.define("uxa-alerts", Ro);
 // src/views/releases.ts
-var Lo = {
+var zo = {
 	campaign: "Campaign",
 	release: "Release",
 	other: "Other",
 	season: "Season",
 	event: "Event"
-}, Ro = {
+}, Bo = {
 	better: {
 		label: "Better",
 		icon: "trending-up",
@@ -8083,7 +8174,7 @@ var Lo = {
 		tone: "neutral"
 	}
 };
-async function zo(e, t, n) {
+async function Vo(e, t, n) {
 	let r = await fetch(t, {
 		method: e,
 		headers: { "Content-Type": "application/json" },
@@ -8092,7 +8183,7 @@ async function zo(e, t, n) {
 	if (!r.ok) throw Error(i.detail || `Something went wrong on the server (${r.status}). Try again`);
 	return i;
 }
-var Bo = class extends H {
+var Ho = class extends H {
 	constructor(...e) {
 		super(...e), this.view = null, this.events = [], this.draft = null, this.targeting = null, this.saving = !1, this.error = "";
 	}
@@ -8130,7 +8221,7 @@ var Bo = class extends H {
 	async put(e, t) {
 		this.saving = !0;
 		try {
-			let n = await zo("PUT", "/api/events", { events: e.filter((e) => e.editable !== !1).map(({ editable: e, ...t }) => t) });
+			let n = await Vo("PUT", "/api/events", { events: e.filter((e) => e.editable !== !1).map(({ editable: e, ...t }) => t) });
 			this.events = n.events, this.draft = null, await R()?.refresh("Updating the trends with the logged events…"), await this.load(), window.uxaUI?.snackbar(t);
 		} catch (e) {
 			J("Could not save the event", e);
@@ -8175,7 +8266,7 @@ var Bo = class extends H {
 			"release",
 			"campaign",
 			"other"
-		].map((t) => h`<option value=${t} ?selected=${e.kind === t}>${Lo[t]}</option>`)}</select></label>
+		].map((t) => h`<option value=${t} ?selected=${e.kind === t}>${zo[t]}</option>`)}</select></label>
         <label class="m3-field"><span>Start</span><input type="date" required .value=${e.start} @input=${(e) => t({ start: Y(e) })}></label>
         <label class="m3-field"><span>End (optional)</span><input type="date" .value=${e.end || ""} @input=${(e) => t({ end: Y(e) || null })}></label>
         <div class="m3-actions"><md-text-button type="button" @click=${() => {
@@ -8195,7 +8286,7 @@ var Bo = class extends H {
 		let e = this.targeting;
 		this.saving = !0;
 		try {
-			await zo("PUT", `/api/events/${encodeURIComponent(e.id)}/targets`, {
+			await Vo("PUT", `/api/events/${encodeURIComponent(e.id)}/targets`, {
 				tasks: e.tasks,
 				pages: e.pages.split(/[,\s]+/).map((e) => e.trim()).filter(Boolean)
 			}), this.targeting = null, await this.load(), window.uxaUI?.snackbar("Saved. The comparison now shows what it targets.");
@@ -8233,7 +8324,7 @@ var Bo = class extends H {
     </form>`;
 	}
 	verdictChip(e) {
-		let t = Ro[e] || Ro.no_clear_change;
+		let t = Bo[e] || Bo.no_clear_change;
 		return h`<span class="m3-verdict tone-${t.tone}">${V(t.icon, "sm")}${t.label}</span>`;
 	}
 	metricRow(e) {
@@ -8247,7 +8338,7 @@ var Bo = class extends H {
 		let t = z(), n = R()?.can("editor"), r = this.events.find((t) => t.id === e.id), i = (e) => this.view.tasks.find((t) => t.id === e)?.label || e, a = [...e.targets.tasks.map((e) => h`<span class="m3-assist plain">${V("circle-check", "sm")}${i(e)}</span>`), ...e.targets.pages.map((e) => h`<span class="m3-assist plain">${V("web", "sm")}${e}</span>`)], o = this.targeting?.id === e.id;
 		return h`<section class="m3-card m3-release" id=${`release-${e.id}`}>
       ${G(t.KIND_ICON[e.kind] || "flag", e.label, e.status === "ok" ? this.verdictChip(e.overall) : this.verdictChip(e.status))}
-      <p class="m3-supporting">${Lo[e.kind] || e.kind}, ${t.fmtDate(e.start)}${e.end ? ` to ${t.fmtDate(e.end)}` : " onward"}${r && !r.editable ? ", from the data source" : ""}.
+      <p class="m3-supporting">${zo[e.kind] || e.kind}, ${t.fmtDate(e.start)}${e.end ? ` to ${t.fmtDate(e.end)}` : " onward"}${r && !r.editable ? ", from the data source" : ""}.
         ${e.status === "ok" ? h`Compares ${t.fmtDate(e.windows.before[0])} to ${t.fmtDate(e.windows.before[1])} with ${t.fmtDate(e.windows.after[0])} to ${t.fmtDate(e.windows.after[1])} (${e.days} days each).` : e.status === "too_early" ? h`It needs at least 7 days of data after its start; ${e.days > 0 ? `there are ${e.days} so far` : "there are none yet"}.` : h`There isn't a week of data before it to compare with.`}</p>
       ${o ? this.targetsForm() : h`<div class="m3-targets">
         <span class="m3-targets-label">Meant to change</span>
@@ -8302,16 +8393,16 @@ var Bo = class extends H {
           ${e ? "Log one to see what it changed." : "Editors and admins can log them."}</p></section>`}` : h`<p class="m3-supporting">Comparing before and after…</p>`}`;
 	}
 };
-customElements.define("uxa-releases", Bo);
+customElements.define("uxa-releases", Ho);
 // node_modules/@material/web/textfield/internal/outlined-styles.cssresult.js
-var Vo = d`:host{--_caret-color: var(--md-outlined-text-field-caret-color, var(--md-sys-color-primary, #6750a4));--_disabled-input-text-color: var(--md-outlined-text-field-disabled-input-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-input-text-opacity: var(--md-outlined-text-field-disabled-input-text-opacity, 0.38);--_disabled-label-text-color: var(--md-outlined-text-field-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-label-text-opacity: var(--md-outlined-text-field-disabled-label-text-opacity, 0.38);--_disabled-leading-icon-color: var(--md-outlined-text-field-disabled-leading-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-leading-icon-opacity: var(--md-outlined-text-field-disabled-leading-icon-opacity, 0.38);--_disabled-outline-color: var(--md-outlined-text-field-disabled-outline-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-outline-opacity: var(--md-outlined-text-field-disabled-outline-opacity, 0.12);--_disabled-outline-width: var(--md-outlined-text-field-disabled-outline-width, 1px);--_disabled-supporting-text-color: var(--md-outlined-text-field-disabled-supporting-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-supporting-text-opacity: var(--md-outlined-text-field-disabled-supporting-text-opacity, 0.38);--_disabled-trailing-icon-color: var(--md-outlined-text-field-disabled-trailing-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-trailing-icon-opacity: var(--md-outlined-text-field-disabled-trailing-icon-opacity, 0.38);--_error-focus-caret-color: var(--md-outlined-text-field-error-focus-caret-color, var(--md-sys-color-error, #b3261e));--_error-focus-input-text-color: var(--md-outlined-text-field-error-focus-input-text-color, var(--md-sys-color-on-surface, #1d1b20));--_error-focus-label-text-color: var(--md-outlined-text-field-error-focus-label-text-color, var(--md-sys-color-error, #b3261e));--_error-focus-leading-icon-color: var(--md-outlined-text-field-error-focus-leading-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_error-focus-outline-color: var(--md-outlined-text-field-error-focus-outline-color, var(--md-sys-color-error, #b3261e));--_error-focus-supporting-text-color: var(--md-outlined-text-field-error-focus-supporting-text-color, var(--md-sys-color-error, #b3261e));--_error-focus-trailing-icon-color: var(--md-outlined-text-field-error-focus-trailing-icon-color, var(--md-sys-color-error, #b3261e));--_error-hover-input-text-color: var(--md-outlined-text-field-error-hover-input-text-color, var(--md-sys-color-on-surface, #1d1b20));--_error-hover-label-text-color: var(--md-outlined-text-field-error-hover-label-text-color, var(--md-sys-color-on-error-container, #410e0b));--_error-hover-leading-icon-color: var(--md-outlined-text-field-error-hover-leading-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_error-hover-outline-color: var(--md-outlined-text-field-error-hover-outline-color, var(--md-sys-color-on-error-container, #410e0b));--_error-hover-supporting-text-color: var(--md-outlined-text-field-error-hover-supporting-text-color, var(--md-sys-color-error, #b3261e));--_error-hover-trailing-icon-color: var(--md-outlined-text-field-error-hover-trailing-icon-color, var(--md-sys-color-on-error-container, #410e0b));--_error-input-text-color: var(--md-outlined-text-field-error-input-text-color, var(--md-sys-color-on-surface, #1d1b20));--_error-label-text-color: var(--md-outlined-text-field-error-label-text-color, var(--md-sys-color-error, #b3261e));--_error-leading-icon-color: var(--md-outlined-text-field-error-leading-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_error-outline-color: var(--md-outlined-text-field-error-outline-color, var(--md-sys-color-error, #b3261e));--_error-supporting-text-color: var(--md-outlined-text-field-error-supporting-text-color, var(--md-sys-color-error, #b3261e));--_error-trailing-icon-color: var(--md-outlined-text-field-error-trailing-icon-color, var(--md-sys-color-error, #b3261e));--_focus-input-text-color: var(--md-outlined-text-field-focus-input-text-color, var(--md-sys-color-on-surface, #1d1b20));--_focus-label-text-color: var(--md-outlined-text-field-focus-label-text-color, var(--md-sys-color-primary, #6750a4));--_focus-leading-icon-color: var(--md-outlined-text-field-focus-leading-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_focus-outline-color: var(--md-outlined-text-field-focus-outline-color, var(--md-sys-color-primary, #6750a4));--_focus-outline-width: var(--md-outlined-text-field-focus-outline-width, 3px);--_focus-supporting-text-color: var(--md-outlined-text-field-focus-supporting-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_focus-trailing-icon-color: var(--md-outlined-text-field-focus-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-input-text-color: var(--md-outlined-text-field-hover-input-text-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-label-text-color: var(--md-outlined-text-field-hover-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-leading-icon-color: var(--md-outlined-text-field-hover-leading-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-outline-color: var(--md-outlined-text-field-hover-outline-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-outline-width: var(--md-outlined-text-field-hover-outline-width, 1px);--_hover-supporting-text-color: var(--md-outlined-text-field-hover-supporting-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-trailing-icon-color: var(--md-outlined-text-field-hover-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_input-text-color: var(--md-outlined-text-field-input-text-color, var(--md-sys-color-on-surface, #1d1b20));--_input-text-font: var(--md-outlined-text-field-input-text-font, var(--md-sys-typescale-body-large-font, var(--md-ref-typeface-plain, Roboto)));--_input-text-line-height: var(--md-outlined-text-field-input-text-line-height, var(--md-sys-typescale-body-large-line-height, 1.5rem));--_input-text-placeholder-color: var(--md-outlined-text-field-input-text-placeholder-color, var(--md-sys-color-on-surface-variant, #49454f));--_input-text-prefix-color: var(--md-outlined-text-field-input-text-prefix-color, var(--md-sys-color-on-surface-variant, #49454f));--_input-text-size: var(--md-outlined-text-field-input-text-size, var(--md-sys-typescale-body-large-size, 1rem));--_input-text-suffix-color: var(--md-outlined-text-field-input-text-suffix-color, var(--md-sys-color-on-surface-variant, #49454f));--_input-text-weight: var(--md-outlined-text-field-input-text-weight, var(--md-sys-typescale-body-large-weight, var(--md-ref-typeface-weight-regular, 400)));--_label-text-color: var(--md-outlined-text-field-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_label-text-font: var(--md-outlined-text-field-label-text-font, var(--md-sys-typescale-body-large-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-outlined-text-field-label-text-line-height, var(--md-sys-typescale-body-large-line-height, 1.5rem));--_label-text-populated-line-height: var(--md-outlined-text-field-label-text-populated-line-height, var(--md-sys-typescale-body-small-line-height, 1rem));--_label-text-populated-size: var(--md-outlined-text-field-label-text-populated-size, var(--md-sys-typescale-body-small-size, 0.75rem));--_label-text-size: var(--md-outlined-text-field-label-text-size, var(--md-sys-typescale-body-large-size, 1rem));--_label-text-weight: var(--md-outlined-text-field-label-text-weight, var(--md-sys-typescale-body-large-weight, var(--md-ref-typeface-weight-regular, 400)));--_leading-icon-color: var(--md-outlined-text-field-leading-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_leading-icon-size: var(--md-outlined-text-field-leading-icon-size, 24px);--_outline-color: var(--md-outlined-text-field-outline-color, var(--md-sys-color-outline, #79747e));--_outline-width: var(--md-outlined-text-field-outline-width, 1px);--_supporting-text-color: var(--md-outlined-text-field-supporting-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_supporting-text-font: var(--md-outlined-text-field-supporting-text-font, var(--md-sys-typescale-body-small-font, var(--md-ref-typeface-plain, Roboto)));--_supporting-text-line-height: var(--md-outlined-text-field-supporting-text-line-height, var(--md-sys-typescale-body-small-line-height, 1rem));--_supporting-text-size: var(--md-outlined-text-field-supporting-text-size, var(--md-sys-typescale-body-small-size, 0.75rem));--_supporting-text-weight: var(--md-outlined-text-field-supporting-text-weight, var(--md-sys-typescale-body-small-weight, var(--md-ref-typeface-weight-regular, 400)));--_trailing-icon-color: var(--md-outlined-text-field-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_trailing-icon-size: var(--md-outlined-text-field-trailing-icon-size, 24px);--_container-shape-start-start: var(--md-outlined-text-field-container-shape-start-start, var(--md-outlined-text-field-container-shape, var(--md-sys-shape-corner-extra-small, 4px)));--_container-shape-start-end: var(--md-outlined-text-field-container-shape-start-end, var(--md-outlined-text-field-container-shape, var(--md-sys-shape-corner-extra-small, 4px)));--_container-shape-end-end: var(--md-outlined-text-field-container-shape-end-end, var(--md-outlined-text-field-container-shape, var(--md-sys-shape-corner-extra-small, 4px)));--_container-shape-end-start: var(--md-outlined-text-field-container-shape-end-start, var(--md-outlined-text-field-container-shape, var(--md-sys-shape-corner-extra-small, 4px)));--_icon-input-space: var(--md-outlined-text-field-icon-input-space, 16px);--_leading-space: var(--md-outlined-text-field-leading-space, 16px);--_trailing-space: var(--md-outlined-text-field-trailing-space, 16px);--_top-space: var(--md-outlined-text-field-top-space, 16px);--_bottom-space: var(--md-outlined-text-field-bottom-space, 16px);--_input-text-prefix-trailing-space: var(--md-outlined-text-field-input-text-prefix-trailing-space, 2px);--_input-text-suffix-leading-space: var(--md-outlined-text-field-input-text-suffix-leading-space, 2px);--_focus-caret-color: var(--md-outlined-text-field-focus-caret-color, var(--md-sys-color-primary, #6750a4));--_with-leading-icon-leading-space: var(--md-outlined-text-field-with-leading-icon-leading-space, 12px);--_with-trailing-icon-trailing-space: var(--md-outlined-text-field-with-trailing-icon-trailing-space, 12px);--md-outlined-field-bottom-space: var(--_bottom-space);--md-outlined-field-container-shape-end-end: var(--_container-shape-end-end);--md-outlined-field-container-shape-end-start: var(--_container-shape-end-start);--md-outlined-field-container-shape-start-end: var(--_container-shape-start-end);--md-outlined-field-container-shape-start-start: var(--_container-shape-start-start);--md-outlined-field-content-color: var(--_input-text-color);--md-outlined-field-content-font: var(--_input-text-font);--md-outlined-field-content-line-height: var(--_input-text-line-height);--md-outlined-field-content-size: var(--_input-text-size);--md-outlined-field-content-space: var(--_icon-input-space);--md-outlined-field-content-weight: var(--_input-text-weight);--md-outlined-field-disabled-content-color: var(--_disabled-input-text-color);--md-outlined-field-disabled-content-opacity: var(--_disabled-input-text-opacity);--md-outlined-field-disabled-label-text-color: var(--_disabled-label-text-color);--md-outlined-field-disabled-label-text-opacity: var(--_disabled-label-text-opacity);--md-outlined-field-disabled-leading-content-color: var(--_disabled-leading-icon-color);--md-outlined-field-disabled-leading-content-opacity: var(--_disabled-leading-icon-opacity);--md-outlined-field-disabled-outline-color: var(--_disabled-outline-color);--md-outlined-field-disabled-outline-opacity: var(--_disabled-outline-opacity);--md-outlined-field-disabled-outline-width: var(--_disabled-outline-width);--md-outlined-field-disabled-supporting-text-color: var(--_disabled-supporting-text-color);--md-outlined-field-disabled-supporting-text-opacity: var(--_disabled-supporting-text-opacity);--md-outlined-field-disabled-trailing-content-color: var(--_disabled-trailing-icon-color);--md-outlined-field-disabled-trailing-content-opacity: var(--_disabled-trailing-icon-opacity);--md-outlined-field-error-content-color: var(--_error-input-text-color);--md-outlined-field-error-focus-content-color: var(--_error-focus-input-text-color);--md-outlined-field-error-focus-label-text-color: var(--_error-focus-label-text-color);--md-outlined-field-error-focus-leading-content-color: var(--_error-focus-leading-icon-color);--md-outlined-field-error-focus-outline-color: var(--_error-focus-outline-color);--md-outlined-field-error-focus-supporting-text-color: var(--_error-focus-supporting-text-color);--md-outlined-field-error-focus-trailing-content-color: var(--_error-focus-trailing-icon-color);--md-outlined-field-error-hover-content-color: var(--_error-hover-input-text-color);--md-outlined-field-error-hover-label-text-color: var(--_error-hover-label-text-color);--md-outlined-field-error-hover-leading-content-color: var(--_error-hover-leading-icon-color);--md-outlined-field-error-hover-outline-color: var(--_error-hover-outline-color);--md-outlined-field-error-hover-supporting-text-color: var(--_error-hover-supporting-text-color);--md-outlined-field-error-hover-trailing-content-color: var(--_error-hover-trailing-icon-color);--md-outlined-field-error-label-text-color: var(--_error-label-text-color);--md-outlined-field-error-leading-content-color: var(--_error-leading-icon-color);--md-outlined-field-error-outline-color: var(--_error-outline-color);--md-outlined-field-error-supporting-text-color: var(--_error-supporting-text-color);--md-outlined-field-error-trailing-content-color: var(--_error-trailing-icon-color);--md-outlined-field-focus-content-color: var(--_focus-input-text-color);--md-outlined-field-focus-label-text-color: var(--_focus-label-text-color);--md-outlined-field-focus-leading-content-color: var(--_focus-leading-icon-color);--md-outlined-field-focus-outline-color: var(--_focus-outline-color);--md-outlined-field-focus-outline-width: var(--_focus-outline-width);--md-outlined-field-focus-supporting-text-color: var(--_focus-supporting-text-color);--md-outlined-field-focus-trailing-content-color: var(--_focus-trailing-icon-color);--md-outlined-field-hover-content-color: var(--_hover-input-text-color);--md-outlined-field-hover-label-text-color: var(--_hover-label-text-color);--md-outlined-field-hover-leading-content-color: var(--_hover-leading-icon-color);--md-outlined-field-hover-outline-color: var(--_hover-outline-color);--md-outlined-field-hover-outline-width: var(--_hover-outline-width);--md-outlined-field-hover-supporting-text-color: var(--_hover-supporting-text-color);--md-outlined-field-hover-trailing-content-color: var(--_hover-trailing-icon-color);--md-outlined-field-label-text-color: var(--_label-text-color);--md-outlined-field-label-text-font: var(--_label-text-font);--md-outlined-field-label-text-line-height: var(--_label-text-line-height);--md-outlined-field-label-text-populated-line-height: var(--_label-text-populated-line-height);--md-outlined-field-label-text-populated-size: var(--_label-text-populated-size);--md-outlined-field-label-text-size: var(--_label-text-size);--md-outlined-field-label-text-weight: var(--_label-text-weight);--md-outlined-field-leading-content-color: var(--_leading-icon-color);--md-outlined-field-leading-space: var(--_leading-space);--md-outlined-field-outline-color: var(--_outline-color);--md-outlined-field-outline-width: var(--_outline-width);--md-outlined-field-supporting-text-color: var(--_supporting-text-color);--md-outlined-field-supporting-text-font: var(--_supporting-text-font);--md-outlined-field-supporting-text-line-height: var(--_supporting-text-line-height);--md-outlined-field-supporting-text-size: var(--_supporting-text-size);--md-outlined-field-supporting-text-weight: var(--_supporting-text-weight);--md-outlined-field-top-space: var(--_top-space);--md-outlined-field-trailing-content-color: var(--_trailing-icon-color);--md-outlined-field-trailing-space: var(--_trailing-space);--md-outlined-field-with-leading-content-leading-space: var(--_with-leading-icon-leading-space);--md-outlined-field-with-trailing-content-trailing-space: var(--_with-trailing-icon-trailing-space)}
+var Uo = d`:host{--_caret-color: var(--md-outlined-text-field-caret-color, var(--md-sys-color-primary, #6750a4));--_disabled-input-text-color: var(--md-outlined-text-field-disabled-input-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-input-text-opacity: var(--md-outlined-text-field-disabled-input-text-opacity, 0.38);--_disabled-label-text-color: var(--md-outlined-text-field-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-label-text-opacity: var(--md-outlined-text-field-disabled-label-text-opacity, 0.38);--_disabled-leading-icon-color: var(--md-outlined-text-field-disabled-leading-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-leading-icon-opacity: var(--md-outlined-text-field-disabled-leading-icon-opacity, 0.38);--_disabled-outline-color: var(--md-outlined-text-field-disabled-outline-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-outline-opacity: var(--md-outlined-text-field-disabled-outline-opacity, 0.12);--_disabled-outline-width: var(--md-outlined-text-field-disabled-outline-width, 1px);--_disabled-supporting-text-color: var(--md-outlined-text-field-disabled-supporting-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-supporting-text-opacity: var(--md-outlined-text-field-disabled-supporting-text-opacity, 0.38);--_disabled-trailing-icon-color: var(--md-outlined-text-field-disabled-trailing-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-trailing-icon-opacity: var(--md-outlined-text-field-disabled-trailing-icon-opacity, 0.38);--_error-focus-caret-color: var(--md-outlined-text-field-error-focus-caret-color, var(--md-sys-color-error, #b3261e));--_error-focus-input-text-color: var(--md-outlined-text-field-error-focus-input-text-color, var(--md-sys-color-on-surface, #1d1b20));--_error-focus-label-text-color: var(--md-outlined-text-field-error-focus-label-text-color, var(--md-sys-color-error, #b3261e));--_error-focus-leading-icon-color: var(--md-outlined-text-field-error-focus-leading-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_error-focus-outline-color: var(--md-outlined-text-field-error-focus-outline-color, var(--md-sys-color-error, #b3261e));--_error-focus-supporting-text-color: var(--md-outlined-text-field-error-focus-supporting-text-color, var(--md-sys-color-error, #b3261e));--_error-focus-trailing-icon-color: var(--md-outlined-text-field-error-focus-trailing-icon-color, var(--md-sys-color-error, #b3261e));--_error-hover-input-text-color: var(--md-outlined-text-field-error-hover-input-text-color, var(--md-sys-color-on-surface, #1d1b20));--_error-hover-label-text-color: var(--md-outlined-text-field-error-hover-label-text-color, var(--md-sys-color-on-error-container, #410e0b));--_error-hover-leading-icon-color: var(--md-outlined-text-field-error-hover-leading-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_error-hover-outline-color: var(--md-outlined-text-field-error-hover-outline-color, var(--md-sys-color-on-error-container, #410e0b));--_error-hover-supporting-text-color: var(--md-outlined-text-field-error-hover-supporting-text-color, var(--md-sys-color-error, #b3261e));--_error-hover-trailing-icon-color: var(--md-outlined-text-field-error-hover-trailing-icon-color, var(--md-sys-color-on-error-container, #410e0b));--_error-input-text-color: var(--md-outlined-text-field-error-input-text-color, var(--md-sys-color-on-surface, #1d1b20));--_error-label-text-color: var(--md-outlined-text-field-error-label-text-color, var(--md-sys-color-error, #b3261e));--_error-leading-icon-color: var(--md-outlined-text-field-error-leading-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_error-outline-color: var(--md-outlined-text-field-error-outline-color, var(--md-sys-color-error, #b3261e));--_error-supporting-text-color: var(--md-outlined-text-field-error-supporting-text-color, var(--md-sys-color-error, #b3261e));--_error-trailing-icon-color: var(--md-outlined-text-field-error-trailing-icon-color, var(--md-sys-color-error, #b3261e));--_focus-input-text-color: var(--md-outlined-text-field-focus-input-text-color, var(--md-sys-color-on-surface, #1d1b20));--_focus-label-text-color: var(--md-outlined-text-field-focus-label-text-color, var(--md-sys-color-primary, #6750a4));--_focus-leading-icon-color: var(--md-outlined-text-field-focus-leading-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_focus-outline-color: var(--md-outlined-text-field-focus-outline-color, var(--md-sys-color-primary, #6750a4));--_focus-outline-width: var(--md-outlined-text-field-focus-outline-width, 3px);--_focus-supporting-text-color: var(--md-outlined-text-field-focus-supporting-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_focus-trailing-icon-color: var(--md-outlined-text-field-focus-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-input-text-color: var(--md-outlined-text-field-hover-input-text-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-label-text-color: var(--md-outlined-text-field-hover-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-leading-icon-color: var(--md-outlined-text-field-hover-leading-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-outline-color: var(--md-outlined-text-field-hover-outline-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-outline-width: var(--md-outlined-text-field-hover-outline-width, 1px);--_hover-supporting-text-color: var(--md-outlined-text-field-hover-supporting-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-trailing-icon-color: var(--md-outlined-text-field-hover-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_input-text-color: var(--md-outlined-text-field-input-text-color, var(--md-sys-color-on-surface, #1d1b20));--_input-text-font: var(--md-outlined-text-field-input-text-font, var(--md-sys-typescale-body-large-font, var(--md-ref-typeface-plain, Roboto)));--_input-text-line-height: var(--md-outlined-text-field-input-text-line-height, var(--md-sys-typescale-body-large-line-height, 1.5rem));--_input-text-placeholder-color: var(--md-outlined-text-field-input-text-placeholder-color, var(--md-sys-color-on-surface-variant, #49454f));--_input-text-prefix-color: var(--md-outlined-text-field-input-text-prefix-color, var(--md-sys-color-on-surface-variant, #49454f));--_input-text-size: var(--md-outlined-text-field-input-text-size, var(--md-sys-typescale-body-large-size, 1rem));--_input-text-suffix-color: var(--md-outlined-text-field-input-text-suffix-color, var(--md-sys-color-on-surface-variant, #49454f));--_input-text-weight: var(--md-outlined-text-field-input-text-weight, var(--md-sys-typescale-body-large-weight, var(--md-ref-typeface-weight-regular, 400)));--_label-text-color: var(--md-outlined-text-field-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_label-text-font: var(--md-outlined-text-field-label-text-font, var(--md-sys-typescale-body-large-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-outlined-text-field-label-text-line-height, var(--md-sys-typescale-body-large-line-height, 1.5rem));--_label-text-populated-line-height: var(--md-outlined-text-field-label-text-populated-line-height, var(--md-sys-typescale-body-small-line-height, 1rem));--_label-text-populated-size: var(--md-outlined-text-field-label-text-populated-size, var(--md-sys-typescale-body-small-size, 0.75rem));--_label-text-size: var(--md-outlined-text-field-label-text-size, var(--md-sys-typescale-body-large-size, 1rem));--_label-text-weight: var(--md-outlined-text-field-label-text-weight, var(--md-sys-typescale-body-large-weight, var(--md-ref-typeface-weight-regular, 400)));--_leading-icon-color: var(--md-outlined-text-field-leading-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_leading-icon-size: var(--md-outlined-text-field-leading-icon-size, 24px);--_outline-color: var(--md-outlined-text-field-outline-color, var(--md-sys-color-outline, #79747e));--_outline-width: var(--md-outlined-text-field-outline-width, 1px);--_supporting-text-color: var(--md-outlined-text-field-supporting-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_supporting-text-font: var(--md-outlined-text-field-supporting-text-font, var(--md-sys-typescale-body-small-font, var(--md-ref-typeface-plain, Roboto)));--_supporting-text-line-height: var(--md-outlined-text-field-supporting-text-line-height, var(--md-sys-typescale-body-small-line-height, 1rem));--_supporting-text-size: var(--md-outlined-text-field-supporting-text-size, var(--md-sys-typescale-body-small-size, 0.75rem));--_supporting-text-weight: var(--md-outlined-text-field-supporting-text-weight, var(--md-sys-typescale-body-small-weight, var(--md-ref-typeface-weight-regular, 400)));--_trailing-icon-color: var(--md-outlined-text-field-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_trailing-icon-size: var(--md-outlined-text-field-trailing-icon-size, 24px);--_container-shape-start-start: var(--md-outlined-text-field-container-shape-start-start, var(--md-outlined-text-field-container-shape, var(--md-sys-shape-corner-extra-small, 4px)));--_container-shape-start-end: var(--md-outlined-text-field-container-shape-start-end, var(--md-outlined-text-field-container-shape, var(--md-sys-shape-corner-extra-small, 4px)));--_container-shape-end-end: var(--md-outlined-text-field-container-shape-end-end, var(--md-outlined-text-field-container-shape, var(--md-sys-shape-corner-extra-small, 4px)));--_container-shape-end-start: var(--md-outlined-text-field-container-shape-end-start, var(--md-outlined-text-field-container-shape, var(--md-sys-shape-corner-extra-small, 4px)));--_icon-input-space: var(--md-outlined-text-field-icon-input-space, 16px);--_leading-space: var(--md-outlined-text-field-leading-space, 16px);--_trailing-space: var(--md-outlined-text-field-trailing-space, 16px);--_top-space: var(--md-outlined-text-field-top-space, 16px);--_bottom-space: var(--md-outlined-text-field-bottom-space, 16px);--_input-text-prefix-trailing-space: var(--md-outlined-text-field-input-text-prefix-trailing-space, 2px);--_input-text-suffix-leading-space: var(--md-outlined-text-field-input-text-suffix-leading-space, 2px);--_focus-caret-color: var(--md-outlined-text-field-focus-caret-color, var(--md-sys-color-primary, #6750a4));--_with-leading-icon-leading-space: var(--md-outlined-text-field-with-leading-icon-leading-space, 12px);--_with-trailing-icon-trailing-space: var(--md-outlined-text-field-with-trailing-icon-trailing-space, 12px);--md-outlined-field-bottom-space: var(--_bottom-space);--md-outlined-field-container-shape-end-end: var(--_container-shape-end-end);--md-outlined-field-container-shape-end-start: var(--_container-shape-end-start);--md-outlined-field-container-shape-start-end: var(--_container-shape-start-end);--md-outlined-field-container-shape-start-start: var(--_container-shape-start-start);--md-outlined-field-content-color: var(--_input-text-color);--md-outlined-field-content-font: var(--_input-text-font);--md-outlined-field-content-line-height: var(--_input-text-line-height);--md-outlined-field-content-size: var(--_input-text-size);--md-outlined-field-content-space: var(--_icon-input-space);--md-outlined-field-content-weight: var(--_input-text-weight);--md-outlined-field-disabled-content-color: var(--_disabled-input-text-color);--md-outlined-field-disabled-content-opacity: var(--_disabled-input-text-opacity);--md-outlined-field-disabled-label-text-color: var(--_disabled-label-text-color);--md-outlined-field-disabled-label-text-opacity: var(--_disabled-label-text-opacity);--md-outlined-field-disabled-leading-content-color: var(--_disabled-leading-icon-color);--md-outlined-field-disabled-leading-content-opacity: var(--_disabled-leading-icon-opacity);--md-outlined-field-disabled-outline-color: var(--_disabled-outline-color);--md-outlined-field-disabled-outline-opacity: var(--_disabled-outline-opacity);--md-outlined-field-disabled-outline-width: var(--_disabled-outline-width);--md-outlined-field-disabled-supporting-text-color: var(--_disabled-supporting-text-color);--md-outlined-field-disabled-supporting-text-opacity: var(--_disabled-supporting-text-opacity);--md-outlined-field-disabled-trailing-content-color: var(--_disabled-trailing-icon-color);--md-outlined-field-disabled-trailing-content-opacity: var(--_disabled-trailing-icon-opacity);--md-outlined-field-error-content-color: var(--_error-input-text-color);--md-outlined-field-error-focus-content-color: var(--_error-focus-input-text-color);--md-outlined-field-error-focus-label-text-color: var(--_error-focus-label-text-color);--md-outlined-field-error-focus-leading-content-color: var(--_error-focus-leading-icon-color);--md-outlined-field-error-focus-outline-color: var(--_error-focus-outline-color);--md-outlined-field-error-focus-supporting-text-color: var(--_error-focus-supporting-text-color);--md-outlined-field-error-focus-trailing-content-color: var(--_error-focus-trailing-icon-color);--md-outlined-field-error-hover-content-color: var(--_error-hover-input-text-color);--md-outlined-field-error-hover-label-text-color: var(--_error-hover-label-text-color);--md-outlined-field-error-hover-leading-content-color: var(--_error-hover-leading-icon-color);--md-outlined-field-error-hover-outline-color: var(--_error-hover-outline-color);--md-outlined-field-error-hover-supporting-text-color: var(--_error-hover-supporting-text-color);--md-outlined-field-error-hover-trailing-content-color: var(--_error-hover-trailing-icon-color);--md-outlined-field-error-label-text-color: var(--_error-label-text-color);--md-outlined-field-error-leading-content-color: var(--_error-leading-icon-color);--md-outlined-field-error-outline-color: var(--_error-outline-color);--md-outlined-field-error-supporting-text-color: var(--_error-supporting-text-color);--md-outlined-field-error-trailing-content-color: var(--_error-trailing-icon-color);--md-outlined-field-focus-content-color: var(--_focus-input-text-color);--md-outlined-field-focus-label-text-color: var(--_focus-label-text-color);--md-outlined-field-focus-leading-content-color: var(--_focus-leading-icon-color);--md-outlined-field-focus-outline-color: var(--_focus-outline-color);--md-outlined-field-focus-outline-width: var(--_focus-outline-width);--md-outlined-field-focus-supporting-text-color: var(--_focus-supporting-text-color);--md-outlined-field-focus-trailing-content-color: var(--_focus-trailing-icon-color);--md-outlined-field-hover-content-color: var(--_hover-input-text-color);--md-outlined-field-hover-label-text-color: var(--_hover-label-text-color);--md-outlined-field-hover-leading-content-color: var(--_hover-leading-icon-color);--md-outlined-field-hover-outline-color: var(--_hover-outline-color);--md-outlined-field-hover-outline-width: var(--_hover-outline-width);--md-outlined-field-hover-supporting-text-color: var(--_hover-supporting-text-color);--md-outlined-field-hover-trailing-content-color: var(--_hover-trailing-icon-color);--md-outlined-field-label-text-color: var(--_label-text-color);--md-outlined-field-label-text-font: var(--_label-text-font);--md-outlined-field-label-text-line-height: var(--_label-text-line-height);--md-outlined-field-label-text-populated-line-height: var(--_label-text-populated-line-height);--md-outlined-field-label-text-populated-size: var(--_label-text-populated-size);--md-outlined-field-label-text-size: var(--_label-text-size);--md-outlined-field-label-text-weight: var(--_label-text-weight);--md-outlined-field-leading-content-color: var(--_leading-icon-color);--md-outlined-field-leading-space: var(--_leading-space);--md-outlined-field-outline-color: var(--_outline-color);--md-outlined-field-outline-width: var(--_outline-width);--md-outlined-field-supporting-text-color: var(--_supporting-text-color);--md-outlined-field-supporting-text-font: var(--_supporting-text-font);--md-outlined-field-supporting-text-line-height: var(--_supporting-text-line-height);--md-outlined-field-supporting-text-size: var(--_supporting-text-size);--md-outlined-field-supporting-text-weight: var(--_supporting-text-weight);--md-outlined-field-top-space: var(--_top-space);--md-outlined-field-trailing-content-color: var(--_trailing-icon-color);--md-outlined-field-trailing-space: var(--_trailing-space);--md-outlined-field-with-leading-content-leading-space: var(--_with-leading-icon-leading-space);--md-outlined-field-with-trailing-content-trailing-space: var(--_with-trailing-icon-trailing-space)}
 `;
-Vo.styleSheet;
+Uo.styleSheet;
 // node_modules/lit-html/directive-helpers.js
-var { I: Ho } = Xe, Uo = (e) => e.strings === void 0, Wo = {}, Go = (e, t = Wo) => e._$AH = t, Ko = et(class extends tt {
+var { I: Wo } = Xe, Go = (e) => e.strings === void 0, Ko = {}, qo = (e, t = Ko) => e._$AH = t, Jo = et(class extends tt {
 	constructor(e) {
 		if (super(e), e.type !== $e.PROPERTY && e.type !== $e.ATTRIBUTE && e.type !== $e.BOOLEAN_ATTRIBUTE) throw Error("The `live` directive is not allowed on child or event bindings");
-		if (!Uo(e)) throw Error("`live` bindings can only contain a single expression");
+		if (!Go(e)) throw Error("`live` bindings can only contain a single expression");
 	}
 	render(e) {
 		return e;
@@ -8324,20 +8415,20 @@ var { I: Ho } = Xe, Uo = (e) => e.strings === void 0, Wo = {}, Go = (e, t = Wo) 
 		} else if (e.type === $e.BOOLEAN_ATTRIBUTE) {
 			if (!!t === n.hasAttribute(r)) return g;
 		} else if (e.type === $e.ATTRIBUTE && n.getAttribute(r) === t + "") return g;
-		return Go(e), t;
+		return qo(e), t;
 	}
-}), qo = {
+}), Yo = {
 	fromAttribute(e) {
 		return e ?? "";
 	},
 	toAttribute(e) {
 		return e || null;
 	}
-}, Jo = class extends pa {
+}, Xo = class extends pa {
 	computeValidity({ state: e, renderedControl: t }) {
 		let n = t;
-		Yo(e) && !n ? (n = this.inputControl || document.createElement("input"), this.inputControl = n) : n || (n = this.textAreaControl || document.createElement("textarea"), this.textAreaControl = n);
-		let r = Yo(e) ? n : null;
+		Zo(e) && !n ? (n = this.inputControl || document.createElement("input"), this.inputControl = n) : n || (n = this.textAreaControl || document.createElement("textarea"), this.textAreaControl = n);
+		let r = Zo(e) ? n : null;
 		if (r && (r.type = e.type), n.value !== e.value && (n.value = e.value), n.required = e.required, r) {
 			let t = e;
 			t.pattern ? r.pattern = t.pattern : r.removeAttribute("pattern"), t.min ? r.min = t.min : r.removeAttribute("min"), t.max ? r.max = t.max : r.removeAttribute("max"), t.step ? r.step = t.step : r.removeAttribute("step");
@@ -8349,11 +8440,11 @@ var { I: Ho } = Xe, Uo = (e) => e.strings === void 0, Wo = {}, Go = (e, t = Wo) 
 	}
 	equals({ state: e }, { state: t }) {
 		let n = e.type === t.type && e.value === t.value && e.required === t.required && e.minLength === t.minLength && e.maxLength === t.maxLength;
-		return !Yo(e) || !Yo(t) ? n : n && e.pattern === t.pattern && e.min === t.min && e.max === t.max && e.step === t.step;
+		return !Zo(e) || !Zo(t) ? n : n && e.pattern === t.pattern && e.min === t.min && e.max === t.max && e.step === t.step;
 	}
 	copy({ state: e }) {
 		return {
-			state: Yo(e) ? this.copyInput(e) : this.copyTextArea(e),
+			state: Zo(e) ? this.copyInput(e) : this.copyTextArea(e),
 			renderedControl: null
 		};
 	}
@@ -8383,11 +8474,11 @@ var { I: Ho } = Xe, Uo = (e) => e.strings === void 0, Wo = {}, Go = (e, t = Wo) 
 		};
 	}
 };
-function Yo(e) {
+function Zo(e) {
 	return e.type !== "textarea";
 }
 // node_modules/@material/web/textfield/internal/text-field.js
-var Xo = Ht(ca(na(tn(Qt(v))))), $ = class extends Xo {
+var Qo = Ht(ca(na(tn(Qt(v))))), $ = class extends Qo {
 	constructor() {
 		super(...arguments), this.error = !1, this.errorText = "", this.label = "", this.noAsterisk = !1, this.required = !1, this.value = "", this.prefixText = "", this.suffixText = "", this.hasLeadingIcon = !1, this.hasTrailingIcon = !1, this.supportingText = "", this.textDirection = "", this.rows = 2, this.cols = 20, this.inputMode = "", this.max = "", this.maxLength = -1, this.min = "", this.minLength = -1, this.noSpinner = !1, this.pattern = "", this.placeholder = "", this.readOnly = !1, this.multiple = !1, this.step = "", this.type = "text", this.autocomplete = "", this.dirty = !1, this.focused = !1, this.nativeError = !1, this.nativeErrorText = "";
 	}
@@ -8529,7 +8620,7 @@ var Xo = Ht(ca(na(tn(Qt(v))))), $ = class extends Xo {
           ?required=${this.required}
           rows=${this.rows}
           cols=${this.cols}
-          .value=${Ko(this.value)}
+          .value=${Jo(this.value)}
           @change=${this.redispatchEvent}
           @focus=${this.handleFocusChange}
           @blur=${this.handleFocusChange}
@@ -8561,7 +8652,7 @@ var Xo = Ht(ca(na(tn(Qt(v))))), $ = class extends Xo {
           ?multiple=${this.multiple}
           step=${this.step || _}
           type=${this.type}
-          .value=${Ko(this.value)}
+          .value=${Jo(this.value)}
           @change=${this.redispatchEvent}
           @focus=${this.handleFocusChange}
           @blur=${this.handleFocusChange}
@@ -8617,7 +8708,7 @@ var Xo = Ht(ca(na(tn(Qt(v))))), $ = class extends Xo {
 		this.getInputOrTextarea().focus();
 	}
 	[Zi]() {
-		return new Jo(() => ({
+		return new Xo(() => ({
 			state: this,
 			renderedControl: this.inputOrTextarea
 		}));
@@ -8654,7 +8745,7 @@ $.shadowRootOptions = {
 	attribute: "no-spinner"
 })], $.prototype, "noSpinner", void 0), b([S()], $.prototype, "pattern", void 0), b([S({
 	reflect: !0,
-	converter: qo
+	converter: Yo
 })], $.prototype, "placeholder", void 0), b([S({
 	type: Boolean,
 	reflect: !0
@@ -8663,30 +8754,30 @@ $.shadowRootOptions = {
 	reflect: !0
 })], $.prototype, "multiple", void 0), b([S()], $.prototype, "step", void 0), b([S({ reflect: !0 })], $.prototype, "type", void 0), b([S({ reflect: !0 })], $.prototype, "autocomplete", void 0), b([C()], $.prototype, "dirty", void 0), b([C()], $.prototype, "focused", void 0), b([C()], $.prototype, "nativeError", void 0), b([C()], $.prototype, "nativeErrorText", void 0), b([w(".input")], $.prototype, "inputOrTextarea", void 0), b([w(".field")], $.prototype, "field", void 0), b([T({ slot: "leading-icon" })], $.prototype, "leadingIcons", void 0), b([T({ slot: "trailing-icon" })], $.prototype, "trailingIcons", void 0);
 // node_modules/@material/web/textfield/internal/outlined-text-field.js
-var Zo = class extends $ {
+var $o = class extends $ {
 	constructor() {
 		super(...arguments), this.fieldTag = Pt`md-outlined-field`;
 	}
-}, Qo = d`:host{display:inline-flex;outline:none;resize:both;text-align:start;-webkit-tap-highlight-color:rgba(0,0,0,0)}.text-field,.field{width:100%}.text-field{display:inline-flex}.field{cursor:text}.disabled .field{cursor:default}.text-field,.textarea .field{resize:inherit}slot[name=container]{border-radius:inherit}.icon{color:currentColor;display:flex;align-items:center;justify-content:center;fill:currentColor;position:relative}.icon ::slotted(*){display:flex;position:absolute}[has-start] .icon.leading{font-size:var(--_leading-icon-size);height:var(--_leading-icon-size);width:var(--_leading-icon-size)}[has-end] .icon.trailing{font-size:var(--_trailing-icon-size);height:var(--_trailing-icon-size);width:var(--_trailing-icon-size)}.input-wrapper{display:flex}.input-wrapper>*{all:inherit;padding:0}.input{caret-color:var(--_caret-color);overflow-x:hidden;text-align:inherit}.input::placeholder{color:currentColor;opacity:1}.input::-webkit-calendar-picker-indicator{display:none}.input::-webkit-search-decoration,.input::-webkit-search-cancel-button{display:none}@media(forced-colors: active){.input{background:none}}.no-spinner .input::-webkit-inner-spin-button,.no-spinner .input::-webkit-outer-spin-button{display:none}.no-spinner .input[type=number]{-moz-appearance:textfield}:focus-within .input{caret-color:var(--_focus-caret-color)}.error:focus-within .input{caret-color:var(--_error-focus-caret-color)}.text-field:not(.disabled) .prefix{color:var(--_input-text-prefix-color)}.text-field:not(.disabled) .suffix{color:var(--_input-text-suffix-color)}.text-field:not(.disabled) .input::placeholder{color:var(--_input-text-placeholder-color)}.prefix,.suffix{text-wrap:nowrap;width:min-content}.prefix{padding-inline-end:var(--_input-text-prefix-trailing-space)}.suffix{padding-inline-start:var(--_input-text-suffix-leading-space)}
+}, es = d`:host{display:inline-flex;outline:none;resize:both;text-align:start;-webkit-tap-highlight-color:rgba(0,0,0,0)}.text-field,.field{width:100%}.text-field{display:inline-flex}.field{cursor:text}.disabled .field{cursor:default}.text-field,.textarea .field{resize:inherit}slot[name=container]{border-radius:inherit}.icon{color:currentColor;display:flex;align-items:center;justify-content:center;fill:currentColor;position:relative}.icon ::slotted(*){display:flex;position:absolute}[has-start] .icon.leading{font-size:var(--_leading-icon-size);height:var(--_leading-icon-size);width:var(--_leading-icon-size)}[has-end] .icon.trailing{font-size:var(--_trailing-icon-size);height:var(--_trailing-icon-size);width:var(--_trailing-icon-size)}.input-wrapper{display:flex}.input-wrapper>*{all:inherit;padding:0}.input{caret-color:var(--_caret-color);overflow-x:hidden;text-align:inherit}.input::placeholder{color:currentColor;opacity:1}.input::-webkit-calendar-picker-indicator{display:none}.input::-webkit-search-decoration,.input::-webkit-search-cancel-button{display:none}@media(forced-colors: active){.input{background:none}}.no-spinner .input::-webkit-inner-spin-button,.no-spinner .input::-webkit-outer-spin-button{display:none}.no-spinner .input[type=number]{-moz-appearance:textfield}:focus-within .input{caret-color:var(--_focus-caret-color)}.error:focus-within .input{caret-color:var(--_error-focus-caret-color)}.text-field:not(.disabled) .prefix{color:var(--_input-text-prefix-color)}.text-field:not(.disabled) .suffix{color:var(--_input-text-suffix-color)}.text-field:not(.disabled) .input::placeholder{color:var(--_input-text-placeholder-color)}.prefix,.suffix{text-wrap:nowrap;width:min-content}.prefix{padding-inline-end:var(--_input-text-prefix-trailing-space)}.suffix{padding-inline-start:var(--_input-text-suffix-leading-space)}
 `;
-Qo.styleSheet;
+es.styleSheet;
 // node_modules/@material/web/textfield/outlined-text-field.js
-var $o = class extends Zo {
+var ts = class extends $o {
 	constructor() {
 		super(...arguments), this.fieldTag = Pt`md-outlined-field`;
 	}
 };
-$o.styles = [Qo, Vo], $o = b([x("md-outlined-text-field")], $o);
+ts.styles = [es, Uo], ts = b([x("md-outlined-text-field")], ts);
 // src/views/backlog.ts
-var es = "all", ts = {
+var ns = "all", rs = {
 	S: "Small (days)",
 	M: "Medium (1–2 weeks)",
 	L: "Large (more)"
 };
-function ns(e) {
+function is(e) {
 	return [...e].sort((e, t) => (t.impact?.lost_conversions || 0) - (e.impact?.lost_conversions || 0) || t.severity - e.severity);
 }
-function rs(e, t, n) {
+function as(e, t, n) {
 	let r = e.impact?.lost_conversions, i = [
 		e.statement,
 		"",
@@ -8703,14 +8794,14 @@ function rs(e, t, n) {
 		body: i.join("\n")
 	};
 }
-function is(e, t, n) {
+function os(e, t, n) {
 	if (!e || !e.tool || !e.url) return null;
 	let r = encodeURIComponent;
 	return e.tool === "jira" ? `${e.url}/secure/CreateIssueDetails!init.jspa?pid=${r(e.project)}&issuetype=${r(e.issue_type)}&summary=${r(t)}&description=${r(n)}` : e.tool === "azure" ? `${e.url}/${r(e.project)}/_workitems/create/${r(e.issue_type)}?[System.Title]=${r(t)}&[System.Description]=${r(n.replace(/\n/g, "<br>"))}` : null;
 }
-var as = class extends H {
+var ss = class extends H {
 	constructor(...e) {
-		super(...e), this.statuses = null, this.editing = null, this.tracker = null, this.status = es, this.saving = !1;
+		super(...e), this.statuses = null, this.editing = null, this.tracker = null, this.status = ns, this.saving = !1;
 	}
 	static {
 		this.properties = {
@@ -8755,7 +8846,7 @@ var as = class extends H {
 		}
 	}
 	async copy(e) {
-		let t = rs(e, this.data, z());
+		let t = as(e, this.data, z());
 		try {
 			await navigator.clipboard.writeText(`${t.title}\n\n${t.body}`), window.uxaUI?.snackbar("Copied. Paste it into a new issue.");
 		} catch {
@@ -8777,7 +8868,7 @@ var as = class extends H {
       </md-outlined-select>
       <md-outlined-select label="Effort" .value=${t.effort} @change=${(e) => n({ effort: r(e) })}>
         <md-select-option value="" ?selected=${!t.effort}><div slot="headline">Not estimated</div></md-select-option>
-        ${Object.entries(ts).map(([e, n]) => h`<md-select-option value=${e} ?selected=${t.effort === e}><div slot="headline">${n}</div></md-select-option>`)}
+        ${Object.entries(rs).map(([e, n]) => h`<md-select-option value=${e} ?selected=${t.effort === e}><div slot="headline">${n}</div></md-select-option>`)}
       </md-outlined-select>
       <md-outlined-text-field label="Owner" .value=${t.owner} maxlength="60" @input=${(e) => n({ owner: r(e) })}></md-outlined-text-field>
       <md-outlined-text-field class="grow" label="Ticket link" type="url" placeholder="https://…" .value=${t.ticket} @input=${(e) => n({ ticket: r(e) })}></md-outlined-text-field>
@@ -8788,7 +8879,7 @@ var as = class extends H {
     </form>`;
 	}
 	row(e, t) {
-		let n = z(), r = this.entry(e.id), i = R()?.can("editor"), a = e.impact, o = Aa[r.status] || Aa.open, s = rs(e, this.data, n), c = is(this.tracker, s.title, s.body), l = this.tracker?.tool === "jira" ? "Jira" : this.tracker?.tool === "azure" ? "Azure DevOps" : "";
+		let n = z(), r = this.entry(e.id), i = R()?.can("editor"), a = e.impact, o = Aa[r.status] || Aa.open, s = as(e, this.data, n), c = os(this.tracker, s.title, s.body), l = this.tracker?.tool === "jira" ? "Jira" : this.tracker?.tool === "azure" ? "Azure DevOps" : "";
 		return h`<li class="m3-list-item m3-backlog-row">
       <span class="m3-backlog-rank" aria-label=${`Rank ${t}`}>${t}</span>
       <div class="m3-list-text">
@@ -8797,7 +8888,7 @@ var as = class extends H {
         <div class="m3-chips-inline m3-backlog-meta">
           <span class="m3-pain-status ${r.status}">${V(o.icon, "sm")}${o.label}</span>
           ${r.owner ? h`<span class="m3-assist plain">${V("user", "sm")}${r.owner}</span>` : _}
-          ${r.effort ? h`<span class="m3-assist plain" title=${ts[r.effort]}>Effort ${r.effort}</span>` : _}
+          ${r.effort ? h`<span class="m3-assist plain" title=${rs[r.effort]}>Effort ${r.effort}</span>` : _}
           ${r.ticket ? h`<a class="m3-assist m3-link" href=${r.ticket} target="_blank" rel="noopener">${V("open-in-new", "sm")}Ticket</a>` : _}
         </div>
         ${this.editing?.id === e.id ? this.editor(e) : h`<div class="m3-actions start">
@@ -8821,7 +8912,7 @@ var as = class extends H {
 	render() {
 		let e = this.data;
 		if (!e) return _;
-		let t = z(), n = ns(e.pains), r = n.filter((e) => this.status === "all" || this.entry(e.id).status === this.status), i = {};
+		let t = z(), n = is(e.pains), r = n.filter((e) => this.status === "all" || this.entry(e.id).status === this.status), i = {};
 		n.forEach((e) => {
 			let t = this.entry(e.id).status;
 			i[t] = (i[t] || 0) + 1;
@@ -8836,7 +8927,7 @@ var as = class extends H {
 			icon: t.icon
 		}))}
           @change=${(e) => {
-			this.status = es = e.detail;
+			this.status = ns = e.detail;
 		}}></uxa-select-chip>`))}
       ${K([
 			{
@@ -8872,9 +8963,9 @@ var as = class extends H {
       </section>`;
 	}
 };
-customElements.define("uxa-backlog", as);
+customElements.define("uxa-backlog", ss);
 // node_modules/@material/web/labs/behaviors/validators/radio-validator.js
-var os = class extends pa {
+var cs = class extends pa {
 	computeValidity(e) {
 		this.radioElement || (this.radioElement = document.createElement("input"), this.radioElement.type = "radio", this.radioElement.name = "group");
 		let t = !1, n = !1;
@@ -8898,7 +8989,7 @@ var os = class extends pa {
 			required: t
 		}));
 	}
-}, ss = class {
+}, ls = class {
 	get controls() {
 		let e = this.host.getAttribute("name");
 		return !e || !this.root || !this.host.isConnected ? [this.host] : Array.from(this.root.querySelectorAll(`[name="${e}"]`));
@@ -8951,16 +9042,16 @@ var os = class extends pa {
 			for (let t of e) t !== n && (t.tabIndex = -1);
 		} else for (let t of e) t.tabIndex = 0;
 	}
-}, cs, ls = Symbol("checked"), us = 0, ds = na(tn(Qt(Yr(v)))), fs = class extends ds {
+}, us, ds = Symbol("checked"), fs = 0, ps = na(tn(Qt(Yr(v)))), ms = class extends ps {
 	get checked() {
-		return this[ls];
+		return this[ds];
 	}
 	set checked(e) {
 		let t = this.checked;
-		t !== e && (this[ls] = e, this.requestUpdate("checked", t), this.selectionController.handleCheckedChange());
+		t !== e && (this[ds] = e, this.requestUpdate("checked", t), this.selectionController.handleCheckedChange());
 	}
 	constructor() {
-		super(), this.maskId = `cutout${++us}`, this[cs] = !1, this.required = !1, this.value = "on", this.selectionController = new ss(this), this.addController(this.selectionController), this[k].role = "radio", this.addEventListener("click", this.handleClick.bind(this)), this.addEventListener("keydown", this.handleKeydown.bind(this));
+		super(), this.maskId = `cutout${++fs}`, this[us] = !1, this.required = !1, this.value = "on", this.selectionController = new ls(this), this.addController(this.selectionController), this[k].role = "radio", this.addEventListener("click", this.handleClick.bind(this)), this.addEventListener("keydown", this.handleKeydown.bind(this));
 	}
 	render() {
 		return h`
@@ -9000,7 +9091,7 @@ var os = class extends pa {
 	async handleKeydown(e) {
 		await 0, e.key !== " " || e.defaultPrevented || this.click();
 	}
-	[(cs = ls, $t)]() {
+	[(us = ds, $t)]() {
 		return this.checked ? this.value : null;
 	}
 	[en]() {
@@ -9013,22 +9104,22 @@ var os = class extends pa {
 		this.checked = e === "true";
 	}
 	[Zi]() {
-		return new os(() => this.selectionController ? this.selectionController.controls : [this]);
+		return new cs(() => this.selectionController ? this.selectionController.controls : [this]);
 	}
 	[Qi]() {
 		return this.container;
 	}
 };
-b([S({ type: Boolean })], fs.prototype, "checked", null), b([S({ type: Boolean })], fs.prototype, "required", void 0), b([S()], fs.prototype, "value", void 0), b([w(".container")], fs.prototype, "container", void 0);
+b([S({ type: Boolean })], ms.prototype, "checked", null), b([S({ type: Boolean })], ms.prototype, "required", void 0), b([S()], ms.prototype, "value", void 0), b([w(".container")], ms.prototype, "container", void 0);
 // node_modules/@material/web/radio/internal/radio-styles.cssresult.js
-var ps = d`@layer{:host{display:inline-flex;height:var(--md-radio-icon-size, 20px);outline:none;position:relative;vertical-align:top;width:var(--md-radio-icon-size, 20px);-webkit-tap-highlight-color:rgba(0,0,0,0);cursor:pointer;--md-ripple-hover-color: var(--md-radio-hover-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--md-ripple-hover-opacity: var(--md-radio-hover-state-layer-opacity, 0.08);--md-ripple-pressed-color: var(--md-radio-pressed-state-layer-color, var(--md-sys-color-primary, #6750a4));--md-ripple-pressed-opacity: var(--md-radio-pressed-state-layer-opacity, 0.12)}:host([disabled]){cursor:default}:host([touch-target=wrapper]){margin:max(0px,(48px - var(--md-radio-icon-size, 20px))/2)}.container{display:flex;height:100%;place-content:center;place-items:center;width:100%}md-focus-ring{height:44px;inset:unset;width:44px}.checked{--md-ripple-hover-color: var(--md-radio-selected-hover-state-layer-color, var(--md-sys-color-primary, #6750a4));--md-ripple-hover-opacity: var(--md-radio-selected-hover-state-layer-opacity, 0.08);--md-ripple-pressed-color: var(--md-radio-selected-pressed-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--md-ripple-pressed-opacity: var(--md-radio-selected-pressed-state-layer-opacity, 0.12)}.touch-target{height:48px;position:absolute;width:48px}:host([touch-target=none]) .touch-target{display:none}md-ripple{border-radius:50%;height:var(--md-radio-state-layer-size, 40px);inset:unset;width:var(--md-radio-state-layer-size, 40px)}.icon{fill:var(--md-radio-icon-color, var(--md-sys-color-on-surface-variant, #49454f));inset:0;position:absolute}.outer.circle{transition:fill 50ms linear}.inner.circle{opacity:0;transform-origin:center;transition:opacity 50ms linear}.checked .icon{fill:var(--md-radio-selected-icon-color, var(--md-sys-color-primary, #6750a4))}.checked .inner.circle{animation:inner-circle-grow 300ms cubic-bezier(0.05, 0.7, 0.1, 1);opacity:1}@keyframes inner-circle-grow{from{transform:scale(0)}to{transform:scale(1)}}:host([disabled]) .circle{animation-duration:0s;transition-duration:0s}:host(:hover) .icon{fill:var(--md-radio-hover-icon-color, var(--md-sys-color-on-surface, #1d1b20))}:host(:focus-within) .icon{fill:var(--md-radio-focus-icon-color, var(--md-sys-color-on-surface, #1d1b20))}:host(:active) .icon{fill:var(--md-radio-pressed-icon-color, var(--md-sys-color-on-surface, #1d1b20))}:host([disabled]) .icon{fill:var(--md-radio-disabled-unselected-icon-color, var(--md-sys-color-on-surface, #1d1b20));opacity:var(--md-radio-disabled-unselected-icon-opacity, 0.38)}:host(:hover) .checked .icon{fill:var(--md-radio-selected-hover-icon-color, var(--md-sys-color-primary, #6750a4))}:host(:focus-within) .checked .icon{fill:var(--md-radio-selected-focus-icon-color, var(--md-sys-color-primary, #6750a4))}:host(:active) .checked .icon{fill:var(--md-radio-selected-pressed-icon-color, var(--md-sys-color-primary, #6750a4))}:host([disabled]) .checked .icon{fill:var(--md-radio-disabled-selected-icon-color, var(--md-sys-color-on-surface, #1d1b20));opacity:var(--md-radio-disabled-selected-icon-opacity, 0.38)}}@layer hcm{@media(forced-colors: active){.icon{fill:CanvasText}:host([disabled]) .icon{fill:GrayText;opacity:1}}}
+var hs = d`@layer{:host{display:inline-flex;height:var(--md-radio-icon-size, 20px);outline:none;position:relative;vertical-align:top;width:var(--md-radio-icon-size, 20px);-webkit-tap-highlight-color:rgba(0,0,0,0);cursor:pointer;--md-ripple-hover-color: var(--md-radio-hover-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--md-ripple-hover-opacity: var(--md-radio-hover-state-layer-opacity, 0.08);--md-ripple-pressed-color: var(--md-radio-pressed-state-layer-color, var(--md-sys-color-primary, #6750a4));--md-ripple-pressed-opacity: var(--md-radio-pressed-state-layer-opacity, 0.12)}:host([disabled]){cursor:default}:host([touch-target=wrapper]){margin:max(0px,(48px - var(--md-radio-icon-size, 20px))/2)}.container{display:flex;height:100%;place-content:center;place-items:center;width:100%}md-focus-ring{height:44px;inset:unset;width:44px}.checked{--md-ripple-hover-color: var(--md-radio-selected-hover-state-layer-color, var(--md-sys-color-primary, #6750a4));--md-ripple-hover-opacity: var(--md-radio-selected-hover-state-layer-opacity, 0.08);--md-ripple-pressed-color: var(--md-radio-selected-pressed-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--md-ripple-pressed-opacity: var(--md-radio-selected-pressed-state-layer-opacity, 0.12)}.touch-target{height:48px;position:absolute;width:48px}:host([touch-target=none]) .touch-target{display:none}md-ripple{border-radius:50%;height:var(--md-radio-state-layer-size, 40px);inset:unset;width:var(--md-radio-state-layer-size, 40px)}.icon{fill:var(--md-radio-icon-color, var(--md-sys-color-on-surface-variant, #49454f));inset:0;position:absolute}.outer.circle{transition:fill 50ms linear}.inner.circle{opacity:0;transform-origin:center;transition:opacity 50ms linear}.checked .icon{fill:var(--md-radio-selected-icon-color, var(--md-sys-color-primary, #6750a4))}.checked .inner.circle{animation:inner-circle-grow 300ms cubic-bezier(0.05, 0.7, 0.1, 1);opacity:1}@keyframes inner-circle-grow{from{transform:scale(0)}to{transform:scale(1)}}:host([disabled]) .circle{animation-duration:0s;transition-duration:0s}:host(:hover) .icon{fill:var(--md-radio-hover-icon-color, var(--md-sys-color-on-surface, #1d1b20))}:host(:focus-within) .icon{fill:var(--md-radio-focus-icon-color, var(--md-sys-color-on-surface, #1d1b20))}:host(:active) .icon{fill:var(--md-radio-pressed-icon-color, var(--md-sys-color-on-surface, #1d1b20))}:host([disabled]) .icon{fill:var(--md-radio-disabled-unselected-icon-color, var(--md-sys-color-on-surface, #1d1b20));opacity:var(--md-radio-disabled-unselected-icon-opacity, 0.38)}:host(:hover) .checked .icon{fill:var(--md-radio-selected-hover-icon-color, var(--md-sys-color-primary, #6750a4))}:host(:focus-within) .checked .icon{fill:var(--md-radio-selected-focus-icon-color, var(--md-sys-color-primary, #6750a4))}:host(:active) .checked .icon{fill:var(--md-radio-selected-pressed-icon-color, var(--md-sys-color-primary, #6750a4))}:host([disabled]) .checked .icon{fill:var(--md-radio-disabled-selected-icon-color, var(--md-sys-color-on-surface, #1d1b20));opacity:var(--md-radio-disabled-selected-icon-opacity, 0.38)}}@layer hcm{@media(forced-colors: active){.icon{fill:CanvasText}:host([disabled]) .icon{fill:GrayText;opacity:1}}}
 `;
-ps.styleSheet;
+hs.styleSheet;
 // node_modules/@material/web/radio/radio.js
-var ms = class extends fs {};
-ms.styles = [ps], ms = b([x("md-radio")], ms);
+var gs = class extends ms {};
+gs.styles = [hs], gs = b([x("md-radio")], gs);
 // src/views/tracker.ts
-var hs = [
+var _s = [
 	{
 		id: "",
 		label: "None"
@@ -9041,7 +9132,7 @@ var hs = [
 		id: "azure",
 		label: "Azure DevOps"
 	}
-], gs = class extends H {
+], vs = class extends H {
 	constructor(...e) {
 		super(...e), this.saved = null, this.draft = null, this.saving = !1;
 	}
@@ -9099,7 +9190,7 @@ var hs = [
         <form class="m3-tracker-form" @submit=${(e) => {
 			e.preventDefault(), this.save();
 		}}>
-          <div role="radiogroup" aria-label="Tracker" class="m3-radio-row">${hs.map((n) => h`<label class="m3-check">
+          <div role="radiogroup" aria-label="Tracker" class="m3-radio-row">${_s.map((n) => h`<label class="m3-check">
             <md-radio name="tool" value=${n.id} ?checked=${e.tool === n.id} @change=${() => t({ tool: n.id })}></md-radio>${n.label}</label>`)}</div>
           ${e.tool === "jira" ? h`
             <md-outlined-text-field label="Jira address" placeholder="https://yourcompany.atlassian.net" .value=${e.url} @input=${(e) => t({ url: n(e) })}></md-outlined-text-field>
@@ -9116,8 +9207,121 @@ var hs = [
       ${this.saved?.tool ? h`<p class="m3-note">Connected: ${this.saved.tool === "jira" ? "Jira" : "Azure DevOps"} at ${this.saved.url}.</p>` : _}`;
 	}
 };
+customElements.define("uxa-tracker", vs);
+// src/views/sites.ts
+function ys(e, t = "overview") {
+	document.cookie = `uxa_site=${encodeURIComponent(e)}; path=/; max-age=34560000; samesite=lax`, location.assign(`/${t === "overview" ? "" : t}`);
+}
+var bs = class extends H {
+	constructor(...e) {
+		super(...e), this.live = null, this.draft = null, this.error = "";
+	}
+	static {
+		this.properties = {
+			...H.properties,
+			live: { state: !0 },
+			draft: { state: !0 },
+			error: { state: !0 }
+		};
+	}
+	connectedCallback() {
+		super.connectedCallback(), this.load();
+	}
+	async load() {
+		try {
+			this.live = await q("/api/sites/live"), this.draft = { ...this.live.ids }, this.error = "";
+		} catch (e) {
+			this.error = e instanceof Error ? e.message : String(e);
+		}
+	}
+	get sites() {
+		return R()?.me()?.sites || [];
+	}
+	siteRow(e) {
+		let t = e.status === "active" ? e.demo ? "demo data" : "own data" : "setup not finished";
+		return h`<li class="m3-list-item">
+      <span class="m3-lead">${V("web")}</span>
+      <div class="m3-list-text"><div class="m3-list-headline">${e.name}${e.current ? ", shown now" : ""}</div>
+        <div class="m3-list-supporting">${[
+			e.domain,
+			t,
+			e.builtin ? "ships with the app" : ""
+		].filter(Boolean).join(" · ")}</div></div>
+      <span class="m3-row-actions">${this.rowActions(e)}</span>
+    </li>`;
+	}
+	rowActions(e) {
+		return e.current || e.status !== "active" ? _ : h`<md-text-button @click=${() => ys(e.id, "sites")}>Open</md-text-button>`;
+	}
+	listCard() {
+		return h`<section class="m3-card">${G("web", "Sites")}
+      <ul class="m3-list divided">${this.sites.map((e) => this.siteRow(e))}</ul>
+      <p class="m3-note">Each site keeps its own visits, goals, page mapping, tasks, personas and audit log. Accounts are shared:
+        under Users you can limit an account to some sites, with a role per site.</p></section>`;
+	}
+	liveCard() {
+		let e = this.sites.find((e) => e.current);
+		if (this.error) return h`<section class="m3-card m3-banner error">${V("circle-alert")}<p>${this.error}</p>
+      <md-text-button @click=${() => this.load()}>Try again</md-text-button></section>`;
+		let t = this.live, n = this.draft;
+		if (!t || !n) return h`<p class="m3-supporting">Loading…</p>`;
+		let r = JSON.stringify(n) !== JSON.stringify(t.ids), i = (e, t, r, i) => h`<label class="m3-field"><span>${t}</span>
+      <input .value=${n[e] || ""} placeholder=${r || ""} spellcheck="false" autocomplete="off" @input=${(t) => {
+			this.draft = {
+				...this.draft,
+				[e]: Y(t)
+			};
+		}}>
+      <span class="m3-field-hint">${r && !n[e] ? `From the server variables: ${r}` : i}</span></label>`, a = t.mouseflow, o = t.ga4;
+		return h`<section class="m3-card">${G("link", `Live sources for ${e?.name || "this site"}`)}
+      <p class="m3-body">Which Mouseflow website and which GA4 BigQuery export belong to this site. The accounts behind them (the Mouseflow e-mail
+        and API key, the Google credentials) stay in the server variables and are shared by all sites.</p>
+      <div class="m3-grid-3 m3-live-ids">
+        ${i("mouseflow_website", "Mouseflow website (id or domain)", a.from_server ? a.website : "", "As listed in Mouseflow, such as www.example.com")}
+        ${i("ga4_project", "GA4 BigQuery project", o.project && !t.ids.ga4_project ? o.project : "", "Leave empty to use GA4_BQ_PROJECT")}
+        ${i("ga4_dataset", "GA4 BigQuery dataset", o.from_server ? o.dataset : "", "Such as analytics_123456789")}
+      </div>
+      <ul class="m3-list dense">
+        <li class="m3-list-item"><span class="m3-lead ${a.configured ? "tone-positive" : ""}">${V(a.configured ? "circle-check" : "info")}</span>
+          <div class="m3-list-text"><div class="m3-list-headline">Mouseflow ${a.configured ? "is set up for this site" : "is not set up for this site"}</div>
+          ${a.credentials ? _ : h`<div class="m3-list-supporting">The server has no MOUSEFLOW_EMAIL and MOUSEFLOW_API_KEY yet.</div>`}</div></li>
+        <li class="m3-list-item"><span class="m3-lead ${o.configured ? "tone-positive" : ""}">${V(o.configured ? "circle-check" : "info")}</span>
+          <div class="m3-list-text"><div class="m3-list-headline">GA4 BigQuery ${o.configured ? "is set up for this site" : "is not set up for this site"}</div></div></li>
+      </ul>
+      ${r ? h`<div class="m3-actions"><md-text-button @click=${() => {
+			this.draft = { ...t.ids };
+		}}>Discard</md-text-button>
+        <md-filled-button @click=${() => this.saveLive()}>Save</md-filled-button></div>` : _}
+    </section>`;
+	}
+	async saveLive() {
+		try {
+			let e = await fetch("/api/sites/live", {
+				method: "PUT",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify(this.draft)
+			}), t = await e.json().catch(() => ({}));
+			if (!e.ok) throw Error(t.detail || `Something went wrong on the server (${e.status}). Try again`);
+			this.live = t, this.draft = { ...t.ids }, window.uxaUI?.snackbar("Saved. The next sync uses these sources.");
+		} catch (e) {
+			J("Could not save the live sources", e);
+		}
+	}
+	extra() {
+		return _;
+	}
+	headerAction() {
+		return _;
+	}
+	render() {
+		return h`${U("Sites", "Every website this app analyses. Switch between them with the site name in the top bar.", this.headerAction())}
+      ${this.extra()}
+      ${this.listCard()}
+      ${this.liveCard()}`;
+	}
+};
 // src/views/index.ts
-customElements.define("uxa-tracker", gs), window.uxaViews = {
+customElements.define("uxa-sites", bs), window.uxaViews = {
 	overview: "uxa-overview",
 	personas: "uxa-personas",
 	journeys: "uxa-journeys",
@@ -9138,12 +9342,13 @@ customElements.define("uxa-tracker", gs), window.uxaViews = {
 	alerts: "uxa-alerts",
 	releases: "uxa-releases",
 	backlog: "uxa-backlog",
-	tracker: "uxa-tracker"
+	tracker: "uxa-tracker",
+	sites: "uxa-sites"
 };
-var _s = window.uxa;
-if (_s && _s.data()) {
-	let e = _s.state();
-	_s.navigate(e.tab, e.scope);
+var xs = window.uxa;
+if (xs && xs.data()) {
+	let e = xs.state();
+	xs.navigate(e.tab, e.scope);
 }
 // src/main.ts
 i();

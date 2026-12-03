@@ -10,6 +10,10 @@ Sign-in is on when there is at least one account, or when UXA_ADMIN_EMAIL and UX
 are set: that account is created (or its password reset) as an admin at every start, so an admin can
 always get in, also on a fresh database. Without accounts the app stays open as before (local use).
 
+Several sites: an account sees every site with its role, unless it is limited to some sites
+(`sites`: {site id: role}). There it has the role given per site, never more than its own role; other
+sites stay hidden. Admins always have every site, since they manage the sites and the accounts.
+
 Passwords are stored as scrypt hashes. A signed-in browser holds an HttpOnly, SameSite=Lax cookie
 signed with HMAC-SHA256; changing a password or deactivating an account signs out its browsers.
 """
@@ -66,7 +70,33 @@ def check_password(pw: str, stored: str) -> bool:
 
 def public(u: dict) -> dict:
     """An account as the app may show it: never the password hash."""
-    return {k: u.get(k) for k in ("id", "email", "name", "role", "active", "created", "last_login")}
+    return {k: u.get(k) for k in ("id", "email", "name", "role", "active", "created", "last_login", "sites")}
+
+
+def site_role(u: Optional[dict], site: str) -> Optional[str]:
+    """The role this account has on one site, or None when the site is hidden from it."""
+    if not u:
+        return None
+    if u["role"] == "admin" or not u.get("sites"):
+        return u["role"]
+    r = u["sites"].get(site)
+    if r not in ROLES:
+        return None
+    return r if RANK[r] <= RANK[u["role"]] else u["role"]
+
+
+def clean_sites(sites, role: str) -> Optional[dict]:
+    """{site id: role} as stored: None means every site (and always for admins)."""
+    if role == "admin" or sites is None:
+        return None
+    if not isinstance(sites, dict) or not sites:
+        raise AuthError("Choose at least one site, or give the account every site.")
+    out = {}
+    for sid, r in sites.items():
+        if r not in ROLES or r == "admin":
+            raise AuthError("A role per site is viewer or editor.")
+        out[str(sid)[:40]] = r
+    return out
 
 
 @dataclass
@@ -100,7 +130,7 @@ class Accounts:
         if len(pw or "") < MIN_PASSWORD:
             raise AuthError(f"Use at least {MIN_PASSWORD} characters for the password.")
 
-    def create(self, email: str, name: str, role: str, password: str) -> dict:
+    def create(self, email: str, name: str, role: str, password: str, sites: Optional[dict] = None) -> dict:
         email = (email or "").strip().lower()
         if not EMAIL.match(email):
             raise AuthError("Enter a valid e-mail address.")
@@ -110,7 +140,7 @@ class Accounts:
             raise AuthError("An account with this e-mail address exists already.")
         self._check_password(password)
         u = {"id": secrets.token_hex(8), "email": email, "name": (name or "").strip()[:80] or email.split("@")[0],
-             "role": role, "active": True, "pw": hash_password(password), "pv": 1,
+             "role": role, "sites": clean_sites(sites, role), "active": True, "pw": hash_password(password), "pv": 1,
              "created": datetime.now(timezone.utc).isoformat(timespec="seconds"), "last_login": None}
         self._save(self.all() + [u])
         return u
@@ -127,6 +157,8 @@ class Accounts:
             new["name"] = str(changes["name"]).strip()[:80] or u["name"]
         if changes.get("role") is not None:
             new["role"] = changes["role"]
+        if "sites" in changes or new["role"] == "admin":
+            new["sites"] = clean_sites(changes.get("sites", new.get("sites")), new["role"])
         if changes.get("active") is not None:
             new["active"] = bool(changes["active"])
             if not new["active"]:
@@ -171,7 +203,7 @@ class Accounts:
         return self.by_id(u["id"])
 
     # ---------------------------------------------------------------- accounts kept in a variable
-    ENV_FIELDS = ("id", "email", "name", "role", "active", "pw", "pv", "created")
+    ENV_FIELDS = ("id", "email", "name", "role", "sites", "active", "pw", "pv", "created")
 
     def to_env(self) -> str:
         """All accounts as one line of JSON for the UXA_USERS variable: a way to keep accounts on a
@@ -196,6 +228,7 @@ class Accounts:
                 continue
             users.append({"id": str(x.get("id") or secrets.token_hex(8)), "email": email,
                           "name": str(x.get("name") or email.split("@")[0])[:80], "role": x["role"],
+                          "sites": x.get("sites") if isinstance(x.get("sites"), dict) and x["role"] != "admin" else None,
                           "active": bool(x.get("active", True)), "pw": x["pw"], "pv": int(x.get("pv") or 1),
                           "created": x.get("created"), "last_login": None})
             added += 1

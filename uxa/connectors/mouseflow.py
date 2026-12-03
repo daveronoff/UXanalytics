@@ -121,11 +121,14 @@ class MouseflowConnector:
         return all(os.environ.get(k) for k in ("MOUSEFLOW_EMAIL", "MOUSEFLOW_API_KEY", "MOUSEFLOW_WEBSITE_ID"))
 
     @classmethod
-    def from_env(cls, **kw) -> "MouseflowConnector":
-        if not cls.configured():
+    def from_env(cls, website: str = "", **kw) -> "MouseflowConnector":
+        """Credentials from the server variables; `website` (a site's own Mouseflow website) replaces
+        MOUSEFLOW_WEBSITE_ID, which belongs to the default site."""
+        website = website or os.environ.get("MOUSEFLOW_WEBSITE_ID", "")
+        if not (os.environ.get("MOUSEFLOW_EMAIL") and os.environ.get("MOUSEFLOW_API_KEY") and website):
             raise MouseflowError("Set MOUSEFLOW_EMAIL, MOUSEFLOW_API_KEY and MOUSEFLOW_WEBSITE_ID "
                                  "(and MOUSEFLOW_REGION=eu for EU accounts).")
-        return cls(os.environ["MOUSEFLOW_EMAIL"], os.environ["MOUSEFLOW_API_KEY"], os.environ["MOUSEFLOW_WEBSITE_ID"],
+        return cls(os.environ["MOUSEFLOW_EMAIL"], os.environ["MOUSEFLOW_API_KEY"], website,
                    region=os.environ.get("MOUSEFLOW_REGION", "eu"),
                    per_day=int(os.environ.get("MOUSEFLOW_PER_DAY", DEFAULT_PER_DAY)),
                    max_calls=int(os.environ.get("MOUSEFLOW_MAX_CALLS_PER_RUN", DEFAULT_MAX_CALLS_PER_RUN)), **kw)

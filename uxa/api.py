@@ -21,6 +21,8 @@ from .analysis.hypotheses import CARD_TEMPLATE, parse_cards
 from .connectors.demo import DEFAULT_SOURCES, DemoConnector, demo_resolver
 from .engine import Engine, Settings, start_daily_sync
 from . import auth, export, site_settings
+from . import sites as site_reg
+from .sites import Sites, current_site
 from .model import Consent, Event, RawSession
 
 log = logging.getLogger("uxa")
@@ -60,11 +62,14 @@ class NewUser(BaseModel):
     name: str = Field("", max_length=80)
     role: Literal["viewer", "editor", "admin"] = "viewer"
     password: str = Field(..., max_length=200)
+    sites: Optional[dict[str, Literal["viewer", "editor"]]] = None   # None: every site
 
 
 class UserChange(BaseModel):
     name: Optional[str] = Field(None, max_length=80)
     role: Optional[Literal["viewer", "editor", "admin"]] = None
+    sites: Optional[dict[str, Literal["viewer", "editor"]]] = None   # with all_sites=False: {site id: role}
+    all_sites: Optional[bool] = None
     active: Optional[bool] = None
     password: Optional[str] = Field(None, max_length=200)
 
@@ -102,22 +107,70 @@ class CollectRequest(BaseModel):
 
 
 UI_SECTIONS = {"overview", "personas", "journeys", "jobs", "pains", "trends", "marketing", "pages", "releases", "backlog", "tracker", "alerts", "assumptions", "orgs", "connectors",
-               "privacy", "goals", "page-mapping", "tasks-setup", "conversions", "users"}
+               "privacy", "goals", "page-mapping", "tasks-setup", "conversions", "users", "sites"}
 
 
-def create_app(engine: Engine | None = None) -> FastAPI:
+class _CurrentEngine:
+    """Stands in for the engine of the site the current request is about (see uxa/sites.py), so every
+    route below works on that site's data and setup without naming it."""
+
+    def __init__(self, sites: Sites):
+        self._sites = sites
+
+    def __getattr__(self, name: str):
+        return getattr(self._sites.engine(current_site.get()), name)
+
+
+def create_app(engine: Engine | None = None, sites: Sites | None = None) -> FastAPI:
+    """`engine`: use this engine for its site (tests); `sites`: the sites to serve (default: every site
+    in config/sites/ and in the data folder, each with its own engine, made when first needed)."""
     demo = os.environ.get("UXA_DEMO", "1") == "1"
-    if engine is None:
-        settings = Settings()
-        engine = Engine(settings, resolver=demo_resolver(settings.site) if demo else None)
-    eng = engine
+
+    def prepare(e: Engine) -> Engine:
+        """A site's engine, ready to serve: demo data built if it has some, daily sync started."""
+        if (demo and e.settings.has_demo and e.data_mode == "demo"
+                and (e.store.count() == 0 or e.store.get_kv("demo_version") != DEMO_VERSION)):
+            e.load_demo(e.store.get_kv("sources") or DEFAULT_SOURCES)
+            e.store.set_kv("demo_version", DEMO_VERSION)
+        e.sync_thread = start_daily_sync(e)
+        return e
+
+    def make_engine(info: site_reg.SiteInfo, is_default: bool) -> Engine:
+        if is_default:      # the first site keeps its database, its taxonomy and the server's connector variables
+            settings = Settings(site=info.id, taxonomy_path=os.environ.get("UXA_TAXONOMY") or str(info.dir / "taxonomy.yaml"))
+        else:
+            settings = Settings(site=info.id, taxonomy_path=str(info.dir / "taxonomy.yaml"),
+                                db_path=str(site_reg.data_dir() / f"uxa-{info.id}.sqlite"), env_connectors=False)
+        return prepare(Engine(settings, resolver=demo_resolver(info.id) if demo and settings.has_demo else None))
+
+    if sites is None:
+        if engine is None:
+            sites = Sites(make_engine=make_engine)
+        else:
+            db = engine.settings.db_path
+            sites = Sites(default=engine.settings.site, make_engine=make_engine,
+                          user_dir=Path(db).parent / "sites" if db != ":memory:" else None, user_sites=db != ":memory:")
+    elif sites._make is None:
+        sites._make = make_engine
+    if engine is not None:
+        sites.add_engine(engine.settings.site, prepare(engine))
+    default_eng = sites.engine(sites.default)
+    for sid in sites.ids():                 # every site's daily sync runs, whether or not someone opens it
+        if sid != sites.default:
+            try:
+                sites.engine(sid)
+            except Exception as e:          # one broken site must not keep the others from starting
+                log.warning("Site %s could not start: %s", sid, e)
+    eng = _CurrentEngine(sites)
     admin_token = os.environ.get("UXA_ADMIN_TOKEN")
     app = FastAPI(title="UX Analytics", version="0.1.0",
                   description="User-centred, GDPR-first analytics: personas, journeys, JTBD, pains.")
-    app.state.engine = eng
+    app.state.engine = default_eng
+    app.state.sites = sites
 
     # ------------------------------------------------------------------ accounts and sign-in
-    accounts = auth.Accounts(eng.store, auth.session_secret(eng.settings.secret),
+    # accounts are shared by all sites and live in the default site's database, where they always were
+    accounts = auth.Accounts(default_eng.store, auth.session_secret(default_eng.settings.secret),
                              float(os.environ.get("UXA_SESSION_DAYS", "7")))
     if os.environ.get("UXA_USERS"):
         try:
@@ -140,8 +193,9 @@ def create_app(engine: Engine | None = None) -> FastAPI:
                 u = getattr(request.state, "user", None)
                 if u is None:
                     raise HTTPException(401, "Sign in first.")
-                if auth.RANK[u["role"]] < auth.RANK[role]:
-                    raise HTTPException(403, f"Your role ({auth.ROLE_LABEL[u['role']]}) can't do this. "
+                have = auth.site_role(u, current_site.get() or sites.default) or "viewer"
+                if auth.RANK[have] < auth.RANK[role]:
+                    raise HTTPException(403, f"Your role ({auth.ROLE_LABEL[have]}) can't do this. "
                                              f"It needs {auth.ROLE_LABEL[role].lower()} rights: ask an admin.")
                 return
             if not admin_token:
@@ -177,11 +231,48 @@ def create_app(engine: Engine | None = None) -> FastAPI:
                 if origin and urlsplit(origin).netloc != host:
                     return JSONResponse({"detail": "This request came from another site."}, status_code=403)
         request.state.user = user
-        token = auth.current_user.set(user)
+        # which site: header, then ?site=, then the switcher's cookie; only sites this account may open
+        path = request.url.path
+        asked = request.headers.get(site_reg.HEADER) or request.query_params.get("site")
+        wanted = asked or request.cookies.get(site_reg.COOKIE)
+        active = [s.id for s in sites.all() if s.status == "active"]
+        mine = active if not accounts.enabled or user is None else [s for s in active if auth.site_role(user, s)]
+        if wanted in mine:
+            sid = wanted
+        elif asked and path.startswith("/api/") and not _is_open(path):
+            return JSONResponse({"detail": f"There is no site “{asked[:40]}” you can open."}, status_code=404)
+        elif sites.default in mine:
+            sid = sites.default
+        elif mine:
+            sid = mine[0]
+        elif path.startswith("/api/") and not _is_open(path) and path != "/api/auth/logout":
+            return JSONResponse({"detail": "Your account has no site to open yet. Ask an admin to give you one."}, status_code=403)
+        else:
+            sid = sites.default
+        request.state.site = sid
+        token, site_token = auth.current_user.set(user), current_site.set(sid)
         try:
-            return await call_next(request)
+            response = await call_next(request)
         finally:
             auth.current_user.reset(token)
+            current_site.reset(site_token)
+        # a link with ?site= opens that site and keeps it chosen
+        if request.method == "GET" and request.query_params.get("site") == sid and not path.startswith("/api/"):
+            secure = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
+            response.set_cookie(site_reg.COOKIE, sid, max_age=400 * 86400, samesite="lax", secure=secure, path="/")
+        return response
+
+    def my_sites(request: Request) -> list[dict]:
+        """The sites this account can open, each with its role there."""
+        u = getattr(request.state, "user", None)
+        out = []
+        for s in sites.all():
+            role = (auth.site_role(u, s.id) if accounts.enabled and u else ("admin" if not admin_token else "viewer"))
+            if s.status != "active" and role != "admin":
+                continue
+            if role:
+                out.append({**s.public(), "role": role, "current": s.id == getattr(request.state, "site", None)})
+        return out
 
     def _cookie(response: Response, request: Request, value: str, max_age: int) -> None:
         secure = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
@@ -223,11 +314,34 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     @app.get("/api/auth/me")
     def me(request: Request) -> dict:
         u = getattr(request.state, "user", None)
+        site, mine = getattr(request.state, "site", sites.default), my_sites(request)
         if not accounts.enabled:
             return {"enabled": False, "user": {"name": "Local", "role": "admin" if not admin_token else "viewer"},
-                    "roles": auth.ROLE_HINT}
-        return {"enabled": True, "user": auth.public(u) if u else None, "roles": auth.ROLE_HINT,
+                    "roles": auth.ROLE_HINT, "site": site, "sites": mine}
+        pub = auth.public(u) if u else None
+        if pub:     # the role on the site being looked at (an account limited to sites may have less there)
+            pub = {**pub, "account_role": pub["role"], "role": auth.site_role(u, site) or "viewer"}
+        return {"enabled": True, "user": pub, "roles": auth.ROLE_HINT, "site": site, "sites": mine if u else [],
                 "persistent": persistent, "bootstrap_admin": (boot_email or "").lower() or None}
+
+    # ------------------------------------------------------------------ sites
+    @app.get("/api/sites")
+    def list_sites(request: Request) -> dict:
+        """The sites this account can open; the one this request is about has current=true."""
+        return {"sites": my_sites(request), "default": sites.default}
+
+    @app.get("/api/sites/live", dependencies=[Depends(need("admin"))])
+    def get_live_ids() -> dict:
+        """Which Mouseflow website and GA4 BigQuery dataset belong to the current site."""
+        return eng.live_connections()
+
+    @app.put("/api/sites/live", dependencies=[Depends(need("admin"))])
+    def put_live_ids(body: dict = Body(...)) -> dict:
+        """{mouseflow_website?, ga4_project?, ga4_dataset?}; an empty value goes back to the server variables."""
+        try:
+            return eng.set_live_ids({k: body[k] for k in body})
+        except ValueError as e:
+            raise HTTPException(400, str(e))
 
     @app.post("/api/auth/password")
     def change_password(request: Request, body: PasswordChange) -> dict:
@@ -246,6 +360,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     @app.get("/api/users", dependencies=[Depends(need("admin"))])
     def list_users() -> dict:
         return {"users": [auth.public(u) for u in accounts.all()], "roles": auth.ROLE_HINT,
+                "sites": [{"id": s.id, "name": s.name} for s in sites.all() if s.status == "active"],
                 "persistent": persistent, "env_up_to_date": persistent or _env_up_to_date(accounts.to_env()),
                 "bootstrap_admin": (boot_email or "").lower() or None}
 
@@ -265,7 +380,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     @app.post("/api/users", dependencies=[Depends(need("admin"))])
     def add_user(body: NewUser) -> dict:
         try:
-            u = accounts.create(body.email, body.name, body.role, body.password)
+            u = accounts.create(body.email, body.name, body.role, body.password, sites=body.sites)
         except auth.AuthError as e:
             raise HTTPException(400, str(e))
         eng.store.audit("user_added", {"account": u["email"], "role": u["role"]})
@@ -274,11 +389,18 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     @app.patch("/api/users/{uid}", dependencies=[Depends(need("admin"))])
     def change_user(uid: str, body: UserChange, request: Request) -> dict:
         actor = getattr(request.state, "user", None) or {}
+        changes = body.model_dump(exclude_none=True)
+        if changes.pop("all_sites", None):
+            changes["sites"] = None
+        if "sites" in changes and changes["sites"] is not None:
+            unknown = set(changes["sites"]) - set(sites.ids())
+            if unknown:
+                raise HTTPException(400, f"There is no site “{sorted(unknown)[0]}”.")
         try:
-            u = accounts.update(uid, actor.get("id"), **body.model_dump(exclude_none=True))
+            u = accounts.update(uid, actor.get("id"), **changes)
         except auth.AuthError as e:
             raise HTTPException(400, str(e))
-        eng.store.audit("user_changed", {"account": u["email"], **{k: v for k, v in body.model_dump(exclude_none=True).items()
+        eng.store.audit("user_changed", {"account": u["email"], **{k: v for k, v in changes.items()
                                                                     if k != "password"},
                                          **({"password": "reset"} if body.password else {})})
         return auth.public(u)
@@ -328,10 +450,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def healthz() -> dict:
         return {"ok": True}
 
-    if demo and eng.data_mode == "demo" and (eng.store.count() == 0 or eng.store.get_kv("demo_version") != DEMO_VERSION):
-        eng.load_demo(eng.store.get_kv("sources") or DEFAULT_SOURCES)
-        eng.store.set_kv("demo_version", DEMO_VERSION)
-    app.state.sync_thread = start_daily_sync(eng)
+    app.state.sync_thread = getattr(default_eng, "sync_thread", None)
 
 
     # ------------------------------------------------------------------ read (cohort-level only)
@@ -428,7 +547,10 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     @app.delete("/api/uploads", dependencies=[Depends(need("admin"))])
     def back_to_demo() -> dict:
         """Remove all uploaded data and go back to the demo data."""
-        return {"ingest": eng.reset_to_demo()}
+        try:
+            return {"ingest": eng.reset_to_demo()}
+        except ValueError as e:
+            raise HTTPException(400, str(e))
 
     # ------------------------------------------------------------------ sync, drafts, continuity
 
@@ -656,13 +778,17 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         o = req.options
         if req.source == "demo":
             from .connectors.demo import DemoConnector
+            if not eng.settings.has_demo:
+                raise HTTPException(400, "This site has no demo data.")
             conn = DemoConnector(eng.settings.site, visitors=o.get("visitors"), seed=int(o.get("seed", 42)))
         elif req.source == "mouseflow":
             return eng.sync_mouseflow("api")
         elif req.source == "ga4":
             from .connectors.ga4 import GA4BigQueryConnector
-            conn = GA4BigQueryConnector(o.get("project") or os.environ["GA4_BQ_PROJECT"],
-                                        o.get("dataset") or os.environ["GA4_BQ_DATASET"])
+            project, dataset = eng.ga4_dataset() or ("", "")
+            if not (o.get("project") or project) or not (o.get("dataset") or dataset):
+                raise HTTPException(400, "This site has no GA4 BigQuery dataset: set it in Setup › Connectors.")
+            conn = GA4BigQueryConnector(o.get("project") or project, o.get("dataset") or dataset)
         else:
             from .connectors.file import FileConnector
             conn = FileConnector(o["path"], name=o.get("name", "file"))

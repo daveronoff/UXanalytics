@@ -58,7 +58,7 @@ function S() {
 }
 // Tabs whose content doesn't change with the persona: the scope bar is hidden there.
 // Setup sections only the roles that may change them can open (the server checks every change too).
-const TAB_ROLE = { connectors: "admin", privacy: "admin", users: "admin", alerts: "admin", tracker: "admin", goals: "editor", "page-mapping": "editor", "tasks-setup": "editor" };
+const TAB_ROLE = { sites: "admin", connectors: "admin", privacy: "admin", users: "admin", alerts: "admin", tracker: "admin", goals: "editor", "page-mapping": "editor", "tasks-setup": "editor" };
 const UNSCOPED_TABS = new Set(["orgs", "connectors", "privacy", "goals", "page-mapping", "tasks-setup", "users", "alerts", "releases", "tracker"]);
 const scoped = () => !UNSCOPED_TABS.has(currentTab);
 function scopeName() { const p = scope !== "all" && persona(scope); return p ? `${p.alias}, ${p.title}` : "All visitors"; }

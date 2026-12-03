@@ -2,6 +2,8 @@
 // (insight cards with lists), and beside it the persona groups as a list to focus on.
 import "@material/web/button/filled-button.js";
 import { html, nothing } from "lit";
+import "@material/web/button/text-button.js";
+import { legacy } from "../legacy";
 import { LightView, cardHead, exportMenu, filterRow, h, icon, pageHeader, periodLine, raw, statRow, type Data } from "./ui";
 
 export function periodStats(d: Data, open?: (tab: string) => void) {
@@ -74,6 +76,11 @@ export class UxaOverview extends LightView {
     return html`
       ${pageHeader("Overview", periodLine(d), exportMenu(this, "overview", "Print the report or save it as PDF"), filterRow(this, "overview"))}
       ${p ? this.personaBanner(p) : nothing}
+      ${d.has_demo === false && !d.metrics?.visitors && !d.personas?.length ? html`<section class="m3-card m3-banner tonal">${icon("database")}
+        <p><strong>No visits for this site yet.</strong> ${legacy()?.can("admin")
+          ? "Upload an export from Google Analytics or Mouseflow, or set up a live source. Every page fills in once there is data."
+          : "An admin needs to connect a data source first. Every page fills in once there is data."}</p>
+        ${legacy()?.can("admin") ? html`<md-text-button @click=${() => this.go("connectors", "all")}>Open connectors</md-text-button>` : nothing}</section>` : nothing}
       ${periodStats(d, (tab) => this.go(tab))}
       <div class="m3-feed ${p ? "single" : ""}">
         <div class="m3-feed-main">${insightCards(d.insights)}</div>

@@ -10,6 +10,30 @@ import { LightView, cardHead, h, icon, pageHeader, type Data } from "./ui";
 import { failed, getJson, val } from "./settings-ui";
 
 const ROLE_LABEL: Record<string, string> = { viewer: "Viewer", editor: "Editor", admin: "Admin" };
+type SiteMap = Record<string, string> | null;
+
+/** Which sites an account may open: all of them, or some, each with a role up to the account's own. */
+function siteAccess(sites: Data[], value: SiteMap, role: string, onChange: (v: SiteMap) => void) {
+  if (role === "admin") return html`<p class="m3-note m3-site-access">Admins always have every site.</p>`;
+  const some = value !== null, roles = role === "editor" ? ["viewer", "editor"] : ["viewer"];
+  const toggle = (id: string, on: boolean) => { const v = { ...(value || {}) }; if (on) v[id] = role; else delete v[id]; onChange(v); };
+  return html`<fieldset class="m3-site-access"><legend>Sites</legend>
+    <label class="m3-pick"><input type="radio" .checked=${!some} @change=${() => onChange(null)}> Every site, as ${ROLE_LABEL[role].toLowerCase()}</label>
+    <label class="m3-pick"><input type="radio" .checked=${some} @change=${() => onChange(value || {})}> Only these sites</label>
+    ${some ? html`<ul class="m3-site-picks">${sites.map((s) => html`<li>
+      <label class="m3-pick"><input type="checkbox" .checked=${!!value![s.id]} @change=${(e: Event) => toggle(s.id, (e.target as HTMLInputElement).checked)}> ${s.name}</label>
+      ${value![s.id] && roles.length > 1 ? html`<label class="m3-field bare"><span class="sr-only">Role on ${s.name}</span>
+        <select @change=${(e: Event) => onChange({ ...value, [s.id]: val(e) })}>${roles.map((r) => html`<option value=${r} ?selected=${value![s.id] === r}>${ROLE_LABEL[r]}</option>`)}</select></label>` : nothing}
+    </li>`)}</ul>` : nothing}
+  </fieldset>`;
+}
+
+function siteSummary(sites: Data[], u: Data): string {
+  if (sites.length < 2) return "";
+  if (u.role === "admin" || !u.sites) return "every site";
+  const name = (id: string) => sites.find((s) => s.id === id)?.name || id;
+  return Object.entries(u.sites as Record<string, string>).map(([id, r]) => `${name(id)} (${ROLE_LABEL[r].toLowerCase()})`).join(", ");
+}
 
 async function send(method: string, url: string, body?: Data): Promise<Data> {
   const r = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
@@ -19,11 +43,13 @@ async function send(method: string, url: string, body?: Data): Promise<Data> {
 }
 
 export class UxaUsers extends LightView {
-  static properties = { ...LightView.properties, list: { state: true }, error: { state: true }, adding: { state: true }, reset: { state: true } };
+  static properties = { ...LightView.properties, list: { state: true }, error: { state: true }, adding: { state: true }, reset: { state: true }, access: { state: true } };
   list: Data = null;
   error = "";
   adding: Data = null;
   reset: string | null = null;
+  /** the account whose sites are being chosen, with the choice so far */
+  access: { id: string; sites: SiteMap } | null = null;
 
   connectedCallback() { super.connectedCallback(); this.load(); }
   private async load() {
@@ -46,6 +72,7 @@ export class UxaUsers extends LightView {
         ${Object.entries(ROLE_LABEL).map(([k, l]) => html`<option value=${k} ?selected=${a.role === k}>${l}</option>`)}</select></label>
       <label class="m3-field"><span>First password, at least 10 characters</span><input type="text" required minlength="10" autocomplete="off" spellcheck="false"
         .value=${a.password} @input=${(e: Event) => set({ password: val(e) })}></label>
+      ${(this.list?.sites || []).length > 1 ? siteAccess(this.list.sites, a.sites ?? null, a.role, (v) => set({ sites: v })) : nothing}
       <p class="m3-note">Send the password to the person yourself, for example in person or by phone. They can change it in the account menu after signing in.</p>
       <div class="m3-actions"><md-text-button type="button" @click=${() => { this.adding = null; }}>Cancel</md-text-button>
         <md-filled-tonal-button type="submit">Add account</md-filled-tonal-button></div>
@@ -58,7 +85,14 @@ export class UxaUsers extends LightView {
     return html`<li class="m3-list-item m3-user-row ${u.active ? "" : "off"}">
       <span class="m3-lead"><span class="m3-initial" aria-hidden="true">${(u.name || u.email)[0].toUpperCase()}</span></span>
       <div class="m3-list-text"><div class="m3-list-headline">${u.name}${self ? " (you)" : ""}${u.active ? "" : ", turned off"}</div>
-        <div class="m3-list-supporting">${u.email}${u.email === boot ? ", set on the server" : ""} · ${u.last_login ? `last signed in ${H.fmtDateTime(u.last_login)}` : "never signed in"}</div>
+        <div class="m3-list-supporting">${u.email}${u.email === boot ? ", set on the server" : ""} · ${u.last_login ? `last signed in ${H.fmtDateTime(u.last_login)}` : "never signed in"}${
+          siteSummary(this.list.sites || [], u) ? html`<br>Sites: ${siteSummary(this.list.sites, u)}` : nothing}</div>
+        ${this.access?.id === u.id ? html`<form class="m3-access-form" @submit=${(e: Event) => { e.preventDefault();
+            const v = this.access!.sites;
+            change(v === null ? { all_sites: true } : { sites: v }, `Sites changed for ${u.email}`).then((ok) => { if (ok) this.access = null; }); }}>
+          ${siteAccess(this.list.sites, this.access!.sites, u.role, (v) => { this.access = { id: u.id, sites: v }; })}
+          <div class="m3-actions"><md-text-button type="button" @click=${() => { this.access = null; }}>Cancel</md-text-button>
+            <md-filled-tonal-button type="submit">Save sites</md-filled-tonal-button></div></form>` : nothing}
         ${this.reset === u.id ? html`<form class="m3-inline-form" @submit=${(e: Event) => { e.preventDefault();
             const pw = (e.target as HTMLFormElement).querySelector("input")!.value;
             change({ password: pw }, `New password set for ${u.email}`).then((ok) => { if (ok) this.reset = null; }); }}>
@@ -70,6 +104,8 @@ export class UxaUsers extends LightView {
         <select ?disabled=${self} @change=${(e: Event) => change({ role: val(e) }, `${u.email} is now ${ROLE_LABEL[val(e)].toLowerCase()}`)}>
           ${Object.entries(ROLE_LABEL).map(([k, l]) => html`<option value=${k} ?selected=${u.role === k}>${l}</option>`)}</select></label>
       <span class="m3-row-actions">
+        ${(this.list.sites || []).length > 1 && u.role !== "admin" ? html`<md-icon-button aria-label=${`Choose the sites ${u.email} can open`} title="Choose sites"
+          @click=${() => { this.access = { id: u.id, sites: u.sites ?? null }; }}>${icon("web")}</md-icon-button>` : nothing}
         <md-icon-button aria-label=${`Set a new password for ${u.email}`} title="Set a new password" @click=${() => { this.reset = u.id; }}>${icon("key")}</md-icon-button>
         ${self ? nothing : html`<md-icon-button aria-label=${u.active ? `Turn off ${u.email}` : `Turn on ${u.email}`} title=${u.active ? "Turn off" : "Turn on"}
           @click=${() => change({ active: !u.active }, u.active ? `${u.email} can't sign in any more` : `${u.email} can sign in again`)}>${icon(u.active ? "ban" : "check")}</md-icon-button>
@@ -116,7 +152,7 @@ export class UxaUsers extends LightView {
     return html`${head}
       ${l.persistent ? nothing : this.keepCard(l)}
       <section class="m3-card">${cardHead("user-cog", "Accounts", !this.adding ? html`<md-filled-tonal-button class="m3-head-action"
-          @click=${() => { this.adding = { email: "", name: "", role: "viewer", password: "" }; }}><span slot="icon">${icon("user-plus")}</span>Add account</md-filled-tonal-button>` : nothing)}
+          @click=${() => { this.adding = { email: "", name: "", role: "viewer", password: "", sites: null }; }}><span slot="icon">${icon("user-plus")}</span>Add account</md-filled-tonal-button>` : nothing)}
         ${this.adding ? this.addForm() : nothing}
         <ul class="m3-list divided">${l.users.map((u: Data) => this.user(u, me.user, l.bootstrap_admin))}</ul>
       </section>

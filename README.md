@@ -200,6 +200,30 @@ Mouseflow recordings join their GA4 visit through the GA client id. Set it as th
 after each pull, how many recordings carried the id and how many were joined to a GA4 visit. Joining
 needs GA4 visits in the app (BigQuery export or an uploaded GA4 export).
 
+## Several sites
+
+One app can analyse several websites. Each site has its own data (a separate database,
+`uxa-<site>.sqlite`, next to the others), its own setup (connectors, goals, page mapping, tasks,
+personas) and its own audit log. The site name in the top bar switches between them; admins manage
+them in **Setup › Sites**.
+
+- **Where sites come from.** `config/sites/<id>/` ships with the app (Miltenyi Biotec, the default
+  site, set by `UXA_SITE`). Sites added in the app live in `<data folder>/sites/<id>/`, so on Railway
+  they sit on the same volume as the databases (`UXA_DATA_DIR` overrides the folder).
+- **Existing data stays where it is.** The default site keeps `uxa-miltenyi.sqlite`, and the accounts
+  stay in it too: they are shared by all sites. Nothing is migrated or copied.
+- **Live sources per site.** The Mouseflow e-mail and API key and the Google credentials are server
+  variables shared by all sites. Which Mouseflow website and which GA4 BigQuery dataset belong to a
+  site is set per site in Setup › Sites. The default site also takes `MOUSEFLOW_WEBSITE_ID` and
+  `GA4_BQ_DATASET` from the server, as before. Sites without demo data start empty until you upload an
+  export or a live source syncs.
+- **Access per site.** Under Setup › Users an account can be limited to some sites, with a role per
+  site (never more than its own role). It doesn't see the other sites at all. Admins always have
+  every site.
+- **API.** Every route works on the site the request is about: the `X-UXA-Site` header, the `site`
+  query parameter or the `uxa_site` cookie, in that order (default: the default site). A link with
+  `?site=<id>` opens that site and keeps it chosen.
+
 ## Accounts and roles
 
 Sign-in is on as soon as there is one account. Three roles, each including the one before:
