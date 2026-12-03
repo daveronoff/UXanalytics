@@ -220,6 +220,17 @@ them in **Setup › Sites**.
 - **Access per site.** Under Setup › Users an account can be limited to some sites, with a role per
   site (never more than its own role). It doesn't see the other sites at all. Admins always have
   every site.
+- **Adding a site (Setup › Sites › Add site).** Enter the name, domain and sitemap. The server reads
+  the sitemap (an index and gzip work too; or paste a page list), then gives you one commented YAML
+  template (`uxa/site_setup.py`, also at `/api/sites/template`) and a prompt with the site's page
+  list. Paste the prompt into Claude, Gemini or ChatGPT: the app itself makes no AI calls. Paste or
+  upload the answer; the app checks it, explains mistakes in plain words, shows how many pages each
+  topic matches and which pages get no topic, and starts the site once the file passes. The file is
+  split into the site's `taxonomy.yaml` and `personas.yaml`.
+- **Editing later.** Every site, Miltenyi included, can download its setup file, change it and upload
+  a new version. Every version is kept and can be used again. A shipped site's changed setup is kept in
+  the data folder; the shipped files stay untouched. Once visits come in, "Pages without a topic" lists
+  visited and sitemap pages no rule covers and gives a follow-up prompt that asks the AI to add rules.
 - **API.** Every route works on the site the request is about: the `X-UXA-Site` header, the `site`
   query parameter or the `uxa_site` cookie, in that order (default: the default site). A link with
   `?site=<id>` opens that site and keeps it chosen.

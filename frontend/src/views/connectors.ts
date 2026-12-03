@@ -45,7 +45,7 @@ export class UxaConnectors extends LightView {
     const connected = cs.filter((c) => c.status === "connected").length;
     return html`
       ${pageHeader("Connectors", `${connected} of ${cs.length} connected. Google Analytics is the base; each further source makes specific assumptions more certain.`)}
-      ${d.has_demo === false ? html`<section class="m3-card m3-banner tonal">${icon("database")}<p>${d.metrics?.visitors
+      ${d.has_demo === false ? html`<section class="m3-card m3-banner">${icon("database")}<p>${d.metrics?.visitors
           ? html`<strong>You're looking at this site's own data.</strong> Upload more files below, or set up a live source under Setup › Sites.`
           : html`<strong>This site has no data yet.</strong> Upload an export from Google Analytics or Mouseflow below, or set up a live source
             under Setup › Sites. The first day with data fills every page.`}</p></section>`

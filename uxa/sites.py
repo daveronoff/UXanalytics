@@ -73,6 +73,7 @@ class SiteInfo:
     domain: str = ""
     created: Optional[str] = None
     status: str = "active"        # "active", or "draft" while its setup file is not checked yet
+    overridden: bool = False      # a shipped site whose setup was replaced in the app (kept in the data folder)
 
     @property
     def has_demo(self) -> bool:
@@ -80,7 +81,7 @@ class SiteInfo:
 
     def public(self) -> dict:
         return {"id": self.id, "name": self.name or self.id, "domain": self.domain, "builtin": self.builtin,
-                "status": self.status, "demo": self.has_demo, "created": self.created}
+                "status": self.status, "demo": self.has_demo, "created": self.created, "overridden": self.overridden}
 
 
 def _read_info(d: Path, builtin: bool) -> Optional[SiteInfo]:
@@ -138,7 +139,14 @@ class Sites:
         for root, builtin in ((self.builtin_dir, True), (self.user_dir, False)):
             if root and root.is_dir():
                 for d in sorted(root.iterdir()):
-                    if d.is_dir() and d.name not in found:
+                    if not d.is_dir():
+                        continue
+                    if d.name in found:          # a shipped site whose setup was changed in the app
+                        info = _read_info(d, True)
+                        if info and info.status == "active":
+                            info.overridden = True
+                            found[d.name] = info
+                    else:
                         info = _read_info(d, builtin)
                         if info:
                             found[d.name] = info
@@ -190,12 +198,33 @@ class Sites:
         info = self.info(sid)
         if info is None:
             raise SiteError(f"There is no site “{sid}”.")
-        if info.builtin:
-            raise SiteError("This site ships with the app; its files can't be changed here.")
+        if info.builtin and not info.overridden:
+            info = self.writable(sid)
         p = info.dir / META
         meta = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
         meta.update({k: v for k, v in changes.items() if v is not None})
         p.write_text(json.dumps(meta, indent=2), encoding="utf-8")
+        self.invalidate()
+        return self.info(sid)
+
+    def writable(self, sid: str) -> SiteInfo:
+        """The site's folder in the data folder. A shipped site gets a copy of its files there first, which
+        from then on replaces the shipped ones (the shipped files stay as they are)."""
+        info = self.info(sid)
+        if info is None:
+            raise SiteError(f"There is no site “{sid}”.")
+        if not info.builtin or info.overridden:
+            return info
+        if self.user_dir is None:
+            raise SiteError("This site's setup can't be changed here: this app has no folder for its data.")
+        import shutil
+        d = self.user_dir / sid
+        d.mkdir(parents=True, exist_ok=True)
+        for f in ("taxonomy.yaml", "personas.yaml", "demo.yaml"):
+            if (info.dir / f).exists() and not (d / f).exists():
+                shutil.copy2(info.dir / f, d / f)
+        (d / META).write_text(json.dumps({"name": info.name, "domain": info.domain, "status": "active",
+                                          "created": info.created}, indent=2), encoding="utf-8")
         self.invalidate()
         return self.info(sid)
 
@@ -207,6 +236,8 @@ class Sites:
         if self.user_dir is None:
             raise SiteError("Sites can't be added here: this app has no folder for its data.")
         sid = sid or slug(domain or name)
+        if sid in ("live", "template", "new"):      # taken by the app's own addresses (/api/sites/live, /sites/new)
+            sid += "-site"
         if not ID.match(sid):
             raise SiteError("Use lower-case letters, digits and hyphens for the site's short name.")
         base, n = sid, 2
