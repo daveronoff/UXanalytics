@@ -347,7 +347,7 @@ class Engine:
                         "from_server": not ids["ga4_dataset"] and bool(self._env("GA4_BQ_DATASET"))}}
 
     def mouseflow_status(self) -> dict:
-        from .connectors.mouseflow import MONTHLY_QUOTA
+        from .connectors.mouseflow import MONTHLY_QUOTA, per_day_from_env
         st = self.store.get_kv("mouseflow_sync", {}) or {}
         month = self.clock().strftime("%Y-%m")
         return {"configured": self.mf_configured(), "region": os.environ.get("MOUSEFLOW_REGION", "eu"),
@@ -355,7 +355,7 @@ class Engine:
                 "progress": self._mf_progress,
                 "website": st.get("website"), "last": st.get("last"), "backfilled": bool(st.get("backfilled")),
                 "calls_this_month": (st.get("calls") or {}).get(month, 0), "monthly_quota": MONTHLY_QUOTA,
-                "per_day": int(os.environ.get("MOUSEFLOW_PER_DAY", 200))}
+                "per_day": per_day_from_env(), "pending": st.get("pending")}
 
     def _count_calls(self, st: dict, n: int) -> None:
         month = self.clock().strftime("%Y-%m")
@@ -388,34 +388,59 @@ class Engine:
         return {"started": True, "running": True}
 
     def sync_mouseflow(self, trigger: str = "manual", connector=None) -> dict:
-        """Pull sampled recordings from the Mouseflow API: the last MOUSEFLOW_BACKFILL_DAYS on the
-        first run, then the last 2 days (idempotent, so overlapping days are harmless)."""
-        from .connectors.mouseflow import DEFAULT_BACKFILL_DAYS, MouseflowConnector, MouseflowError
+        """Pull recordings from the Mouseflow API: the last MOUSEFLOW_BACKFILL_DAYS on the first run,
+        then the last 2 days (idempotent, so overlapping days are harmless). When a run reaches its call
+        budget, the days it couldn't finish are kept in `pending` and the next runs carry on with them."""
+        from .connectors.mouseflow import DEFAULT_BACKFILL_DAYS, MONTHLY_QUOTA, MouseflowError
         started = datetime.now(timezone.utc)
         st = self.store.get_kv("mouseflow_sync", {}) or {}
-        days = 2 if st.get("backfilled") else int(os.environ.get("MOUSEFLOW_BACKFILL_DAYS", DEFAULT_BACKFILL_DAYS))
+        today = self.clock().date()
+        if st.get("backfilled"):
+            ranges = [(today - timedelta(days=1), today)]
+            if st.get("pending"):
+                ranges.append((date.fromisoformat(st["pending"]["since"]), date.fromisoformat(st["pending"]["until"])))
+        else:
+            back = int(os.environ.get("MOUSEFLOW_BACKFILL_DAYS", DEFAULT_BACKFILL_DAYS))
+            ranges = [(today - timedelta(days=back - 1), today)]
+        days = sum((u - f).days + 1 for f, u in ranges)
         conn = None
         first_own = self.data_mode != "uploaded"
         try:
             conn = connector or self.mf_connector()
-            today = self.clock().date()
+            used = (st.get("calls") or {}).get(self.clock().strftime("%Y-%m"), 0)
+            if hasattr(conn, "max_calls"):            # never eat into the last 1,000 calls of the month
+                conn.max_calls = max(0, min(conn.max_calls, MONTHLY_QUOTA - 1000 - used))
             self._mf_progress = {"step": "fetching", "days_done": 0, "days": days, "recordings": 0}
-
-            def progress(done: int, total: int, n: int) -> None:
-                self._mf_progress = {"step": "fetching", "days_done": done, "days": total, "recordings": n}
-            try:
-                recs = conn.fetch_records(today - timedelta(days=days - 1), today, progress=progress)
-            except TypeError:                          # a connector without progress reporting
-                recs = conn.fetch_records(today - timedelta(days=days - 1), today)
+            recs: list[dict] = []
+            pending = None
+            offset = 0
+            for i, (since, until) in enumerate(ranges):
+                def progress(done: int, total: int, n: int, offset=offset, before=len(recs)) -> None:
+                    self._mf_progress = {"step": "fetching", "days_done": offset + done, "days": days, "recordings": before + n}
+                try:
+                    recs += conn.fetch_records(since, until, progress=progress)
+                except TypeError:                      # a connector without progress reporting
+                    recs += conn.fetch_records(since, until)
+                stop = getattr(conn, "incomplete_from", None)
+                if stop:                               # the budget ran out: this day and everything older waits
+                    pending = {"since": min(f for f, _ in ranges[i:]).isoformat(), "until": stop.isoformat()}
+                    break
+                offset += (until - since).days + 1
             self._mf_progress = {"step": "analysing", "days_done": days, "days": days, "recordings": len(recs)}
             summary = self._ingest_mouseflow(recs)
             if first_own:
                 self.backfill_continuity()
             st["backfilled"] = True
+            st["pending"] = pending
             if getattr(conn, "site", None):
                 st["website"] = conn.site
+            totals, pulled = getattr(conn, "day_totals", {}) or {}, getattr(conn, "day_pulled", {}) or {}
+            complete = [d for d in pulled if not (pending and pending["since"] <= d <= pending["until"])]
+            coverage = {"reported": sum(totals.get(d, 0) for d in complete), "pulled": sum(pulled[d] for d in complete),
+                        "sample": getattr(conn, "per_day", 0) or None} if complete else None
             entry = {"at": started.isoformat(), "trigger": trigger, "ok": True, "days": days, **summary,
-                     "calls": conn.calls, "seconds": round((datetime.now(timezone.utc) - started).total_seconds(), 1)}
+                     "calls": conn.calls, "coverage": coverage, "pending": pending,
+                     "seconds": round((datetime.now(timezone.utc) - started).total_seconds(), 1)}
         except MouseflowError as e:
             entry = {"at": started.isoformat(), "trigger": trigger, "ok": False, "error": str(e)[:200], "detail": e.detail[:1000]}
         except Exception as e:                       # a failed sync must not take the app down
