@@ -73,7 +73,10 @@ class DemoConnector:
         self.n = visitors or int(self.cfg.get("visitors", 2500))
         self.seed = seed
         self.now = now or datetime.now(timezone.utc)
-        self.prefix = self.cfg.get("path_prefix", "")
+        # "/{country}-en" puts each visit under its country's site (/DE-en, /US-en, ...), like the real
+        # site's regional versions; a plain "/DE-en" puts every visit under one
+        self.prefix_template = self.cfg.get("path_prefix", "")
+        self.prefix = self.prefix_template
         self.orgs = self.cfg["orgs"]
         self.sources = set(sources) | {"ga4"}
         self.window_days = 90      # the reporting window the dynamics refer to
@@ -189,6 +192,7 @@ class DemoConnector:
                     yield observed
 
     def _session(self, rng, a, vid, sid, start, idx, consent, ip, country, device, language, declared) -> RawSession:
+        self.prefix = self.prefix_template.format(country=country or "DE")
         events: list[Event] = []
         t = start
         ref, utm = "", {}

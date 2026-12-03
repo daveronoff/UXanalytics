@@ -128,7 +128,7 @@ export class UxaReleases extends LightView {
           @change=${(e: Event) => toggle(x.id, (e.target as HTMLInputElement).checked)}></md-checkbox>${x.label}</label>`)}</div></fieldset>
       <label class="m3-field grow"><span>Pages it changed (addresses, separated by commas)</span>
         <input .value=${t.pages} placeholder="/shop/cart, /resources/tools/spectra-viewer" @input=${(e: Event) => { this.targeting = { ...t, pages: val(e) }; }}></label>
-      <p class="m3-note">An address covers the pages under it: /shop/cart also covers /shop/cart/edit. Leave out the country part (/DE-en).</p>
+      <p class="m3-note">An address covers the pages under it: /shop/cart also covers /shop/cart/edit. Leave out the country part (such as /DE-en or /US-en).</p>
       <div class="m3-actions"><md-text-button type="button" @click=${() => { this.targeting = null; }}>Cancel</md-text-button>
         <md-filled-tonal-button type="submit" ?disabled=${this.saving}>Save</md-filled-tonal-button></div>
     </form>`;

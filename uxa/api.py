@@ -44,7 +44,7 @@ class CardsUpload(BaseModel):
     content: str = Field(..., max_length=500_000, description="JSON or YAML text of the persona cards")
 
 
-DEMO_VERSION = 4   # bump when the demo data format changes, so old databases are rebuilt
+DEMO_VERSION = 5   # bump when the demo data format changes, so old databases are rebuilt
 
 
 class LoginRequest(BaseModel):
@@ -864,12 +864,13 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
     # ------------------------------------------------------------------ page explorer
     @app.get("/api/pages")
     def pages(p: dict = Depends(period), persona: Optional[str] = None, device: Optional[str] = None,
-              country: Optional[str] = None, channel: Optional[str] = None,
+              country: Optional[str] = None, region: Optional[str] = None, channel: Optional[str] = None,
               visitor: Optional[Literal["new", "returning", "all"]] = None) -> dict:
         """Every page with visitors, entries, exit rate, time on page, struggle and conversion, for a segment."""
         try:
             return eng.pages(p["start"], p["end"], persona,
-                             {"device": device, "country": country, "channel": channel, "visitor": visitor})
+                             {"device": device, "country": country, "region": region, "channel": channel,
+                              "visitor": visitor})
         except KeyError:
             raise HTTPException(404, "No such persona in this period.")
 

@@ -1,4 +1,4 @@
-# Synthetic visitors for the Miltenyi Biotec DE-en site.
+# Synthetic visitors for www.miltenyibiotec.com, all regional versions (/DE-en, /US-en, /GB-en, ...).
 #
 # Page paths are real (from the public sitemaps) except the shop/account paths marked
 # ASSUMED in taxonomy.yaml. Visitor groups, searches, friction, conversion rates, survey
@@ -11,9 +11,10 @@ key_events: [purchase, generate_lead, po_upload, training_registration, event_re
              faq_helpful, support_request]
 # Share of visits that are a single quick page view.
 bounce_rate: 0.1
-path_prefix: /DE-en
+# Each visit lands on its country's version of the site.
+path_prefix: "/{country}-en"
 languages: [[de, 6], [en, 4]]
-countries: [[DE, 80], [AT, 5], [CH, 5], [NL, 3], [GB, 3], [FR, 2], [US, 2]]
+countries: [[DE, 34], [US, 22], [GB, 8], [FR, 6], [CH, 5], [AT, 4], [NL, 4], [IT, 4], [ES, 3], [JP, 4], [CN, 3], [AU, 3]]
 
 orgs:   # fictional; .example domains
   - {name: Rheinbrück University, domain: uni-rheinbrueck.example, industry: Academic research, size_band: "1000+", country: DE}
