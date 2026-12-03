@@ -228,7 +228,7 @@ pages:
   - {pattern: "^/resources/newsletter",       topic: newsletter, stage: awareness}
   - {pattern: "^/resources",                  topic: resource finder, stage: consideration, roles: {research_scientist: 0.5, lab_head: 1.5}, needs: [find data that proves the method works]}
   - {pattern: "^/services/(cdmo-services|services-for-point-of-care)", topic: CDMO and point-of-care services, stage: consideration, roles: {cgt_manufacturing: 2, qa_regulatory: 0.5}, needs: [outsource vector or cell production]}
-  - {pattern: "^/services",                   topic: job_application and instrument services, stage: consideration, roles: {drug_discovery: 1, core_facility: 0.5, lab_head: 0.5}, needs: [get custom assays done by experts]}
+  - {pattern: "^/services",                   topic: application and instrument services, stage: consideration, roles: {drug_discovery: 1, core_facility: 0.5, lab_head: 0.5}, needs: [get custom assays done by experts]}
   # --- company
   - {pattern: "^/about-us/careers|^/job_detail_page", topic: careers, stage: awareness, roles: {job_seeker: 4}, needs: [find a job that fits my skills and goals]}
   - {pattern: "^/about-us/conferences-and-events", topic: conferences and events, stage: awareness, roles: {lab_head: 1.5, cgt_manufacturing: 0.5}, needs: [meet experts and peers]}

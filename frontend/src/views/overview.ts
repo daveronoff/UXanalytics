@@ -76,7 +76,7 @@ export class UxaOverview extends LightView {
     return html`
       ${pageHeader("Overview", periodLine(d), exportMenu(this, "overview", "Print the report or save it as PDF"), filterRow(this, "overview"))}
       ${p ? this.personaBanner(p) : nothing}
-      ${d.has_demo === false && !d.metrics?.visitors && !d.personas?.length ? html`<section class="m3-card m3-banner tonal">${icon("database")}
+      ${d.has_demo === false && !d.metrics?.visitors && !d.personas?.length ? html`<section class="m3-card m3-banner">${icon("database")}
         <p><strong>No visits for this site yet.</strong> ${legacy()?.can("admin")
           ? "Upload an export from Google Analytics or Mouseflow, or set up a live source. Every page fills in once there is data."
           : "An admin needs to connect a data source first. Every page fills in once there is data."}</p>

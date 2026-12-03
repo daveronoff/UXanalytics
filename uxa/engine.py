@@ -596,6 +596,22 @@ class Engine:
     def site_overrides(self) -> dict:
         return self.store.get_kv(site_settings.KEY) or {}
 
+    def reload_site(self, taxonomy_path: Optional[str] = None) -> None:
+        """Read the site's files again after its setup file changed (Setup › Sites). Setup changes made in
+        the app stay; if they no longer fit the new file, the file alone is used until they are fixed."""
+        if taxonomy_path:
+            self.settings.taxonomy_path = taxonomy_path
+        base = site_settings.load_base(self.settings.taxonomy_path)
+        try:
+            tax = site_settings.build(base, self.store.get_kv(site_settings.KEY))
+        except site_settings.SettingsError:
+            tax = Taxonomy(base)
+        with self._lock:
+            self.base_taxonomy, self.taxonomy = base, tax
+            self.base_hypotheses = load_hypotheses(self.settings.site_dir)
+            self.pipeline.own_domain = tax.site.get("domain")
+            self._cache = None
+
     def update_site_settings(self, changes: dict) -> dict:
         """Apply changes from the settings pages; a key set to None goes back to taxonomy.yaml."""
         cleaned = site_settings.clean({k: v for k, v in changes.items() if v is not None})
