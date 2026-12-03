@@ -6854,7 +6854,7 @@ var mo = class extends Hi {
 			pattern: ""
 		}] })}>
         <span slot="icon">${V("add")}</span>Add a page goal</md-text-button></div>
-      <p class="m3-note">The pattern is matched against the page path without the country prefix (/DE-en). Plain text such as
+      <p class="m3-note">The pattern is matched against the page path without the country prefix (such as /DE-en or /US-en). Plain text such as
         <code>thank-you</code> matches anywhere; <code>^/shop/checkout/done</code> matches the start.</p>
     </section>`;
 	}
@@ -6985,7 +6985,7 @@ var ho = (e) => e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), go = class extends Hi 
         </div>`)}</div>` : h`<p class="m3-supporting">No rules of your own yet. Every page is mapped by the site file.</p>`}
       <datalist id="uxa-topics">${e.topics.map((e) => h`<option value=${e}></option>`)}</datalist>
       <div class="m3-actions"><md-text-button @click=${() => this.addRule("")}><span slot="icon">${V("add")}</span>Add a rule</md-text-button></div>
-      <p class="m3-note">Patterns are matched against the page path without the country prefix (/DE-en). <code>^/company/</code> matches every
+      <p class="m3-note">Patterns are matched against the page path without the country prefix (such as /DE-en or /US-en). <code>^/company/</code> matches every
         page under /company; <code>thank-you</code> matches the text anywhere.</p>
     </section>`;
 	}
@@ -7288,7 +7288,7 @@ var vo = (e) => Y(e).split("\n"), yo = class extends Hi {
             ${e.id && a ? h`<md-text-button @click=${() => this.go("jobs", "all", null, e.id)}>Open the task page</md-text-button>` : _}
             ${e.in_file ? _ : h`<md-text-button @click=${() => this.set(i.filter((e, n) => n !== t))}>Remove this task</md-text-button>`}
           </div>
-          <p class="m3-note">Patterns are matched against the page path without the country prefix (/DE-en). Plain text matches anywhere; <code>^</code> matches the start.</p>
+          <p class="m3-note">Patterns are matched against the page path without the country prefix (such as /DE-en or /US-en). Plain text matches anywhere; <code>^</code> matches the start.</p>
         </div>
       </details>
     </section>`;
@@ -7692,6 +7692,11 @@ var Oo = [
 		key: "country",
 		label: "Country",
 		icon: "globe"
+	},
+	{
+		key: "region",
+		label: "Site version",
+		icon: "map"
 	},
 	{
 		key: "channel",
@@ -8316,7 +8321,7 @@ var Ho = class extends H {
 				pages: Y(t)
 			};
 		}}></label>
-      <p class="m3-note">An address covers the pages under it: /shop/cart also covers /shop/cart/edit. Leave out the country part (/DE-en).</p>
+      <p class="m3-note">An address covers the pages under it: /shop/cart also covers /shop/cart/edit. Leave out the country part (such as /DE-en or /US-en).</p>
       <div class="m3-actions"><md-text-button type="button" @click=${() => {
 			this.targeting = null;
 		}}>Cancel</md-text-button>

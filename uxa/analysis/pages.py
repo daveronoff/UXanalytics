@@ -1,11 +1,12 @@
 """Page explorer: every page with its visitors, how people get on there and where they go next, for a
-segment chosen in the app (device, country, channel, new or returning visitors).
+segment chosen in the app (device, country, site version, channel, new or returning visitors).
 
 Same rules as everywhere else: a page or a segment value with fewer than k visitors is left out, so
 a narrow segment can never point at a single person.
 """
 from __future__ import annotations
 
+import re
 from collections import Counter, defaultdict
 from typing import Iterable, Optional
 
@@ -14,12 +15,22 @@ from ..taxonomy import Taxonomy
 from .aggregate import FRICTION_LABELS
 from .profiles import FRICTION_TYPES, Profile
 
-SEGMENT_DIMS = ("device", "country", "channel", "visitor")
+SEGMENT_DIMS = ("device", "country", "region", "channel", "visitor")
+# the regional version of the site a visit started on: /DE-en/..., https://host/US-en/... -> DE-en, US-en
+REGION = re.compile(r"^(?:https?://[^/]+)?/([A-Z]{2}-[a-z]{2})(?=[/?#]|$)")
+
+
+def _region(s) -> str:
+    for e in s.events:
+        if e.url:
+            m = REGION.match(e.url)
+            return m.group(1) if m else "unknown"
+    return "unknown"
 STRUGGLE = set(FRICTION_TYPES) | {"zero_results"}
 
 
 def _session_values(p: Profile, s, first_day_seen: dict[str, object]) -> dict[str, str]:
-    return {"device": s.device or "unknown", "country": s.country or "unknown", "channel": s.channel or "unknown",
+    return {"device": s.device or "unknown", "country": s.country or "unknown", "region": _region(s), "channel": s.channel or "unknown",
             "visitor": "returning" if s.started_at.date() > first_day_seen[p.visitor_id] else "new"}
 
 

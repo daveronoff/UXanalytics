@@ -85,7 +85,7 @@ export class UxaPageMapping extends SettingsView {
         </div>`)}</div>` : html`<p class="m3-supporting">No rules of your own yet. Every page is mapped by the site file.</p>`}
       <datalist id="uxa-topics">${(p.topics as string[]).map((t) => html`<option value=${t}></option>`)}</datalist>
       <div class="m3-actions"><md-text-button @click=${() => this.addRule("")}><span slot="icon">${icon("add")}</span>Add a rule</md-text-button></div>
-      <p class="m3-note">Patterns are matched against the page path without the country prefix (/DE-en). <code>^/company/</code> matches every
+      <p class="m3-note">Patterns are matched against the page path without the country prefix (such as /DE-en or /US-en). <code>^/company/</code> matches every
         page under /company; <code>thank-you</code> matches the text anywhere.</p>
     </section>`;
   }

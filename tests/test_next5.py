@@ -105,6 +105,10 @@ def test_pages_are_k_anonymous_and_segments_narrow_them(client, eng):
     mobile = client.get("/api/pages?device=mobile").json()
     assert mobile["segment"] == {"device": "mobile"}
     assert mobile["visitors"] is None or mobile["visitors"] < all_["visitors"]
+    regions = [o["value"] for o in all_["options"]["region"]]            # every regional version of the site
+    assert {"DE-en", "US-en"} <= set(regions)
+    us = client.get("/api/pages?region=US-en").json()
+    assert us["segment"] == {"region": "US-en"} and us["visitors"] < all_["visitors"]
     tiny = client.get("/api/pages?country=ZZ").json()
     assert tiny["visitors"] is None and tiny["pages"] == []
     row = all_["pages"][0]

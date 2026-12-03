@@ -1,6 +1,6 @@
 // Pages (/pages): every page with its visitors, how often visits start and end there, time on page,
 // the share of visitors who struggled on it and the share who reached a goal afterwards. Segment chips
-// narrow it to a device, country, channel, or first or return visits; the persona chip works as on
+// narrow it to a device, country, site version (/DE-en, /US-en), channel, or first or return visits; the persona chip works as on
 // every page. Numbers come from /api/pages and follow the same k-anonymity rule as the rest of the app.
 import { html, nothing } from "lit";
 import "../components/select-chip";
@@ -12,6 +12,7 @@ import { getJson, val } from "./settings-ui";
 const DIMS: { key: string; label: string; icon: string; name?: (v: string) => string }[] = [
   { key: "device", label: "Device", icon: "monitor-smartphone" },
   { key: "country", label: "Country", icon: "globe" },
+  { key: "region", label: "Site version", icon: "map" },
   { key: "channel", label: "Channel", icon: "share-2" },
   { key: "visitor", label: "Visit", icon: "user-check", name: (v) => (v === "new" ? "First visits" : "Return visits") },
 ];
