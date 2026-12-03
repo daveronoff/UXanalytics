@@ -92,11 +92,11 @@ var a = globalThis, o = a.ShadowRoot && (a.ShadyCSS === void 0 || a.ShadyCSS.nat
 	let t = "";
 	for (let n of e.cssRules) t += n.cssText;
 	return u(t);
-})(e) : e, { is: m, defineProperty: h, getOwnPropertyDescriptor: g, getOwnPropertyNames: ee, getOwnPropertySymbols: te, getPrototypeOf: ne } = Object, re = globalThis, ie = re.trustedTypes, ae = ie ? ie.emptyScript : "", oe = re.reactiveElementPolyfillSupport, se = (e, t) => e, _ = {
+})(e) : e, { is: m, defineProperty: ee, getOwnPropertyDescriptor: te, getOwnPropertyNames: ne, getOwnPropertySymbols: re, getPrototypeOf: ie } = Object, ae = globalThis, oe = ae.trustedTypes, se = oe ? oe.emptyScript : "", ce = ae.reactiveElementPolyfillSupport, le = (e, t) => e, ue = {
 	toAttribute(e, t) {
 		switch (t) {
 			case Boolean:
-				e = e ? ae : null;
+				e = e ? se : null;
 				break;
 			case Object:
 			case Array: e = e == null ? e : JSON.stringify(e);
@@ -121,30 +121,30 @@ var a = globalThis, o = a.ShadowRoot && (a.ShadyCSS === void 0 || a.ShadyCSS.nat
 		}
 		return n;
 	}
-}, v = (e, t) => !m(e, t), ce = {
+}, de = (e, t) => !m(e, t), fe = {
 	attribute: !0,
 	type: String,
-	converter: _,
+	converter: ue,
 	reflect: !1,
 	useDefault: !1,
-	hasChanged: v
+	hasChanged: de
 };
-Symbol.metadata ??= Symbol("metadata"), re.litPropertyMetadata ??= /* @__PURE__ */ new WeakMap();
-var y = class extends HTMLElement {
+Symbol.metadata ??= Symbol("metadata"), ae.litPropertyMetadata ??= /* @__PURE__ */ new WeakMap();
+var pe = class extends HTMLElement {
 	static addInitializer(e) {
 		this._$Ei(), (this.l ??= []).push(e);
 	}
 	static get observedAttributes() {
 		return this.finalize(), this._$Eh && [...this._$Eh.keys()];
 	}
-	static createProperty(e, t = ce) {
+	static createProperty(e, t = fe) {
 		if (t.state && (t.attribute = !1), this._$Ei(), this.prototype.hasOwnProperty(e) && ((t = Object.create(t)).wrapped = !0), this.elementProperties.set(e, t), !t.noAccessor) {
 			let n = Symbol(), r = this.getPropertyDescriptor(e, n, t);
-			r !== void 0 && h(this.prototype, e, r);
+			r !== void 0 && ee(this.prototype, e, r);
 		}
 	}
 	static getPropertyDescriptor(e, t, n) {
-		let { get: r, set: i } = g(this.prototype, e) ?? {
+		let { get: r, set: i } = te(this.prototype, e) ?? {
 			get() {
 				return this[t];
 			},
@@ -163,17 +163,17 @@ var y = class extends HTMLElement {
 		};
 	}
 	static getPropertyOptions(e) {
-		return this.elementProperties.get(e) ?? ce;
+		return this.elementProperties.get(e) ?? fe;
 	}
 	static _$Ei() {
-		if (this.hasOwnProperty(se("elementProperties"))) return;
-		let e = ne(this);
+		if (this.hasOwnProperty(le("elementProperties"))) return;
+		let e = ie(this);
 		e.finalize(), e.l !== void 0 && (this.l = [...e.l]), this.elementProperties = new Map(e.elementProperties);
 	}
 	static finalize() {
-		if (this.hasOwnProperty(se("finalized"))) return;
-		if (this.finalized = !0, this._$Ei(), this.hasOwnProperty(se("properties"))) {
-			let e = this.properties, t = [...ee(e), ...te(e)];
+		if (this.hasOwnProperty(le("finalized"))) return;
+		if (this.finalized = !0, this._$Ei(), this.hasOwnProperty(le("properties"))) {
+			let e = this.properties, t = [...ne(e), ...re(e)];
 			for (let n of t) this.createProperty(n, e[n]);
 		}
 		let e = this[Symbol.metadata];
@@ -234,14 +234,14 @@ var y = class extends HTMLElement {
 	_$ET(e, t) {
 		let n = this.constructor.elementProperties.get(e), r = this.constructor._$Eu(e, n);
 		if (r !== void 0 && !0 === n.reflect) {
-			let i = (n.converter?.toAttribute === void 0 ? _ : n.converter).toAttribute(t, n.type);
+			let i = (n.converter?.toAttribute === void 0 ? ue : n.converter).toAttribute(t, n.type);
 			this._$Em = e, i == null ? this.removeAttribute(r) : this.setAttribute(r, i), this._$Em = null;
 		}
 	}
 	_$AK(e, t) {
 		let n = this.constructor, r = n._$Eh.get(e);
 		if (r !== void 0 && this._$Em !== r) {
-			let e = n.getPropertyOptions(r), i = typeof e.converter == "function" ? { fromAttribute: e.converter } : e.converter?.fromAttribute === void 0 ? _ : e.converter;
+			let e = n.getPropertyOptions(r), i = typeof e.converter == "function" ? { fromAttribute: e.converter } : e.converter?.fromAttribute === void 0 ? ue : e.converter;
 			this._$Em = r;
 			let a = i.fromAttribute(t, e.type);
 			this[r] = a ?? this._$Ej?.get(r) ?? a, this._$Em = null;
@@ -250,7 +250,7 @@ var y = class extends HTMLElement {
 	requestUpdate(e, t, n, r = !1, i) {
 		if (e !== void 0) {
 			let a = this.constructor;
-			if (!1 === r && (i = this[e]), n ??= a.getPropertyOptions(e), !((n.hasChanged ?? v)(i, t) || n.useDefault && n.reflect && i === this._$Ej?.get(e) && !this.hasAttribute(a._$Eu(e, n)))) return;
+			if (!1 === r && (i = this[e]), n ??= a.getPropertyOptions(e), !((n.hasChanged ?? de)(i, t) || n.useDefault && n.reflect && i === this._$Ej?.get(e) && !this.hasAttribute(a._$Eu(e, n)))) return;
 			this.C(e, t, n);
 		}
 		!1 === this.isUpdatePending && (this._$ES = this._$EP());
@@ -314,88 +314,88 @@ var y = class extends HTMLElement {
 	updated(e) {}
 	firstUpdated(e) {}
 };
-y.elementStyles = [], y.shadowRootOptions = { mode: "open" }, y[se("elementProperties")] = /* @__PURE__ */ new Map(), y[se("finalized")] = /* @__PURE__ */ new Map(), oe?.({ ReactiveElement: y }), (re.reactiveElementVersions ??= []).push("2.1.2");
+pe.elementStyles = [], pe.shadowRootOptions = { mode: "open" }, pe[le("elementProperties")] = /* @__PURE__ */ new Map(), pe[le("finalized")] = /* @__PURE__ */ new Map(), ce?.({ ReactiveElement: pe }), (ae.reactiveElementVersions ??= []).push("2.1.2");
 // node_modules/lit-html/lit-html.js
-var b = globalThis, le = (e) => e, ue = b.trustedTypes, de = ue ? ue.createPolicy("lit-html", { createHTML: (e) => e }) : void 0, fe = "$lit$", pe = `lit$${Math.random().toFixed(9).slice(2)}$`, me = "?" + pe, he = `<${me}>`, ge = document, _e = () => ge.createComment(""), ve = (e) => e === null || typeof e != "object" && typeof e != "function", ye = Array.isArray, be = (e) => ye(e) || typeof e?.[Symbol.iterator] == "function", xe = "[ 	\n\f\r]", Se = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, Ce = /-->/g, we = />/g, Te = RegExp(`>|${xe}(?:([^\\s"'>=/]+)(${xe}*=${xe}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`, "g"), Ee = /'/g, De = /"/g, Oe = /^(?:script|style|textarea|title)$/i, ke = (e) => (t, ...n) => ({
+var me = globalThis, he = (e) => e, ge = me.trustedTypes, _e = ge ? ge.createPolicy("lit-html", { createHTML: (e) => e }) : void 0, ve = "$lit$", ye = `lit$${Math.random().toFixed(9).slice(2)}$`, be = "?" + ye, xe = `<${be}>`, Se = document, Ce = () => Se.createComment(""), we = (e) => e === null || typeof e != "object" && typeof e != "function", Te = Array.isArray, Ee = (e) => Te(e) || typeof e?.[Symbol.iterator] == "function", De = "[ 	\n\f\r]", Oe = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, ke = /-->/g, Ae = />/g, je = RegExp(`>|${De}(?:([^\\s"'>=/]+)(${De}*=${De}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`, "g"), Me = /'/g, Ne = /"/g, Pe = /^(?:script|style|textarea|title)$/i, Fe = (e) => (t, ...n) => ({
 	_$litType$: e,
 	strings: t,
 	values: n
-}), x = ke(1), Ae = ke(2), S = Symbol.for("lit-noChange"), C = Symbol.for("lit-nothing"), je = /* @__PURE__ */ new WeakMap(), Me = ge.createTreeWalker(ge, 129);
-function Ne(e, t) {
-	if (!ye(e) || !e.hasOwnProperty("raw")) throw Error("invalid template strings array");
-	return de === void 0 ? t : de.createHTML(t);
+}), h = Fe(1), Ie = Fe(2), g = Symbol.for("lit-noChange"), _ = Symbol.for("lit-nothing"), Le = /* @__PURE__ */ new WeakMap(), Re = Se.createTreeWalker(Se, 129);
+function ze(e, t) {
+	if (!Te(e) || !e.hasOwnProperty("raw")) throw Error("invalid template strings array");
+	return _e === void 0 ? t : _e.createHTML(t);
 }
-var Pe = (e, t) => {
-	let n = e.length - 1, r = [], i, a = t === 2 ? "<svg>" : t === 3 ? "<math>" : "", o = Se;
+var Be = (e, t) => {
+	let n = e.length - 1, r = [], i, a = t === 2 ? "<svg>" : t === 3 ? "<math>" : "", o = Oe;
 	for (let t = 0; t < n; t++) {
 		let n = e[t], s, c, l = -1, u = 0;
-		for (; u < n.length && (o.lastIndex = u, c = o.exec(n), c !== null);) u = o.lastIndex, o === Se ? c[1] === "!--" ? o = Ce : c[1] === void 0 ? c[2] === void 0 ? c[3] !== void 0 && (o = Te) : (Oe.test(c[2]) && (i = RegExp("</" + c[2], "g")), o = Te) : o = we : o === Te ? c[0] === ">" ? (o = i ?? Se, l = -1) : c[1] === void 0 ? l = -2 : (l = o.lastIndex - c[2].length, s = c[1], o = c[3] === void 0 ? Te : c[3] === "\"" ? De : Ee) : o === De || o === Ee ? o = Te : o === Ce || o === we ? o = Se : (o = Te, i = void 0);
-		let d = o === Te && e[t + 1].startsWith("/>") ? " " : "";
-		a += o === Se ? n + he : l >= 0 ? (r.push(s), n.slice(0, l) + fe + n.slice(l) + pe + d) : n + pe + (l === -2 ? t : d);
+		for (; u < n.length && (o.lastIndex = u, c = o.exec(n), c !== null);) u = o.lastIndex, o === Oe ? c[1] === "!--" ? o = ke : c[1] === void 0 ? c[2] === void 0 ? c[3] !== void 0 && (o = je) : (Pe.test(c[2]) && (i = RegExp("</" + c[2], "g")), o = je) : o = Ae : o === je ? c[0] === ">" ? (o = i ?? Oe, l = -1) : c[1] === void 0 ? l = -2 : (l = o.lastIndex - c[2].length, s = c[1], o = c[3] === void 0 ? je : c[3] === "\"" ? Ne : Me) : o === Ne || o === Me ? o = je : o === ke || o === Ae ? o = Oe : (o = je, i = void 0);
+		let d = o === je && e[t + 1].startsWith("/>") ? " " : "";
+		a += o === Oe ? n + xe : l >= 0 ? (r.push(s), n.slice(0, l) + ve + n.slice(l) + ye + d) : n + ye + (l === -2 ? t : d);
 	}
-	return [Ne(e, a + (e[n] || "<?>") + (t === 2 ? "</svg>" : t === 3 ? "</math>" : "")), r];
-}, Fe = class e {
+	return [ze(e, a + (e[n] || "<?>") + (t === 2 ? "</svg>" : t === 3 ? "</math>" : "")), r];
+}, Ve = class e {
 	constructor({ strings: t, _$litType$: n }, r) {
 		let i;
 		this.parts = [];
-		let a = 0, o = 0, s = t.length - 1, c = this.parts, [l, u] = Pe(t, n);
-		if (this.el = e.createElement(l, r), Me.currentNode = this.el.content, n === 2 || n === 3) {
+		let a = 0, o = 0, s = t.length - 1, c = this.parts, [l, u] = Be(t, n);
+		if (this.el = e.createElement(l, r), Re.currentNode = this.el.content, n === 2 || n === 3) {
 			let e = this.el.content.firstChild;
 			e.replaceWith(...e.childNodes);
 		}
-		for (; (i = Me.nextNode()) !== null && c.length < s;) {
+		for (; (i = Re.nextNode()) !== null && c.length < s;) {
 			if (i.nodeType === 1) {
-				if (i.hasAttributes()) for (let e of i.getAttributeNames()) if (e.endsWith(fe)) {
-					let t = u[o++], n = i.getAttribute(e).split(pe), r = /([.?@])?(.*)/.exec(t);
+				if (i.hasAttributes()) for (let e of i.getAttributeNames()) if (e.endsWith(ve)) {
+					let t = u[o++], n = i.getAttribute(e).split(ye), r = /([.?@])?(.*)/.exec(t);
 					c.push({
 						type: 1,
 						index: a,
 						name: r[2],
 						strings: n,
-						ctor: r[1] === "." ? Be : r[1] === "?" ? Ve : r[1] === "@" ? He : ze
+						ctor: r[1] === "." ? Ke : r[1] === "?" ? qe : r[1] === "@" ? Je : Ge
 					}), i.removeAttribute(e);
-				} else e.startsWith(pe) && (c.push({
+				} else e.startsWith(ye) && (c.push({
 					type: 6,
 					index: a
 				}), i.removeAttribute(e));
-				if (Oe.test(i.tagName)) {
-					let e = i.textContent.split(pe), t = e.length - 1;
+				if (Pe.test(i.tagName)) {
+					let e = i.textContent.split(ye), t = e.length - 1;
 					if (t > 0) {
-						i.textContent = ue ? ue.emptyScript : "";
-						for (let n = 0; n < t; n++) i.append(e[n], _e()), Me.nextNode(), c.push({
+						i.textContent = ge ? ge.emptyScript : "";
+						for (let n = 0; n < t; n++) i.append(e[n], Ce()), Re.nextNode(), c.push({
 							type: 2,
 							index: ++a
 						});
-						i.append(e[t], _e());
+						i.append(e[t], Ce());
 					}
 				}
 			} else if (i.nodeType === 8) {
-				if (i.data === me) c.push({
+				if (i.data === be) c.push({
 					type: 2,
 					index: a
 				});
 				else {
 					let e = -1;
-					for (; (e = i.data.indexOf(pe, e + 1)) !== -1;) c.push({
+					for (; (e = i.data.indexOf(ye, e + 1)) !== -1;) c.push({
 						type: 7,
 						index: a
-					}), e += pe.length - 1;
+					}), e += ye.length - 1;
 				}
 			}
 			a++;
 		}
 	}
 	static createElement(e, t) {
-		let n = ge.createElement("template");
+		let n = Se.createElement("template");
 		return n.innerHTML = e, n;
 	}
 };
-function Ie(e, t, n = e, r) {
-	if (t === S) return t;
-	let i = r === void 0 ? n._$Cl : n._$Co?.[r], a = ve(t) ? void 0 : t._$litDirective$;
-	return i?.constructor !== a && (i?._$AO?.(!1), a === void 0 ? i = void 0 : (i = new a(e), i._$AT(e, n, r)), r === void 0 ? n._$Cl = i : (n._$Co ??= [])[r] = i), i !== void 0 && (t = Ie(e, i._$AS(e, t.values), i, r)), t;
+function He(e, t, n = e, r) {
+	if (t === g) return t;
+	let i = r === void 0 ? n._$Cl : n._$Co?.[r], a = we(t) ? void 0 : t._$litDirective$;
+	return i?.constructor !== a && (i?._$AO?.(!1), a === void 0 ? i = void 0 : (i = new a(e), i._$AT(e, n, r)), r === void 0 ? n._$Cl = i : (n._$Co ??= [])[r] = i), i !== void 0 && (t = He(e, i._$AS(e, t.values), i, r)), t;
 }
-var Le = class {
+var Ue = class {
 	constructor(e, t) {
 		this._$AV = [], this._$AN = void 0, this._$AD = e, this._$AM = t;
 	}
@@ -406,28 +406,28 @@ var Le = class {
 		return this._$AM._$AU;
 	}
 	u(e) {
-		let { el: { content: t }, parts: n } = this._$AD, r = (e?.creationScope ?? ge).importNode(t, !0);
-		Me.currentNode = r;
-		let i = Me.nextNode(), a = 0, o = 0, s = n[0];
+		let { el: { content: t }, parts: n } = this._$AD, r = (e?.creationScope ?? Se).importNode(t, !0);
+		Re.currentNode = r;
+		let i = Re.nextNode(), a = 0, o = 0, s = n[0];
 		for (; s !== void 0;) {
 			if (a === s.index) {
 				let t;
-				s.type === 2 ? t = new Re(i, i.nextSibling, this, e) : s.type === 1 ? t = new s.ctor(i, s.name, s.strings, this, e) : s.type === 6 && (t = new Ue(i, this, e)), this._$AV.push(t), s = n[++o];
+				s.type === 2 ? t = new We(i, i.nextSibling, this, e) : s.type === 1 ? t = new s.ctor(i, s.name, s.strings, this, e) : s.type === 6 && (t = new Ye(i, this, e)), this._$AV.push(t), s = n[++o];
 			}
-			a !== s?.index && (i = Me.nextNode(), a++);
+			a !== s?.index && (i = Re.nextNode(), a++);
 		}
-		return Me.currentNode = ge, r;
+		return Re.currentNode = Se, r;
 	}
 	p(e) {
 		let t = 0;
 		for (let n of this._$AV) n !== void 0 && (n.strings === void 0 ? n._$AI(e[t]) : (n._$AI(e, n, t), t += n.strings.length - 2)), t++;
 	}
-}, Re = class e {
+}, We = class e {
 	get _$AU() {
 		return this._$AM?._$AU ?? this._$Cv;
 	}
 	constructor(e, t, n, r) {
-		this.type = 2, this._$AH = C, this._$AN = void 0, this._$AA = e, this._$AB = t, this._$AM = n, this.options = r, this._$Cv = r?.isConnected ?? !0;
+		this.type = 2, this._$AH = _, this._$AN = void 0, this._$AA = e, this._$AB = t, this._$AM = n, this.options = r, this._$Cv = r?.isConnected ?? !0;
 	}
 	get parentNode() {
 		let e = this._$AA.parentNode, t = this._$AM;
@@ -440,7 +440,7 @@ var Le = class {
 		return this._$AB;
 	}
 	_$AI(e, t = this) {
-		e = Ie(this, e, t), ve(e) ? e === C || e == null || e === "" ? (this._$AH !== C && this._$AR(), this._$AH = C) : e !== this._$AH && e !== S && this._(e) : e._$litType$ === void 0 ? e.nodeType === void 0 ? be(e) ? this.k(e) : this._(e) : this.T(e) : this.$(e);
+		e = He(this, e, t), we(e) ? e === _ || e == null || e === "" ? (this._$AH !== _ && this._$AR(), this._$AH = _) : e !== this._$AH && e !== g && this._(e) : e._$litType$ === void 0 ? e.nodeType === void 0 ? Ee(e) ? this.k(e) : this._(e) : this.T(e) : this.$(e);
 	}
 	O(e) {
 		return this._$AA.parentNode.insertBefore(e, this._$AB);
@@ -449,36 +449,36 @@ var Le = class {
 		this._$AH !== e && (this._$AR(), this._$AH = this.O(e));
 	}
 	_(e) {
-		this._$AH !== C && ve(this._$AH) ? this._$AA.nextSibling.data = e : this.T(ge.createTextNode(e)), this._$AH = e;
+		this._$AH !== _ && we(this._$AH) ? this._$AA.nextSibling.data = e : this.T(Se.createTextNode(e)), this._$AH = e;
 	}
 	$(e) {
-		let { values: t, _$litType$: n } = e, r = typeof n == "number" ? this._$AC(e) : (n.el === void 0 && (n.el = Fe.createElement(Ne(n.h, n.h[0]), this.options)), n);
+		let { values: t, _$litType$: n } = e, r = typeof n == "number" ? this._$AC(e) : (n.el === void 0 && (n.el = Ve.createElement(ze(n.h, n.h[0]), this.options)), n);
 		if (this._$AH?._$AD === r) this._$AH.p(t);
 		else {
-			let e = new Le(r, this), n = e.u(this.options);
+			let e = new Ue(r, this), n = e.u(this.options);
 			e.p(t), this.T(n), this._$AH = e;
 		}
 	}
 	_$AC(e) {
-		let t = je.get(e.strings);
-		return t === void 0 && je.set(e.strings, t = new Fe(e)), t;
+		let t = Le.get(e.strings);
+		return t === void 0 && Le.set(e.strings, t = new Ve(e)), t;
 	}
 	k(t) {
-		ye(this._$AH) || (this._$AH = [], this._$AR());
+		Te(this._$AH) || (this._$AH = [], this._$AR());
 		let n = this._$AH, r, i = 0;
-		for (let a of t) i === n.length ? n.push(r = new e(this.O(_e()), this.O(_e()), this, this.options)) : r = n[i], r._$AI(a), i++;
+		for (let a of t) i === n.length ? n.push(r = new e(this.O(Ce()), this.O(Ce()), this, this.options)) : r = n[i], r._$AI(a), i++;
 		i < n.length && (this._$AR(r && r._$AB.nextSibling, i), n.length = i);
 	}
 	_$AR(e = this._$AA.nextSibling, t) {
 		for (this._$AP?.(!1, !0, t); e !== this._$AB;) {
-			let t = le(e).nextSibling;
-			le(e).remove(), e = t;
+			let t = he(e).nextSibling;
+			he(e).remove(), e = t;
 		}
 	}
 	setConnected(e) {
 		this._$AM === void 0 && (this._$Cv = e, this._$AP?.(e));
 	}
-}, ze = class {
+}, Ge = class {
 	get tagName() {
 		return this.element.tagName;
 	}
@@ -486,47 +486,47 @@ var Le = class {
 		return this._$AM._$AU;
 	}
 	constructor(e, t, n, r, i) {
-		this.type = 1, this._$AH = C, this._$AN = void 0, this.element = e, this.name = t, this._$AM = r, this.options = i, n.length > 2 || n[0] !== "" || n[1] !== "" ? (this._$AH = Array(n.length - 1).fill(/* @__PURE__ */ new String()), this.strings = n) : this._$AH = C;
+		this.type = 1, this._$AH = _, this._$AN = void 0, this.element = e, this.name = t, this._$AM = r, this.options = i, n.length > 2 || n[0] !== "" || n[1] !== "" ? (this._$AH = Array(n.length - 1).fill(/* @__PURE__ */ new String()), this.strings = n) : this._$AH = _;
 	}
 	_$AI(e, t = this, n, r) {
 		let i = this.strings, a = !1;
-		if (i === void 0) e = Ie(this, e, t, 0), a = !ve(e) || e !== this._$AH && e !== S, a && (this._$AH = e);
+		if (i === void 0) e = He(this, e, t, 0), a = !we(e) || e !== this._$AH && e !== g, a && (this._$AH = e);
 		else {
 			let r = e, o, s;
-			for (e = i[0], o = 0; o < i.length - 1; o++) s = Ie(this, r[n + o], t, o), s === S && (s = this._$AH[o]), a ||= !ve(s) || s !== this._$AH[o], s === C ? e = C : e !== C && (e += (s ?? "") + i[o + 1]), this._$AH[o] = s;
+			for (e = i[0], o = 0; o < i.length - 1; o++) s = He(this, r[n + o], t, o), s === g && (s = this._$AH[o]), a ||= !we(s) || s !== this._$AH[o], s === _ ? e = _ : e !== _ && (e += (s ?? "") + i[o + 1]), this._$AH[o] = s;
 		}
 		a && !r && this.j(e);
 	}
 	j(e) {
-		e === C ? this.element.removeAttribute(this.name) : this.element.setAttribute(this.name, e ?? "");
+		e === _ ? this.element.removeAttribute(this.name) : this.element.setAttribute(this.name, e ?? "");
 	}
-}, Be = class extends ze {
+}, Ke = class extends Ge {
 	constructor() {
 		super(...arguments), this.type = 3;
 	}
 	j(e) {
-		this.element[this.name] = e === C ? void 0 : e;
+		this.element[this.name] = e === _ ? void 0 : e;
 	}
-}, Ve = class extends ze {
+}, qe = class extends Ge {
 	constructor() {
 		super(...arguments), this.type = 4;
 	}
 	j(e) {
-		this.element.toggleAttribute(this.name, !!e && e !== C);
+		this.element.toggleAttribute(this.name, !!e && e !== _);
 	}
-}, He = class extends ze {
+}, Je = class extends Ge {
 	constructor(e, t, n, r, i) {
 		super(e, t, n, r, i), this.type = 5;
 	}
 	_$AI(e, t = this) {
-		if ((e = Ie(this, e, t, 0) ?? C) === S) return;
-		let n = this._$AH, r = e === C && n !== C || e.capture !== n.capture || e.once !== n.once || e.passive !== n.passive, i = e !== C && (n === C || r);
+		if ((e = He(this, e, t, 0) ?? _) === g) return;
+		let n = this._$AH, r = e === _ && n !== _ || e.capture !== n.capture || e.once !== n.once || e.passive !== n.passive, i = e !== _ && (n === _ || r);
 		r && this.element.removeEventListener(this.name, this, n), i && this.element.addEventListener(this.name, this, e), this._$AH = e;
 	}
 	handleEvent(e) {
 		typeof this._$AH == "function" ? this._$AH.call(this.options?.host ?? this.element, e) : this._$AH.handleEvent(e);
 	}
-}, Ue = class {
+}, Ye = class {
 	constructor(e, t, n) {
 		this.element = e, this.type = 6, this._$AN = void 0, this._$AM = t, this.options = n;
 	}
@@ -534,18 +534,33 @@ var Le = class {
 		return this._$AM._$AU;
 	}
 	_$AI(e) {
-		Ie(this, e);
+		He(this, e);
 	}
+}, Xe = {
+	M: ve,
+	P: ye,
+	A: be,
+	C: 1,
+	L: Be,
+	R: Ue,
+	D: Ee,
+	V: He,
+	I: We,
+	H: Ge,
+	N: qe,
+	U: Je,
+	B: Ke,
+	F: Ye
 };
-(0, b.litHtmlPolyfillSupport)?.(Fe, Re), (b.litHtmlVersions ??= []).push("3.3.3");
-var We = (e, t, n) => {
+(0, me.litHtmlPolyfillSupport)?.(Ve, We), (me.litHtmlVersions ??= []).push("3.3.3");
+var Ze = (e, t, n) => {
 	let r = n?.renderBefore ?? t, i = r._$litPart$;
 	if (i === void 0) {
 		let e = n?.renderBefore ?? null;
-		r._$litPart$ = i = new Re(t.insertBefore(_e(), e), e, void 0, n ?? {});
+		r._$litPart$ = i = new We(t.insertBefore(Ce(), e), e, void 0, n ?? {});
 	}
 	return i._$AI(e), i;
-}, Ge = globalThis, w = class extends y {
+}, Qe = globalThis, v = class extends pe {
 	constructor() {
 		super(...arguments), this.renderOptions = { host: this }, this._$Do = void 0;
 	}
@@ -555,7 +570,7 @@ var We = (e, t, n) => {
 	}
 	update(e) {
 		let t = this.render();
-		this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = We(t, this.renderRoot, this.renderOptions);
+		this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = Ze(t, this.renderRoot, this.renderOptions);
 	}
 	connectedCallback() {
 		super.connectedCallback(), this._$Do?.setConnected(!0);
@@ -564,22 +579,22 @@ var We = (e, t, n) => {
 		super.disconnectedCallback(), this._$Do?.setConnected(!1);
 	}
 	render() {
-		return S;
+		return g;
 	}
 };
-w._$litElement$ = !0, w.finalized = !0, Ge.litElementHydrateSupport?.({ LitElement: w }), (0, Ge.litElementPolyfillSupport)?.({ LitElement: w }), (Ge.litElementVersions ??= []).push("4.2.2");
+v._$litElement$ = !0, v.finalized = !0, Qe.litElementHydrateSupport?.({ LitElement: v }), (0, Qe.litElementPolyfillSupport)?.({ LitElement: v }), (Qe.litElementVersions ??= []).push("4.2.2");
 // node_modules/lit-html/directive.js
-var Ke = {
+var $e = {
 	ATTRIBUTE: 1,
 	CHILD: 2,
 	PROPERTY: 3,
 	BOOLEAN_ATTRIBUTE: 4,
 	EVENT: 5,
 	ELEMENT: 6
-}, qe = (e) => (...t) => ({
+}, et = (e) => (...t) => ({
 	_$litDirective$: e,
 	values: t
-}), Je = class {
+}), tt = class {
 	constructor(e) {}
 	get _$AU() {
 		return this._$AM._$AU;
@@ -593,13 +608,13 @@ var Ke = {
 	update(e, t) {
 		return this.render(...t);
 	}
-}, Ye = class extends Je {
+}, nt = class extends tt {
 	constructor(e) {
-		if (super(e), this.it = C, e.type !== Ke.CHILD) throw Error(this.constructor.directiveName + "() can only be used in child bindings");
+		if (super(e), this.it = _, e.type !== $e.CHILD) throw Error(this.constructor.directiveName + "() can only be used in child bindings");
 	}
 	render(e) {
-		if (e === C || e == null) return this._t = void 0, this.it = e;
-		if (e === S) return e;
+		if (e === _ || e == null) return this._t = void 0, this.it = e;
+		if (e === g) return e;
 		if (typeof e != "string") throw Error(this.constructor.directiveName + "() called with a non-string value");
 		if (e === this.it) return this._t;
 		this.it = e;
@@ -611,27 +626,27 @@ var Ke = {
 		};
 	}
 };
-Ye.directiveName = "unsafeHTML", Ye.resultType = 1;
-var T = qe(Ye);
+nt.directiveName = "unsafeHTML", nt.resultType = 1;
+var y = et(nt);
 // node_modules/tslib/tslib.es6.mjs
-function E(e, t, n, r) {
+function b(e, t, n, r) {
 	var i = arguments.length, a = i < 3 ? t : r === null ? r = Object.getOwnPropertyDescriptor(t, n) : r, o;
 	if (typeof Reflect == "object" && typeof Reflect.decorate == "function") a = Reflect.decorate(e, t, n, r);
 	else for (var s = e.length - 1; s >= 0; s--) (o = e[s]) && (a = (i < 3 ? o(a) : i > 3 ? o(t, n, a) : o(t, n)) || a);
 	return i > 3 && a && Object.defineProperty(t, n, a), a;
 }
 // node_modules/@lit/reactive-element/decorators/custom-element.js
-var D = (e) => (t, n) => {
+var x = (e) => (t, n) => {
 	n === void 0 ? customElements.define(e, t) : n.addInitializer(() => {
 		customElements.define(e, t);
 	});
-}, Xe = {
+}, rt = {
 	attribute: !0,
 	type: String,
-	converter: _,
+	converter: ue,
 	reflect: !1,
-	hasChanged: v
-}, Ze = (e = Xe, t, n) => {
+	hasChanged: de
+}, it = (e = rt, t, n) => {
 	let { kind: r, metadata: i } = n, a = globalThis.litPropertyMetadata.get(i);
 	if (a === void 0 && globalThis.litPropertyMetadata.set(i, a = /* @__PURE__ */ new Map()), r === "setter" && ((e = Object.create(e)).wrapped = !0), a.set(n.name, e), r === "accessor") {
 		let { name: r } = n;
@@ -654,24 +669,24 @@ var D = (e) => (t, n) => {
 	}
 	throw Error("Unsupported decorator location: " + r);
 };
-function O(e) {
-	return (t, n) => typeof n == "object" ? Ze(e, t, n) : ((e, t, n) => {
+function S(e) {
+	return (t, n) => typeof n == "object" ? it(e, t, n) : ((e, t, n) => {
 		let r = t.hasOwnProperty(n);
 		return t.constructor.createProperty(n, e), r ? Object.getOwnPropertyDescriptor(t, n) : void 0;
 	})(e, t, n);
 }
 // node_modules/@lit/reactive-element/decorators/state.js
-function k(e) {
-	return O({
+function C(e) {
+	return S({
 		...e,
 		state: !0,
 		attribute: !1
 	});
 }
 // node_modules/@lit/reactive-element/decorators/base.js
-var Qe = (e, t, n) => (n.configurable = !0, n.enumerable = !0, Reflect.decorate && typeof t != "object" && Object.defineProperty(e, t, n), n);
+var at = (e, t, n) => (n.configurable = !0, n.enumerable = !0, Reflect.decorate && typeof t != "object" && Object.defineProperty(e, t, n), n);
 // node_modules/@lit/reactive-element/decorators/query.js
-function A(e, t) {
+function w(e, t) {
 	return (n, r, i) => {
 		let a = (t) => t.renderRoot?.querySelector(e) ?? null;
 		if (t) {
@@ -686,46 +701,46 @@ function A(e, t) {
 					}
 				};
 			})();
-			return Qe(n, r, { get() {
+			return at(n, r, { get() {
 				let n = e.call(this);
 				return n === void 0 && (n = a(this), (n !== null || this.hasUpdated) && t.call(this, n)), n;
 			} });
 		}
-		return Qe(n, r, { get() {
+		return at(n, r, { get() {
 			return a(this);
 		} });
 	};
 }
 // node_modules/@lit/reactive-element/decorators/query-all.js
-var $e;
-function et(e) {
-	return (t, n) => Qe(t, n, { get() {
-		return (this.renderRoot ?? ($e ??= document.createDocumentFragment())).querySelectorAll(e);
+var ot;
+function st(e) {
+	return (t, n) => at(t, n, { get() {
+		return (this.renderRoot ?? (ot ??= document.createDocumentFragment())).querySelectorAll(e);
 	} });
 }
 // node_modules/@lit/reactive-element/decorators/query-assigned-elements.js
-function tt(e) {
+function T(e) {
 	return (t, n) => {
 		let { slot: r, selector: i } = e ?? {}, a = "slot" + (r ? `[name=${r}]` : ":not([name])");
-		return Qe(t, n, { get() {
+		return at(t, n, { get() {
 			let t = (this.renderRoot?.querySelector(a))?.assignedElements(e) ?? [];
 			return i === void 0 ? t : t.filter((e) => e.matches(i));
 		} });
 	};
 }
 // node_modules/@lit/reactive-element/decorators/query-assigned-nodes.js
-function nt(e) {
+function ct(e) {
 	return (t, n) => {
 		let { slot: r } = e ?? {}, i = "slot" + (r ? `[name=${r}]` : ":not([name])");
-		return Qe(t, n, { get() {
+		return at(t, n, { get() {
 			return (this.renderRoot?.querySelector(i))?.assignedNodes(e) ?? [];
 		} });
 	};
 }
 // node_modules/@material/web/internal/controller/attachable-controller.js
-var rt = Symbol("attachableController"), it = new MutationObserver((e) => {
-	for (let t of e) t.target[rt]?.hostConnected();
-}), at = class {
+var lt = Symbol("attachableController"), ut = new MutationObserver((e) => {
+	for (let t of e) t.target[lt]?.hostConnected();
+}), dt = class {
 	get htmlFor() {
 		return this.host.getAttribute("for");
 	}
@@ -739,7 +754,7 @@ var rt = Symbol("attachableController"), it = new MutationObserver((e) => {
 		e ? this.attach(e) : this.detach();
 	}
 	constructor(e, t) {
-		this.host = e, this.onControlChange = t, this.currentControl = null, e.addController(this), e[rt] = this, it?.observe(e, { attributeFilter: ["for"] });
+		this.host = e, this.onControlChange = t, this.currentControl = null, e.addController(this), e[lt] = this, ut?.observe(e, { attributeFilter: ["for"] });
 	}
 	attach(e) {
 		e !== this.currentControl && (this.setCurrentControl(e), this.host.removeAttribute("for"));
@@ -756,13 +771,13 @@ var rt = Symbol("attachableController"), it = new MutationObserver((e) => {
 	setCurrentControl(e) {
 		this.onControlChange(this.currentControl, e), this.currentControl = e;
 	}
-}, ot = [
+}, ft = [
 	"focusin",
 	"focusout",
 	"pointerdown"
-], st = class extends w {
+], pt = class extends v {
 	constructor() {
-		super(...arguments), this.visible = !1, this.inward = !1, this.attachableController = new at(this, this.onControlChange.bind(this));
+		super(...arguments), this.visible = !1, this.inward = !1, this.attachableController = new dt(this, this.onControlChange.bind(this));
 	}
 	get htmlFor() {
 		return this.attachableController.htmlFor;
@@ -786,7 +801,7 @@ var rt = Symbol("attachableController"), it = new MutationObserver((e) => {
 		super.connectedCallback(), this.setAttribute("aria-hidden", "true");
 	}
 	handleEvent(e) {
-		if (!e[ct]) {
+		if (!e[mt]) {
 			switch (e.type) {
 				default: return;
 				case "focusin":
@@ -795,33 +810,33 @@ var rt = Symbol("attachableController"), it = new MutationObserver((e) => {
 				case "focusout":
 				case "pointerdown": this.visible = !1;
 			}
-			e[ct] = !0;
+			e[mt] = !0;
 		}
 	}
 	onControlChange(e, t) {
-		for (let n of ot) e?.removeEventListener(n, this), t?.addEventListener(n, this);
+		for (let n of ft) e?.removeEventListener(n, this), t?.addEventListener(n, this);
 	}
 	update(e) {
 		e.has("visible") && this.dispatchEvent(new Event("visibility-changed")), super.update(e);
 	}
 };
-E([O({
+b([S({
 	type: Boolean,
 	reflect: !0
-})], st.prototype, "visible", void 0), E([O({
+})], pt.prototype, "visible", void 0), b([S({
 	type: Boolean,
 	reflect: !0
-})], st.prototype, "inward", void 0);
-var ct = Symbol("handledByFocusRing"), lt = d`:host{animation-delay:0s,calc(var(--md-focus-ring-duration, 600ms)*.25);animation-duration:calc(var(--md-focus-ring-duration, 600ms)*.25),calc(var(--md-focus-ring-duration, 600ms)*.75);animation-timing-function:cubic-bezier(0.2, 0, 0, 1);box-sizing:border-box;color:var(--md-focus-ring-color, var(--md-sys-color-secondary, #625b71));display:none;pointer-events:none;position:absolute}:host([visible]){display:flex}:host(:not([inward])){animation-name:outward-grow,outward-shrink;border-end-end-radius:calc(var(--md-focus-ring-shape-end-end, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) + var(--md-focus-ring-outward-offset, 2px));border-end-start-radius:calc(var(--md-focus-ring-shape-end-start, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) + var(--md-focus-ring-outward-offset, 2px));border-start-end-radius:calc(var(--md-focus-ring-shape-start-end, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) + var(--md-focus-ring-outward-offset, 2px));border-start-start-radius:calc(var(--md-focus-ring-shape-start-start, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) + var(--md-focus-ring-outward-offset, 2px));inset:calc(-1*var(--md-focus-ring-outward-offset, 2px));outline:var(--md-focus-ring-width, 3px) solid currentColor}:host([inward]){animation-name:inward-grow,inward-shrink;border-end-end-radius:calc(var(--md-focus-ring-shape-end-end, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) - var(--md-focus-ring-inward-offset, 0px));border-end-start-radius:calc(var(--md-focus-ring-shape-end-start, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) - var(--md-focus-ring-inward-offset, 0px));border-start-end-radius:calc(var(--md-focus-ring-shape-start-end, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) - var(--md-focus-ring-inward-offset, 0px));border-start-start-radius:calc(var(--md-focus-ring-shape-start-start, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) - var(--md-focus-ring-inward-offset, 0px));border:var(--md-focus-ring-width, 3px) solid currentColor;inset:var(--md-focus-ring-inward-offset, 0px)}@keyframes outward-grow{from{outline-width:0}to{outline-width:var(--md-focus-ring-active-width, 8px)}}@keyframes outward-shrink{from{outline-width:var(--md-focus-ring-active-width, 8px)}}@keyframes inward-grow{from{border-width:0}to{border-width:var(--md-focus-ring-active-width, 8px)}}@keyframes inward-shrink{from{border-width:var(--md-focus-ring-active-width, 8px)}}@media(prefers-reduced-motion){:host{animation:none}}
+})], pt.prototype, "inward", void 0);
+var mt = Symbol("handledByFocusRing"), ht = d`:host{animation-delay:0s,calc(var(--md-focus-ring-duration, 600ms)*.25);animation-duration:calc(var(--md-focus-ring-duration, 600ms)*.25),calc(var(--md-focus-ring-duration, 600ms)*.75);animation-timing-function:cubic-bezier(0.2, 0, 0, 1);box-sizing:border-box;color:var(--md-focus-ring-color, var(--md-sys-color-secondary, #625b71));display:none;pointer-events:none;position:absolute}:host([visible]){display:flex}:host(:not([inward])){animation-name:outward-grow,outward-shrink;border-end-end-radius:calc(var(--md-focus-ring-shape-end-end, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) + var(--md-focus-ring-outward-offset, 2px));border-end-start-radius:calc(var(--md-focus-ring-shape-end-start, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) + var(--md-focus-ring-outward-offset, 2px));border-start-end-radius:calc(var(--md-focus-ring-shape-start-end, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) + var(--md-focus-ring-outward-offset, 2px));border-start-start-radius:calc(var(--md-focus-ring-shape-start-start, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) + var(--md-focus-ring-outward-offset, 2px));inset:calc(-1*var(--md-focus-ring-outward-offset, 2px));outline:var(--md-focus-ring-width, 3px) solid currentColor}:host([inward]){animation-name:inward-grow,inward-shrink;border-end-end-radius:calc(var(--md-focus-ring-shape-end-end, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) - var(--md-focus-ring-inward-offset, 0px));border-end-start-radius:calc(var(--md-focus-ring-shape-end-start, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) - var(--md-focus-ring-inward-offset, 0px));border-start-end-radius:calc(var(--md-focus-ring-shape-start-end, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) - var(--md-focus-ring-inward-offset, 0px));border-start-start-radius:calc(var(--md-focus-ring-shape-start-start, var(--md-focus-ring-shape, var(--md-sys-shape-corner-full, 9999px))) - var(--md-focus-ring-inward-offset, 0px));border:var(--md-focus-ring-width, 3px) solid currentColor;inset:var(--md-focus-ring-inward-offset, 0px)}@keyframes outward-grow{from{outline-width:0}to{outline-width:var(--md-focus-ring-active-width, 8px)}}@keyframes outward-shrink{from{outline-width:var(--md-focus-ring-active-width, 8px)}}@keyframes inward-grow{from{border-width:0}to{border-width:var(--md-focus-ring-active-width, 8px)}}@keyframes inward-shrink{from{border-width:var(--md-focus-ring-active-width, 8px)}}@media(prefers-reduced-motion){:host{animation:none}}
 `;
-lt.styleSheet;
+ht.styleSheet;
 // node_modules/@material/web/focus/md-focus-ring.js
-var ut = class extends st {};
-ut.styles = [lt], ut = E([D("md-focus-ring")], ut);
+var gt = class extends pt {};
+gt.styles = [ht], gt = b([x("md-focus-ring")], gt);
 // node_modules/lit-html/directives/class-map.js
-var dt = qe(class extends Je {
+var E = et(class extends tt {
 	constructor(e) {
-		if (super(e), e.type !== Ke.ATTRIBUTE || e.name !== "class" || e.strings?.length > 2) throw Error("`classMap()` can only be used in the `class` attribute and must be the only part in the attribute.");
+		if (super(e), e.type !== $e.ATTRIBUTE || e.name !== "class" || e.strings?.length > 2) throw Error("`classMap()` can only be used in the `class` attribute and must be the only part in the attribute.");
 	}
 	render(e) {
 		return " " + Object.keys(e).filter((t) => e[t]).join(" ") + " ";
@@ -838,9 +853,9 @@ var dt = qe(class extends Je {
 			let r = !!t[e];
 			r === this.st.has(e) || this.nt?.has(e) || (r ? (n.add(e), this.st.add(e)) : (n.remove(e), this.st.delete(e)));
 		}
-		return S;
+		return g;
 	}
-}), j = {
+}), D = {
 	STANDARD: "cubic-bezier(0.2, 0, 0, 1)",
 	STANDARD_ACCELERATE: "cubic-bezier(.3,0,1,1)",
 	STANDARD_DECELERATE: "cubic-bezier(0,0,0,1)",
@@ -848,7 +863,7 @@ var dt = qe(class extends Je {
 	EMPHASIZED_ACCELERATE: "cubic-bezier(.3,0,.8,.15)",
 	EMPHASIZED_DECELERATE: "cubic-bezier(.05,.7,.1,1)"
 };
-function ft() {
+function _t() {
 	let e = null;
 	return {
 		start() {
@@ -860,11 +875,11 @@ function ft() {
 	};
 }
 // node_modules/@material/web/ripple/internal/ripple.js
-var pt = 450, mt = 225, ht = .2, gt = 10, _t = 75, vt = .35, yt = "::after", bt = "forwards", M;
+var vt = 450, yt = 225, bt = .2, xt = 10, St = 75, Ct = .35, wt = "::after", Tt = "forwards", O;
 (function(e) {
 	e[e.INACTIVE = 0] = "INACTIVE", e[e.TOUCH_DELAY = 1] = "TOUCH_DELAY", e[e.HOLDING = 2] = "HOLDING", e[e.WAITING_FOR_CLICK = 3] = "WAITING_FOR_CLICK";
-})(M ||= {});
-var xt = [
+})(O ||= {});
+var Et = [
 	"click",
 	"contextmenu",
 	"pointercancel",
@@ -872,9 +887,9 @@ var xt = [
 	"pointerenter",
 	"pointerleave",
 	"pointerup"
-], St = 150, Ct = window.matchMedia("(forced-colors: active)"), wt = class extends w {
+], Dt = 150, Ot = window.matchMedia("(forced-colors: active)"), kt = class extends v {
 	constructor() {
-		super(...arguments), this.disabled = !1, this.hovered = !1, this.pressed = !1, this.rippleSize = "", this.rippleScale = "", this.initialSize = 0, this.state = M.INACTIVE, this.attachableController = new at(this, this.onControlChange.bind(this));
+		super(...arguments), this.disabled = !1, this.hovered = !1, this.pressed = !1, this.rippleSize = "", this.rippleScale = "", this.initialSize = 0, this.state = O.INACTIVE, this.attachableController = new dt(this, this.onControlChange.bind(this));
 	}
 	get htmlFor() {
 		return this.attachableController.htmlFor;
@@ -898,7 +913,7 @@ var xt = [
 		super.connectedCallback(), this.setAttribute("aria-hidden", "true");
 	}
 	render() {
-		return x`<div class="surface ${dt({
+		return h`<div class="surface ${E({
 			hovered: this.hovered,
 			pressed: this.pressed
 		})}"></div>`;
@@ -910,18 +925,18 @@ var xt = [
 		this.shouldReactToEvent(e) && (this.hovered = !0);
 	}
 	handlePointerleave(e) {
-		this.shouldReactToEvent(e) && (this.hovered = !1, this.state !== M.INACTIVE && this.endPressAnimation());
+		this.shouldReactToEvent(e) && (this.hovered = !1, this.state !== O.INACTIVE && this.endPressAnimation());
 	}
 	handlePointerup(e) {
-		this.shouldReactToEvent(e) && (this.state === M.HOLDING ? this.state = M.WAITING_FOR_CLICK : this.state === M.TOUCH_DELAY && (this.state = M.WAITING_FOR_CLICK, this.startPressAnimation(this.rippleStartEvent)));
+		this.shouldReactToEvent(e) && (this.state === O.HOLDING ? this.state = O.WAITING_FOR_CLICK : this.state === O.TOUCH_DELAY && (this.state = O.WAITING_FOR_CLICK, this.startPressAnimation(this.rippleStartEvent)));
 	}
 	async handlePointerdown(e) {
-		this.shouldReactToEvent(e) && (this.rippleStartEvent = e, this.isTouch(e) ? (this.state = M.TOUCH_DELAY, await new Promise((e) => {
-			setTimeout(e, St);
-		}), this.state === M.TOUCH_DELAY && (this.state = M.HOLDING, this.startPressAnimation(e))) : (this.state = M.WAITING_FOR_CLICK, this.startPressAnimation(e)));
+		this.shouldReactToEvent(e) && (this.rippleStartEvent = e, this.isTouch(e) ? (this.state = O.TOUCH_DELAY, await new Promise((e) => {
+			setTimeout(e, Dt);
+		}), this.state === O.TOUCH_DELAY && (this.state = O.HOLDING, this.startPressAnimation(e))) : (this.state = O.WAITING_FOR_CLICK, this.startPressAnimation(e)));
 	}
 	handleClick() {
-		this.disabled || (this.state === M.WAITING_FOR_CLICK ? this.endPressAnimation() : this.state === M.INACTIVE && (this.startPressAnimation(), this.endPressAnimation()));
+		this.disabled || (this.state === O.WAITING_FOR_CLICK ? this.endPressAnimation() : this.state === O.INACTIVE && (this.startPressAnimation(), this.endPressAnimation()));
 	}
 	handlePointercancel(e) {
 		this.shouldReactToEvent(e) && this.endPressAnimation();
@@ -930,7 +945,7 @@ var xt = [
 		this.disabled || this.endPressAnimation();
 	}
 	determineRippleSize() {
-		let { height: e, width: t } = this.getBoundingClientRect(), n = Math.max(e, t), r = Math.max(vt * n, _t), i = this.currentCSSZoom ?? 1, a = Math.floor(n * ht / i), o = Math.sqrt(t ** 2 + e ** 2) + gt;
+		let { height: e, width: t } = this.getBoundingClientRect(), n = Math.max(e, t), r = Math.max(Ct * n, St), i = this.currentCSSZoom ?? 1, a = Math.floor(n * bt / i), o = Math.sqrt(t ** 2 + e ** 2) + xt;
 		this.initialSize = a;
 		let s = (o + r) / a;
 		this.rippleScale = `${s / i}`, this.rippleSize = `${a}px`;
@@ -969,17 +984,17 @@ var xt = [
 			width: [this.rippleSize, this.rippleSize],
 			transform: [`translate(${r}) scale(1)`, `translate(${i}) scale(${this.rippleScale})`]
 		}, {
-			pseudoElement: yt,
-			duration: pt,
-			easing: j.STANDARD,
-			fill: bt
+			pseudoElement: wt,
+			duration: vt,
+			easing: D.STANDARD,
+			fill: Tt
 		});
 	}
 	async endPressAnimation() {
-		this.rippleStartEvent = void 0, this.state = M.INACTIVE;
+		this.rippleStartEvent = void 0, this.state = O.INACTIVE;
 		let e = this.growAnimation, t = 1e400;
-		typeof e?.currentTime == "number" ? t = e.currentTime : e?.currentTime && (t = e.currentTime.to("ms").value), t >= mt ? this.pressed = !1 : (await new Promise((e) => {
-			setTimeout(e, mt - t);
+		typeof e?.currentTime == "number" ? t = e.currentTime : e?.currentTime && (t = e.currentTime.to("ms").value), t >= yt ? this.pressed = !1 : (await new Promise((e) => {
+			setTimeout(e, yt - t);
 		}), this.growAnimation === e && (this.pressed = !1));
 	}
 	shouldReactToEvent(e) {
@@ -992,7 +1007,7 @@ var xt = [
 		return e === "touch";
 	}
 	async handleEvent(e) {
-		if (!Ct?.matches) switch (e.type) {
+		if (!Ot?.matches) switch (e.type) {
 			case "click":
 				this.handleClick();
 				break;
@@ -1015,77 +1030,77 @@ var xt = [
 		}
 	}
 	onControlChange(e, t) {
-		for (let n of xt) e?.removeEventListener(n, this), t?.addEventListener(n, this);
+		for (let n of Et) e?.removeEventListener(n, this), t?.addEventListener(n, this);
 	}
 };
-E([O({
+b([S({
 	type: Boolean,
 	reflect: !0
-})], wt.prototype, "disabled", void 0), E([k()], wt.prototype, "hovered", void 0), E([k()], wt.prototype, "pressed", void 0), E([A(".surface")], wt.prototype, "mdRoot", void 0);
+})], kt.prototype, "disabled", void 0), b([C()], kt.prototype, "hovered", void 0), b([C()], kt.prototype, "pressed", void 0), b([w(".surface")], kt.prototype, "mdRoot", void 0);
 // node_modules/@material/web/ripple/internal/ripple-styles.cssresult.js
-var Tt = d`:host{display:flex;margin:auto;pointer-events:none}:host([disabled]){display:none}@media(forced-colors: active){:host{display:none}}:host,.surface{border-radius:inherit;position:absolute;inset:0;overflow:hidden}.surface{-webkit-tap-highlight-color:rgba(0,0,0,0)}.surface::before,.surface::after{content:"";opacity:0;position:absolute}.surface::before{background-color:var(--md-ripple-hover-color, var(--md-sys-color-on-surface, #1d1b20));inset:0;transition:opacity 15ms linear,background-color 15ms linear}.surface::after{background:radial-gradient(closest-side, var(--md-ripple-pressed-color, var(--md-sys-color-on-surface, #1d1b20)) max(100% - 70px, 65%), transparent 100%);transform-origin:center center;transition:opacity 375ms linear}.hovered::before{background-color:var(--md-ripple-hover-color, var(--md-sys-color-on-surface, #1d1b20));opacity:var(--md-ripple-hover-opacity, 0.08)}.pressed::after{opacity:var(--md-ripple-pressed-opacity, 0.12);transition-duration:105ms}
+var At = d`:host{display:flex;margin:auto;pointer-events:none}:host([disabled]){display:none}@media(forced-colors: active){:host{display:none}}:host,.surface{border-radius:inherit;position:absolute;inset:0;overflow:hidden}.surface{-webkit-tap-highlight-color:rgba(0,0,0,0)}.surface::before,.surface::after{content:"";opacity:0;position:absolute}.surface::before{background-color:var(--md-ripple-hover-color, var(--md-sys-color-on-surface, #1d1b20));inset:0;transition:opacity 15ms linear,background-color 15ms linear}.surface::after{background:radial-gradient(closest-side, var(--md-ripple-pressed-color, var(--md-sys-color-on-surface, #1d1b20)) max(100% - 70px, 65%), transparent 100%);transform-origin:center center;transition:opacity 375ms linear}.hovered::before{background-color:var(--md-ripple-hover-color, var(--md-sys-color-on-surface, #1d1b20));opacity:var(--md-ripple-hover-opacity, 0.08)}.pressed::after{opacity:var(--md-ripple-pressed-opacity, 0.12);transition-duration:105ms}
 `;
-Tt.styleSheet;
+At.styleSheet;
 // node_modules/@material/web/ripple/ripple.js
-var Et = class extends wt {};
-Et.styles = [Tt], Et = E([D("md-ripple")], Et);
+var jt = class extends kt {};
+jt.styles = [At], jt = b([x("md-ripple")], jt);
 // node_modules/lit-html/static.js
-var Dt = Symbol.for(""), Ot = (e) => {
-	if (e?.r === Dt) return e?._$litStatic$;
-}, kt = (e, ...t) => ({
+var Mt = Symbol.for(""), Nt = (e) => {
+	if (e?.r === Mt) return e?._$litStatic$;
+}, Pt = (e, ...t) => ({
 	_$litStatic$: t.reduce((t, n, r) => t + ((e) => {
 		if (e._$litStatic$ !== void 0) return e._$litStatic$;
 		throw Error(`Value passed to 'literal' function must be a 'literal' result: ${e}. Use 'unsafeStatic' to pass non-literal values, but\n            take care to ensure page security.`);
 	})(n) + e[r + 1], e[0]),
-	r: Dt
-}), At = /* @__PURE__ */ new Map(), jt = ((e) => (t, ...n) => {
+	r: Mt
+}), Ft = /* @__PURE__ */ new Map(), It = ((e) => (t, ...n) => {
 	let r = n.length, i, a, o = [], s = [], c, l = 0, u = !1;
 	for (; l < r;) {
-		for (c = t[l]; l < r && (a = n[l], (i = Ot(a)) !== void 0);) c += i + t[++l], u = !0;
+		for (c = t[l]; l < r && (a = n[l], (i = Nt(a)) !== void 0);) c += i + t[++l], u = !0;
 		l !== r && s.push(a), o.push(c), l++;
 	}
 	if (l === r && o.push(t[r]), u) {
 		let e = o.join("$$lit$$");
-		(t = At.get(e)) === void 0 && (o.raw = o, At.set(e, t = o)), n = s;
+		(t = Ft.get(e)) === void 0 && (o.raw = o, Ft.set(e, t = o)), n = s;
 	}
 	return e(t, ...n);
-})(x), Mt = /* @__PURE__ */ "role.ariaAtomic.ariaAutoComplete.ariaBusy.ariaChecked.ariaColCount.ariaColIndex.ariaColSpan.ariaCurrent.ariaDisabled.ariaExpanded.ariaHasPopup.ariaHidden.ariaInvalid.ariaKeyShortcuts.ariaLabel.ariaLevel.ariaLive.ariaModal.ariaMultiLine.ariaMultiSelectable.ariaOrientation.ariaPlaceholder.ariaPosInSet.ariaPressed.ariaReadOnly.ariaRequired.ariaRoleDescription.ariaRowCount.ariaRowIndex.ariaRowSpan.ariaSelected.ariaSetSize.ariaSort.ariaValueMax.ariaValueMin.ariaValueNow.ariaValueText".split("."), Nt = Mt.map(Ft);
-function Pt(e) {
-	return Nt.includes(e);
+})(h), Lt = /* @__PURE__ */ "role.ariaAtomic.ariaAutoComplete.ariaBusy.ariaChecked.ariaColCount.ariaColIndex.ariaColSpan.ariaCurrent.ariaDisabled.ariaExpanded.ariaHasPopup.ariaHidden.ariaInvalid.ariaKeyShortcuts.ariaLabel.ariaLevel.ariaLive.ariaModal.ariaMultiLine.ariaMultiSelectable.ariaOrientation.ariaPlaceholder.ariaPosInSet.ariaPressed.ariaReadOnly.ariaRequired.ariaRoleDescription.ariaRowCount.ariaRowIndex.ariaRowSpan.ariaSelected.ariaSetSize.ariaSort.ariaValueMax.ariaValueMin.ariaValueNow.ariaValueText".split("."), Rt = Lt.map(Bt);
+function zt(e) {
+	return Rt.includes(e);
 }
-function Ft(e) {
+function Bt(e) {
 	return e.replace("aria", "aria-").replace(/Elements?/g, "").toLowerCase();
 }
 // node_modules/@material/web/internal/aria/delegate.js
-var It = Symbol("privateIgnoreAttributeChangesFor");
-function Lt(e) {
+var Vt = Symbol("privateIgnoreAttributeChangesFor");
+function Ht(e) {
 	var t;
 	class n extends e {
 		constructor() {
 			super(...arguments), this[t] = /* @__PURE__ */ new Set();
 		}
 		attributeChangedCallback(e, t, n) {
-			if (!Pt(e)) {
+			if (!zt(e)) {
 				super.attributeChangedCallback(e, t, n);
 				return;
 			}
-			if (this[It].has(e)) return;
-			this[It].add(e), this.removeAttribute(e), this[It].delete(e);
-			let r = Bt(e);
-			n === null ? delete this.dataset[r] : this.dataset[r] = n, this.requestUpdate(Bt(e), t);
+			if (this[Vt].has(e)) return;
+			this[Vt].add(e), this.removeAttribute(e), this[Vt].delete(e);
+			let r = Gt(e);
+			n === null ? delete this.dataset[r] : this.dataset[r] = n, this.requestUpdate(Gt(e), t);
 		}
 		getAttribute(e) {
-			return Pt(e) ? super.getAttribute(zt(e)) : super.getAttribute(e);
+			return zt(e) ? super.getAttribute(Wt(e)) : super.getAttribute(e);
 		}
 		removeAttribute(e) {
-			super.removeAttribute(e), Pt(e) && (super.removeAttribute(zt(e)), this.requestUpdate());
+			super.removeAttribute(e), zt(e) && (super.removeAttribute(Wt(e)), this.requestUpdate());
 		}
 	}
-	return t = It, Rt(n), n;
+	return t = Vt, Ut(n), n;
 }
-function Rt(e) {
-	for (let t of Mt) {
-		let n = Ft(t), r = zt(n), i = Bt(n);
+function Ut(e) {
+	for (let t of Lt) {
+		let n = Bt(t), r = Wt(n), i = Gt(n);
 		e.createProperty(t, {
 			attribute: n,
 			noAccessor: !0
@@ -1105,30 +1120,30 @@ function Rt(e) {
 		});
 	}
 }
-function zt(e) {
+function Wt(e) {
 	return `data-${e}`;
 }
-function Bt(e) {
+function Gt(e) {
 	return e.replace(/-\w/, (e) => e[1].toUpperCase());
 }
 // node_modules/@material/web/internal/controller/is-rtl.js
-function Vt(e, t = !0) {
+function Kt(e, t = !0) {
 	return t && getComputedStyle(e).getPropertyValue("direction").trim() === "rtl";
 }
 // node_modules/@material/web/internal/events/dispatch-hooks.js
-var Ht = Symbol("dispatchHooks");
-function Ut(e, t) {
-	let n = e[Ht];
+var qt = Symbol("dispatchHooks");
+function Jt(e, t) {
+	let n = e[qt];
 	if (!n) throw Error(`'${e.type}' event needs setupDispatchHooks().`);
 	n.addEventListener("after", t, { once: !0 });
 }
-var Wt = /* @__PURE__ */ new WeakMap();
-function Gt(e, ...t) {
-	let n = Wt.get(e);
-	n || (n = /* @__PURE__ */ new Set(), Wt.set(e, n));
+var Yt = /* @__PURE__ */ new WeakMap();
+function Xt(e, ...t) {
+	let n = Yt.get(e);
+	n || (n = /* @__PURE__ */ new Set(), Yt.set(e, n));
 	for (let r of t) n.has(r) || (e.addEventListener(r, (e) => {
 		let t = new EventTarget();
-		e[Ht] = t;
+		e[qt] = t;
 		let n = new AbortController(), i = () => {
 			n.abort(), t.dispatchEvent(new Event("after"));
 		}, a = (e) => function() {
@@ -1145,24 +1160,24 @@ function Gt(e, ...t) {
 	}, { capture: !0 }), n.add(r));
 }
 // node_modules/@material/web/labs/behaviors/element-internals.js
-var N = Symbol("internals"), Kt = Symbol("privateInternals");
-function qt(e) {
+var k = Symbol("internals"), Zt = Symbol("privateInternals");
+function Qt(e) {
 	class t extends e {
-		get [N]() {
-			return this[Kt] || (this[Kt] = this.attachInternals()), this[Kt];
+		get [k]() {
+			return this[Zt] || (this[Zt] = this.attachInternals()), this[Zt];
 		}
 	}
 	return t;
 }
 // node_modules/@material/web/labs/behaviors/form-associated.js
-var Jt = Symbol("getFormValue"), Yt = Symbol("getFormState");
-function Xt(e) {
+var $t = Symbol("getFormValue"), en = Symbol("getFormState");
+function tn(e) {
 	class t extends e {
 		get form() {
-			return this[N].form;
+			return this[k].form;
 		}
 		get labels() {
-			return this[N].labels;
+			return this[k].labels;
 		}
 		get name() {
 			return this.getAttribute("name") ?? "";
@@ -1183,25 +1198,25 @@ function Xt(e) {
 			} else super.attributeChangedCallback(e, t, n);
 		}
 		requestUpdate(e, t, n) {
-			super.requestUpdate(e, t, n), this[N].setFormValue(this[Jt](), this[Yt]());
+			super.requestUpdate(e, t, n), this[k].setFormValue(this[$t](), this[en]());
 		}
-		[Jt]() {
+		[$t]() {
 			return this.getAttribute("value");
 		}
-		[Yt]() {
-			return this[Jt]();
+		[en]() {
+			return this[$t]();
 		}
 		formDisabledCallback(e) {
 			this.disabled = e;
 		}
 	}
-	return t.formAssociated = !0, E([O({ noAccessor: !0 })], t.prototype, "name", null), E([O({
+	return t.formAssociated = !0, b([S({ noAccessor: !0 })], t.prototype, "name", null), b([S({
 		type: Boolean,
 		noAccessor: !0
 	})], t.prototype, "disabled", null), t;
 }
 // node_modules/@material/web/labs/behaviors/form-submitter.js
-function Zt(e) {
+function nn(e) {
 	class t extends e {
 		get name() {
 			return this.getAttribute("name") ?? "";
@@ -1210,9 +1225,9 @@ function Zt(e) {
 			this.setAttribute("name", e);
 		}
 		constructor(...e) {
-			super(...e), this.type = "submit", this.value = "", Gt(this, "click"), this.addEventListener("click", async (e) => {
-				let t = this.type === "reset", n = this.type === "submit", r = this[N], { form: i } = r;
-				i && (n || t) && Ut(e, () => {
+			super(...e), this.type = "submit", this.value = "", Xt(this, "click"), this.addEventListener("click", async (e) => {
+				let t = this.type === "reset", n = this.type === "submit", r = this[k], { form: i } = r;
+				i && (n || t) && Jt(e, () => {
 					e.defaultPrevented || (t ? i.reset() : (i.addEventListener("submit", (e) => {
 						Object.defineProperty(e, "submitter", {
 							configurable: !0,
@@ -1227,18 +1242,18 @@ function Zt(e) {
 			});
 		}
 	}
-	return E([O()], t.prototype, "type", void 0), E([O({ reflect: !0 })], t.prototype, "value", void 0), t;
+	return b([S()], t.prototype, "type", void 0), b([S({ reflect: !0 })], t.prototype, "value", void 0), t;
 }
 // node_modules/@material/web/iconbutton/internal/icon-button.js
-var Qt = Lt(Zt(Xt(qt(w)))), P = class extends Qt {
+var rn = Ht(nn(tn(Qt(v)))), A = class extends rn {
 	constructor() {
-		super(), this.softDisabled = !1, this.flipIconInRtl = !1, this.href = "", this.download = "", this.target = "", this.ariaLabelSelected = "", this.toggle = !1, this.selected = !1, this.flipIcon = Vt(this, this.flipIconInRtl), Gt(this, "click"), this.addEventListener("click", (e) => {
+		super(), this.softDisabled = !1, this.flipIconInRtl = !1, this.href = "", this.download = "", this.target = "", this.ariaLabelSelected = "", this.toggle = !1, this.selected = !1, this.flipIcon = Kt(this, this.flipIconInRtl), Xt(this, "click"), this.addEventListener("click", (e) => {
 			if (this.softDisabled || this.disabled && this.href) {
 				e.stopImmediatePropagation(), e.preventDefault();
 				return;
 			}
 			let t = this.selected;
-			Ut(e, () => {
+			Jt(e, () => {
 				!this.toggle || this.disabled || e.defaultPrevented || (this.selected = !t, this.dispatchEvent(new InputEvent("input", {
 					bubbles: !0,
 					composed: !0
@@ -1250,33 +1265,33 @@ var Qt = Lt(Zt(Xt(qt(w)))), P = class extends Qt {
 		this.href && (this.disabled = !1, this.softDisabled = !1);
 	}
 	render() {
-		let e = this.href ? kt`div` : kt`button`, { ariaLabel: t, ariaHasPopup: n, ariaExpanded: r } = this, i = t && this.ariaLabelSelected, a = this.toggle ? this.selected : C, o = C;
-		return this.href || (o = i && this.selected ? this.ariaLabelSelected : t), jt`<${e}
-        class="icon-button ${dt(this.getRenderClasses())}"
+		let e = this.href ? Pt`div` : Pt`button`, { ariaLabel: t, ariaHasPopup: n, ariaExpanded: r } = this, i = t && this.ariaLabelSelected, a = this.toggle ? this.selected : _, o = _;
+		return this.href || (o = i && this.selected ? this.ariaLabelSelected : t), It`<${e}
+        class="icon-button ${E(this.getRenderClasses())}"
         id="button"
-        aria-label="${o || C}"
-        aria-haspopup="${!this.href && n || C}"
-        aria-expanded="${!this.href && r || C}"
+        aria-label="${o || _}"
+        aria-haspopup="${!this.href && n || _}"
+        aria-expanded="${!this.href && r || _}"
         aria-pressed="${a}"
-        aria-disabled=${!this.href && this.softDisabled || C}
+        aria-disabled=${!this.href && this.softDisabled || _}
         ?disabled="${!this.href && this.disabled}">
         ${this.renderFocusRing()}
         ${this.renderRipple()}
-        ${this.selected ? C : this.renderIcon()}
-        ${this.selected ? this.renderSelectedIcon() : C}
+        ${this.selected ? _ : this.renderIcon()}
+        ${this.selected ? this.renderSelectedIcon() : _}
         ${this.href ? this.renderLink() : this.renderTouchTarget()}
   </${e}>`;
 	}
 	renderLink() {
 		let { ariaLabel: e } = this;
-		return x`
+		return h`
       <a
         class="link"
         id="link"
         href="${this.href}"
-        download="${this.download || C}"
-        target="${this.target || C}"
-        aria-label="${e || C}">
+        download="${this.download || _}"
+        target="${this.target || _}"
+        aria-label="${e || _}">
         ${this.renderTouchTarget()}
       </a>
     `;
@@ -1288,55 +1303,55 @@ var Qt = Lt(Zt(Xt(qt(w)))), P = class extends Qt {
 		};
 	}
 	renderIcon() {
-		return x`<span class="icon"><slot></slot></span>`;
+		return h`<span class="icon"><slot></slot></span>`;
 	}
 	renderSelectedIcon() {
-		return x`<span class="icon icon--selected"
+		return h`<span class="icon icon--selected"
       ><slot name="selected"><slot></slot></slot
     ></span>`;
 	}
 	renderTouchTarget() {
-		return x`<span class="touch"></span>`;
+		return h`<span class="touch"></span>`;
 	}
 	renderFocusRing() {
-		return x`<md-focus-ring
+		return h`<md-focus-ring
       part="focus-ring"
       for=${this.href ? "link" : "button"}></md-focus-ring>`;
 	}
 	renderRipple() {
 		let e = !this.href && (this.disabled || this.softDisabled);
-		return x`<md-ripple
-      for=${this.href ? "link" : C}
+		return h`<md-ripple
+      for=${this.href ? "link" : _}
       ?disabled="${e}"></md-ripple>`;
 	}
 	connectedCallback() {
-		this.flipIcon = Vt(this, this.flipIconInRtl), super.connectedCallback();
+		this.flipIcon = Kt(this, this.flipIconInRtl), super.connectedCallback();
 	}
 };
-P.shadowRootOptions = {
+A.shadowRootOptions = {
 	mode: "open",
 	delegatesFocus: !0
-}, E([O({
+}, b([S({
 	type: Boolean,
 	attribute: "soft-disabled",
 	reflect: !0
-})], P.prototype, "softDisabled", void 0), E([O({
+})], A.prototype, "softDisabled", void 0), b([S({
 	type: Boolean,
 	attribute: "flip-icon-in-rtl"
-})], P.prototype, "flipIconInRtl", void 0), E([O()], P.prototype, "href", void 0), E([O()], P.prototype, "download", void 0), E([O()], P.prototype, "target", void 0), E([O({ attribute: "aria-label-selected" })], P.prototype, "ariaLabelSelected", void 0), E([O({ type: Boolean })], P.prototype, "toggle", void 0), E([O({
+})], A.prototype, "flipIconInRtl", void 0), b([S()], A.prototype, "href", void 0), b([S()], A.prototype, "download", void 0), b([S()], A.prototype, "target", void 0), b([S({ attribute: "aria-label-selected" })], A.prototype, "ariaLabelSelected", void 0), b([S({ type: Boolean })], A.prototype, "toggle", void 0), b([S({
 	type: Boolean,
 	reflect: !0
-})], P.prototype, "selected", void 0), E([k()], P.prototype, "flipIcon", void 0);
+})], A.prototype, "selected", void 0), b([C()], A.prototype, "flipIcon", void 0);
 // node_modules/@material/web/iconbutton/internal/shared-styles.cssresult.js
-var $t = d`:host{display:inline-flex;outline:none;-webkit-tap-highlight-color:rgba(0,0,0,0);height:var(--_container-height);width:var(--_container-width);justify-content:center}:host([touch-target=wrapper]){margin:max(0px,(48px - var(--_container-height))/2) max(0px,(48px - var(--_container-width))/2)}md-focus-ring{--md-focus-ring-shape-start-start: var(--_container-shape-start-start);--md-focus-ring-shape-start-end: var(--_container-shape-start-end);--md-focus-ring-shape-end-end: var(--_container-shape-end-end);--md-focus-ring-shape-end-start: var(--_container-shape-end-start)}:host(:is([disabled],[soft-disabled])){pointer-events:none}.icon-button{place-items:center;background:none;border:none;box-sizing:border-box;cursor:pointer;display:flex;place-content:center;outline:none;padding:0;position:relative;text-decoration:none;user-select:none;z-index:0;flex:1;border-start-start-radius:var(--_container-shape-start-start);border-start-end-radius:var(--_container-shape-start-end);border-end-start-radius:var(--_container-shape-end-start);border-end-end-radius:var(--_container-shape-end-end)}.icon ::slotted(*){font-size:var(--_icon-size);height:var(--_icon-size);width:var(--_icon-size);font-weight:inherit}md-ripple{z-index:-1;border-start-start-radius:var(--_container-shape-start-start);border-start-end-radius:var(--_container-shape-start-end);border-end-start-radius:var(--_container-shape-end-start);border-end-end-radius:var(--_container-shape-end-end)}.flip-icon .icon{transform:scaleX(-1)}.icon{display:inline-flex}.link{display:grid;height:100%;outline:none;place-items:center;position:absolute;width:100%}.touch{position:absolute;height:max(48px,100%);width:max(48px,100%)}:host([touch-target=none]) .touch{display:none}@media(forced-colors: active){:host(:is([disabled],[soft-disabled])){--_disabled-icon-color: GrayText;--_disabled-icon-opacity: 1}}
+var an = d`:host{display:inline-flex;outline:none;-webkit-tap-highlight-color:rgba(0,0,0,0);height:var(--_container-height);width:var(--_container-width);justify-content:center}:host([touch-target=wrapper]){margin:max(0px,(48px - var(--_container-height))/2) max(0px,(48px - var(--_container-width))/2)}md-focus-ring{--md-focus-ring-shape-start-start: var(--_container-shape-start-start);--md-focus-ring-shape-start-end: var(--_container-shape-start-end);--md-focus-ring-shape-end-end: var(--_container-shape-end-end);--md-focus-ring-shape-end-start: var(--_container-shape-end-start)}:host(:is([disabled],[soft-disabled])){pointer-events:none}.icon-button{place-items:center;background:none;border:none;box-sizing:border-box;cursor:pointer;display:flex;place-content:center;outline:none;padding:0;position:relative;text-decoration:none;user-select:none;z-index:0;flex:1;border-start-start-radius:var(--_container-shape-start-start);border-start-end-radius:var(--_container-shape-start-end);border-end-start-radius:var(--_container-shape-end-start);border-end-end-radius:var(--_container-shape-end-end)}.icon ::slotted(*){font-size:var(--_icon-size);height:var(--_icon-size);width:var(--_icon-size);font-weight:inherit}md-ripple{z-index:-1;border-start-start-radius:var(--_container-shape-start-start);border-start-end-radius:var(--_container-shape-start-end);border-end-start-radius:var(--_container-shape-end-start);border-end-end-radius:var(--_container-shape-end-end)}.flip-icon .icon{transform:scaleX(-1)}.icon{display:inline-flex}.link{display:grid;height:100%;outline:none;place-items:center;position:absolute;width:100%}.touch{position:absolute;height:max(48px,100%);width:max(48px,100%)}:host([touch-target=none]) .touch{display:none}@media(forced-colors: active){:host(:is([disabled],[soft-disabled])){--_disabled-icon-color: GrayText;--_disabled-icon-opacity: 1}}
 `;
-$t.styleSheet;
+an.styleSheet;
 // node_modules/@material/web/iconbutton/internal/standard-styles.cssresult.js
-var en = d`:host{--_disabled-icon-color: var(--md-icon-button-disabled-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-icon-opacity: var(--md-icon-button-disabled-icon-opacity, 0.38);--_icon-size: var(--md-icon-button-icon-size, 24px);--_selected-focus-icon-color: var(--md-icon-button-selected-focus-icon-color, var(--md-sys-color-primary, #6750a4));--_selected-hover-icon-color: var(--md-icon-button-selected-hover-icon-color, var(--md-sys-color-primary, #6750a4));--_selected-hover-state-layer-color: var(--md-icon-button-selected-hover-state-layer-color, var(--md-sys-color-primary, #6750a4));--_selected-hover-state-layer-opacity: var(--md-icon-button-selected-hover-state-layer-opacity, 0.08);--_selected-icon-color: var(--md-icon-button-selected-icon-color, var(--md-sys-color-primary, #6750a4));--_selected-pressed-icon-color: var(--md-icon-button-selected-pressed-icon-color, var(--md-sys-color-primary, #6750a4));--_selected-pressed-state-layer-color: var(--md-icon-button-selected-pressed-state-layer-color, var(--md-sys-color-primary, #6750a4));--_selected-pressed-state-layer-opacity: var(--md-icon-button-selected-pressed-state-layer-opacity, 0.12);--_state-layer-height: var(--md-icon-button-state-layer-height, 40px);--_state-layer-shape: var(--md-icon-button-state-layer-shape, var(--md-sys-shape-corner-full, 9999px));--_state-layer-width: var(--md-icon-button-state-layer-width, 40px);--_focus-icon-color: var(--md-icon-button-focus-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-icon-color: var(--md-icon-button-hover-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-state-layer-color: var(--md-icon-button-hover-state-layer-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-state-layer-opacity: var(--md-icon-button-hover-state-layer-opacity, 0.08);--_icon-color: var(--md-icon-button-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_pressed-icon-color: var(--md-icon-button-pressed-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_pressed-state-layer-color: var(--md-icon-button-pressed-state-layer-color, var(--md-sys-color-on-surface-variant, #49454f));--_pressed-state-layer-opacity: var(--md-icon-button-pressed-state-layer-opacity, 0.12);--_container-shape-start-start: 0;--_container-shape-start-end: 0;--_container-shape-end-end: 0;--_container-shape-end-start: 0;--_container-height: 0;--_container-width: 0;height:var(--_state-layer-height);width:var(--_state-layer-width)}:host([touch-target=wrapper]){margin:max(0px,(48px - var(--_state-layer-height))/2) max(0px,(48px - var(--_state-layer-width))/2)}md-focus-ring{--md-focus-ring-shape-start-start: var(--_state-layer-shape);--md-focus-ring-shape-start-end: var(--_state-layer-shape);--md-focus-ring-shape-end-end: var(--_state-layer-shape);--md-focus-ring-shape-end-start: var(--_state-layer-shape)}.standard{background-color:rgba(0,0,0,0);color:var(--_icon-color);--md-ripple-hover-color: var(--_hover-state-layer-color);--md-ripple-hover-opacity: var(--_hover-state-layer-opacity);--md-ripple-pressed-color: var(--_pressed-state-layer-color);--md-ripple-pressed-opacity: var(--_pressed-state-layer-opacity)}.standard:hover{color:var(--_hover-icon-color)}.standard:focus{color:var(--_focus-icon-color)}.standard:active{color:var(--_pressed-icon-color)}.standard:is(:disabled,[aria-disabled=true]){color:var(--_disabled-icon-color)}md-ripple{border-radius:var(--_state-layer-shape)}.standard:is(:disabled,[aria-disabled=true]){opacity:var(--_disabled-icon-opacity)}.selected:not(:disabled,[aria-disabled=true]){color:var(--_selected-icon-color)}.selected:not(:disabled,[aria-disabled=true]):hover{color:var(--_selected-hover-icon-color)}.selected:not(:disabled,[aria-disabled=true]):focus{color:var(--_selected-focus-icon-color)}.selected:not(:disabled,[aria-disabled=true]):active{color:var(--_selected-pressed-icon-color)}.selected{--md-ripple-hover-color: var(--_selected-hover-state-layer-color);--md-ripple-hover-opacity: var(--_selected-hover-state-layer-opacity);--md-ripple-pressed-color: var(--_selected-pressed-state-layer-color);--md-ripple-pressed-opacity: var(--_selected-pressed-state-layer-opacity)}
+var on = d`:host{--_disabled-icon-color: var(--md-icon-button-disabled-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-icon-opacity: var(--md-icon-button-disabled-icon-opacity, 0.38);--_icon-size: var(--md-icon-button-icon-size, 24px);--_selected-focus-icon-color: var(--md-icon-button-selected-focus-icon-color, var(--md-sys-color-primary, #6750a4));--_selected-hover-icon-color: var(--md-icon-button-selected-hover-icon-color, var(--md-sys-color-primary, #6750a4));--_selected-hover-state-layer-color: var(--md-icon-button-selected-hover-state-layer-color, var(--md-sys-color-primary, #6750a4));--_selected-hover-state-layer-opacity: var(--md-icon-button-selected-hover-state-layer-opacity, 0.08);--_selected-icon-color: var(--md-icon-button-selected-icon-color, var(--md-sys-color-primary, #6750a4));--_selected-pressed-icon-color: var(--md-icon-button-selected-pressed-icon-color, var(--md-sys-color-primary, #6750a4));--_selected-pressed-state-layer-color: var(--md-icon-button-selected-pressed-state-layer-color, var(--md-sys-color-primary, #6750a4));--_selected-pressed-state-layer-opacity: var(--md-icon-button-selected-pressed-state-layer-opacity, 0.12);--_state-layer-height: var(--md-icon-button-state-layer-height, 40px);--_state-layer-shape: var(--md-icon-button-state-layer-shape, var(--md-sys-shape-corner-full, 9999px));--_state-layer-width: var(--md-icon-button-state-layer-width, 40px);--_focus-icon-color: var(--md-icon-button-focus-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-icon-color: var(--md-icon-button-hover-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-state-layer-color: var(--md-icon-button-hover-state-layer-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-state-layer-opacity: var(--md-icon-button-hover-state-layer-opacity, 0.08);--_icon-color: var(--md-icon-button-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_pressed-icon-color: var(--md-icon-button-pressed-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_pressed-state-layer-color: var(--md-icon-button-pressed-state-layer-color, var(--md-sys-color-on-surface-variant, #49454f));--_pressed-state-layer-opacity: var(--md-icon-button-pressed-state-layer-opacity, 0.12);--_container-shape-start-start: 0;--_container-shape-start-end: 0;--_container-shape-end-end: 0;--_container-shape-end-start: 0;--_container-height: 0;--_container-width: 0;height:var(--_state-layer-height);width:var(--_state-layer-width)}:host([touch-target=wrapper]){margin:max(0px,(48px - var(--_state-layer-height))/2) max(0px,(48px - var(--_state-layer-width))/2)}md-focus-ring{--md-focus-ring-shape-start-start: var(--_state-layer-shape);--md-focus-ring-shape-start-end: var(--_state-layer-shape);--md-focus-ring-shape-end-end: var(--_state-layer-shape);--md-focus-ring-shape-end-start: var(--_state-layer-shape)}.standard{background-color:rgba(0,0,0,0);color:var(--_icon-color);--md-ripple-hover-color: var(--_hover-state-layer-color);--md-ripple-hover-opacity: var(--_hover-state-layer-opacity);--md-ripple-pressed-color: var(--_pressed-state-layer-color);--md-ripple-pressed-opacity: var(--_pressed-state-layer-opacity)}.standard:hover{color:var(--_hover-icon-color)}.standard:focus{color:var(--_focus-icon-color)}.standard:active{color:var(--_pressed-icon-color)}.standard:is(:disabled,[aria-disabled=true]){color:var(--_disabled-icon-color)}md-ripple{border-radius:var(--_state-layer-shape)}.standard:is(:disabled,[aria-disabled=true]){opacity:var(--_disabled-icon-opacity)}.selected:not(:disabled,[aria-disabled=true]){color:var(--_selected-icon-color)}.selected:not(:disabled,[aria-disabled=true]):hover{color:var(--_selected-hover-icon-color)}.selected:not(:disabled,[aria-disabled=true]):focus{color:var(--_selected-focus-icon-color)}.selected:not(:disabled,[aria-disabled=true]):active{color:var(--_selected-pressed-icon-color)}.selected{--md-ripple-hover-color: var(--_selected-hover-state-layer-color);--md-ripple-hover-opacity: var(--_selected-hover-state-layer-opacity);--md-ripple-pressed-color: var(--_selected-pressed-state-layer-color);--md-ripple-pressed-opacity: var(--_selected-pressed-state-layer-opacity)}
 `;
-en.styleSheet;
+on.styleSheet;
 // node_modules/@material/web/iconbutton/icon-button.js
-var tn = class extends P {
+var sn = class extends A {
 	getRenderClasses() {
 		return {
 			...super.getRenderClasses(),
@@ -1344,25 +1359,25 @@ var tn = class extends P {
 		};
 	}
 };
-tn.styles = [$t, en], tn = E([D("md-icon-button")], tn);
+sn.styles = [an, on], sn = b([x("md-icon-button")], sn);
 // node_modules/@material/web/elevation/internal/elevation.js
-var nn = class extends w {
+var cn = class extends v {
 	connectedCallback() {
 		super.connectedCallback(), this.setAttribute("aria-hidden", "true");
 	}
 	render() {
-		return x`<span class="shadow"></span>`;
+		return h`<span class="shadow"></span>`;
 	}
-}, rn = d`:host,.shadow,.shadow::before,.shadow::after{border-radius:inherit;inset:0;position:absolute;transition-duration:inherit;transition-property:inherit;transition-timing-function:inherit}:host{display:flex;pointer-events:none;transition-property:box-shadow,opacity}.shadow::before,.shadow::after{content:"";transition-property:box-shadow,opacity;--_level: var(--md-elevation-level, 0);--_shadow-color: var(--md-elevation-shadow-color, var(--md-sys-color-shadow, #000))}.shadow::before{box-shadow:0px calc(1px*(clamp(0,var(--_level),1) + clamp(0,var(--_level) - 3,1) + 2*clamp(0,var(--_level) - 4,1))) calc(1px*(2*clamp(0,var(--_level),1) + clamp(0,var(--_level) - 2,1) + clamp(0,var(--_level) - 4,1))) 0px var(--_shadow-color);opacity:.3}.shadow::after{box-shadow:0px calc(1px*(clamp(0,var(--_level),1) + clamp(0,var(--_level) - 1,1) + 2*clamp(0,var(--_level) - 2,3))) calc(1px*(3*clamp(0,var(--_level),2) + 2*clamp(0,var(--_level) - 2,3))) calc(1px*(clamp(0,var(--_level),4) + 2*clamp(0,var(--_level) - 4,1))) var(--_shadow-color);opacity:.15}
+}, ln = d`:host,.shadow,.shadow::before,.shadow::after{border-radius:inherit;inset:0;position:absolute;transition-duration:inherit;transition-property:inherit;transition-timing-function:inherit}:host{display:flex;pointer-events:none;transition-property:box-shadow,opacity}.shadow::before,.shadow::after{content:"";transition-property:box-shadow,opacity;--_level: var(--md-elevation-level, 0);--_shadow-color: var(--md-elevation-shadow-color, var(--md-sys-color-shadow, #000))}.shadow::before{box-shadow:0px calc(1px*(clamp(0,var(--_level),1) + clamp(0,var(--_level) - 3,1) + 2*clamp(0,var(--_level) - 4,1))) calc(1px*(2*clamp(0,var(--_level),1) + clamp(0,var(--_level) - 2,1) + clamp(0,var(--_level) - 4,1))) 0px var(--_shadow-color);opacity:.3}.shadow::after{box-shadow:0px calc(1px*(clamp(0,var(--_level),1) + clamp(0,var(--_level) - 1,1) + 2*clamp(0,var(--_level) - 2,3))) calc(1px*(3*clamp(0,var(--_level),2) + 2*clamp(0,var(--_level) - 2,3))) calc(1px*(clamp(0,var(--_level),4) + 2*clamp(0,var(--_level) - 4,1))) var(--_shadow-color);opacity:.15}
 `;
-rn.styleSheet;
+ln.styleSheet;
 // node_modules/@material/web/elevation/elevation.js
-var an = class extends nn {};
-an.styles = [rn], an = E([D("md-elevation")], an);
+var un = class extends cn {};
+un.styles = [ln], un = b([x("md-elevation")], un);
 // node_modules/lit-html/directives/style-map.js
-var on = "important", sn = " !" + on, cn = qe(class extends Je {
+var dn = "important", fn = " !" + dn, pn = et(class extends tt {
 	constructor(e) {
-		if (super(e), e.type !== Ke.ATTRIBUTE || e.name !== "style" || e.strings?.length > 2) throw Error("The `styleMap` directive must be used in the `style` attribute and must be the only part in the attribute.");
+		if (super(e), e.type !== $e.ATTRIBUTE || e.name !== "style" || e.strings?.length > 2) throw Error("The `styleMap` directive must be used in the `style` attribute and must be the only part in the attribute.");
 	}
 	render(e) {
 		return Object.keys(e).reduce((t, n) => {
@@ -1378,23 +1393,23 @@ var on = "important", sn = " !" + on, cn = qe(class extends Je {
 			let r = t[e];
 			if (r != null) {
 				this.ft.add(e);
-				let t = typeof r == "string" && r.endsWith(sn);
-				e.includes("-") || t ? n.setProperty(e, t ? r.slice(0, -11) : r, t ? on : "") : n[e] = r;
+				let t = typeof r == "string" && r.endsWith(fn);
+				e.includes("-") || t ? n.setProperty(e, t ? r.slice(0, -11) : r, t ? dn : "") : n[e] = r;
 			}
 		}
-		return S;
+		return g;
 	}
 });
 // node_modules/@material/web/list/internal/list-navigation-helpers.js
-function ln(e, t = F) {
-	let n = fn(e, t);
+function mn(e, t = Cn) {
+	let n = _n(e, t);
 	return n && (n.tabIndex = 0, n.focus()), n;
 }
-function un(e, t = F) {
-	let n = pn(e, t);
+function hn(e, t = Cn) {
+	let n = vn(e, t);
 	return n && (n.tabIndex = 0, n.focus()), n;
 }
-function dn(e, t = F) {
+function gn(e, t = Cn) {
 	for (let n = 0; n < e.length; n++) {
 		let r = e[n];
 		if (r.tabIndex === 0 && t(r)) return {
@@ -1404,18 +1419,18 @@ function dn(e, t = F) {
 	}
 	return null;
 }
-function fn(e, t = F) {
+function _n(e, t = Cn) {
 	for (let n of e) if (t(n)) return n;
 	return null;
 }
-function pn(e, t = F) {
+function vn(e, t = Cn) {
 	for (let n = e.length - 1; n >= 0; n--) {
 		let r = e[n];
 		if (t(r)) return r;
 	}
 	return null;
 }
-function mn(e, t, n = F, r = !0) {
+function yn(e, t, n = Cn, r = !0) {
 	for (let i = 1; i < e.length; i++) {
 		let a = (i + t) % e.length;
 		if (a < t && !r) return null;
@@ -1424,7 +1439,7 @@ function mn(e, t, n = F, r = !0) {
 	}
 	return e[t] ? e[t] : null;
 }
-function hn(e, t, n = F, r = !0) {
+function bn(e, t, n = Cn, r = !0) {
 	for (let i = 1; i < e.length; i++) {
 		let a = (t - i + e.length) % e.length;
 		if (a > t && !r) return null;
@@ -1433,54 +1448,54 @@ function hn(e, t, n = F, r = !0) {
 	}
 	return e[t] ? e[t] : null;
 }
-function gn(e, t, n = F, r = !0) {
+function xn(e, t, n = Cn, r = !0) {
 	if (t) {
-		let i = mn(e, t.index, n, r);
+		let i = yn(e, t.index, n, r);
 		return i && (i.tabIndex = 0, i.focus()), i;
 	}
-	return ln(e, n);
+	return mn(e, n);
 }
-function _n(e, t, n = F, r = !0) {
+function Sn(e, t, n = Cn, r = !0) {
 	if (t) {
-		let i = hn(e, t.index, n, r);
+		let i = bn(e, t.index, n, r);
 		return i && (i.tabIndex = 0, i.focus()), i;
 	}
-	return un(e, n);
+	return hn(e, n);
 }
-function F(e) {
+function Cn(e) {
 	return !e.disabled;
 }
 // node_modules/@material/web/list/internal/list-controller.js
-var I = {
+var j = {
 	ArrowDown: "ArrowDown",
 	ArrowLeft: "ArrowLeft",
 	ArrowUp: "ArrowUp",
 	ArrowRight: "ArrowRight",
 	Home: "Home",
 	End: "End"
-}, vn = class {
+}, wn = class {
 	constructor(e) {
 		this.handleKeydown = (e) => {
 			let t = e.key;
 			if (e.defaultPrevented || !this.isNavigableKey(t)) return;
 			let n = this.items;
 			if (!n.length) return;
-			let r = dn(n, this.isActivatable);
+			let r = gn(n, this.isActivatable);
 			e.preventDefault();
-			let i = this.isRtl(), a = i ? I.ArrowRight : I.ArrowLeft, o = i ? I.ArrowLeft : I.ArrowRight, s = null;
+			let i = this.isRtl(), a = i ? j.ArrowRight : j.ArrowLeft, o = i ? j.ArrowLeft : j.ArrowRight, s = null;
 			switch (t) {
-				case I.ArrowDown:
+				case j.ArrowDown:
 				case o:
-					s = gn(n, r, this.isActivatable, this.wrapNavigation());
+					s = xn(n, r, this.isActivatable, this.wrapNavigation());
 					break;
-				case I.ArrowUp:
+				case j.ArrowUp:
 				case a:
-					s = _n(n, r, this.isActivatable, this.wrapNavigation());
+					s = Sn(n, r, this.isActivatable, this.wrapNavigation());
 					break;
-				case I.Home:
-					s = ln(n, this.isActivatable);
+				case j.Home:
+					s = mn(n, this.isActivatable);
 					break;
-				case I.End: s = un(n, this.isActivatable);
+				case j.End: s = hn(n, this.isActivatable);
 			}
 			s && r && r.item !== s && (r.item.tabIndex = -1);
 		}, this.onDeactivateItems = () => {
@@ -1494,7 +1509,7 @@ var I = {
 			let e = this.items, t = !1;
 			for (let n of e) !n.disabled && n.tabIndex > -1 && !t ? (t = !0, n.tabIndex = 0) : n.tabIndex = -1;
 			if (t) return;
-			let n = fn(e, this.isActivatable);
+			let n = _n(e, this.isActivatable);
 			n && (n.tabIndex = 0);
 		};
 		let { isItem: t, getPossibleItems: n, isRtl: r, deactivateItem: i, activateItem: a, isNavigableKey: o, isActivatable: s, wrapNavigation: c } = e;
@@ -1513,16 +1528,16 @@ var I = {
 		return t;
 	}
 	activateNextItem() {
-		let e = this.items, t = dn(e, this.isActivatable);
-		return t && (t.item.tabIndex = -1), gn(e, t, this.isActivatable, this.wrapNavigation());
+		let e = this.items, t = gn(e, this.isActivatable);
+		return t && (t.item.tabIndex = -1), xn(e, t, this.isActivatable, this.wrapNavigation());
 	}
 	activatePreviousItem() {
-		let e = this.items, t = dn(e, this.isActivatable);
-		return t && (t.item.tabIndex = -1), _n(e, t, this.isActivatable, this.wrapNavigation());
+		let e = this.items, t = gn(e, this.isActivatable);
+		return t && (t.item.tabIndex = -1), Sn(e, t, this.isActivatable, this.wrapNavigation());
 	}
 };
 // node_modules/@material/web/menu/internal/controllers/shared.js
-function yn(e, t) {
+function Tn(e, t) {
 	return new CustomEvent("close-menu", {
 		bubbles: !0,
 		composed: !0,
@@ -1533,21 +1548,24 @@ function yn(e, t) {
 		}
 	});
 }
-var bn = yn, xn = {
+var En = Tn, Dn = {
 	SPACE: "Space",
 	ENTER: "Enter"
-}, Sn = {
+}, On = {
 	CLICK_SELECTION: "click-selection",
 	KEYDOWN: "keydown"
-}, Cn = {
+}, kn = {
 	ESCAPE: "Escape",
-	SPACE: xn.SPACE,
-	ENTER: xn.ENTER
+	SPACE: Dn.SPACE,
+	ENTER: Dn.ENTER
 };
-function wn(e) {
-	return Object.values(Cn).some((t) => t === e);
+function An(e) {
+	return Object.values(kn).some((t) => t === e);
 }
-function Tn(e, t) {
+function jn(e) {
+	return Object.values(Dn).some((t) => t === e);
+}
+function Mn(e, t) {
 	let n = new Event("md-contains", {
 		bubbles: !0,
 		composed: !0
@@ -1556,17 +1574,17 @@ function Tn(e, t) {
 	};
 	return t.addEventListener("md-contains", i), e.dispatchEvent(n), t.removeEventListener("md-contains", i), r.length > 0;
 }
-var En = {
+var M = {
 	NONE: "none",
 	LIST_ROOT: "list-root",
 	FIRST_ITEM: "first-item",
 	LAST_ITEM: "last-item"
-}, Dn = {
+}, Nn = {
 	END_START: "end-start",
 	END_END: "end-end",
 	START_START: "start-start",
 	START_END: "start-end"
-}, On = class {
+}, Pn = class {
 	constructor(e, t) {
 		this.host = e, this.getProperties = t, this.surfaceStylesInternal = { display: "none" }, this.lastValues = { isOpen: !1 }, this.host.addController(this);
 	}
@@ -1578,82 +1596,82 @@ var En = {
 		if (!e || !t) return;
 		let f = window.innerWidth, p = window.innerHeight, m = document.createElement("div");
 		m.style.opacity = "0", m.style.position = "fixed", m.style.display = "block", m.style.inset = "0", document.body.appendChild(m);
-		let h = m.getBoundingClientRect();
+		let ee = m.getBoundingClientRect();
 		m.remove();
-		let g = window.innerHeight - h.bottom, ee = window.innerWidth - h.right;
+		let te = window.innerHeight - ee.bottom, ne = window.innerWidth - ee.right;
 		this.surfaceStylesInternal = {
 			display: "block",
 			opacity: "0"
 		}, this.host.requestUpdate(), await this.host.updateComplete, e.popover && e.isConnected && e.showPopover();
-		let te = e.getSurfacePositionClientRect ? e.getSurfacePositionClientRect() : e.getBoundingClientRect(), ne = t.getSurfacePositionClientRect ? t.getSurfacePositionClientRect() : t.getBoundingClientRect(), [re, ie] = d.split("-"), [ae, oe] = u.split("-"), se = getComputedStyle(e).direction === "ltr", { blockInset: _, blockOutOfBoundsCorrection: v, surfaceBlockProperty: ce } = this.calculateBlock({
-			surfaceRect: te,
-			anchorRect: ne,
-			anchorBlock: ae,
-			surfaceBlock: re,
+		let re = e.getSurfacePositionClientRect ? e.getSurfacePositionClientRect() : e.getBoundingClientRect(), ie = t.getSurfacePositionClientRect ? t.getSurfacePositionClientRect() : t.getBoundingClientRect(), [ae, oe] = d.split("-"), [se, ce] = u.split("-"), le = getComputedStyle(e).direction === "ltr", { blockInset: ue, blockOutOfBoundsCorrection: de, surfaceBlockProperty: fe } = this.calculateBlock({
+			surfaceRect: re,
+			anchorRect: ie,
+			anchorBlock: se,
+			surfaceBlock: ae,
 			yOffset: o,
 			positioning: i,
 			windowInnerHeight: p,
-			blockScrollbarHeight: g
+			blockScrollbarHeight: te
 		});
-		if (v && !s) {
-			let e = re === "start" ? "end" : "start", t = ae === "start" ? "end" : "start", n = this.calculateBlock({
-				surfaceRect: te,
-				anchorRect: ne,
+		if (de && !s) {
+			let e = ae === "start" ? "end" : "start", t = se === "start" ? "end" : "start", n = this.calculateBlock({
+				surfaceRect: re,
+				anchorRect: ie,
 				anchorBlock: t,
 				surfaceBlock: e,
 				yOffset: o,
 				positioning: i,
 				windowInnerHeight: p,
-				blockScrollbarHeight: g
+				blockScrollbarHeight: te
 			});
-			v > n.blockOutOfBoundsCorrection && (_ = n.blockInset, v = n.blockOutOfBoundsCorrection, ce = n.surfaceBlockProperty);
+			de > n.blockOutOfBoundsCorrection && (ue = n.blockInset, de = n.blockOutOfBoundsCorrection, fe = n.surfaceBlockProperty);
 		}
-		let { inlineInset: y, inlineOutOfBoundsCorrection: b, surfaceInlineProperty: le } = this.calculateInline({
-			surfaceRect: te,
-			anchorRect: ne,
-			anchorInline: oe,
-			surfaceInline: ie,
+		let { inlineInset: pe, inlineOutOfBoundsCorrection: me, surfaceInlineProperty: he } = this.calculateInline({
+			surfaceRect: re,
+			anchorRect: ie,
+			anchorInline: ce,
+			surfaceInline: oe,
 			xOffset: a,
 			positioning: i,
-			isLTR: se,
+			isLTR: le,
 			windowInnerWidth: f,
-			inlineScrollbarWidth: ee
+			inlineScrollbarWidth: ne
 		});
-		if (b && !c) {
-			let e = ie === "start" ? "end" : "start", t = oe === "start" ? "end" : "start", n = this.calculateInline({
-				surfaceRect: te,
-				anchorRect: ne,
+		if (me && !c) {
+			let e = oe === "start" ? "end" : "start", t = ce === "start" ? "end" : "start", n = this.calculateInline({
+				surfaceRect: re,
+				anchorRect: ie,
 				anchorInline: t,
 				surfaceInline: e,
 				xOffset: a,
 				positioning: i,
-				isLTR: se,
+				isLTR: le,
 				windowInnerWidth: f,
-				inlineScrollbarWidth: ee
+				inlineScrollbarWidth: ne
 			});
-			Math.abs(b) > Math.abs(n.inlineOutOfBoundsCorrection) && (y = n.inlineInset, b = n.inlineOutOfBoundsCorrection, le = n.surfaceInlineProperty);
+			Math.abs(me) > Math.abs(n.inlineOutOfBoundsCorrection) && (pe = n.inlineInset, me = n.inlineOutOfBoundsCorrection, he = n.surfaceInlineProperty);
 		}
-		l === "move" && (_ -= v, y -= b), this.surfaceStylesInternal = {
+		l === "move" && (ue -= de, pe -= me), this.surfaceStylesInternal = {
 			display: "block",
 			opacity: "1",
-			[ce]: `${_}px`,
-			[le]: `${y}px`
-		}, l === "resize" && (v && (this.surfaceStylesInternal.height = `${te.height - v}px`), b && (this.surfaceStylesInternal.width = `${te.width - b}px`)), this.host.requestUpdate();
+			[fe]: `${ue}px`,
+			[he]: `${pe}px`
+		}, l === "resize" && (de && (this.surfaceStylesInternal.height = `${re.height - de}px`), me && (this.surfaceStylesInternal.width = `${re.width - me}px`)), this.host.requestUpdate();
 	}
 	calculateBlock(e) {
-		let { surfaceRect: t, anchorRect: n, anchorBlock: r, surfaceBlock: i, yOffset: a, positioning: o, windowInnerHeight: s, blockScrollbarHeight: c } = e, l = +(o === "fixed" || o === "document"), u = +(o === "document"), d = +(i === "start"), f = +(i === "end"), p = (r === i ? 0 : 1) * n.height + a, m = d * n.top + f * (s - n.bottom - c), h = d * window.scrollY - f * window.scrollY, g = Math.abs(Math.min(0, s - m - p - t.height));
+		let { surfaceRect: t, anchorRect: n, anchorBlock: r, surfaceBlock: i, yOffset: a, positioning: o, windowInnerHeight: s, blockScrollbarHeight: c } = e, l = +(o === "fixed" || o === "document"), u = +(o === "document"), d = +(i === "start"), f = +(i === "end"), p = (r === i ? 0 : 1) * n.height + a, m = d * n.top + f * (s - n.bottom - c), ee = d * window.scrollY - f * window.scrollY, te = Math.abs(Math.min(0, s - m - p - t.height));
 		return {
-			blockInset: l * m + u * h + p,
-			blockOutOfBoundsCorrection: g,
+			blockInset: l * m + u * ee + p,
+			blockOutOfBoundsCorrection: te,
 			surfaceBlockProperty: i === "start" ? "inset-block-start" : "inset-block-end"
 		};
 	}
 	calculateInline(e) {
-		let { isLTR: t, surfaceInline: n, anchorInline: r, anchorRect: i, surfaceRect: a, xOffset: o, positioning: s, windowInnerWidth: c, inlineScrollbarWidth: l } = e, u = +(s === "fixed" || s === "document"), d = +(s === "document"), f = +!!t, p = +!t, m = +(n === "start"), h = +(n === "end"), g = (r === n ? 0 : 1) * i.width + o, ee = m * i.left + h * (c - i.right - l), te = m * (c - i.right - l) + h * i.left, ne = f * ee + p * te, re = m * window.scrollX - h * window.scrollX, ie = h * window.scrollX - m * window.scrollX, ae = f * re + p * ie, oe = Math.abs(Math.min(0, c - ne - g - a.width)), se = u * ne + g + d * ae, _ = n === "start" ? "inset-inline-start" : "inset-inline-end";
-		return (s === "document" || s === "fixed") && (_ = n === "start" && t || n === "end" && !t ? "left" : "right"), {
-			inlineInset: se,
-			inlineOutOfBoundsCorrection: oe,
-			surfaceInlineProperty: _
+		let { isLTR: t, surfaceInline: n, anchorInline: r, anchorRect: i, surfaceRect: a, xOffset: o, positioning: s, windowInnerWidth: c, inlineScrollbarWidth: l } = e, u = +(s === "fixed" || s === "document"), d = +(s === "document"), f = +!!t, p = +!t, m = +(n === "start"), ee = +(n === "end"), te = (r === n ? 0 : 1) * i.width + o, ne = m * i.left + ee * (c - i.right - l), re = m * (c - i.right - l) + ee * i.left, ie = f * ne + p * re, ae = m * window.scrollX - ee * window.scrollX, oe = ee * window.scrollX - m * window.scrollX, se = f * ae + p * oe, ce = Math.abs(Math.min(0, c - ie - te - a.width)), le = u * ie + te + d * se, ue = n === "start" ? "inset-inline-start" : "inset-inline-end";
+		return (s === "document" || s === "fixed") && (ue = n === "start" && t || n === "end" && !t ? "left" : "right"), {
+			inlineInset: le,
+			inlineOutOfBoundsCorrection: ce,
+			surfaceInlineProperty: ue
 		};
 	}
 	hostUpdate() {
@@ -1673,11 +1691,11 @@ var En = {
 		let e = this.getProperties().surfaceEl;
 		e?.popover && e?.isConnected && e.hidePopover();
 	}
-}, L = {
+}, N = {
 	INDEX: 0,
 	ITEM: 1,
 	TEXT: 2
-}, kn = class {
+}, Fn = class {
 	constructor(e) {
 		this.getProperties = e, this.typeaheadRecords = [], this.typaheadBuffer = "", this.cancelTypeaheadTimeout = 0, this.isTypingAhead = !1, this.lastActiveRecord = null, this.onKeydown = (e) => {
 			this.isTypingAhead ? this.typeahead(e) : this.beginTypeahead(e);
@@ -1696,39 +1714,39 @@ var En = {
 			t,
 			e,
 			e.typeaheadText.trim().toLowerCase()
-		]), this.lastActiveRecord = this.typeaheadRecords.find((e) => e[L.ITEM].tabIndex === 0) ?? null, this.lastActiveRecord && (this.lastActiveRecord[L.ITEM].tabIndex = -1), this.typeahead(e)));
+		]), this.lastActiveRecord = this.typeaheadRecords.find((e) => e[N.ITEM].tabIndex === 0) ?? null, this.lastActiveRecord && (this.lastActiveRecord[N.ITEM].tabIndex = -1), this.typeahead(e)));
 	}
 	typeahead(e) {
 		if (e.defaultPrevented) return;
 		if (clearTimeout(this.cancelTypeaheadTimeout), e.code === "Enter" || e.code.startsWith("Arrow") || e.code === "Escape") {
-			this.endTypeahead(), this.lastActiveRecord && (this.lastActiveRecord[L.ITEM].tabIndex = -1);
+			this.endTypeahead(), this.lastActiveRecord && (this.lastActiveRecord[N.ITEM].tabIndex = -1);
 			return;
 		}
 		e.code === "Space" && e.preventDefault(), this.cancelTypeaheadTimeout = setTimeout(this.endTypeahead, this.getProperties().typeaheadBufferTime), this.typaheadBuffer += e.key.toLowerCase();
-		let t = this.lastActiveRecord ? this.lastActiveRecord[L.INDEX] : -1, n = this.typeaheadRecords.length, r = (e) => (e[L.INDEX] + n - t) % n, i = this.typeaheadRecords.filter((e) => !e[L.ITEM].disabled && e[L.TEXT].startsWith(this.typaheadBuffer)).sort((e, t) => r(e) - r(t));
+		let t = this.lastActiveRecord ? this.lastActiveRecord[N.INDEX] : -1, n = this.typeaheadRecords.length, r = (e) => (e[N.INDEX] + n - t) % n, i = this.typeaheadRecords.filter((e) => !e[N.ITEM].disabled && e[N.TEXT].startsWith(this.typaheadBuffer)).sort((e, t) => r(e) - r(t));
 		if (i.length === 0) {
-			clearTimeout(this.cancelTypeaheadTimeout), this.lastActiveRecord && (this.lastActiveRecord[L.ITEM].tabIndex = -1), this.endTypeahead();
+			clearTimeout(this.cancelTypeaheadTimeout), this.lastActiveRecord && (this.lastActiveRecord[N.ITEM].tabIndex = -1), this.endTypeahead();
 			return;
 		}
 		let a = this.typaheadBuffer.length === 1, o;
-		o = this.lastActiveRecord === i[0] && a ? i[1] ?? i[0] : i[0], this.lastActiveRecord && (this.lastActiveRecord[L.ITEM].tabIndex = -1), this.lastActiveRecord = o, o[L.ITEM].tabIndex = 0, o[L.ITEM].focus();
+		o = this.lastActiveRecord === i[0] && a ? i[1] ?? i[0] : i[0], this.lastActiveRecord && (this.lastActiveRecord[N.ITEM].tabIndex = -1), this.lastActiveRecord = o, o[N.ITEM].tabIndex = 0, o[N.ITEM].focus();
 	}
-}, An = /* @__PURE__ */ new Set([
-	I.ArrowDown,
-	I.ArrowUp,
-	I.Home,
-	I.End
-]), jn = /* @__PURE__ */ new Set([
-	I.ArrowLeft,
-	I.ArrowRight,
-	...An
+}, In = /* @__PURE__ */ new Set([
+	j.ArrowDown,
+	j.ArrowUp,
+	j.Home,
+	j.End
+]), Ln = /* @__PURE__ */ new Set([
+	j.ArrowLeft,
+	j.ArrowRight,
+	...In
 ]);
-function Mn(e = document) {
+function Rn(e = document) {
 	let t = e.activeElement;
 	for (; t && t?.shadowRoot?.activeElement;) t = t.shadowRoot.activeElement;
 	return t;
 }
-var R = class extends w {
+var P = class extends v {
 	get openDirection() {
 		return this.menuCorner.split("-")[0] === "start" ? "DOWN" : "UP";
 	}
@@ -1739,7 +1757,7 @@ var R = class extends w {
 		this.currentAnchorElement = e, this.requestUpdate("anchorElement");
 	}
 	constructor() {
-		super(), this.anchor = "", this.positioning = "absolute", this.quick = !1, this.hasOverflow = !1, this.open = !1, this.xOffset = 0, this.yOffset = 0, this.noHorizontalFlip = !1, this.noVerticalFlip = !1, this.typeaheadDelay = 200, this.anchorCorner = Dn.END_START, this.menuCorner = Dn.START_START, this.stayOpenOnOutsideClick = !1, this.stayOpenOnFocusout = !1, this.skipRestoreFocus = !1, this.defaultFocus = En.FIRST_ITEM, this.noNavigationWrap = !1, this.typeaheadActive = !0, this.isSubmenu = !1, this.pointerPath = [], this.isRepositioning = !1, this.openCloseAnimationSignal = ft(), this.listController = new vn({
+		super(), this.anchor = "", this.positioning = "absolute", this.quick = !1, this.hasOverflow = !1, this.open = !1, this.xOffset = 0, this.yOffset = 0, this.noHorizontalFlip = !1, this.noVerticalFlip = !1, this.typeaheadDelay = 200, this.anchorCorner = Nn.END_START, this.menuCorner = Nn.START_START, this.stayOpenOnOutsideClick = !1, this.stayOpenOnFocusout = !1, this.skipRestoreFocus = !1, this.defaultFocus = M.FIRST_ITEM, this.noNavigationWrap = !1, this.typeaheadActive = !0, this.isSubmenu = !1, this.pointerPath = [], this.isRepositioning = !1, this.openCloseAnimationSignal = _t(), this.listController = new wn({
 			isItem: (e) => e.hasAttribute("md-menu-item"),
 			getPossibleItems: () => this.slotItems,
 			isRtl: () => getComputedStyle(this).direction === "rtl",
@@ -1749,13 +1767,13 @@ var R = class extends w {
 			activateItem: (e) => {
 				e.selected = !0, e.tabIndex = 0;
 			},
-			isNavigableKey: (e) => this.isSubmenu ? e === (getComputedStyle(this).direction === "rtl" ? I.ArrowLeft : I.ArrowRight) || An.has(e) : jn.has(e),
+			isNavigableKey: (e) => this.isSubmenu ? e === (getComputedStyle(this).direction === "rtl" ? j.ArrowLeft : j.ArrowRight) || In.has(e) : Ln.has(e),
 			wrapNavigation: () => !this.noNavigationWrap
-		}), this.lastFocusedElement = null, this.typeaheadController = new kn(() => ({
+		}), this.lastFocusedElement = null, this.typeaheadController = new Fn(() => ({
 			getItems: () => this.items,
 			typeaheadBufferTime: this.typeaheadDelay,
 			active: this.typeaheadActive
-		})), this.currentAnchorElement = null, this.internals = this.attachInternals(), this.menuPositionController = new On(this, () => ({
+		})), this.currentAnchorElement = null, this.internals = this.attachInternals(), this.menuPositionController = new Pn(this, () => ({
 			anchorCorner: this.anchorCorner,
 			surfaceCorner: this.menuCorner,
 			surfaceEl: this.surfaceEl,
@@ -1776,29 +1794,29 @@ var R = class extends w {
 			let t = this.anchorElement;
 			if (this.stayOpenOnFocusout || !this.open || this.pointerPath.includes(t)) return;
 			if (e.relatedTarget) {
-				if (Tn(e.relatedTarget, this) || this.pointerPath.length !== 0 && Tn(e.relatedTarget, t)) return;
+				if (Mn(e.relatedTarget, this) || this.pointerPath.length !== 0 && Mn(e.relatedTarget, t)) return;
 			} else if (this.pointerPath.includes(this)) return;
 			let n = this.skipRestoreFocus;
 			this.skipRestoreFocus = !0, this.close(), await this.updateComplete, this.skipRestoreFocus = n;
 		}, this.onOpened = async () => {
-			this.lastFocusedElement = Mn();
-			let e = this.items, t = dn(e);
-			t && this.defaultFocus !== En.NONE && (t.item.tabIndex = -1);
+			this.lastFocusedElement = Rn();
+			let e = this.items, t = gn(e);
+			t && this.defaultFocus !== M.NONE && (t.item.tabIndex = -1);
 			let n = !this.quick;
 			switch (this.quick ? this.dispatchEvent(new Event("opening")) : n = !!await this.animateOpen(), this.defaultFocus) {
-				case En.FIRST_ITEM:
-					let t = fn(e);
+				case M.FIRST_ITEM:
+					let t = _n(e);
 					t && (t.tabIndex = 0, t.focus(), await t.updateComplete);
 					break;
-				case En.LAST_ITEM:
-					let n = pn(e);
+				case M.LAST_ITEM:
+					let n = vn(e);
 					n && (n.tabIndex = 0, n.focus(), await n.updateComplete);
 					break;
-				case En.LIST_ROOT:
+				case M.LIST_ROOT:
 					this.focus();
 					break;
 				default:
-				case En.NONE:
+				case M.NONE:
 			}
 			n || this.dispatchEvent(new Event("opened"));
 		}, this.beforeClose = async () => {
@@ -1838,11 +1856,11 @@ var R = class extends w {
 		return this.renderSurface();
 	}
 	renderSurface() {
-		return x`
+		return h`
       <div
-        class="menu ${dt(this.getSurfaceClasses())}"
-        style=${cn(this.menuPositionController.surfaceStyles)}
-        popover=${this.positioning === "popover" ? "manual" : C}>
+        class="menu ${E(this.getSurfaceClasses())}"
+        style=${pn(this.menuPositionController.surfaceStyles)}
+        popover=${this.positioning === "popover" ? "manual" : _}>
         ${this.renderElevation()}
         <div class="items">
           <div class="item-padding"> ${this.renderMenuItems()} </div>
@@ -1851,7 +1869,7 @@ var R = class extends w {
     `;
 	}
 	renderMenuItems() {
-		return x`<slot
+		return h`<slot
       @close-menu=${this.onCloseMenu}
       @deactivate-items=${this.onDeactivateItems}
       @request-activation=${this.onRequestActivation}
@@ -1862,7 +1880,7 @@ var R = class extends w {
       @slotchange=${this.listController.onSlotchange}></slot>`;
 	}
 	renderElevation() {
-		return x`<md-elevation part="elevation"></md-elevation>`;
+		return h`<md-elevation part="elevation"></md-elevation>`;
 	}
 	getSurfaceClasses() {
 		return {
@@ -1872,7 +1890,7 @@ var R = class extends w {
 		};
 	}
 	captureKeydown(e) {
-		e.target === this && !e.defaultPrevented && wn(e.code) && (e.preventDefault(), this.close()), this.typeaheadController.onKeydown(e);
+		e.target === this && !e.defaultPrevented && An(e.code) && (e.preventDefault(), this.close()), this.typeaheadController.onKeydown(e);
 	}
 	async animateOpen() {
 		let e = this.surfaceEl, t = this.slotEl;
@@ -1881,10 +1899,10 @@ var R = class extends w {
 		this.dispatchEvent(new Event("opening")), e.classList.toggle("animating", !0);
 		let r = this.openCloseAnimationSignal.start(), i = e.offsetHeight, a = n === "UP", o = this.items, s = 250 / o.length, c = e.animate([{ height: "0px" }, { height: `${i}px` }], {
 			duration: 500,
-			easing: j.EMPHASIZED
+			easing: D.EMPHASIZED
 		}), l = t.animate([{ transform: a ? `translateY(-${i}px)` : "" }, { transform: "" }], {
 			duration: 500,
-			easing: j.EMPHASIZED
+			easing: D.EMPHASIZED
 		}), u = e.animate([{ opacity: 0 }, { opacity: 1 }], 50), d = [];
 		for (let e = 0; e < o.length; e++) {
 			let t = o[a ? o.length - 1 - e : e], n = t.animate([{ opacity: 0 }, { opacity: 1 }], {
@@ -1915,10 +1933,10 @@ var R = class extends w {
 		this.dispatchEvent(new Event("closing")), n.classList.toggle("animating", !0);
 		let a = this.openCloseAnimationSignal.start(), o = n.offsetHeight, s = this.items, c = 50 / s.length, l = n.animate([{ height: `${o}px` }, { height: `${o * .35}px` }], {
 			duration: 150,
-			easing: j.EMPHASIZED_ACCELERATE
+			easing: D.EMPHASIZED_ACCELERATE
 		}), u = r.animate([{ transform: "" }, { transform: i ? `translateY(-${o * .65}px)` : "" }], {
 			duration: 150,
-			easing: j.EMPHASIZED_ACCELERATE
+			easing: D.EMPHASIZED_ACCELERATE
 		}), d = n.animate([{ opacity: 1 }, { opacity: 0 }], {
 			duration: 50,
 			delay: 100
@@ -1990,54 +2008,54 @@ var R = class extends w {
 		this.open && this.menuPositionController.position();
 	}
 };
-E([A(".menu")], R.prototype, "surfaceEl", void 0), E([A("slot")], R.prototype, "slotEl", void 0), E([O()], R.prototype, "anchor", void 0), E([O()], R.prototype, "positioning", void 0), E([O({ type: Boolean })], R.prototype, "quick", void 0), E([O({
+b([w(".menu")], P.prototype, "surfaceEl", void 0), b([w("slot")], P.prototype, "slotEl", void 0), b([S()], P.prototype, "anchor", void 0), b([S()], P.prototype, "positioning", void 0), b([S({ type: Boolean })], P.prototype, "quick", void 0), b([S({
 	type: Boolean,
 	attribute: "has-overflow"
-})], R.prototype, "hasOverflow", void 0), E([O({
+})], P.prototype, "hasOverflow", void 0), b([S({
 	type: Boolean,
 	reflect: !0
-})], R.prototype, "open", void 0), E([O({
+})], P.prototype, "open", void 0), b([S({
 	type: Number,
 	attribute: "x-offset"
-})], R.prototype, "xOffset", void 0), E([O({
+})], P.prototype, "xOffset", void 0), b([S({
 	type: Number,
 	attribute: "y-offset"
-})], R.prototype, "yOffset", void 0), E([O({
+})], P.prototype, "yOffset", void 0), b([S({
 	type: Boolean,
 	attribute: "no-horizontal-flip"
-})], R.prototype, "noHorizontalFlip", void 0), E([O({
+})], P.prototype, "noHorizontalFlip", void 0), b([S({
 	type: Boolean,
 	attribute: "no-vertical-flip"
-})], R.prototype, "noVerticalFlip", void 0), E([O({
+})], P.prototype, "noVerticalFlip", void 0), b([S({
 	type: Number,
 	attribute: "typeahead-delay"
-})], R.prototype, "typeaheadDelay", void 0), E([O({ attribute: "anchor-corner" })], R.prototype, "anchorCorner", void 0), E([O({ attribute: "menu-corner" })], R.prototype, "menuCorner", void 0), E([O({
+})], P.prototype, "typeaheadDelay", void 0), b([S({ attribute: "anchor-corner" })], P.prototype, "anchorCorner", void 0), b([S({ attribute: "menu-corner" })], P.prototype, "menuCorner", void 0), b([S({
 	type: Boolean,
 	attribute: "stay-open-on-outside-click"
-})], R.prototype, "stayOpenOnOutsideClick", void 0), E([O({
+})], P.prototype, "stayOpenOnOutsideClick", void 0), b([S({
 	type: Boolean,
 	attribute: "stay-open-on-focusout"
-})], R.prototype, "stayOpenOnFocusout", void 0), E([O({
+})], P.prototype, "stayOpenOnFocusout", void 0), b([S({
 	type: Boolean,
 	attribute: "skip-restore-focus"
-})], R.prototype, "skipRestoreFocus", void 0), E([O({ attribute: "default-focus" })], R.prototype, "defaultFocus", void 0), E([O({
+})], P.prototype, "skipRestoreFocus", void 0), b([S({ attribute: "default-focus" })], P.prototype, "defaultFocus", void 0), b([S({
 	type: Boolean,
 	attribute: "no-navigation-wrap"
-})], R.prototype, "noNavigationWrap", void 0), E([tt({ flatten: !0 })], R.prototype, "slotItems", void 0), E([k()], R.prototype, "typeaheadActive", void 0);
+})], P.prototype, "noNavigationWrap", void 0), b([T({ flatten: !0 })], P.prototype, "slotItems", void 0), b([C()], P.prototype, "typeaheadActive", void 0);
 // node_modules/@material/web/menu/internal/menu-styles.cssresult.js
-var Nn = d`:host{--md-elevation-level: var(--md-menu-container-elevation, 2);--md-elevation-shadow-color: var(--md-menu-container-shadow-color, var(--md-sys-color-shadow, #000));min-width:112px;color:unset;display:contents}md-focus-ring{--md-focus-ring-shape: var(--md-menu-container-shape, var(--md-sys-shape-corner-extra-small, 4px))}.menu{border-radius:var(--md-menu-container-shape, var(--md-sys-shape-corner-extra-small, 4px));display:none;inset:auto;border:none;padding:0px;overflow:visible;background-color:rgba(0,0,0,0);color:inherit;opacity:0;z-index:20;position:absolute;user-select:none;max-height:inherit;height:inherit;min-width:inherit;max-width:inherit;scrollbar-width:inherit}.menu::backdrop{display:none}.fixed{position:fixed}.items{display:block;list-style-type:none;margin:0;outline:none;box-sizing:border-box;background-color:var(--md-menu-container-color, var(--md-sys-color-surface-container, #f3edf7));height:inherit;max-height:inherit;overflow:auto;min-width:inherit;max-width:inherit;border-radius:inherit;scrollbar-width:inherit}.item-padding{padding-block:var(--md-menu-top-space, 8px) var(--md-menu-bottom-space, 8px)}.has-overflow:not([popover]) .items{overflow:visible}.has-overflow.animating .items,.animating .items{overflow:hidden}.has-overflow.animating .items{pointer-events:none}.animating ::slotted(.md-menu-hidden){opacity:0}slot{display:block;height:inherit;max-height:inherit}::slotted(:is(md-divider,[role=separator])){margin:8px 0}@media(forced-colors: active){.menu{border-style:solid;border-color:CanvasText;border-width:1px}}
+var zn = d`:host{--md-elevation-level: var(--md-menu-container-elevation, 2);--md-elevation-shadow-color: var(--md-menu-container-shadow-color, var(--md-sys-color-shadow, #000));min-width:112px;color:unset;display:contents}md-focus-ring{--md-focus-ring-shape: var(--md-menu-container-shape, var(--md-sys-shape-corner-extra-small, 4px))}.menu{border-radius:var(--md-menu-container-shape, var(--md-sys-shape-corner-extra-small, 4px));display:none;inset:auto;border:none;padding:0px;overflow:visible;background-color:rgba(0,0,0,0);color:inherit;opacity:0;z-index:20;position:absolute;user-select:none;max-height:inherit;height:inherit;min-width:inherit;max-width:inherit;scrollbar-width:inherit}.menu::backdrop{display:none}.fixed{position:fixed}.items{display:block;list-style-type:none;margin:0;outline:none;box-sizing:border-box;background-color:var(--md-menu-container-color, var(--md-sys-color-surface-container, #f3edf7));height:inherit;max-height:inherit;overflow:auto;min-width:inherit;max-width:inherit;border-radius:inherit;scrollbar-width:inherit}.item-padding{padding-block:var(--md-menu-top-space, 8px) var(--md-menu-bottom-space, 8px)}.has-overflow:not([popover]) .items{overflow:visible}.has-overflow.animating .items,.animating .items{overflow:hidden}.has-overflow.animating .items{pointer-events:none}.animating ::slotted(.md-menu-hidden){opacity:0}slot{display:block;height:inherit;max-height:inherit}::slotted(:is(md-divider,[role=separator])){margin:8px 0}@media(forced-colors: active){.menu{border-style:solid;border-color:CanvasText;border-width:1px}}
 `;
-Nn.styleSheet;
+zn.styleSheet;
 // node_modules/@material/web/menu/menu.js
-var Pn = class extends R {};
-Pn.styles = [Nn], Pn = E([D("md-menu")], Pn);
+var Bn = class extends P {};
+Bn.styles = [zn], Bn = b([x("md-menu")], Bn);
 // node_modules/@material/web/labs/item/internal/item.js
-var Fn = class extends w {
+var Vn = class extends v {
 	constructor() {
 		super(...arguments), this.multiline = !1;
 	}
 	render() {
-		return x`
+		return h`
       <slot name="container"></slot>
       <slot class="non-text" name="start"></slot>
       <div class="text">
@@ -2056,18 +2074,18 @@ var Fn = class extends w {
 	}
 	handleTextSlotChange() {
 		let e = !1, t = 0;
-		for (let n of this.textSlots) if (In(n) && (t += 1), t > 1) {
+		for (let n of this.textSlots) if (Hn(n) && (t += 1), t > 1) {
 			e = !0;
 			break;
 		}
 		this.multiline = e;
 	}
 };
-E([O({
+b([S({
 	type: Boolean,
 	reflect: !0
-})], Fn.prototype, "multiline", void 0), E([et(".text slot")], Fn.prototype, "textSlots", void 0);
-function In(e) {
+})], Vn.prototype, "multiline", void 0), b([st(".text slot")], Vn.prototype, "textSlots", void 0);
+function Hn(e) {
 	for (let t of e.assignedNodes({ flatten: !0 })) {
 		let e = t.nodeType === Node.ELEMENT_NODE, n = t.nodeType === Node.TEXT_NODE && t.textContent?.match(/\S/);
 		if (e || n) return !0;
@@ -2075,17 +2093,17 @@ function In(e) {
 	return !1;
 }
 // node_modules/@material/web/labs/item/internal/item-styles.cssresult.js
-var Ln = d`:host{color:var(--md-sys-color-on-surface, #1d1b20);font-family:var(--md-sys-typescale-body-large-font, var(--md-ref-typeface-plain, Roboto));font-size:var(--md-sys-typescale-body-large-size, 1rem);font-weight:var(--md-sys-typescale-body-large-weight, var(--md-ref-typeface-weight-regular, 400));line-height:var(--md-sys-typescale-body-large-line-height, 1.5rem);align-items:center;box-sizing:border-box;display:flex;gap:16px;min-height:56px;overflow:hidden;padding:12px 16px;position:relative;text-overflow:ellipsis}:host([multiline]){min-height:72px}[name=overline]{color:var(--md-sys-color-on-surface-variant, #49454f);font-family:var(--md-sys-typescale-label-small-font, var(--md-ref-typeface-plain, Roboto));font-size:var(--md-sys-typescale-label-small-size, 0.6875rem);font-weight:var(--md-sys-typescale-label-small-weight, var(--md-ref-typeface-weight-medium, 500));line-height:var(--md-sys-typescale-label-small-line-height, 1rem)}[name=supporting-text]{color:var(--md-sys-color-on-surface-variant, #49454f);font-family:var(--md-sys-typescale-body-medium-font, var(--md-ref-typeface-plain, Roboto));font-size:var(--md-sys-typescale-body-medium-size, 0.875rem);font-weight:var(--md-sys-typescale-body-medium-weight, var(--md-ref-typeface-weight-regular, 400));line-height:var(--md-sys-typescale-body-medium-line-height, 1.25rem)}[name=trailing-supporting-text]{color:var(--md-sys-color-on-surface-variant, #49454f);font-family:var(--md-sys-typescale-label-small-font, var(--md-ref-typeface-plain, Roboto));font-size:var(--md-sys-typescale-label-small-size, 0.6875rem);font-weight:var(--md-sys-typescale-label-small-weight, var(--md-ref-typeface-weight-medium, 500));line-height:var(--md-sys-typescale-label-small-line-height, 1rem)}[name=container]::slotted(*){inset:0;position:absolute}.default-slot{display:inline}.default-slot,.text ::slotted(*){overflow:hidden;text-overflow:ellipsis}.text{display:flex;flex:1;flex-direction:column;overflow:hidden}
+var Un = d`:host{color:var(--md-sys-color-on-surface, #1d1b20);font-family:var(--md-sys-typescale-body-large-font, var(--md-ref-typeface-plain, Roboto));font-size:var(--md-sys-typescale-body-large-size, 1rem);font-weight:var(--md-sys-typescale-body-large-weight, var(--md-ref-typeface-weight-regular, 400));line-height:var(--md-sys-typescale-body-large-line-height, 1.5rem);align-items:center;box-sizing:border-box;display:flex;gap:16px;min-height:56px;overflow:hidden;padding:12px 16px;position:relative;text-overflow:ellipsis}:host([multiline]){min-height:72px}[name=overline]{color:var(--md-sys-color-on-surface-variant, #49454f);font-family:var(--md-sys-typescale-label-small-font, var(--md-ref-typeface-plain, Roboto));font-size:var(--md-sys-typescale-label-small-size, 0.6875rem);font-weight:var(--md-sys-typescale-label-small-weight, var(--md-ref-typeface-weight-medium, 500));line-height:var(--md-sys-typescale-label-small-line-height, 1rem)}[name=supporting-text]{color:var(--md-sys-color-on-surface-variant, #49454f);font-family:var(--md-sys-typescale-body-medium-font, var(--md-ref-typeface-plain, Roboto));font-size:var(--md-sys-typescale-body-medium-size, 0.875rem);font-weight:var(--md-sys-typescale-body-medium-weight, var(--md-ref-typeface-weight-regular, 400));line-height:var(--md-sys-typescale-body-medium-line-height, 1.25rem)}[name=trailing-supporting-text]{color:var(--md-sys-color-on-surface-variant, #49454f);font-family:var(--md-sys-typescale-label-small-font, var(--md-ref-typeface-plain, Roboto));font-size:var(--md-sys-typescale-label-small-size, 0.6875rem);font-weight:var(--md-sys-typescale-label-small-weight, var(--md-ref-typeface-weight-medium, 500));line-height:var(--md-sys-typescale-label-small-line-height, 1rem)}[name=container]::slotted(*){inset:0;position:absolute}.default-slot{display:inline}.default-slot,.text ::slotted(*){overflow:hidden;text-overflow:ellipsis}.text{display:flex;flex:1;flex-direction:column;overflow:hidden}
 `;
-Ln.styleSheet;
+Un.styleSheet;
 // node_modules/@material/web/labs/item/item.js
-var Rn = class extends Fn {};
-Rn.styles = [Ln], Rn = E([D("md-item")], Rn);
+var Wn = class extends Vn {};
+Wn.styles = [Un], Wn = b([x("md-item")], Wn);
 // node_modules/@material/web/menu/internal/controllers/menuItemController.js
-var zn = class {
+var Gn = class {
 	constructor(e, t) {
 		this.host = e, this.internalTypeaheadText = null, this.onClick = () => {
-			this.host.keepOpen || this.host.dispatchEvent(bn(this.host, { kind: Sn.CLICK_SELECTION }));
+			this.host.keepOpen || this.host.dispatchEvent(En(this.host, { kind: On.CLICK_SELECTION }));
 		}, this.onKeydown = (e) => {
 			if (this.host.href && e.code === "Enter") {
 				let e = this.getInteractiveElement();
@@ -2093,8 +2111,8 @@ var zn = class {
 			}
 			if (e.defaultPrevented) return;
 			let t = e.code;
-			this.host.keepOpen && t !== "Escape" || wn(t) && (e.preventDefault(), this.host.dispatchEvent(bn(this.host, {
-				kind: Sn.KEYDOWN,
+			this.host.keepOpen && t !== "Escape" || An(t) && (e.preventDefault(), this.host.dispatchEvent(En(this.host, {
+				kind: On.KEYDOWN,
 				key: t
 			})));
 		}, this.getHeadlineElements = t.getHeadlineElements, this.getSupportingTextElements = t.getSupportingTextElements, this.getDefaultElements = t.getDefaultElements, this.getInteractiveElement = t.getInteractiveElement, this.host.addController(this);
@@ -2131,9 +2149,9 @@ var zn = class {
 	setTypeaheadText(e) {
 		this.internalTypeaheadText = e;
 	}
-}, Bn = Lt(w), z = class extends Bn {
+}, Kn = Ht(v), F = class extends Kn {
 	constructor() {
-		super(...arguments), this.disabled = !1, this.type = "menuitem", this.href = "", this.target = "", this.keepOpen = !1, this.selected = !1, this.menuItemController = new zn(this, {
+		super(...arguments), this.disabled = !1, this.type = "menuitem", this.href = "", this.target = "", this.keepOpen = !1, this.selected = !1, this.menuItemController = new Gn(this, {
 			getHeadlineElements: () => this.headlineElements,
 			getSupportingTextElements: () => this.supportingTextElements,
 			getDefaultElements: () => this.defaultElements,
@@ -2147,7 +2165,7 @@ var zn = class {
 		this.menuItemController.setTypeaheadText(e);
 	}
 	render() {
-		return this.renderListItem(x`
+		return this.renderListItem(h`
       <md-item>
         <div slot="container">
           ${this.renderRipple()} ${this.renderFocusRing()}
@@ -2162,27 +2180,27 @@ var zn = class {
 		let t = this.type === "link", n;
 		switch (this.menuItemController.tagName) {
 			case "a":
-				n = kt`a`;
+				n = Pt`a`;
 				break;
 			case "button":
-				n = kt`button`;
+				n = Pt`button`;
 				break;
 			default:
-			case "li": n = kt`li`;
+			case "li": n = Pt`li`;
 		}
-		let r = t && this.target ? this.target : C;
-		return jt`
+		let r = t && this.target ? this.target : _;
+		return It`
       <${n}
         id="item"
         tabindex=${this.disabled && !t ? -1 : 0}
         role=${this.menuItemController.role}
-        aria-label=${this.ariaLabel || C}
-        aria-selected=${this.ariaSelected || C}
-        aria-checked=${this.ariaChecked || C}
-        aria-expanded=${this.ariaExpanded || C}
-        aria-haspopup=${this.ariaHasPopup || C}
-        class="list-item ${dt(this.getRenderClasses())}"
-        href=${this.href || C}
+        aria-label=${this.ariaLabel || _}
+        aria-selected=${this.ariaSelected || _}
+        aria-checked=${this.ariaChecked || _}
+        aria-expanded=${this.ariaExpanded || _}
+        aria-haspopup=${this.ariaHasPopup || _}
+        class="list-item ${E(this.getRenderClasses())}"
+        href=${this.href || _}
         target=${r}
         @click=${this.menuItemController.onClick}
         @keydown=${this.menuItemController.onKeydown}
@@ -2190,13 +2208,13 @@ var zn = class {
     `;
 	}
 	renderRipple() {
-		return x` <md-ripple
+		return h` <md-ripple
       part="ripple"
       for="item"
       ?disabled=${this.disabled}></md-ripple>`;
 	}
 	renderFocusRing() {
-		return x` <md-focus-ring
+		return h` <md-focus-ring
       part="focus-ring"
       for="item"
       inward></md-focus-ring>`;
@@ -2208,7 +2226,7 @@ var zn = class {
 		};
 	}
 	renderBody() {
-		return x`
+		return h`
       <slot></slot>
       <slot name="overline" slot="overline"></slot>
       <slot name="headline" slot="headline"></slot>
@@ -2222,475 +2240,59 @@ var zn = class {
 		this.listItemRoot?.focus();
 	}
 };
-z.shadowRootOptions = {
-	...w.shadowRootOptions,
+F.shadowRootOptions = {
+	...v.shadowRootOptions,
 	delegatesFocus: !0
-}, E([O({
+}, b([S({
 	type: Boolean,
 	reflect: !0
-})], z.prototype, "disabled", void 0), E([O()], z.prototype, "type", void 0), E([O()], z.prototype, "href", void 0), E([O()], z.prototype, "target", void 0), E([O({
+})], F.prototype, "disabled", void 0), b([S()], F.prototype, "type", void 0), b([S()], F.prototype, "href", void 0), b([S()], F.prototype, "target", void 0), b([S({
 	type: Boolean,
 	attribute: "keep-open"
-})], z.prototype, "keepOpen", void 0), E([O({ type: Boolean })], z.prototype, "selected", void 0), E([A(".list-item")], z.prototype, "listItemRoot", void 0), E([tt({ slot: "headline" })], z.prototype, "headlineElements", void 0), E([tt({ slot: "supporting-text" })], z.prototype, "supportingTextElements", void 0), E([nt({ slot: "" })], z.prototype, "defaultElements", void 0), E([O({ attribute: "typeahead-text" })], z.prototype, "typeaheadText", null);
+})], F.prototype, "keepOpen", void 0), b([S({ type: Boolean })], F.prototype, "selected", void 0), b([w(".list-item")], F.prototype, "listItemRoot", void 0), b([T({ slot: "headline" })], F.prototype, "headlineElements", void 0), b([T({ slot: "supporting-text" })], F.prototype, "supportingTextElements", void 0), b([ct({ slot: "" })], F.prototype, "defaultElements", void 0), b([S({ attribute: "typeahead-text" })], F.prototype, "typeaheadText", null);
 // node_modules/@material/web/menu/internal/menuitem/menu-item-styles.cssresult.js
-var Vn = d`:host{display:flex;gap:16px;--md-ripple-hover-color: var(--md-menu-item-hover-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--md-ripple-hover-opacity: var(--md-menu-item-hover-state-layer-opacity, 0.08);--md-ripple-pressed-color: var(--md-menu-item-pressed-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--md-ripple-pressed-opacity: var(--md-menu-item-pressed-state-layer-opacity, 0.12)}:host([disabled]){opacity:var(--md-menu-item-disabled-opacity, 0.3);pointer-events:none}md-focus-ring{z-index:1;--md-focus-ring-shape: 8px}a,button,li{background:none;border:none;padding:0;margin:0;text-align:unset;text-decoration:none}.list-item{border-radius:inherit;display:flex;flex:1;gap:inherit;max-width:inherit;min-width:inherit;outline:none;-webkit-tap-highlight-color:rgba(0,0,0,0)}.list-item:not(.disabled){cursor:pointer}[slot=container]{pointer-events:none}md-ripple{border-radius:inherit}md-item{border-radius:inherit;flex:1;color:var(--md-menu-item-label-text-color, var(--md-sys-color-on-surface, #1d1b20));font-family:var(--md-menu-item-label-text-font, var(--md-sys-typescale-body-large-font, var(--md-ref-typeface-plain, Roboto)));font-size:var(--md-menu-item-label-text-size, var(--md-sys-typescale-body-large-size, 1rem));line-height:var(--md-menu-item-label-text-line-height, var(--md-sys-typescale-body-large-line-height, 1.5rem));font-weight:var(--md-menu-item-label-text-weight, var(--md-sys-typescale-body-large-weight, var(--md-ref-typeface-weight-regular, 400)));min-height:var(--md-menu-item-one-line-container-height, 56px);padding-top:var(--md-menu-item-top-space, 12px);padding-bottom:var(--md-menu-item-bottom-space, 12px);padding-inline-start:var(--md-menu-item-leading-space, 16px);padding-inline-end:var(--md-menu-item-trailing-space, 16px);gap:inherit}md-item[multiline]{min-height:var(--md-menu-item-two-line-container-height, 72px)}[slot=supporting-text]{color:var(--md-menu-item-supporting-text-color, var(--md-sys-color-on-surface-variant, #49454f));font-family:var(--md-menu-item-supporting-text-font, var(--md-sys-typescale-body-medium-font, var(--md-ref-typeface-plain, Roboto)));font-size:var(--md-menu-item-supporting-text-size, var(--md-sys-typescale-body-medium-size, 0.875rem));line-height:var(--md-menu-item-supporting-text-line-height, var(--md-sys-typescale-body-medium-line-height, 1.25rem));font-weight:var(--md-menu-item-supporting-text-weight, var(--md-sys-typescale-body-medium-weight, var(--md-ref-typeface-weight-regular, 400)))}[slot=trailing-supporting-text]{color:var(--md-menu-item-trailing-supporting-text-color, var(--md-sys-color-on-surface-variant, #49454f));font-family:var(--md-menu-item-trailing-supporting-text-font, var(--md-sys-typescale-label-small-font, var(--md-ref-typeface-plain, Roboto)));font-size:var(--md-menu-item-trailing-supporting-text-size, var(--md-sys-typescale-label-small-size, 0.6875rem));line-height:var(--md-menu-item-trailing-supporting-text-line-height, var(--md-sys-typescale-label-small-line-height, 1rem));font-weight:var(--md-menu-item-trailing-supporting-text-weight, var(--md-sys-typescale-label-small-weight, var(--md-ref-typeface-weight-medium, 500)))}:is([slot=start],[slot=end])::slotted(*){fill:currentColor}[slot=start]{color:var(--md-menu-item-leading-icon-color, var(--md-sys-color-on-surface-variant, #49454f))}[slot=end]{color:var(--md-menu-item-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f))}.list-item{background-color:var(--md-menu-item-container-color, transparent)}.list-item.selected{background-color:var(--md-menu-item-selected-container-color, var(--md-sys-color-secondary-container, #e8def8))}.selected:not(.disabled) ::slotted(*){color:var(--md-menu-item-selected-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b))}@media(forced-colors: active){:host([disabled]),:host([disabled]) slot{color:GrayText;opacity:1}.list-item{position:relative}.list-item.selected::before{content:"";position:absolute;inset:0;box-sizing:border-box;border-radius:inherit;pointer-events:none;border:3px double CanvasText}}
+var qn = d`:host{display:flex;gap:16px;--md-ripple-hover-color: var(--md-menu-item-hover-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--md-ripple-hover-opacity: var(--md-menu-item-hover-state-layer-opacity, 0.08);--md-ripple-pressed-color: var(--md-menu-item-pressed-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--md-ripple-pressed-opacity: var(--md-menu-item-pressed-state-layer-opacity, 0.12)}:host([disabled]){opacity:var(--md-menu-item-disabled-opacity, 0.3);pointer-events:none}md-focus-ring{z-index:1;--md-focus-ring-shape: 8px}a,button,li{background:none;border:none;padding:0;margin:0;text-align:unset;text-decoration:none}.list-item{border-radius:inherit;display:flex;flex:1;gap:inherit;max-width:inherit;min-width:inherit;outline:none;-webkit-tap-highlight-color:rgba(0,0,0,0)}.list-item:not(.disabled){cursor:pointer}[slot=container]{pointer-events:none}md-ripple{border-radius:inherit}md-item{border-radius:inherit;flex:1;color:var(--md-menu-item-label-text-color, var(--md-sys-color-on-surface, #1d1b20));font-family:var(--md-menu-item-label-text-font, var(--md-sys-typescale-body-large-font, var(--md-ref-typeface-plain, Roboto)));font-size:var(--md-menu-item-label-text-size, var(--md-sys-typescale-body-large-size, 1rem));line-height:var(--md-menu-item-label-text-line-height, var(--md-sys-typescale-body-large-line-height, 1.5rem));font-weight:var(--md-menu-item-label-text-weight, var(--md-sys-typescale-body-large-weight, var(--md-ref-typeface-weight-regular, 400)));min-height:var(--md-menu-item-one-line-container-height, 56px);padding-top:var(--md-menu-item-top-space, 12px);padding-bottom:var(--md-menu-item-bottom-space, 12px);padding-inline-start:var(--md-menu-item-leading-space, 16px);padding-inline-end:var(--md-menu-item-trailing-space, 16px);gap:inherit}md-item[multiline]{min-height:var(--md-menu-item-two-line-container-height, 72px)}[slot=supporting-text]{color:var(--md-menu-item-supporting-text-color, var(--md-sys-color-on-surface-variant, #49454f));font-family:var(--md-menu-item-supporting-text-font, var(--md-sys-typescale-body-medium-font, var(--md-ref-typeface-plain, Roboto)));font-size:var(--md-menu-item-supporting-text-size, var(--md-sys-typescale-body-medium-size, 0.875rem));line-height:var(--md-menu-item-supporting-text-line-height, var(--md-sys-typescale-body-medium-line-height, 1.25rem));font-weight:var(--md-menu-item-supporting-text-weight, var(--md-sys-typescale-body-medium-weight, var(--md-ref-typeface-weight-regular, 400)))}[slot=trailing-supporting-text]{color:var(--md-menu-item-trailing-supporting-text-color, var(--md-sys-color-on-surface-variant, #49454f));font-family:var(--md-menu-item-trailing-supporting-text-font, var(--md-sys-typescale-label-small-font, var(--md-ref-typeface-plain, Roboto)));font-size:var(--md-menu-item-trailing-supporting-text-size, var(--md-sys-typescale-label-small-size, 0.6875rem));line-height:var(--md-menu-item-trailing-supporting-text-line-height, var(--md-sys-typescale-label-small-line-height, 1rem));font-weight:var(--md-menu-item-trailing-supporting-text-weight, var(--md-sys-typescale-label-small-weight, var(--md-ref-typeface-weight-medium, 500)))}:is([slot=start],[slot=end])::slotted(*){fill:currentColor}[slot=start]{color:var(--md-menu-item-leading-icon-color, var(--md-sys-color-on-surface-variant, #49454f))}[slot=end]{color:var(--md-menu-item-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f))}.list-item{background-color:var(--md-menu-item-container-color, transparent)}.list-item.selected{background-color:var(--md-menu-item-selected-container-color, var(--md-sys-color-secondary-container, #e8def8))}.selected:not(.disabled) ::slotted(*){color:var(--md-menu-item-selected-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b))}@media(forced-colors: active){:host([disabled]),:host([disabled]) slot{color:GrayText;opacity:1}.list-item{position:relative}.list-item.selected::before{content:"";position:absolute;inset:0;box-sizing:border-box;border-radius:inherit;pointer-events:none;border:3px double CanvasText}}
 `;
-Vn.styleSheet;
+qn.styleSheet;
 // node_modules/@material/web/menu/menu-item.js
-var Hn = class extends z {};
-Hn.styles = [Vn], Hn = E([D("md-menu-item")], Hn);
+var Jn = class extends F {};
+Jn.styles = [qn], Jn = b([x("md-menu-item")], Jn);
 // node_modules/@material/web/divider/internal/divider.js
-var Un = class extends w {
+var Yn = class extends v {
 	constructor() {
 		super(...arguments), this.inset = !1, this.insetStart = !1, this.insetEnd = !1;
 	}
 };
-E([O({
+b([S({
 	type: Boolean,
 	reflect: !0
-})], Un.prototype, "inset", void 0), E([O({
+})], Yn.prototype, "inset", void 0), b([S({
 	type: Boolean,
 	reflect: !0,
 	attribute: "inset-start"
-})], Un.prototype, "insetStart", void 0), E([O({
+})], Yn.prototype, "insetStart", void 0), b([S({
 	type: Boolean,
 	reflect: !0,
 	attribute: "inset-end"
-})], Un.prototype, "insetEnd", void 0);
+})], Yn.prototype, "insetEnd", void 0);
 // node_modules/@material/web/divider/internal/divider-styles.cssresult.js
-var Wn = d`:host{box-sizing:border-box;color:var(--md-divider-color, var(--md-sys-color-outline-variant, #cac4d0));display:flex;height:var(--md-divider-thickness, 1px);width:100%}:host([inset]),:host([inset-start]){padding-inline-start:16px}:host([inset]),:host([inset-end]){padding-inline-end:16px}:host::before{background:currentColor;content:"";height:100%;width:100%}@media(forced-colors: active){:host::before{background:CanvasText}}
+var Xn = d`:host{box-sizing:border-box;color:var(--md-divider-color, var(--md-sys-color-outline-variant, #cac4d0));display:flex;height:var(--md-divider-thickness, 1px);width:100%}:host([inset]),:host([inset-start]){padding-inline-start:16px}:host([inset]),:host([inset-end]){padding-inline-end:16px}:host::before{background:currentColor;content:"";height:100%;width:100%}@media(forced-colors: active){:host::before{background:CanvasText}}
 `;
-Wn.styleSheet;
+Xn.styleSheet;
 // node_modules/@material/web/divider/divider.js
-var Gn = class extends Un {};
-Gn.styles = [Wn], Gn = E([D("md-divider")], Gn);
-// src/nav.ts
-function Kn(e) {
-	return [{
-		label: "Insights",
-		items: [
-			{
-				id: "overview",
-				label: "Overview",
-				icon: "gauge"
-			},
-			{
-				id: "personas",
-				label: "Personas",
-				icon: "users"
-			},
-			{
-				id: "journeys",
-				label: "Journeys",
-				icon: "route"
-			},
-			{
-				id: "jobs",
-				label: "Jobs to be done",
-				icon: "target"
-			},
-			{
-				id: "pains",
-				label: "Pains and needs",
-				icon: "triangle-alert"
-			},
-			{
-				id: "trends",
-				label: "Trends",
-				icon: "trending-up"
-			}
-		]
-	}, {
-		label: "Evidence",
-		items: [{
-			id: "assumptions",
-			label: "Assumptions",
-			icon: "lightbulb"
-		}, ...e ? [{
-			id: "orgs",
-			label: "Organisations",
-			icon: "building-2"
-		}] : []]
-	}];
-}
-function qn() {
-	return [{
-		label: "Data",
-		items: [{
-			id: "connectors",
-			label: "Connectors",
-			icon: "link"
-		}, {
-			id: "privacy",
-			label: "Privacy",
-			icon: "shield-check"
-		}]
-	}, {
-		label: "Measurement",
-		items: [
-			{
-				id: "goals",
-				label: "Goals",
-				icon: "flag"
-			},
-			{
-				id: "page-mapping",
-				label: "Page mapping",
-				icon: "map"
-			},
-			{
-				id: "tasks-setup",
-				label: "Tasks",
-				icon: "list-checks"
-			}
-		]
-	}];
-}
-var Jn = new Set(qn().flatMap((e) => e.items.map((e) => e.id))), Yn = {
-	jobs: "Jobs",
-	pains: "Pains",
-	orgs: "Orgs",
-	"page-mapping": "Pages",
-	"tasks-setup": "Tasks"
-}, Xn = d`
-  .ico { width: 24px; height: 24px; flex: none; display: block; fill: currentColor; }
-  md-icon-button svg { width: 24px; height: 24px; fill: currentColor; }
-`, Zn = class extends w {
-	constructor(...e) {
-		super(...e), this.sections = [], this.active = "", this.mode = "expanded", this.open = !1, this.canExpand = !1, this.brand = "UX Analytics", this.back = "";
-	}
-	static {
-		this.properties = {
-			sections: { attribute: !1 },
-			active: {},
-			mode: { reflect: !0 },
-			open: {
-				type: Boolean,
-				reflect: !0
-			},
-			canExpand: {
-				type: Boolean,
-				attribute: "can-expand"
-			},
-			brand: {},
-			back: {}
-		};
-	}
-	go(e, t) {
-		e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0 || (e.preventDefault(), this.dispatchEvent(new CustomEvent("navigate", {
-			detail: t,
-			bubbles: !0,
-			composed: !0
-		})));
-	}
-	leave(e) {
-		e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0 || (e.preventDefault(), this.dispatchEvent(new CustomEvent("back", {
-			bubbles: !0,
-			composed: !0
-		})));
-	}
-	toggle() {
-		this.dispatchEvent(new CustomEvent("toggle", {
-			bubbles: !0,
-			composed: !0
-		}));
-	}
-	close() {
-		this.dispatchEvent(new CustomEvent("close", {
-			bubbles: !0,
-			composed: !0
-		}));
-	}
-	updated(e) {
-		e.has("open") && this.open && this.mode === "modal" && this.renderRoot.querySelector("[aria-current='page'], a")?.focus();
-	}
-	render() {
-		let e = this.mode !== "collapsed", t = x`<div class="header">
-      ${this.mode === "modal" || this.canExpand ? x`<md-icon-button @click=${this.mode === "modal" ? this.close : this.toggle}
-          aria-label=${this.mode === "collapsed" ? "Expand navigation" : this.mode === "modal" ? "Close navigation" : "Collapse navigation"}>
-          ${T(ICON(this.mode === "collapsed" ? "menu" : "menu-open"))}</md-icon-button>` : C}
-      ${e ? x`<span class="brand">${this.brand}</span>` : C}
-    </div>`, n = this.sections.map((t, n) => x`
-      ${e ? x`<h2 class="section">${t.label}</h2>` : n ? x`<div class="gap"></div>` : C}
-      ${t.items.map((t) => {
-			let n = t.id === this.active;
-			return x`<a href=${t.id === "overview" ? "/" : `/${t.id}`} class="item" aria-current=${n ? "page" : C}
-            @click=${(e) => this.go(e, t.id)}>
-          <span class="indicator"><md-focus-ring part="focus-ring"></md-focus-ring><md-ripple></md-ripple>
-            ${T(ICON(t.icon, "", n))}${e ? x`<span class="label">${t.label}</span>` : C}</span>
-          ${e ? C : x`<span class="label">${Yn[t.id] || t.label}</span>`}
-        </a>`;
-		})}`), r = this.back ? x`<a href="/" class="item back" @click=${(e) => this.leave(e)}>
-        <span class="indicator"><md-focus-ring part="focus-ring"></md-focus-ring><md-ripple></md-ripple>
-          ${T(ICON("arrow-back"))}${e ? x`<span class="label">${this.back}</span>` : C}</span>
-        ${e ? C : x`<span class="label">Back</span>`}</a>` : C, i = x`<nav class="rail" aria-label=${this.back ? "Setup sections" : "Sections"}>${t}<div class="items">${r}${n}</div></nav>`;
-		return this.mode === "modal" ? x`<div class="scrim" @click=${this.close}></div>
-          <div class="modal" role="dialog" aria-modal="true" aria-label="Navigation" @keydown=${(e) => e.key === "Escape" && this.close()}>${i}</div>` : i;
-	}
-	static {
-		this.styles = [Xn, d`
-    :host { display: block; }
-    .rail { display: flex; flex-direction: column; height: 100%; box-sizing: border-box; padding: 12px 0 24px; overflow-y: auto; scrollbar-width: thin; }
-    .header { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 20px; margin-bottom: 8px; }
-    :host([mode="collapsed"]) .header { justify-content: center; padding: 0; }
-    .brand { font: var(--md-sys-typescale-title-large-weight) var(--md-sys-typescale-title-large-size) / var(--md-sys-typescale-title-large-line-height) var(--md-ref-typeface-brand);
-      font-weight: var(--md-sys-typescale-emphasized-title-large-weight); font-stretch: 95%; color: var(--md-sys-color-on-surface); white-space: nowrap; }
-    .items { display: flex; flex-direction: column; }
-    .section { margin: 16px 0 4px; padding: 0 36px; color: var(--md-sys-color-on-surface-variant);
-      font: var(--md-sys-typescale-title-small-weight) var(--md-sys-typescale-title-small-size) / var(--md-sys-typescale-title-small-line-height) var(--md-ref-typeface-plain);
-      letter-spacing: var(--md-sys-typescale-title-small-tracking); }
-    .section:first-of-type { margin-top: 0; }
-    .gap { height: 12px; }
-    .back { margin-bottom: 8px; }
-    a { text-decoration: none; color: var(--md-sys-color-on-surface-variant); outline: none; -webkit-tap-highlight-color: transparent; }
-    .indicator { position: relative; display: flex; align-items: center; justify-content: center; border-radius: var(--md-sys-shape-corner-full);
-      --md-focus-ring-shape: var(--md-sys-shape-corner-full);
-      transition: background-color var(--md-sys-motion-spring-effects-fast-duration) var(--md-sys-motion-spring-effects-fast); }
-    .ico { width: 24px; height: 24px; }
-    .label { font: var(--md-sys-typescale-label-large-weight) var(--md-sys-typescale-label-large-size) / var(--md-sys-typescale-label-large-line-height) var(--md-ref-typeface-plain);
-      letter-spacing: var(--md-sys-typescale-label-large-tracking); }
-    [aria-current="page"] { color: var(--md-sys-color-on-surface); }
-    [aria-current="page"] .indicator { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
-    [aria-current="page"] .label { font-weight: var(--md-sys-typescale-emphasized-label-large-weight); }
-
-    /* collapsed: 56x32 indicator, label-medium underneath, 4dp between them */
-    :host([mode="collapsed"]) .item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; }
-    :host([mode="collapsed"]) .indicator { width: 56px; height: 32px; }
-    :host([mode="collapsed"]) .label { font-size: var(--md-sys-typescale-label-medium-size); line-height: var(--md-sys-typescale-label-medium-line-height);
-      letter-spacing: var(--md-sys-typescale-label-medium-tracking); text-align: center; max-width: 88px; }
-    :host([mode="collapsed"]) [aria-current="page"] .indicator { animation: grow var(--md-sys-motion-spring-spatial-fast-duration) var(--md-sys-motion-spring-spatial-fast); }
-    @keyframes grow { from { transform: scaleX(.5); } }
-
-    /* expanded: full-width 56dp indicator holding icon and label */
-    :host(:not([mode="collapsed"])) .item { display: block; padding: 0 20px; }
-    :host(:not([mode="collapsed"])) .indicator { justify-content: flex-start; gap: 12px; height: 56px; padding: 0 16px; }
-
-    /* modal: expanded rail over a scrim */
-    :host([mode="modal"]) { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
-    :host([mode="modal"][open]) { pointer-events: auto; }
-    .scrim { position: absolute; inset: 0; background: var(--md-sys-color-scrim); opacity: 0;
-      transition: opacity var(--md-sys-motion-spring-effects-default-duration) var(--md-sys-motion-spring-effects-default); }
-    :host([open]) .scrim { opacity: .32; }
-    .modal { position: absolute; inset: 0 auto 0 0; width: min(320px, 85vw); background: var(--md-sys-color-surface-container);
-      border-radius: 0 var(--md-sys-shape-corner-large) var(--md-sys-shape-corner-large) 0; box-shadow: var(--md-sys-elevation-level1);
-      transform: translateX(-105%); transition: transform var(--md-sys-motion-spring-spatial-default-duration) var(--md-sys-motion-spring-spatial-default); }
-    :host([open]) .modal { transform: none; }
-    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
-  `];
-	}
-};
-customElements.define("uxa-nav-rail", Zn);
-// src/legacy.ts
-var B = () => window.uxa;
-function Qn(e = location) {
-	let [, t = "", n = ""] = e.pathname.match(/^\/([a-z-]*)\/?([\w-]*)/) || [], r = new URLSearchParams(e.search).get("persona");
-	return {
-		tab: t || "overview",
-		scope: t === "personas" && n || r || "all",
-		item: t === "personas" ? "" : n
-	};
-}
-function $n({ tab: e, scope: t, item: n }) {
-	if (e === "personas" && t && t !== "all") return `/personas/${encodeURIComponent(t)}`;
-	let r = e === "overview" && !n ? "/" : n ? `/${e}/${encodeURIComponent(n)}` : `/${e}`;
-	return t && t !== "all" ? `${r}?persona=${encodeURIComponent(t)}` : r;
-}
-// src/components/app-shell.ts
-var er = [
-	["large", "(min-width: 1200px)"],
-	["expanded", "(min-width: 840px)"],
-	["medium", "(min-width: 600px)"]
-], tr = {
-	get: (e, t) => {
-		try {
-			return localStorage.getItem(e) ?? t;
-		} catch {
-			return t;
-		}
-	},
-	set: (e, t) => {
-		try {
-			localStorage.setItem(e, t);
-		} catch {}
-	}
-}, nr = class extends w {
-	constructor(...e) {
-		super(...e), this.size = "large", this.view = Qn(), this.data = null, this.navOpen = !1, this.railExpanded = tr.get("uxa-rail", "expanded") === "expanded", this.scrolled = !1, this.themeMode = r.mode(), this.contrast = r.contrast(), this.palette = r.palette(), this.firstRender = !0, this.lastInsight = "overview", this.lastScope = "all", this.lastSetup = "connectors", this.lastItem = "", this.popping = !1;
-	}
-	static {
-		this.properties = {
-			size: { state: !0 },
-			view: { state: !0 },
-			data: { state: !0 },
-			navOpen: { state: !0 },
-			railExpanded: { state: !0 },
-			scrolled: { state: !0 },
-			themeMode: { state: !0 },
-			contrast: { state: !0 },
-			palette: { state: !0 }
-		};
-	}
-	connectedCallback() {
-		super.connectedCallback();
-		let e = () => {
-			this.size = er.find(([, e]) => matchMedia(e).matches)?.[0] ?? "compact", this.size !== "compact" && (this.navOpen = !1);
-		};
-		er.forEach(([, t]) => matchMedia(t).addEventListener("change", e)), e(), window.addEventListener("uxa:data", (e) => {
-			this.data = e.detail;
-		}), window.addEventListener("uxa:render", (e) => this.onRender(e.detail)), window.addEventListener("popstate", () => {
-			let e = Qn();
-			this.popping = !0, B()?.navigate(e.tab, e.scope, e.item), this.popping = !1;
-		}), window.addEventListener("scroll", () => {
-			this.scrolled = window.scrollY > 4;
-		}, { passive: !0 });
-		let t = B();
-		t?.data() && (this.data = t.data(), this.onRender(t.state()));
-	}
-	onRender(e) {
-		this.view = e, Jn.has(e.tab) ? this.lastSetup = e.tab : (this.lastInsight = e.tab, this.lastScope = e.scope, this.lastItem = e.item || "");
-		let t = B(), n = $n({
-			tab: e.tab,
-			item: e.item,
-			scope: e.scope === "all" || !t ? e.scope : t.slug(e.scope)
-		});
-		n !== location.pathname + location.search && (this.firstRender || this.popping ? history.replaceState(null, "", n) : history.pushState(null, "", n)), this.firstRender = !1;
-		let r = [...Kn(!!this.data?.available.organizations), ...qn()].flatMap((e) => e.items).find((t) => t.id === e.tab), i = e.tab === "conversions" ? "Key conversions" : r ? r.label : "UX Analytics";
-		document.title = `${i} · UX Analytics`;
-	}
-	get railMode() {
-		return this.size === "compact" ? "modal" : this.size === "large" && this.railExpanded ? "expanded" : "collapsed";
-	}
-	navigate(e, t = this.view.scope, n = "") {
-		this.navOpen = !1, B()?.navigate(e, t, n), window.scrollTo(0, 0);
-	}
-	toggleRail() {
-		this.size === "large" && (this.railExpanded = !this.railExpanded, tr.set("uxa-rail", this.railExpanded ? "expanded" : "collapsed"));
-	}
-	openMenu(e) {
-		let t = this.renderRoot.querySelector(`#${e}`);
-		t && (t.open = !t.open);
-	}
-	themeMenu() {
-		let t = [
-			[
-				"system",
-				"System default",
-				"theme-auto"
-			],
-			[
-				"light",
-				"Light",
-				"light-mode"
-			],
-			[
-				"dark",
-				"Dark",
-				"dark-mode"
-			]
-		], n = [
-			["standard", "Standard contrast"],
-			["medium", "Medium contrast"],
-			["high", "High contrast"]
-		], i = (e) => e ? x`<span slot="end" class="check">${T(ICON("check"))}</span>` : C, a = t.find(([e]) => e === this.themeMode)[2];
-		return x`<span class="anchor">
-      <md-icon-button id="theme-anchor" aria-label="Theme and contrast" aria-haspopup="menu" @click=${() => this.openMenu("theme-menu")}>${T(ICON(a))}</md-icon-button>
-      <md-menu id="theme-menu" anchor="theme-anchor" positioning="popover" anchor-corner="end-end" menu-corner="start-end">
-        ${e.length > 1 ? x`<div class="menu-label" role="presentation">Color theme</div>
-        ${e.map((e) => x`<md-menu-item ?selected=${e.id === this.palette} @click=${() => {
-			r.setPalette(e.id), this.palette = e.id;
-		}}>
-          <span slot="start" class="swatch" style=${`--a:${e.colors[0]};--b:${e.colors[1] || e.colors[0]};--c:${e.colors[1] || e.colors[0]}`}></span>
-          <div slot="headline">${e.label}</div>${e.id === this.palette ? x`<span slot="end" class="check">${T(ICON("check"))}</span>` : C}</md-menu-item>`)}
-        <md-divider role="separator" tabindex="-1"></md-divider>` : C}
-        <div class="menu-label" role="presentation">Appearance</div>
-        ${t.map(([e, t]) => x`<md-menu-item ?selected=${e === this.themeMode} @click=${() => {
-			r.setMode(e), this.themeMode = e;
-		}}>
-          ${i(e === this.themeMode)}<div slot="headline">${t}</div></md-menu-item>`)}
-        <md-divider role="separator" tabindex="-1"></md-divider>
-        ${n.map(([e, t]) => x`<md-menu-item ?selected=${e === this.contrast} @click=${() => {
-			r.setContrast(e), this.contrast = e;
-		}}>
-          ${i(e === this.contrast)}<div slot="headline">${t}</div></md-menu-item>`)}
-      </md-menu></span>`;
-	}
-	render() {
-		let e = this.railMode, t = this.data?.site.name, n = Jn.has(this.view.tab);
-		return x`
-      <uxa-nav-rail class="nav" .sections=${n ? qn() : Kn(!!this.data?.available.organizations)}
-        .active=${this.view.tab === "conversions" ? "overview" : this.view.tab} .mode=${e}
-        .brand=${n ? "Setup" : "UX Analytics"} .back=${n ? "Back to insights" : ""}
-        ?open=${this.navOpen} ?can-expand=${this.size === "large"}
-        @navigate=${(e) => this.navigate(e.detail)} @back=${() => this.navigate(this.lastInsight, this.lastScope, this.lastItem)}
-        @toggle=${this.toggleRail} @close=${() => {
-			this.navOpen = !1;
-		}}></uxa-nav-rail>
-      <div class="body" data-rail=${e}>
-        <header class="bar ${this.scrolled ? "scrolled" : ""}">
-          ${e === "modal" ? x`<md-icon-button aria-label="Open navigation" @click=${() => {
-			this.navOpen = !0;
-		}}>${T(ICON("menu"))}</md-icon-button>` : C}
-          <div class="title">${e === "modal" ? n ? "Setup" : "UX Analytics" : t || "UX Analytics"}</div>
-          <slot name="legend" class=${this.size === "large" && !n ? "" : "hide"}></slot>
-          <md-icon-button toggle ?selected=${n} aria-label=${n ? "Close setup" : "Setup: connectors, privacy, goals, page mapping and tasks"}
-            title=${n ? "Close setup" : "Setup"} @click=${() => n ? this.navigate(this.lastInsight, this.lastScope, this.lastItem) : this.navigate(this.lastSetup, "all")}>
-            ${T(ICON("settings"))}<span slot="selected">${T(ICON("close"))}</span></md-icon-button>
-          ${this.themeMenu()}
-        </header>
-        <slot name="content"></slot>
-      </div>`;
-	}
-	static {
-		this.styles = [Xn, d`
-    :host { display: block; min-height: 100vh; }
-    .nav { position: fixed; inset: 0 auto 0 0; z-index: 7; width: 256px;
-      transition: width var(--md-sys-motion-spring-spatial-default-duration) var(--md-sys-motion-spring-spatial-default); }
-    .nav[mode="collapsed"] { width: 96px; }
-    .nav[mode="modal"] { right: 0; width: auto; z-index: 40; }
-    .body { margin-left: 256px; transition: margin-left var(--md-sys-motion-spring-spatial-default-duration) var(--md-sys-motion-spring-spatial-default); }
-    .body[data-rail="collapsed"] { margin-left: 96px; }
-    .body[data-rail="modal"] { margin-left: 0; }
-
-    /* small top app bar: 64dp, surface; takes surface-container-high once content scrolls under it */
-    .bar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 8px; height: 64px; padding: 0 16px 0 24px;
-      background: var(--page, var(--md-sys-color-surface)); color: var(--md-sys-color-on-surface);
-      transition: background-color var(--md-sys-motion-spring-effects-default-duration) var(--md-sys-motion-spring-effects-default); }
-    .body[data-rail="modal"] .bar { padding: 0 8px 0 4px; }
-    .bar.scrolled { background: var(--md-sys-color-surface-container-high); }
-    .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-      font: var(--md-sys-typescale-title-large-weight) var(--md-sys-typescale-title-large-size) / var(--md-sys-typescale-title-large-line-height) var(--md-ref-typeface-brand); }
-    .body:not([data-rail="modal"]) .title { font-size: var(--md-sys-typescale-title-medium-size); line-height: var(--md-sys-typescale-title-medium-line-height);
-      font-weight: var(--md-sys-typescale-title-medium-weight); letter-spacing: var(--md-sys-typescale-title-medium-tracking); color: var(--md-sys-color-on-surface-variant); }
-    slot.hide { display: none !important; }
-    slot[name="legend"] { display: contents; }
-    .anchor { position: relative; display: inline-flex; }
-
-    .av { display: inline-flex; line-height: 0; }
-    .av .badge { display: none; }
-    md-menu { --md-menu-container-shape: var(--md-sys-shape-corner-large); min-width: 240px; }
-    md-menu-item .ico { width: 24px; height: 24px; }
-    .check { width: 24px; display: inline-flex; }
-    .menu-label { padding: 12px 16px 4px; color: var(--md-sys-color-on-surface-variant); font-size: var(--md-sys-typescale-label-medium-size);
-      font-weight: var(--md-sys-typescale-emphasized-label-medium-weight); letter-spacing: var(--md-sys-typescale-label-medium-tracking); }
-    /* the theme in one round swatch: the violet for what you click, the accent color for decoration */
-    .swatch { width: 24px; height: 24px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12);
-      background: conic-gradient(from -90deg, var(--a) 0 50%, var(--b) 0 75%, var(--c) 0); }
-    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-  `];
-	}
-};
-customElements.define("uxa-app-shell", nr);
+var Zn = class extends Yn {};
+Zn.styles = [Xn], Zn = b([x("md-divider")], Zn);
 // node_modules/@material/web/internal/events/redispatch-event.js
-function rr(e, t) {
+function Qn(e, t) {
 	t.bubbles && (!e.shadowRoot || t.composed) && t.stopPropagation();
 	let n = Reflect.construct(t.constructor, [t.type, t]), r = e.dispatchEvent(n);
 	return r || t.preventDefault(), r;
 }
 // node_modules/@material/web/dialog/internal/animations.js
-var ir = {
+var $n = {
 	dialog: [[[{ transform: "translateY(-50px)" }, { transform: "translateY(0)" }], {
 		duration: 500,
-		easing: j.EMPHASIZED
+		easing: D.EMPHASIZED
 	}]],
 	scrim: [[[{ opacity: 0 }, { opacity: .32 }], {
 		duration: 500,
@@ -2702,7 +2304,7 @@ var ir = {
 		pseudoElement: "::before"
 	}], [[{ height: "35%" }, { height: "100%" }], {
 		duration: 500,
-		easing: j.EMPHASIZED,
+		easing: D.EMPHASIZED,
 		pseudoElement: "::before"
 	}]],
 	headline: [[[
@@ -2741,10 +2343,10 @@ var ir = {
 		easing: "linear",
 		fill: "forwards"
 	}]]
-}, ar = {
+}, er = {
 	dialog: [[[{ transform: "translateY(0)" }, { transform: "translateY(-50px)" }], {
 		duration: 150,
-		easing: j.EMPHASIZED_ACCELERATE
+		easing: D.EMPHASIZED_ACCELERATE
 	}]],
 	scrim: [[[{ opacity: .32 }, { opacity: 0 }], {
 		duration: 150,
@@ -2752,7 +2354,7 @@ var ir = {
 	}]],
 	container: [[[{ height: "100%" }, { height: "35%" }], {
 		duration: 150,
-		easing: j.EMPHASIZED_ACCELERATE,
+		easing: D.EMPHASIZED_ACCELERATE,
 		pseudoElement: "::before"
 	}], [[{ opacity: "1" }, { opacity: "0" }], {
 		delay: 100,
@@ -2775,7 +2377,7 @@ var ir = {
 		easing: "linear",
 		fill: "forwards"
 	}]]
-}, or = Lt(w), V = class extends or {
+}, tr = Ht(v), I = class extends tr {
 	get open() {
 		return this.isOpen;
 	}
@@ -2783,7 +2385,7 @@ var ir = {
 		e !== this.isOpen && (this.isOpen = e, e ? (this.setAttribute("open", ""), this.show()) : (this.removeAttribute("open"), this.close()));
 	}
 	constructor() {
-		super(), this.quick = !1, this.returnValue = "", this.noFocusTrap = !1, this.getOpenAnimation = () => ir, this.getCloseAnimation = () => ar, this.isOpen = !1, this.isOpening = !1, this.isConnectedPromise = this.getIsConnectedPromise(), this.isAtScrollTop = !1, this.isAtScrollBottom = !1, this.nextClickIsFromContent = !1, this.hasHeadline = !1, this.hasActions = !1, this.hasIcon = !1, this.escapePressedWithoutCancel = !1, this.treewalker = document.createTreeWalker(this, NodeFilter.SHOW_ELEMENT), this.addEventListener("submit", this.handleSubmit);
+		super(), this.quick = !1, this.returnValue = "", this.noFocusTrap = !1, this.getOpenAnimation = () => $n, this.getCloseAnimation = () => er, this.isOpen = !1, this.isOpening = !1, this.isConnectedPromise = this.getIsConnectedPromise(), this.isAtScrollTop = !1, this.isAtScrollBottom = !1, this.nextClickIsFromContent = !1, this.hasHeadline = !1, this.hasActions = !1, this.hasIcon = !1, this.escapePressedWithoutCancel = !1, this.treewalker = document.createTreeWalker(this, NodeFilter.SHOW_ELEMENT), this.addEventListener("submit", this.handleSubmit);
 	}
 	async show() {
 		this.isOpening = !0, await this.isConnectedPromise, await this.updateComplete;
@@ -2818,32 +2420,32 @@ var ir = {
 			scrollable: e,
 			"show-top-divider": e && !this.isAtScrollTop,
 			"show-bottom-divider": e && !this.isAtScrollBottom
-		}, n = this.open && !this.noFocusTrap, r = x`
+		}, n = this.open && !this.noFocusTrap, r = h`
       <div
         class="focus-trap"
         tabindex="0"
         aria-hidden="true"
         @focus=${this.handleFocusTrapFocus}></div>
     `, { ariaLabel: i } = this;
-		return x`
+		return h`
       <div class="scrim"></div>
       <dialog
-        class=${dt(t)}
-        aria-label=${i || C}
-        aria-labelledby=${this.hasHeadline ? "headline" : C}
-        role=${this.type === "alert" ? "alertdialog" : C}
+        class=${E(t)}
+        aria-label=${i || _}
+        aria-labelledby=${this.hasHeadline ? "headline" : _}
+        role=${this.type === "alert" ? "alertdialog" : _}
         @cancel=${this.handleCancel}
         @click=${this.handleDialogClick}
         @close=${this.handleClose}
         @keydown=${this.handleKeydown}
-        .returnValue=${this.returnValue || C}>
-        ${n ? r : C}
+        .returnValue=${this.returnValue || _}>
+        ${n ? r : _}
         <div class="container" @click=${this.handleContentClick}>
           <div class="headline">
             <div class="icon" aria-hidden="true">
               <slot name="icon" @slotchange=${this.handleIconChange}></slot>
             </div>
-            <h2 id="headline" aria-hidden=${!this.hasHeadline || C}>
+            <h2 id="headline" aria-hidden=${!this.hasHeadline || _}>
               <slot
                 name="headline"
                 @slotchange=${this.handleHeadlineChange}></slot>
@@ -2862,7 +2464,7 @@ var ir = {
             <slot name="actions" @slotchange=${this.handleActionsChange}></slot>
           </div>
         </div>
-        ${n ? r : C}
+        ${n ? r : _}
       </dialog>
     `;
 	}
@@ -2884,7 +2486,7 @@ var ir = {
 	handleCancel(e) {
 		if (e.target !== this.dialog) return;
 		this.escapePressedWithoutCancel = !1;
-		let t = !rr(this, e);
+		let t = !Qn(this, e);
 		e.preventDefault(), t || this.close();
 	}
 	handleClose() {
@@ -2950,48 +2552,48 @@ var ir = {
 		let e = null, t = null;
 		for (this.treewalker.currentNode = this.treewalker.root; this.treewalker.nextNode();) {
 			let n = this.treewalker.currentNode;
-			sr(n) && (e ||= n, t = n);
+			nr(n) && (e ||= n, t = n);
 		}
 		return [e, t];
 	}
 };
-E([O({ type: Boolean })], V.prototype, "open", null), E([O({ type: Boolean })], V.prototype, "quick", void 0), E([O({ attribute: !1 })], V.prototype, "returnValue", void 0), E([O()], V.prototype, "type", void 0), E([O({
+b([S({ type: Boolean })], I.prototype, "open", null), b([S({ type: Boolean })], I.prototype, "quick", void 0), b([S({ attribute: !1 })], I.prototype, "returnValue", void 0), b([S()], I.prototype, "type", void 0), b([S({
 	type: Boolean,
 	attribute: "no-focus-trap"
-})], V.prototype, "noFocusTrap", void 0), E([A("dialog")], V.prototype, "dialog", void 0), E([A(".scrim")], V.prototype, "scrim", void 0), E([A(".container")], V.prototype, "container", void 0), E([A(".headline")], V.prototype, "headline", void 0), E([A(".content")], V.prototype, "content", void 0), E([A(".actions")], V.prototype, "actions", void 0), E([k()], V.prototype, "isAtScrollTop", void 0), E([k()], V.prototype, "isAtScrollBottom", void 0), E([A(".scroller")], V.prototype, "scroller", void 0), E([A(".top.anchor")], V.prototype, "topAnchor", void 0), E([A(".bottom.anchor")], V.prototype, "bottomAnchor", void 0), E([A(".focus-trap")], V.prototype, "firstFocusTrap", void 0), E([k()], V.prototype, "hasHeadline", void 0), E([k()], V.prototype, "hasActions", void 0), E([k()], V.prototype, "hasIcon", void 0);
-function sr(e) {
+})], I.prototype, "noFocusTrap", void 0), b([w("dialog")], I.prototype, "dialog", void 0), b([w(".scrim")], I.prototype, "scrim", void 0), b([w(".container")], I.prototype, "container", void 0), b([w(".headline")], I.prototype, "headline", void 0), b([w(".content")], I.prototype, "content", void 0), b([w(".actions")], I.prototype, "actions", void 0), b([C()], I.prototype, "isAtScrollTop", void 0), b([C()], I.prototype, "isAtScrollBottom", void 0), b([w(".scroller")], I.prototype, "scroller", void 0), b([w(".top.anchor")], I.prototype, "topAnchor", void 0), b([w(".bottom.anchor")], I.prototype, "bottomAnchor", void 0), b([w(".focus-trap")], I.prototype, "firstFocusTrap", void 0), b([C()], I.prototype, "hasHeadline", void 0), b([C()], I.prototype, "hasActions", void 0), b([C()], I.prototype, "hasIcon", void 0);
+function nr(e) {
 	let t = ":not(:disabled,[disabled])";
 	return e.matches(":is(button,input,select,textarea,object,:is(a,area)[href],[tabindex],[contenteditable=true])" + t + ":not([tabindex^=\"-\"])") ? !0 : !e.localName.includes("-") || !e.matches(t) ? !1 : e.shadowRoot?.delegatesFocus ?? !1;
 }
 // node_modules/@material/web/dialog/internal/dialog-styles.cssresult.js
-var cr = d`:host{border-start-start-radius:var(--md-dialog-container-shape-start-start, var(--md-dialog-container-shape, var(--md-sys-shape-corner-extra-large, 28px)));border-start-end-radius:var(--md-dialog-container-shape-start-end, var(--md-dialog-container-shape, var(--md-sys-shape-corner-extra-large, 28px)));border-end-end-radius:var(--md-dialog-container-shape-end-end, var(--md-dialog-container-shape, var(--md-sys-shape-corner-extra-large, 28px)));border-end-start-radius:var(--md-dialog-container-shape-end-start, var(--md-dialog-container-shape, var(--md-sys-shape-corner-extra-large, 28px)));display:contents;margin:auto;max-height:min(560px,100% - 48px);max-width:min(560px,100% - 48px);min-height:140px;min-width:280px;position:fixed;height:fit-content;width:fit-content}dialog{background:rgba(0,0,0,0);border:none;border-radius:inherit;flex-direction:column;height:inherit;margin:inherit;max-height:inherit;max-width:inherit;min-height:inherit;min-width:inherit;outline:none;overflow:visible;padding:0;width:inherit}dialog[open]{display:flex}::backdrop{background:none}.scrim{background:var(--md-sys-color-scrim, #000);display:none;inset:0;opacity:32%;pointer-events:none;position:fixed;z-index:1}:host([open]) .scrim{display:flex}h2{all:unset;align-self:stretch}.headline{align-items:center;color:var(--md-dialog-headline-color, var(--md-sys-color-on-surface, #1d1b20));display:flex;flex-direction:column;font-family:var(--md-dialog-headline-font, var(--md-sys-typescale-headline-small-font, var(--md-ref-typeface-brand, Roboto)));font-size:var(--md-dialog-headline-size, var(--md-sys-typescale-headline-small-size, 1.5rem));line-height:var(--md-dialog-headline-line-height, var(--md-sys-typescale-headline-small-line-height, 2rem));font-weight:var(--md-dialog-headline-weight, var(--md-sys-typescale-headline-small-weight, var(--md-ref-typeface-weight-regular, 400)));position:relative}slot[name=headline]::slotted(*){align-items:center;align-self:stretch;box-sizing:border-box;display:flex;gap:8px;padding:24px 24px 0}.icon{display:flex}slot[name=icon]::slotted(*){color:var(--md-dialog-icon-color, var(--md-sys-color-secondary, #625b71));fill:currentColor;font-size:var(--md-dialog-icon-size, 24px);margin-top:24px;height:var(--md-dialog-icon-size, 24px);width:var(--md-dialog-icon-size, 24px)}.has-icon slot[name=headline]::slotted(*){justify-content:center;padding-top:16px}.scrollable slot[name=headline]::slotted(*){padding-bottom:16px}.scrollable.has-headline slot[name=content]::slotted(*){padding-top:8px}.container{border-radius:inherit;display:flex;flex-direction:column;flex-grow:1;overflow:hidden;position:relative;transform-origin:top}.container::before{background:var(--md-dialog-container-color, var(--md-sys-color-surface-container-high, #ece6f0));border-radius:inherit;content:"";inset:0;position:absolute}.scroller{display:flex;flex:1;flex-direction:column;overflow:hidden;z-index:1}.scrollable .scroller{overflow-y:scroll}.content{color:var(--md-dialog-supporting-text-color, var(--md-sys-color-on-surface-variant, #49454f));font-family:var(--md-dialog-supporting-text-font, var(--md-sys-typescale-body-medium-font, var(--md-ref-typeface-plain, Roboto)));font-size:var(--md-dialog-supporting-text-size, var(--md-sys-typescale-body-medium-size, 0.875rem));line-height:var(--md-dialog-supporting-text-line-height, var(--md-sys-typescale-body-medium-line-height, 1.25rem));flex:1;font-weight:var(--md-dialog-supporting-text-weight, var(--md-sys-typescale-body-medium-weight, var(--md-ref-typeface-weight-regular, 400)));height:min-content;position:relative}slot[name=content]::slotted(*){box-sizing:border-box;padding:24px}.anchor{position:absolute}.top.anchor{top:0}.bottom.anchor{bottom:0}.actions{position:relative}slot[name=actions]::slotted(*){box-sizing:border-box;display:flex;gap:8px;justify-content:flex-end;padding:16px 24px 24px}.has-actions slot[name=content]::slotted(*){padding-bottom:8px}md-divider{display:none;position:absolute}.has-headline.show-top-divider .headline md-divider,.has-actions.show-bottom-divider .actions md-divider{display:flex}.headline md-divider{bottom:0}.actions md-divider{top:0}@media(forced-colors: active){dialog{outline:2px solid WindowText}}
+var rr = d`:host{border-start-start-radius:var(--md-dialog-container-shape-start-start, var(--md-dialog-container-shape, var(--md-sys-shape-corner-extra-large, 28px)));border-start-end-radius:var(--md-dialog-container-shape-start-end, var(--md-dialog-container-shape, var(--md-sys-shape-corner-extra-large, 28px)));border-end-end-radius:var(--md-dialog-container-shape-end-end, var(--md-dialog-container-shape, var(--md-sys-shape-corner-extra-large, 28px)));border-end-start-radius:var(--md-dialog-container-shape-end-start, var(--md-dialog-container-shape, var(--md-sys-shape-corner-extra-large, 28px)));display:contents;margin:auto;max-height:min(560px,100% - 48px);max-width:min(560px,100% - 48px);min-height:140px;min-width:280px;position:fixed;height:fit-content;width:fit-content}dialog{background:rgba(0,0,0,0);border:none;border-radius:inherit;flex-direction:column;height:inherit;margin:inherit;max-height:inherit;max-width:inherit;min-height:inherit;min-width:inherit;outline:none;overflow:visible;padding:0;width:inherit}dialog[open]{display:flex}::backdrop{background:none}.scrim{background:var(--md-sys-color-scrim, #000);display:none;inset:0;opacity:32%;pointer-events:none;position:fixed;z-index:1}:host([open]) .scrim{display:flex}h2{all:unset;align-self:stretch}.headline{align-items:center;color:var(--md-dialog-headline-color, var(--md-sys-color-on-surface, #1d1b20));display:flex;flex-direction:column;font-family:var(--md-dialog-headline-font, var(--md-sys-typescale-headline-small-font, var(--md-ref-typeface-brand, Roboto)));font-size:var(--md-dialog-headline-size, var(--md-sys-typescale-headline-small-size, 1.5rem));line-height:var(--md-dialog-headline-line-height, var(--md-sys-typescale-headline-small-line-height, 2rem));font-weight:var(--md-dialog-headline-weight, var(--md-sys-typescale-headline-small-weight, var(--md-ref-typeface-weight-regular, 400)));position:relative}slot[name=headline]::slotted(*){align-items:center;align-self:stretch;box-sizing:border-box;display:flex;gap:8px;padding:24px 24px 0}.icon{display:flex}slot[name=icon]::slotted(*){color:var(--md-dialog-icon-color, var(--md-sys-color-secondary, #625b71));fill:currentColor;font-size:var(--md-dialog-icon-size, 24px);margin-top:24px;height:var(--md-dialog-icon-size, 24px);width:var(--md-dialog-icon-size, 24px)}.has-icon slot[name=headline]::slotted(*){justify-content:center;padding-top:16px}.scrollable slot[name=headline]::slotted(*){padding-bottom:16px}.scrollable.has-headline slot[name=content]::slotted(*){padding-top:8px}.container{border-radius:inherit;display:flex;flex-direction:column;flex-grow:1;overflow:hidden;position:relative;transform-origin:top}.container::before{background:var(--md-dialog-container-color, var(--md-sys-color-surface-container-high, #ece6f0));border-radius:inherit;content:"";inset:0;position:absolute}.scroller{display:flex;flex:1;flex-direction:column;overflow:hidden;z-index:1}.scrollable .scroller{overflow-y:scroll}.content{color:var(--md-dialog-supporting-text-color, var(--md-sys-color-on-surface-variant, #49454f));font-family:var(--md-dialog-supporting-text-font, var(--md-sys-typescale-body-medium-font, var(--md-ref-typeface-plain, Roboto)));font-size:var(--md-dialog-supporting-text-size, var(--md-sys-typescale-body-medium-size, 0.875rem));line-height:var(--md-dialog-supporting-text-line-height, var(--md-sys-typescale-body-medium-line-height, 1.25rem));flex:1;font-weight:var(--md-dialog-supporting-text-weight, var(--md-sys-typescale-body-medium-weight, var(--md-ref-typeface-weight-regular, 400)));height:min-content;position:relative}slot[name=content]::slotted(*){box-sizing:border-box;padding:24px}.anchor{position:absolute}.top.anchor{top:0}.bottom.anchor{bottom:0}.actions{position:relative}slot[name=actions]::slotted(*){box-sizing:border-box;display:flex;gap:8px;justify-content:flex-end;padding:16px 24px 24px}.has-actions slot[name=content]::slotted(*){padding-bottom:8px}md-divider{display:none;position:absolute}.has-headline.show-top-divider .headline md-divider,.has-actions.show-bottom-divider .actions md-divider{display:flex}.headline md-divider{bottom:0}.actions md-divider{top:0}@media(forced-colors: active){dialog{outline:2px solid WindowText}}
 `;
-cr.styleSheet;
+rr.styleSheet;
 // node_modules/@material/web/dialog/dialog.js
-var lr = class extends V {};
-lr.styles = [cr], lr = E([D("md-dialog")], lr);
+var ir = class extends I {};
+ir.styles = [rr], ir = b([x("md-dialog")], ir);
 // node_modules/@material/web/button/internal/shared-styles.cssresult.js
-var ur = d`:host{border-start-start-radius:var(--_container-shape-start-start);border-start-end-radius:var(--_container-shape-start-end);border-end-start-radius:var(--_container-shape-end-start);border-end-end-radius:var(--_container-shape-end-end);box-sizing:border-box;cursor:pointer;display:inline-flex;gap:8px;min-height:var(--_container-height);outline:none;padding-block:calc((var(--_container-height) - max(var(--_label-text-line-height),var(--_icon-size)))/2);padding-inline-start:var(--_leading-space);padding-inline-end:var(--_trailing-space);place-content:center;place-items:center;position:relative;font-family:var(--_label-text-font);font-size:var(--_label-text-size);line-height:var(--_label-text-line-height);font-weight:var(--_label-text-weight);text-overflow:ellipsis;text-wrap:nowrap;user-select:none;-webkit-tap-highlight-color:rgba(0,0,0,0);vertical-align:top;--md-ripple-hover-color: var(--_hover-state-layer-color);--md-ripple-pressed-color: var(--_pressed-state-layer-color);--md-ripple-hover-opacity: var(--_hover-state-layer-opacity);--md-ripple-pressed-opacity: var(--_pressed-state-layer-opacity)}md-focus-ring{--md-focus-ring-shape-start-start: var(--_container-shape-start-start);--md-focus-ring-shape-start-end: var(--_container-shape-start-end);--md-focus-ring-shape-end-end: var(--_container-shape-end-end);--md-focus-ring-shape-end-start: var(--_container-shape-end-start)}:host(:is([disabled],[soft-disabled])){cursor:default;pointer-events:none}.button{border-radius:inherit;cursor:inherit;display:inline-flex;align-items:center;justify-content:center;border:none;outline:none;-webkit-appearance:none;vertical-align:middle;background:rgba(0,0,0,0);text-decoration:none;min-width:calc(64px - var(--_leading-space) - var(--_trailing-space));width:100%;z-index:0;height:100%;font:inherit;color:var(--_label-text-color);padding:0;gap:inherit;text-transform:inherit}.button::-moz-focus-inner{padding:0;border:0}:host(:hover) .button{color:var(--_hover-label-text-color)}:host(:focus-within) .button{color:var(--_focus-label-text-color)}:host(:active) .button{color:var(--_pressed-label-text-color)}.background{background:var(--_container-color);border-radius:inherit;inset:0;position:absolute}.label{overflow:hidden}:is(.button,.label,.label slot),.label ::slotted(*){text-overflow:inherit}:host(:is([disabled],[soft-disabled])) .label{color:var(--_disabled-label-text-color);opacity:var(--_disabled-label-text-opacity)}:host(:is([disabled],[soft-disabled])) .background{background:var(--_disabled-container-color);opacity:var(--_disabled-container-opacity)}@media(forced-colors: active){.background{border:1px solid CanvasText}:host(:is([disabled],[soft-disabled])){--_disabled-icon-color: GrayText;--_disabled-icon-opacity: 1;--_disabled-container-opacity: 1;--_disabled-label-text-color: GrayText;--_disabled-label-text-opacity: 1}}:host([has-icon]:not([trailing-icon])){padding-inline-start:var(--_with-leading-icon-leading-space);padding-inline-end:var(--_with-leading-icon-trailing-space)}:host([has-icon][trailing-icon]){padding-inline-start:var(--_with-trailing-icon-leading-space);padding-inline-end:var(--_with-trailing-icon-trailing-space)}::slotted([slot=icon]){display:inline-flex;position:relative;writing-mode:horizontal-tb;fill:currentColor;flex-shrink:0;color:var(--_icon-color);font-size:var(--_icon-size);inline-size:var(--_icon-size);block-size:var(--_icon-size)}:host(:hover) ::slotted([slot=icon]){color:var(--_hover-icon-color)}:host(:focus-within) ::slotted([slot=icon]){color:var(--_focus-icon-color)}:host(:active) ::slotted([slot=icon]){color:var(--_pressed-icon-color)}:host(:is([disabled],[soft-disabled])) ::slotted([slot=icon]){color:var(--_disabled-icon-color);opacity:var(--_disabled-icon-opacity)}.touch{position:absolute;top:50%;height:max(48px,100%);left:0;right:0;transform:translateY(-50%)}:host([touch-target=wrapper]){margin:max(0px,(48px - var(--_container-height))/2) 0}:host([touch-target=none]) .touch{display:none}
+var ar = d`:host{border-start-start-radius:var(--_container-shape-start-start);border-start-end-radius:var(--_container-shape-start-end);border-end-start-radius:var(--_container-shape-end-start);border-end-end-radius:var(--_container-shape-end-end);box-sizing:border-box;cursor:pointer;display:inline-flex;gap:8px;min-height:var(--_container-height);outline:none;padding-block:calc((var(--_container-height) - max(var(--_label-text-line-height),var(--_icon-size)))/2);padding-inline-start:var(--_leading-space);padding-inline-end:var(--_trailing-space);place-content:center;place-items:center;position:relative;font-family:var(--_label-text-font);font-size:var(--_label-text-size);line-height:var(--_label-text-line-height);font-weight:var(--_label-text-weight);text-overflow:ellipsis;text-wrap:nowrap;user-select:none;-webkit-tap-highlight-color:rgba(0,0,0,0);vertical-align:top;--md-ripple-hover-color: var(--_hover-state-layer-color);--md-ripple-pressed-color: var(--_pressed-state-layer-color);--md-ripple-hover-opacity: var(--_hover-state-layer-opacity);--md-ripple-pressed-opacity: var(--_pressed-state-layer-opacity)}md-focus-ring{--md-focus-ring-shape-start-start: var(--_container-shape-start-start);--md-focus-ring-shape-start-end: var(--_container-shape-start-end);--md-focus-ring-shape-end-end: var(--_container-shape-end-end);--md-focus-ring-shape-end-start: var(--_container-shape-end-start)}:host(:is([disabled],[soft-disabled])){cursor:default;pointer-events:none}.button{border-radius:inherit;cursor:inherit;display:inline-flex;align-items:center;justify-content:center;border:none;outline:none;-webkit-appearance:none;vertical-align:middle;background:rgba(0,0,0,0);text-decoration:none;min-width:calc(64px - var(--_leading-space) - var(--_trailing-space));width:100%;z-index:0;height:100%;font:inherit;color:var(--_label-text-color);padding:0;gap:inherit;text-transform:inherit}.button::-moz-focus-inner{padding:0;border:0}:host(:hover) .button{color:var(--_hover-label-text-color)}:host(:focus-within) .button{color:var(--_focus-label-text-color)}:host(:active) .button{color:var(--_pressed-label-text-color)}.background{background:var(--_container-color);border-radius:inherit;inset:0;position:absolute}.label{overflow:hidden}:is(.button,.label,.label slot),.label ::slotted(*){text-overflow:inherit}:host(:is([disabled],[soft-disabled])) .label{color:var(--_disabled-label-text-color);opacity:var(--_disabled-label-text-opacity)}:host(:is([disabled],[soft-disabled])) .background{background:var(--_disabled-container-color);opacity:var(--_disabled-container-opacity)}@media(forced-colors: active){.background{border:1px solid CanvasText}:host(:is([disabled],[soft-disabled])){--_disabled-icon-color: GrayText;--_disabled-icon-opacity: 1;--_disabled-container-opacity: 1;--_disabled-label-text-color: GrayText;--_disabled-label-text-opacity: 1}}:host([has-icon]:not([trailing-icon])){padding-inline-start:var(--_with-leading-icon-leading-space);padding-inline-end:var(--_with-leading-icon-trailing-space)}:host([has-icon][trailing-icon]){padding-inline-start:var(--_with-trailing-icon-leading-space);padding-inline-end:var(--_with-trailing-icon-trailing-space)}::slotted([slot=icon]){display:inline-flex;position:relative;writing-mode:horizontal-tb;fill:currentColor;flex-shrink:0;color:var(--_icon-color);font-size:var(--_icon-size);inline-size:var(--_icon-size);block-size:var(--_icon-size)}:host(:hover) ::slotted([slot=icon]){color:var(--_hover-icon-color)}:host(:focus-within) ::slotted([slot=icon]){color:var(--_focus-icon-color)}:host(:active) ::slotted([slot=icon]){color:var(--_pressed-icon-color)}:host(:is([disabled],[soft-disabled])) ::slotted([slot=icon]){color:var(--_disabled-icon-color);opacity:var(--_disabled-icon-opacity)}.touch{position:absolute;top:50%;height:max(48px,100%);left:0;right:0;transform:translateY(-50%)}:host([touch-target=wrapper]){margin:max(0px,(48px - var(--_container-height))/2) 0}:host([touch-target=none]) .touch{display:none}
 `;
-ur.styleSheet;
+ar.styleSheet;
 // node_modules/@material/web/internal/events/form-label-activation.js
-function dr(e) {
+function or(e) {
 	let t = new MouseEvent("click", { bubbles: !0 });
 	return e.dispatchEvent(t), t;
 }
-function fr(e) {
-	return e.currentTarget !== e.target || e.composedPath()[0] !== e.target || e.target.disabled ? !1 : !pr(e);
+function sr(e) {
+	return e.currentTarget !== e.target || e.composedPath()[0] !== e.target || e.target.disabled ? !1 : !cr(e);
 }
-function pr(e) {
-	let t = mr;
-	return t && (e.preventDefault(), e.stopImmediatePropagation()), hr(), t;
+function cr(e) {
+	let t = lr;
+	return t && (e.preventDefault(), e.stopImmediatePropagation()), ur(), t;
 }
-var mr = !1;
-async function hr() {
-	mr = !0, await null, mr = !1;
+var lr = !1;
+async function ur() {
+	lr = !0, await null, lr = !1;
 }
 // node_modules/@material/web/button/internal/button.js
-var gr = Lt(Zt(Xt(qt(w)))), H = class extends gr {
+var dr = Ht(nn(tn(Qt(v)))), L = class extends dr {
 	constructor() {
 		super(), this.softDisabled = !1, this.href = "", this.download = "", this.target = "", this.trailingIcon = !1, this.hasIcon = !1, this.addEventListener("click", this.handleClick.bind(this));
 	}
@@ -3003,7 +2605,7 @@ var gr = Lt(Zt(Xt(qt(w)))), H = class extends gr {
 	}
 	render() {
 		let e = this.disabled || this.softDisabled, t = this.href ? this.renderLink() : this.renderButton(), n = this.href ? "link" : "button";
-		return x`
+		return h`
       ${this.renderElevationOrOutline?.()}
       <div class="background"></div>
       <md-focus-ring part="focus-ring" for=${n}></md-focus-ring>
@@ -3016,79 +2618,671 @@ var gr = Lt(Zt(Xt(qt(w)))), H = class extends gr {
 	}
 	renderButton() {
 		let { ariaLabel: e, ariaHasPopup: t, ariaExpanded: n } = this;
-		return x`<button
+		return h`<button
       id="button"
       class="button"
       ?disabled=${this.disabled}
-      aria-disabled=${this.softDisabled || C}
-      aria-label="${e || C}"
-      aria-haspopup="${t || C}"
-      aria-expanded="${n || C}">
+      aria-disabled=${this.softDisabled || _}
+      aria-label="${e || _}"
+      aria-haspopup="${t || _}"
+      aria-expanded="${n || _}">
       ${this.renderContent()}
     </button>`;
 	}
 	renderLink() {
 		let { ariaLabel: e, ariaHasPopup: t, ariaExpanded: n } = this;
-		return x`<a
+		return h`<a
       id="link"
       class="button"
-      aria-label="${e || C}"
-      aria-haspopup="${t || C}"
-      aria-expanded="${n || C}"
-      aria-disabled=${this.disabled || this.softDisabled || C}
-      tabindex="${this.disabled && !this.softDisabled ? -1 : C}"
+      aria-label="${e || _}"
+      aria-haspopup="${t || _}"
+      aria-expanded="${n || _}"
+      aria-disabled=${this.disabled || this.softDisabled || _}
+      tabindex="${this.disabled && !this.softDisabled ? -1 : _}"
       href=${this.href}
-      download=${this.download || C}
-      target=${this.target || C}
+      download=${this.download || _}
+      target=${this.target || _}
       >${this.renderContent()}
     </a>`;
 	}
 	renderContent() {
-		let e = x`<slot
+		let e = h`<slot
       name="icon"
       @slotchange="${this.handleSlotChange}"></slot>`;
-		return x`
+		return h`
       <span class="touch"></span>
-      ${this.trailingIcon ? C : e}
+      ${this.trailingIcon ? _ : e}
       <span class="label"><slot></slot></span>
-      ${this.trailingIcon ? e : C}
+      ${this.trailingIcon ? e : _}
     `;
 	}
 	handleClick(e) {
-		this.softDisabled || this.disabled && this.href ? (e.stopImmediatePropagation(), e.preventDefault()) : fr(e) && this.buttonElement && (this.focus(), dr(this.buttonElement));
+		this.softDisabled || this.disabled && this.href ? (e.stopImmediatePropagation(), e.preventDefault()) : sr(e) && this.buttonElement && (this.focus(), or(this.buttonElement));
 	}
 	handleSlotChange() {
 		this.hasIcon = this.assignedIcons.length > 0;
 	}
 };
-H.shadowRootOptions = {
+L.shadowRootOptions = {
 	mode: "open",
 	delegatesFocus: !0
-}, E([O({
+}, b([S({
 	type: Boolean,
 	attribute: "soft-disabled",
 	reflect: !0
-})], H.prototype, "softDisabled", void 0), E([O()], H.prototype, "href", void 0), E([O()], H.prototype, "download", void 0), E([O()], H.prototype, "target", void 0), E([O({
+})], L.prototype, "softDisabled", void 0), b([S()], L.prototype, "href", void 0), b([S()], L.prototype, "download", void 0), b([S()], L.prototype, "target", void 0), b([S({
 	type: Boolean,
 	attribute: "trailing-icon",
 	reflect: !0
-})], H.prototype, "trailingIcon", void 0), E([O({
+})], L.prototype, "trailingIcon", void 0), b([S({
 	type: Boolean,
 	attribute: "has-icon",
 	reflect: !0
-})], H.prototype, "hasIcon", void 0), E([A(".button")], H.prototype, "buttonElement", void 0), E([tt({
+})], L.prototype, "hasIcon", void 0), b([w(".button")], L.prototype, "buttonElement", void 0), b([T({
 	slot: "icon",
 	flatten: !0
-})], H.prototype, "assignedIcons", void 0);
+})], L.prototype, "assignedIcons", void 0);
 // node_modules/@material/web/button/internal/text-button.js
-var _r = class extends H {}, vr = d`:host{--_container-height: var(--md-text-button-container-height, 40px);--_disabled-label-text-color: var(--md-text-button-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-label-text-opacity: var(--md-text-button-disabled-label-text-opacity, 0.38);--_focus-label-text-color: var(--md-text-button-focus-label-text-color, var(--md-sys-color-primary, #6750a4));--_hover-label-text-color: var(--md-text-button-hover-label-text-color, var(--md-sys-color-primary, #6750a4));--_hover-state-layer-color: var(--md-text-button-hover-state-layer-color, var(--md-sys-color-primary, #6750a4));--_hover-state-layer-opacity: var(--md-text-button-hover-state-layer-opacity, 0.08);--_label-text-color: var(--md-text-button-label-text-color, var(--md-sys-color-primary, #6750a4));--_label-text-font: var(--md-text-button-label-text-font, var(--md-sys-typescale-label-large-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-text-button-label-text-line-height, var(--md-sys-typescale-label-large-line-height, 1.25rem));--_label-text-size: var(--md-text-button-label-text-size, var(--md-sys-typescale-label-large-size, 0.875rem));--_label-text-weight: var(--md-text-button-label-text-weight, var(--md-sys-typescale-label-large-weight, var(--md-ref-typeface-weight-medium, 500)));--_pressed-label-text-color: var(--md-text-button-pressed-label-text-color, var(--md-sys-color-primary, #6750a4));--_pressed-state-layer-color: var(--md-text-button-pressed-state-layer-color, var(--md-sys-color-primary, #6750a4));--_pressed-state-layer-opacity: var(--md-text-button-pressed-state-layer-opacity, 0.12);--_disabled-icon-color: var(--md-text-button-disabled-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-icon-opacity: var(--md-text-button-disabled-icon-opacity, 0.38);--_focus-icon-color: var(--md-text-button-focus-icon-color, var(--md-sys-color-primary, #6750a4));--_hover-icon-color: var(--md-text-button-hover-icon-color, var(--md-sys-color-primary, #6750a4));--_icon-color: var(--md-text-button-icon-color, var(--md-sys-color-primary, #6750a4));--_icon-size: var(--md-text-button-icon-size, 18px);--_pressed-icon-color: var(--md-text-button-pressed-icon-color, var(--md-sys-color-primary, #6750a4));--_container-shape-start-start: var(--md-text-button-container-shape-start-start, var(--md-text-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-start-end: var(--md-text-button-container-shape-start-end, var(--md-text-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-end: var(--md-text-button-container-shape-end-end, var(--md-text-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-start: var(--md-text-button-container-shape-end-start, var(--md-text-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_leading-space: var(--md-text-button-leading-space, 12px);--_trailing-space: var(--md-text-button-trailing-space, 12px);--_with-leading-icon-leading-space: var(--md-text-button-with-leading-icon-leading-space, 12px);--_with-leading-icon-trailing-space: var(--md-text-button-with-leading-icon-trailing-space, 16px);--_with-trailing-icon-leading-space: var(--md-text-button-with-trailing-icon-leading-space, 16px);--_with-trailing-icon-trailing-space: var(--md-text-button-with-trailing-icon-trailing-space, 12px);--_container-color: none;--_disabled-container-color: none;--_disabled-container-opacity: 0}
+var fr = class extends L {}, pr = d`:host{--_container-height: var(--md-text-button-container-height, 40px);--_disabled-label-text-color: var(--md-text-button-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-label-text-opacity: var(--md-text-button-disabled-label-text-opacity, 0.38);--_focus-label-text-color: var(--md-text-button-focus-label-text-color, var(--md-sys-color-primary, #6750a4));--_hover-label-text-color: var(--md-text-button-hover-label-text-color, var(--md-sys-color-primary, #6750a4));--_hover-state-layer-color: var(--md-text-button-hover-state-layer-color, var(--md-sys-color-primary, #6750a4));--_hover-state-layer-opacity: var(--md-text-button-hover-state-layer-opacity, 0.08);--_label-text-color: var(--md-text-button-label-text-color, var(--md-sys-color-primary, #6750a4));--_label-text-font: var(--md-text-button-label-text-font, var(--md-sys-typescale-label-large-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-text-button-label-text-line-height, var(--md-sys-typescale-label-large-line-height, 1.25rem));--_label-text-size: var(--md-text-button-label-text-size, var(--md-sys-typescale-label-large-size, 0.875rem));--_label-text-weight: var(--md-text-button-label-text-weight, var(--md-sys-typescale-label-large-weight, var(--md-ref-typeface-weight-medium, 500)));--_pressed-label-text-color: var(--md-text-button-pressed-label-text-color, var(--md-sys-color-primary, #6750a4));--_pressed-state-layer-color: var(--md-text-button-pressed-state-layer-color, var(--md-sys-color-primary, #6750a4));--_pressed-state-layer-opacity: var(--md-text-button-pressed-state-layer-opacity, 0.12);--_disabled-icon-color: var(--md-text-button-disabled-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-icon-opacity: var(--md-text-button-disabled-icon-opacity, 0.38);--_focus-icon-color: var(--md-text-button-focus-icon-color, var(--md-sys-color-primary, #6750a4));--_hover-icon-color: var(--md-text-button-hover-icon-color, var(--md-sys-color-primary, #6750a4));--_icon-color: var(--md-text-button-icon-color, var(--md-sys-color-primary, #6750a4));--_icon-size: var(--md-text-button-icon-size, 18px);--_pressed-icon-color: var(--md-text-button-pressed-icon-color, var(--md-sys-color-primary, #6750a4));--_container-shape-start-start: var(--md-text-button-container-shape-start-start, var(--md-text-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-start-end: var(--md-text-button-container-shape-start-end, var(--md-text-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-end: var(--md-text-button-container-shape-end-end, var(--md-text-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-start: var(--md-text-button-container-shape-end-start, var(--md-text-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_leading-space: var(--md-text-button-leading-space, 12px);--_trailing-space: var(--md-text-button-trailing-space, 12px);--_with-leading-icon-leading-space: var(--md-text-button-with-leading-icon-leading-space, 12px);--_with-leading-icon-trailing-space: var(--md-text-button-with-leading-icon-trailing-space, 16px);--_with-trailing-icon-leading-space: var(--md-text-button-with-trailing-icon-leading-space, 16px);--_with-trailing-icon-trailing-space: var(--md-text-button-with-trailing-icon-trailing-space, 12px);--_container-color: none;--_disabled-container-color: none;--_disabled-container-opacity: 0}
 `;
-vr.styleSheet;
+pr.styleSheet;
 // node_modules/@material/web/button/text-button.js
-var yr = class extends _r {};
-yr.styles = [ur, vr], yr = E([D("md-text-button")], yr);
+var mr = class extends fr {};
+mr.styles = [ar, pr], mr = b([x("md-text-button")], mr);
+// src/nav.ts
+function hr(e) {
+	return [
+		{
+			label: "Insights",
+			items: [
+				{
+					id: "overview",
+					label: "Overview",
+					icon: "gauge"
+				},
+				{
+					id: "personas",
+					label: "Personas",
+					icon: "users"
+				},
+				{
+					id: "journeys",
+					label: "Journeys",
+					icon: "route"
+				},
+				{
+					id: "jobs",
+					label: "Jobs to be done",
+					icon: "target"
+				},
+				{
+					id: "pains",
+					label: "Pains and needs",
+					icon: "triangle-alert"
+				},
+				{
+					id: "trends",
+					label: "Trends",
+					icon: "trending-up"
+				},
+				{
+					id: "marketing",
+					label: "Marketing",
+					icon: "megaphone"
+				},
+				{
+					id: "pages",
+					label: "Pages",
+					icon: "web"
+				}
+			]
+		},
+		{
+			label: "Action",
+			items: [{
+				id: "backlog",
+				label: "Backlog",
+				icon: "list-checks"
+			}, {
+				id: "releases",
+				label: "Releases",
+				icon: "rocket"
+			}]
+		},
+		{
+			label: "Evidence",
+			items: [{
+				id: "assumptions",
+				label: "Assumptions",
+				icon: "lightbulb"
+			}, ...e ? [{
+				id: "orgs",
+				label: "Organisations",
+				icon: "building-2"
+			}] : []]
+		}
+	];
+}
+function gr(e = "admin") {
+	let t = e === "admin", n = t || e === "editor";
+	return [
+		...t ? [{
+			label: "Data",
+			items: [
+				{
+					id: "connectors",
+					label: "Connectors",
+					icon: "link"
+				},
+				{
+					id: "privacy",
+					label: "Privacy",
+					icon: "shield-check"
+				},
+				{
+					id: "alerts",
+					label: "Alerts",
+					icon: "bell"
+				},
+				{
+					id: "tracker",
+					label: "Issue tracker",
+					icon: "bug"
+				}
+			]
+		}] : [],
+		...n ? [{
+			label: "Measurement",
+			items: [
+				{
+					id: "goals",
+					label: "Goals",
+					icon: "flag"
+				},
+				{
+					id: "page-mapping",
+					label: "Page mapping",
+					icon: "map"
+				},
+				{
+					id: "tasks-setup",
+					label: "Tasks",
+					icon: "list-checks"
+				}
+			]
+		}] : [],
+		...t ? [{
+			label: "Access",
+			items: [{
+				id: "sites",
+				label: "Sites",
+				icon: "web"
+			}, {
+				id: "users",
+				label: "Users",
+				icon: "user-cog"
+			}]
+		}] : []
+	];
+}
+var _r = new Set(gr().flatMap((e) => e.items.map((e) => e.id))), vr = {
+	jobs: "Jobs",
+	pains: "Pains",
+	orgs: "Orgs",
+	"page-mapping": "Mapping",
+	"tasks-setup": "Tasks",
+	marketing: "Marketing",
+	pages: "Pages",
+	releases: "Releases",
+	backlog: "Backlog",
+	tracker: "Tracker"
+}, yr = d`
+  .ico { width: 24px; height: 24px; flex: none; display: block; fill: currentColor; }
+  md-icon-button svg { width: 24px; height: 24px; fill: currentColor; }
+`, br = class extends v {
+	constructor(...e) {
+		super(...e), this.sections = [], this.active = "", this.mode = "expanded", this.open = !1, this.canExpand = !1, this.brand = "UX Analytics", this.back = "";
+	}
+	static {
+		this.properties = {
+			sections: { attribute: !1 },
+			active: {},
+			mode: { reflect: !0 },
+			open: {
+				type: Boolean,
+				reflect: !0
+			},
+			canExpand: {
+				type: Boolean,
+				attribute: "can-expand"
+			},
+			brand: {},
+			back: {}
+		};
+	}
+	go(e, t) {
+		e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0 || (e.preventDefault(), this.dispatchEvent(new CustomEvent("navigate", {
+			detail: t,
+			bubbles: !0,
+			composed: !0
+		})));
+	}
+	leave(e) {
+		e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0 || (e.preventDefault(), this.dispatchEvent(new CustomEvent("back", {
+			bubbles: !0,
+			composed: !0
+		})));
+	}
+	toggle() {
+		this.dispatchEvent(new CustomEvent("toggle", {
+			bubbles: !0,
+			composed: !0
+		}));
+	}
+	close() {
+		this.dispatchEvent(new CustomEvent("close", {
+			bubbles: !0,
+			composed: !0
+		}));
+	}
+	updated(e) {
+		e.has("open") && this.open && this.mode === "modal" && this.renderRoot.querySelector("[aria-current='page'], a")?.focus();
+	}
+	render() {
+		let e = this.mode !== "collapsed", t = h`<div class="header">
+      ${this.mode === "modal" || this.canExpand ? h`<md-icon-button @click=${this.mode === "modal" ? this.close : this.toggle}
+          aria-label=${this.mode === "collapsed" ? "Expand navigation" : this.mode === "modal" ? "Close navigation" : "Collapse navigation"}>
+          ${y(ICON(this.mode === "collapsed" ? "menu" : "menu-open"))}</md-icon-button>` : _}
+      ${e ? h`<span class="brand">${this.brand}</span>` : _}
+    </div>`, n = this.sections.map((t, n) => h`
+      ${e ? h`<h2 class="section">${t.label}</h2>` : n ? h`<div class="gap"></div>` : _}
+      ${t.items.map((t) => {
+			let n = t.id === this.active;
+			return h`<a href=${t.id === "overview" ? "/" : `/${t.id}`} class="item" aria-current=${n ? "page" : _}
+            @click=${(e) => this.go(e, t.id)}>
+          <span class="indicator"><md-focus-ring part="focus-ring"></md-focus-ring><md-ripple></md-ripple>
+            ${y(ICON(t.icon, "", n))}${e ? h`<span class="label">${t.label}</span>` : _}</span>
+          ${e ? _ : h`<span class="label">${vr[t.id] || t.label}</span>`}
+        </a>`;
+		})}`), r = this.back ? h`<a href="/" class="item back" @click=${(e) => this.leave(e)}>
+        <span class="indicator"><md-focus-ring part="focus-ring"></md-focus-ring><md-ripple></md-ripple>
+          ${y(ICON("arrow-back"))}${e ? h`<span class="label">${this.back}</span>` : _}</span>
+        ${e ? _ : h`<span class="label">Back</span>`}</a>` : _, i = h`<nav class="rail" aria-label=${this.back ? "Setup sections" : "Sections"}>${t}<div class="items">${r}${n}</div></nav>`;
+		return this.mode === "modal" ? h`<div class="scrim" @click=${this.close}></div>
+          <div class="modal" role="dialog" aria-modal="true" aria-label="Navigation" @keydown=${(e) => e.key === "Escape" && this.close()}>${i}</div>` : i;
+	}
+	static {
+		this.styles = [yr, d`
+    :host { display: block; }
+    .rail { display: flex; flex-direction: column; height: 100%; box-sizing: border-box; padding: 12px 0 24px; overflow-y: auto; scrollbar-width: thin; }
+    .header { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 20px; margin-bottom: 8px; }
+    :host([mode="collapsed"]) .header { justify-content: center; padding: 0; }
+    .brand { font: var(--md-sys-typescale-title-large-weight) var(--md-sys-typescale-title-large-size) / var(--md-sys-typescale-title-large-line-height) var(--md-ref-typeface-brand);
+      font-weight: var(--md-sys-typescale-emphasized-title-large-weight); font-stretch: 95%; color: var(--md-sys-color-on-surface); white-space: nowrap; }
+    .items { display: flex; flex-direction: column; }
+    .section { margin: 16px 0 4px; padding: 0 36px; color: var(--md-sys-color-on-surface-variant);
+      font: var(--md-sys-typescale-title-small-weight) var(--md-sys-typescale-title-small-size) / var(--md-sys-typescale-title-small-line-height) var(--md-ref-typeface-plain);
+      letter-spacing: var(--md-sys-typescale-title-small-tracking); }
+    .section:first-of-type { margin-top: 0; }
+    .gap { height: 12px; }
+    .back { margin-bottom: 8px; }
+    a { text-decoration: none; color: var(--md-sys-color-on-surface-variant); outline: none; -webkit-tap-highlight-color: transparent; }
+    .indicator { position: relative; display: flex; align-items: center; justify-content: center; border-radius: var(--md-sys-shape-corner-full);
+      --md-focus-ring-shape: var(--md-sys-shape-corner-full);
+      transition: background-color var(--md-sys-motion-spring-effects-fast-duration) var(--md-sys-motion-spring-effects-fast); }
+    .ico { width: 24px; height: 24px; }
+    .label { font: var(--md-sys-typescale-label-large-weight) var(--md-sys-typescale-label-large-size) / var(--md-sys-typescale-label-large-line-height) var(--md-ref-typeface-plain);
+      letter-spacing: var(--md-sys-typescale-label-large-tracking); }
+    [aria-current="page"] { color: var(--md-sys-color-on-surface); }
+    [aria-current="page"] .indicator { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+    [aria-current="page"] .label { font-weight: var(--md-sys-typescale-emphasized-label-large-weight); }
+
+    /* collapsed: 56x32 indicator, label-medium underneath, 4dp between them */
+    :host([mode="collapsed"]) .item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; }
+    :host([mode="collapsed"]) .indicator { width: 56px; height: 32px; }
+    :host([mode="collapsed"]) .label { font-size: var(--md-sys-typescale-label-medium-size); line-height: var(--md-sys-typescale-label-medium-line-height);
+      letter-spacing: var(--md-sys-typescale-label-medium-tracking); text-align: center; max-width: 88px; }
+    :host([mode="collapsed"]) [aria-current="page"] .indicator { animation: grow var(--md-sys-motion-spring-spatial-fast-duration) var(--md-sys-motion-spring-spatial-fast); }
+    @keyframes grow { from { transform: scaleX(.5); } }
+
+    /* expanded: full-width 56dp indicator holding icon and label */
+    :host(:not([mode="collapsed"])) .item { display: block; padding: 0 20px; }
+    :host(:not([mode="collapsed"])) .indicator { justify-content: flex-start; gap: 12px; height: 56px; padding: 0 16px; }
+
+    /* modal: expanded rail over a scrim */
+    :host([mode="modal"]) { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
+    :host([mode="modal"][open]) { pointer-events: auto; }
+    .scrim { position: absolute; inset: 0; background: var(--md-sys-color-scrim); opacity: 0;
+      transition: opacity var(--md-sys-motion-spring-effects-default-duration) var(--md-sys-motion-spring-effects-default); }
+    :host([open]) .scrim { opacity: .32; }
+    .modal { position: absolute; inset: 0 auto 0 0; width: min(320px, 85vw); background: var(--md-sys-color-surface-container);
+      border-radius: 0 var(--md-sys-shape-corner-large) var(--md-sys-shape-corner-large) 0; box-shadow: var(--md-sys-elevation-level1);
+      transform: translateX(-105%); transition: transform var(--md-sys-motion-spring-spatial-default-duration) var(--md-sys-motion-spring-spatial-default); }
+    :host([open]) .modal { transform: none; }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  `];
+	}
+};
+customElements.define("uxa-nav-rail", br);
+// src/legacy.ts
+var R = () => window.uxa;
+function xr(e = location) {
+	let [, t = "", n = ""] = e.pathname.match(/^\/([a-z-]*)\/?([\w-]*)/) || [], r = new URLSearchParams(e.search), i = r.get("persona");
+	return {
+		tab: t || "overview",
+		scope: t === "personas" && n || i || "all",
+		item: t === "personas" ? "" : n,
+		period: r.get("period") || ""
+	};
+}
+function Sr({ tab: e, scope: t, item: n, period: r }) {
+	let i = new URLSearchParams(), a;
+	e === "personas" && t && t !== "all" ? a = `/personas/${encodeURIComponent(t)}` : (a = e === "overview" && !n ? "/" : n ? `/${e}/${encodeURIComponent(n)}` : `/${e}`, t && t !== "all" && i.set("persona", t)), r && i.set("period", r);
+	let o = i.toString();
+	return o ? `${a}?${o}` : a;
+}
+// src/components/app-shell.ts
+var Cr = [
+	["large", "(min-width: 1200px)"],
+	["expanded", "(min-width: 840px)"],
+	["medium", "(min-width: 600px)"]
+], wr = {
+	get: (e, t) => {
+		try {
+			return localStorage.getItem(e) ?? t;
+		} catch {
+			return t;
+		}
+	},
+	set: (e, t) => {
+		try {
+			localStorage.setItem(e, t);
+		} catch {}
+	}
+}, Tr = class extends v {
+	constructor(...e) {
+		super(...e), this.pwError = "", this.size = "large", this.view = xr(), this.data = null, this.navOpen = !1, this.railExpanded = wr.get("uxa-rail", "expanded") === "expanded", this.scrolled = !1, this.themeMode = r.mode(), this.contrast = r.contrast(), this.palette = r.palette(), this.firstRender = !0, this.lastInsight = "overview", this.lastScope = "all", this.lastSetup = "connectors", this.lastItem = "", this.popping = !1;
+	}
+	static {
+		this.properties = {
+			size: { state: !0 },
+			view: { state: !0 },
+			data: { state: !0 },
+			navOpen: { state: !0 },
+			railExpanded: { state: !0 },
+			scrolled: { state: !0 },
+			themeMode: { state: !0 },
+			contrast: { state: !0 },
+			palette: { state: !0 },
+			pwError: { state: !0 }
+		};
+	}
+	connectedCallback() {
+		super.connectedCallback();
+		let e = () => {
+			this.size = Cr.find(([, e]) => matchMedia(e).matches)?.[0] ?? "compact", this.size !== "compact" && (this.navOpen = !1);
+		};
+		Cr.forEach(([, t]) => matchMedia(t).addEventListener("change", e)), e(), window.addEventListener("uxa:data", (e) => {
+			this.data = e.detail;
+		}), window.addEventListener("uxa:render", (e) => this.onRender(e.detail)), window.addEventListener("popstate", () => {
+			let e = xr();
+			this.popping = !0, R()?.navigate(e.tab, e.scope, e.item, e.period || ""), this.popping = !1;
+		}), window.addEventListener("scroll", () => {
+			this.scrolled = window.scrollY > 4;
+		}, { passive: !0 });
+		let t = R();
+		t?.data() && (this.data = t.data(), this.onRender(t.state()));
+	}
+	onRender(e) {
+		this.view = e, _r.has(e.tab) ? this.lastSetup = e.tab : (this.lastInsight = e.tab, this.lastScope = e.scope, this.lastItem = e.item || "");
+		let t = R(), n = Sr({
+			tab: e.tab,
+			item: e.item,
+			period: _r.has(e.tab) ? "" : e.period,
+			scope: e.scope === "all" || !t ? e.scope : t.slug(e.scope)
+		});
+		n !== location.pathname + location.search && (this.firstRender || this.popping ? history.replaceState(null, "", n) : history.pushState(null, "", n)), this.firstRender = !1;
+		let r = [...hr(!!this.data?.available.organizations), ...gr()].flatMap((e) => e.items).find((t) => t.id === e.tab), i = e.tab === "conversions" ? "Key conversions" : r ? r.label : "UX Analytics";
+		document.title = `${i} · UX Analytics`;
+	}
+	firstSetup() {
+		let e = gr(this.accountRole).flatMap((e) => e.items.map((e) => e.id));
+		return e.includes(this.lastSetup) ? this.lastSetup : e[0];
+	}
+	get railMode() {
+		return this.size === "compact" ? "modal" : this.size === "large" && this.railExpanded ? "expanded" : "collapsed";
+	}
+	navigate(e, t = this.view.scope, n = "") {
+		this.navOpen = !1, R()?.navigate(e, t, n), window.scrollTo(0, 0);
+	}
+	toggleRail() {
+		this.size === "large" && (this.railExpanded = !this.railExpanded, wr.set("uxa-rail", this.railExpanded ? "expanded" : "collapsed"));
+	}
+	openMenu(e) {
+		let t = this.renderRoot.querySelector(`#${e}`);
+		t && (t.open = !t.open);
+	}
+	get accountRole() {
+		return this.data?.me?.user?.role || "admin";
+	}
+	siteSwitcher(e) {
+		let t = this.data?.me, n = t?.sites || [], r = (n.find((e) => e.current) || n[0])?.name || e, i = this.accountRole === "admin";
+		return !t || n.length < 2 && !i ? h`<div class="title">${r}</div>` : h`<span class="anchor title-anchor">
+      <button id="site-anchor" class="site-btn" aria-haspopup="menu" aria-label=${`Site: ${r}. Switch site`} @click=${() => this.openMenu("site-menu")}>
+        <md-ripple></md-ripple><md-focus-ring></md-focus-ring>
+        ${y(ICON("web"))}<span class="site-name">${r}</span>${y(ICON("arrow-drop-down"))}</button>
+      <md-menu id="site-menu" anchor="site-anchor" positioning="popover" anchor-corner="end-start" menu-corner="start-start">
+        <div class="menu-label" role="presentation">Sites</div>
+        ${n.map((e) => h`<md-menu-item ?selected=${e.current} ?disabled=${e.status !== "active"} @click=${() => this.switchSite(e)}>
+          <div slot="headline">${e.name}</div><div slot="supporting-text">${e.status === "active" ? e.domain || e.id : "Setup not finished"}</div>
+          ${e.current ? h`<span slot="end" class="check">${y(ICON("check"))}</span>` : _}</md-menu-item>`)}
+        ${i ? h`<md-divider role="separator" tabindex="-1"></md-divider>
+          <md-menu-item @click=${() => this.navigate("sites", "all")}><span slot="start">${y(ICON("settings"))}</span>
+            <div slot="headline">Manage sites</div></md-menu-item>` : _}
+      </md-menu></span>`;
+	}
+	switchSite(e) {
+		if (e.current || e.status !== "active") return;
+		document.cookie = `uxa_site=${encodeURIComponent(e.id)}; path=/; max-age=34560000; samesite=lax`;
+		let t = this.view.tab;
+		location.assign(`/${t === "overview" ? "" : t}`);
+	}
+	accountMenu() {
+		let e = this.data?.me;
+		if (!e?.enabled || !e.user) return _;
+		let t = e.user, n = {
+			viewer: "Viewer",
+			editor: "Editor",
+			admin: "Admin"
+		}[t.role] || t.role, r = (t.name || t.email || "?").trim()[0]?.toUpperCase() || "?";
+		return h`<span class="anchor">
+      <md-icon-button id="acct-anchor" aria-label=${`Account: ${t.name}, ${n}`} aria-haspopup="menu" @click=${() => this.openMenu("acct-menu")}>
+        <span class="initial" aria-hidden="true">${r}</span></md-icon-button>
+      <md-menu id="acct-menu" anchor="acct-anchor" positioning="popover" anchor-corner="end-end" menu-corner="start-end">
+        <div class="acct" role="presentation"><span class="initial big" aria-hidden="true">${r}</span>
+          <span class="who"><strong>${t.name}</strong><span>${t.email}</span><span class="role">${n}</span></span></div>
+        <md-divider role="separator" tabindex="-1"></md-divider>
+        ${t.id === "api-token" ? _ : h`<md-menu-item @click=${() => this.openPassword()}><span slot="start">${y(ICON("key"))}</span>
+          <div slot="headline">Change password</div></md-menu-item>`}
+        <md-menu-item @click=${() => this.signOut()}><span slot="start">${y(ICON("log-out"))}</span><div slot="headline">Sign out</div></md-menu-item>
+      </md-menu>
+      <md-dialog id="pw-dialog" aria-label="Change your password">
+        <div slot="headline">Change your password</div>
+        <form slot="content" id="pw-form" method="dialog" @submit=${(e) => this.savePassword(e)}>
+          <label>Current password<input name="current" type="password" autocomplete="current-password" required></label>
+          <label>New password, at least 10 characters<input name="new" type="password" autocomplete="new-password" minlength="10" required></label>
+          <label>New password again<input name="again" type="password" autocomplete="new-password" required></label>
+          ${this.pwError ? h`<p class="error" role="alert">${this.pwError}</p>` : _}
+        </form>
+        <div slot="actions">
+          <md-text-button @click=${() => {
+			this.renderRoot.querySelector("#pw-dialog").open = !1;
+		}}>Cancel</md-text-button>
+          <md-text-button form="pw-form" type="submit">Change password</md-text-button>
+        </div>
+      </md-dialog></span>`;
+	}
+	openPassword() {
+		this.pwError = "", this.renderRoot.querySelector("#pw-form")?.reset(), this.renderRoot.querySelector("#pw-dialog").open = !0;
+	}
+	async savePassword(e) {
+		e.preventDefault();
+		let t = new FormData(e.target);
+		if (t.get("new") !== t.get("again")) {
+			this.pwError = "The two new passwords are not the same.";
+			return;
+		}
+		let n = await fetch("/api/auth/password", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				current: t.get("current"),
+				new: t.get("new")
+			})
+		}), r = await n.json().catch(() => ({}));
+		n.ok ? (this.renderRoot.querySelector("#pw-dialog").open = !1, location.assign("/login")) : this.pwError = r.detail || `Something went wrong on the server (${n.status}). Try again`;
+	}
+	async signOut() {
+		await fetch("/api/auth/logout", { method: "POST" }).catch(() => null), location.assign("/login");
+	}
+	themeMenu() {
+		let t = [
+			[
+				"system",
+				"System default",
+				"theme-auto"
+			],
+			[
+				"light",
+				"Light",
+				"light-mode"
+			],
+			[
+				"dark",
+				"Dark",
+				"dark-mode"
+			]
+		], n = [
+			["standard", "Standard contrast"],
+			["medium", "Medium contrast"],
+			["high", "High contrast"]
+		], i = (e) => e ? h`<span slot="end" class="check">${y(ICON("check"))}</span>` : _, a = t.find(([e]) => e === this.themeMode)[2];
+		return h`<span class="anchor">
+      <md-icon-button id="theme-anchor" aria-label="Theme and contrast" aria-haspopup="menu" @click=${() => this.openMenu("theme-menu")}>${y(ICON(a))}</md-icon-button>
+      <md-menu id="theme-menu" anchor="theme-anchor" positioning="popover" anchor-corner="end-end" menu-corner="start-end">
+        ${e.length > 1 ? h`<div class="menu-label" role="presentation">Color theme</div>
+        ${e.map((e) => h`<md-menu-item ?selected=${e.id === this.palette} @click=${() => {
+			r.setPalette(e.id), this.palette = e.id;
+		}}>
+          <span slot="start" class="swatch" style=${`--a:${e.colors[0]};--b:${e.colors[1] || e.colors[0]};--c:${e.colors[1] || e.colors[0]}`}></span>
+          <div slot="headline">${e.label}</div>${e.id === this.palette ? h`<span slot="end" class="check">${y(ICON("check"))}</span>` : _}</md-menu-item>`)}
+        <md-divider role="separator" tabindex="-1"></md-divider>` : _}
+        <div class="menu-label" role="presentation">Appearance</div>
+        ${t.map(([e, t]) => h`<md-menu-item ?selected=${e === this.themeMode} @click=${() => {
+			r.setMode(e), this.themeMode = e;
+		}}>
+          ${i(e === this.themeMode)}<div slot="headline">${t}</div></md-menu-item>`)}
+        <md-divider role="separator" tabindex="-1"></md-divider>
+        ${n.map(([e, t]) => h`<md-menu-item ?selected=${e === this.contrast} @click=${() => {
+			r.setContrast(e), this.contrast = e;
+		}}>
+          ${i(e === this.contrast)}<div slot="headline">${t}</div></md-menu-item>`)}
+      </md-menu></span>`;
+	}
+	render() {
+		let e = this.railMode, t = this.data?.site.name, n = _r.has(this.view.tab);
+		return h`
+      <uxa-nav-rail class="nav" .sections=${n ? gr(this.accountRole) : hr(!!this.data?.available.organizations)}
+        .active=${this.view.tab === "conversions" ? "overview" : this.view.tab} .mode=${e}
+        .brand=${n ? "Setup" : "UX Analytics"} .back=${n ? "Back to insights" : ""}
+        ?open=${this.navOpen} ?can-expand=${this.size === "large"}
+        @navigate=${(e) => this.navigate(e.detail)} @back=${() => this.navigate(this.lastInsight, this.lastScope, this.lastItem)}
+        @toggle=${this.toggleRail} @close=${() => {
+			this.navOpen = !1;
+		}}></uxa-nav-rail>
+      <div class="body" data-rail=${e}>
+        <header class="bar ${this.scrolled ? "scrolled" : ""}">
+          ${e === "modal" ? h`<md-icon-button aria-label="Open navigation" @click=${() => {
+			this.navOpen = !0;
+		}}>${y(ICON("menu"))}</md-icon-button>` : _}
+          ${e === "modal" && n ? h`<div class="title">Setup</div>` : this.siteSwitcher(t || "UX Analytics")}
+          <slot name="legend" class=${this.size === "large" && !n ? "" : "hide"}></slot>
+          ${gr(this.accountRole).length ? h`<md-icon-button toggle ?selected=${n} aria-label=${n ? "Close setup" : "Setup: data sources, measurement and access"}
+            title=${n ? "Close setup" : "Setup"} @click=${() => n ? this.navigate(this.lastInsight, this.lastScope, this.lastItem) : this.navigate(this.firstSetup(), "all")}>
+            ${y(ICON("settings"))}<span slot="selected">${y(ICON("close"))}</span></md-icon-button>` : _}
+          ${this.themeMenu()}
+          ${this.accountMenu()}
+        </header>
+        <slot name="content"></slot>
+      </div>`;
+	}
+	static {
+		this.styles = [yr, d`
+    :host { display: block; min-height: 100vh; }
+    .nav { position: fixed; inset: 0 auto 0 0; z-index: 7; width: 256px;
+      transition: width var(--md-sys-motion-spring-spatial-default-duration) var(--md-sys-motion-spring-spatial-default); }
+    .nav[mode="collapsed"] { width: 96px; }
+    .nav[mode="modal"] { right: 0; width: auto; z-index: 40; }
+    .body { margin-left: 256px; transition: margin-left var(--md-sys-motion-spring-spatial-default-duration) var(--md-sys-motion-spring-spatial-default); }
+    .body[data-rail="collapsed"] { margin-left: 96px; }
+    .body[data-rail="modal"] { margin-left: 0; }
+
+    /* small top app bar: 64dp, surface; takes surface-container-high once content scrolls under it */
+    .bar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 8px; height: 64px; padding: 0 16px 0 24px;
+      background: var(--page, var(--md-sys-color-surface)); color: var(--md-sys-color-on-surface);
+      transition: background-color var(--md-sys-motion-spring-effects-default-duration) var(--md-sys-motion-spring-effects-default); }
+    .body[data-rail="modal"] .bar { padding: 0 8px 0 4px; }
+    .bar.scrolled { background: var(--md-sys-color-surface-container-high); }
+    .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      font: var(--md-sys-typescale-title-large-weight) var(--md-sys-typescale-title-large-size) / var(--md-sys-typescale-title-large-line-height) var(--md-ref-typeface-brand); }
+    .body:not([data-rail="modal"]) .title { font-size: var(--md-sys-typescale-title-medium-size); line-height: var(--md-sys-typescale-title-medium-line-height);
+      font-weight: var(--md-sys-typescale-title-medium-weight); letter-spacing: var(--md-sys-typescale-title-medium-tracking); color: var(--md-sys-color-on-surface-variant); }
+    /* the site switcher: the site's name as a text button (clickable, so in the primary color) */
+    .title-anchor { flex: 1; min-width: 0; }
+    .site-btn { position: relative; display: inline-flex; align-items: center; gap: 8px; max-width: 100%; height: 40px; padding: 0 8px 0 12px;
+      margin-left: -12px; border: 0; border-radius: var(--md-sys-shape-corner-full); background: none; cursor: pointer; outline: none;
+      color: var(--md-sys-color-primary); font: var(--md-sys-typescale-title-medium-weight) var(--md-sys-typescale-title-medium-size) / var(--md-sys-typescale-title-medium-line-height) var(--md-ref-typeface-brand);
+      letter-spacing: var(--md-sys-typescale-title-medium-tracking); --md-focus-ring-shape: var(--md-sys-shape-corner-full); }
+    .site-btn .ico { width: 20px; height: 20px; flex: none; }
+    .site-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .body[data-rail="modal"] .site-btn { margin-left: 0; }
+    slot.hide { display: none !important; }
+    slot[name="legend"] { display: contents; }
+    .anchor { position: relative; display: inline-flex; }
+
+    .av { display: inline-flex; line-height: 0; }
+    .av .badge { display: none; }
+    md-menu { --md-menu-container-shape: var(--md-sys-shape-corner-large); min-width: 240px; }
+    md-menu-item .ico { width: 24px; height: 24px; }
+    .check { width: 24px; display: inline-flex; }
+    .menu-label { padding: 12px 16px 4px; color: var(--md-sys-color-on-surface-variant); font-size: var(--md-sys-typescale-label-medium-size);
+      font-weight: var(--md-sys-typescale-emphasized-label-medium-weight); letter-spacing: var(--md-sys-typescale-label-medium-tracking); }
+    /* the theme in one round swatch: the violet for what you click, the accent color for decoration */
+    .swatch { width: 24px; height: 24px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12);
+      background: conic-gradient(from -90deg, var(--a) 0 50%, var(--b) 0 75%, var(--c) 0); }
+    /* account: the initial in a round tonal container, as Google apps show the signed-in account */
+    .initial { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; font-weight: 500;
+      background: var(--md-sys-color-surface-container-highest); color: var(--md-sys-color-on-surface); font-size: 14px; }
+    .initial.big { width: 40px; height: 40px; font-size: 18px; flex: none; }
+    .acct { display: flex; gap: 12px; align-items: center; padding: 12px 16px; }
+    .who { display: grid; gap: 2px; min-width: 0; font-size: var(--md-sys-typescale-body-medium-size); color: var(--md-sys-color-on-surface-variant); }
+    .who strong { color: var(--md-sys-color-on-surface); font-weight: 500; }
+    .who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .role { font-size: var(--md-sys-typescale-label-medium-size); }
+    md-dialog { max-width: min(440px, calc(100vw - 48px)); --md-dialog-container-color: var(--md-sys-color-surface-container-high); }
+    md-dialog label { display: grid; gap: 4px; margin-bottom: 16px; font-size: var(--md-sys-typescale-body-small-size); color: var(--md-sys-color-on-surface-variant); }
+    md-dialog input { font: inherit; font-size: var(--md-sys-typescale-body-large-size); color: var(--md-sys-color-on-surface); background: transparent;
+      border: 1px solid var(--md-sys-color-outline); border-radius: var(--md-sys-shape-corner-extra-small); padding: 12px; min-height: 48px; box-sizing: border-box; }
+    md-dialog input:focus { outline: 2px solid var(--md-sys-color-primary); outline-offset: -1px; border-color: transparent; }
+    md-dialog .error { color: var(--md-sys-color-error); margin: 0; }
+    @media print { .nav, .bar { display: none !important; } .body { margin-left: 0 !important; } }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  `];
+	}
+};
+customElements.define("uxa-app-shell", Tr);
 // src/components/feedback.ts
-var br = class extends w {
+var Er = class extends v {
 	constructor(...e) {
 		super(...e), this.dlg = null, this.snack = null, this.timer = 0, this.queue = [], this.n = 0;
 	}
@@ -3099,7 +3293,7 @@ var br = class extends w {
 		};
 	}
 	static {
-		this.styles = [Xn, d`
+		this.styles = [yr, d`
     /* its own stacking context above the app bar and the navigation, so the scrim covers them */
     :host { position: fixed; z-index: 100; }
     md-dialog { max-width: min(560px, calc(100vw - 48px)); --md-dialog-container-color: var(--md-sys-color-surface-container-high); }
@@ -3168,53 +3362,53 @@ var br = class extends w {
 	}
 	render() {
 		let e = this.dlg, t = this.snack;
-		return x`
-      ${e ? x`<md-dialog type=${e.alert ? "alert" : C} @closed=${this.closed}>
-        ${e.icon ? x`<span slot="icon">${T(ICON(e.icon))}</span>` : C}
+		return h`
+      ${e ? h`<md-dialog type=${e.alert ? "alert" : _} @closed=${this.closed}>
+        ${e.icon ? h`<span slot="icon">${y(ICON(e.icon))}</span>` : _}
         <div slot="headline">${e.title}</div>
         <form slot="content" id="f" method="dialog"><p>${e.text}</p></form>
         <div slot="actions">
-          ${e.alert ? C : x`<md-text-button form="f" value="cancel" autofocus>${e.cancel || "Cancel"}</md-text-button>`}
+          ${e.alert ? _ : h`<md-text-button form="f" value="cancel" autofocus>${e.cancel || "Cancel"}</md-text-button>`}
           <md-text-button form="f" value="ok" ?autofocus=${!!e.alert}>${e.confirm || "OK"}</md-text-button>
         </div>
-      </md-dialog>` : C}
-      <div role="status" aria-live="polite">${t ? x`<div class="snackbar" @mouseenter=${() => clearTimeout(this.timer)}
+      </md-dialog>` : _}
+      <div role="status" aria-live="polite">${t ? h`<div class="snackbar" @mouseenter=${() => clearTimeout(this.timer)}
           @mouseleave=${() => {
 			this.timer = window.setTimeout(() => this.dismiss(), 3e3);
 		}}>
         <span class="text">${t.text}</span>
-        ${t.action ? x`<md-text-button @click=${() => {
+        ${t.action ? h`<md-text-button @click=${() => {
 			this.dismiss(), t.onAction?.();
-		}}>${t.action}</md-text-button>` : C}
-        <md-icon-button aria-label="Close" @click=${() => this.dismiss()}>${T(ICON("close"))}</md-icon-button>
-      </div>` : C}</div>`;
+		}}>${t.action}</md-text-button>` : _}
+        <md-icon-button aria-label="Close" @click=${() => this.dismiss()}>${y(ICON("close"))}</md-icon-button>
+      </div>` : _}</div>`;
 	}
 };
-customElements.define("uxa-feedback", br), document.body.append(document.createElement("uxa-feedback"));
+customElements.define("uxa-feedback", Er), document.body.append(document.createElement("uxa-feedback"));
 // node_modules/@material/web/button/internal/filled-button.js
-var xr = class extends H {
+var Dr = class extends L {
 	renderElevationOrOutline() {
-		return x`<md-elevation part="elevation"></md-elevation>`;
+		return h`<md-elevation part="elevation"></md-elevation>`;
 	}
-}, Sr = d`:host{--_container-color: var(--md-filled-button-container-color, var(--md-sys-color-primary, #6750a4));--_container-elevation: var(--md-filled-button-container-elevation, 0);--_container-height: var(--md-filled-button-container-height, 40px);--_container-shadow-color: var(--md-filled-button-container-shadow-color, var(--md-sys-color-shadow, #000));--_disabled-container-color: var(--md-filled-button-disabled-container-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-container-elevation: var(--md-filled-button-disabled-container-elevation, 0);--_disabled-container-opacity: var(--md-filled-button-disabled-container-opacity, 0.12);--_disabled-label-text-color: var(--md-filled-button-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-label-text-opacity: var(--md-filled-button-disabled-label-text-opacity, 0.38);--_focus-container-elevation: var(--md-filled-button-focus-container-elevation, 0);--_focus-label-text-color: var(--md-filled-button-focus-label-text-color, var(--md-sys-color-on-primary, #fff));--_hover-container-elevation: var(--md-filled-button-hover-container-elevation, 1);--_hover-label-text-color: var(--md-filled-button-hover-label-text-color, var(--md-sys-color-on-primary, #fff));--_hover-state-layer-color: var(--md-filled-button-hover-state-layer-color, var(--md-sys-color-on-primary, #fff));--_hover-state-layer-opacity: var(--md-filled-button-hover-state-layer-opacity, 0.08);--_label-text-color: var(--md-filled-button-label-text-color, var(--md-sys-color-on-primary, #fff));--_label-text-font: var(--md-filled-button-label-text-font, var(--md-sys-typescale-label-large-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-filled-button-label-text-line-height, var(--md-sys-typescale-label-large-line-height, 1.25rem));--_label-text-size: var(--md-filled-button-label-text-size, var(--md-sys-typescale-label-large-size, 0.875rem));--_label-text-weight: var(--md-filled-button-label-text-weight, var(--md-sys-typescale-label-large-weight, var(--md-ref-typeface-weight-medium, 500)));--_pressed-container-elevation: var(--md-filled-button-pressed-container-elevation, 0);--_pressed-label-text-color: var(--md-filled-button-pressed-label-text-color, var(--md-sys-color-on-primary, #fff));--_pressed-state-layer-color: var(--md-filled-button-pressed-state-layer-color, var(--md-sys-color-on-primary, #fff));--_pressed-state-layer-opacity: var(--md-filled-button-pressed-state-layer-opacity, 0.12);--_disabled-icon-color: var(--md-filled-button-disabled-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-icon-opacity: var(--md-filled-button-disabled-icon-opacity, 0.38);--_focus-icon-color: var(--md-filled-button-focus-icon-color, var(--md-sys-color-on-primary, #fff));--_hover-icon-color: var(--md-filled-button-hover-icon-color, var(--md-sys-color-on-primary, #fff));--_icon-color: var(--md-filled-button-icon-color, var(--md-sys-color-on-primary, #fff));--_icon-size: var(--md-filled-button-icon-size, 18px);--_pressed-icon-color: var(--md-filled-button-pressed-icon-color, var(--md-sys-color-on-primary, #fff));--_container-shape-start-start: var(--md-filled-button-container-shape-start-start, var(--md-filled-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-start-end: var(--md-filled-button-container-shape-start-end, var(--md-filled-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-end: var(--md-filled-button-container-shape-end-end, var(--md-filled-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-start: var(--md-filled-button-container-shape-end-start, var(--md-filled-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_leading-space: var(--md-filled-button-leading-space, 24px);--_trailing-space: var(--md-filled-button-trailing-space, 24px);--_with-leading-icon-leading-space: var(--md-filled-button-with-leading-icon-leading-space, 16px);--_with-leading-icon-trailing-space: var(--md-filled-button-with-leading-icon-trailing-space, 24px);--_with-trailing-icon-leading-space: var(--md-filled-button-with-trailing-icon-leading-space, 24px);--_with-trailing-icon-trailing-space: var(--md-filled-button-with-trailing-icon-trailing-space, 16px)}
+}, Or = d`:host{--_container-color: var(--md-filled-button-container-color, var(--md-sys-color-primary, #6750a4));--_container-elevation: var(--md-filled-button-container-elevation, 0);--_container-height: var(--md-filled-button-container-height, 40px);--_container-shadow-color: var(--md-filled-button-container-shadow-color, var(--md-sys-color-shadow, #000));--_disabled-container-color: var(--md-filled-button-disabled-container-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-container-elevation: var(--md-filled-button-disabled-container-elevation, 0);--_disabled-container-opacity: var(--md-filled-button-disabled-container-opacity, 0.12);--_disabled-label-text-color: var(--md-filled-button-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-label-text-opacity: var(--md-filled-button-disabled-label-text-opacity, 0.38);--_focus-container-elevation: var(--md-filled-button-focus-container-elevation, 0);--_focus-label-text-color: var(--md-filled-button-focus-label-text-color, var(--md-sys-color-on-primary, #fff));--_hover-container-elevation: var(--md-filled-button-hover-container-elevation, 1);--_hover-label-text-color: var(--md-filled-button-hover-label-text-color, var(--md-sys-color-on-primary, #fff));--_hover-state-layer-color: var(--md-filled-button-hover-state-layer-color, var(--md-sys-color-on-primary, #fff));--_hover-state-layer-opacity: var(--md-filled-button-hover-state-layer-opacity, 0.08);--_label-text-color: var(--md-filled-button-label-text-color, var(--md-sys-color-on-primary, #fff));--_label-text-font: var(--md-filled-button-label-text-font, var(--md-sys-typescale-label-large-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-filled-button-label-text-line-height, var(--md-sys-typescale-label-large-line-height, 1.25rem));--_label-text-size: var(--md-filled-button-label-text-size, var(--md-sys-typescale-label-large-size, 0.875rem));--_label-text-weight: var(--md-filled-button-label-text-weight, var(--md-sys-typescale-label-large-weight, var(--md-ref-typeface-weight-medium, 500)));--_pressed-container-elevation: var(--md-filled-button-pressed-container-elevation, 0);--_pressed-label-text-color: var(--md-filled-button-pressed-label-text-color, var(--md-sys-color-on-primary, #fff));--_pressed-state-layer-color: var(--md-filled-button-pressed-state-layer-color, var(--md-sys-color-on-primary, #fff));--_pressed-state-layer-opacity: var(--md-filled-button-pressed-state-layer-opacity, 0.12);--_disabled-icon-color: var(--md-filled-button-disabled-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-icon-opacity: var(--md-filled-button-disabled-icon-opacity, 0.38);--_focus-icon-color: var(--md-filled-button-focus-icon-color, var(--md-sys-color-on-primary, #fff));--_hover-icon-color: var(--md-filled-button-hover-icon-color, var(--md-sys-color-on-primary, #fff));--_icon-color: var(--md-filled-button-icon-color, var(--md-sys-color-on-primary, #fff));--_icon-size: var(--md-filled-button-icon-size, 18px);--_pressed-icon-color: var(--md-filled-button-pressed-icon-color, var(--md-sys-color-on-primary, #fff));--_container-shape-start-start: var(--md-filled-button-container-shape-start-start, var(--md-filled-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-start-end: var(--md-filled-button-container-shape-start-end, var(--md-filled-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-end: var(--md-filled-button-container-shape-end-end, var(--md-filled-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-start: var(--md-filled-button-container-shape-end-start, var(--md-filled-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_leading-space: var(--md-filled-button-leading-space, 24px);--_trailing-space: var(--md-filled-button-trailing-space, 24px);--_with-leading-icon-leading-space: var(--md-filled-button-with-leading-icon-leading-space, 16px);--_with-leading-icon-trailing-space: var(--md-filled-button-with-leading-icon-trailing-space, 24px);--_with-trailing-icon-leading-space: var(--md-filled-button-with-trailing-icon-leading-space, 24px);--_with-trailing-icon-trailing-space: var(--md-filled-button-with-trailing-icon-trailing-space, 16px)}
 `;
-Sr.styleSheet;
+Or.styleSheet;
 // node_modules/@material/web/button/internal/shared-elevation-styles.cssresult.js
-var Cr = d`md-elevation{transition-duration:280ms}:host(:is([disabled],[soft-disabled])) md-elevation{transition:none}md-elevation{--md-elevation-level: var(--_container-elevation);--md-elevation-shadow-color: var(--_container-shadow-color)}:host(:focus-within) md-elevation{--md-elevation-level: var(--_focus-container-elevation)}:host(:hover) md-elevation{--md-elevation-level: var(--_hover-container-elevation)}:host(:active) md-elevation{--md-elevation-level: var(--_pressed-container-elevation)}:host(:is([disabled],[soft-disabled])) md-elevation{--md-elevation-level: var(--_disabled-container-elevation)}
+var kr = d`md-elevation{transition-duration:280ms}:host(:is([disabled],[soft-disabled])) md-elevation{transition:none}md-elevation{--md-elevation-level: var(--_container-elevation);--md-elevation-shadow-color: var(--_container-shadow-color)}:host(:focus-within) md-elevation{--md-elevation-level: var(--_focus-container-elevation)}:host(:hover) md-elevation{--md-elevation-level: var(--_hover-container-elevation)}:host(:active) md-elevation{--md-elevation-level: var(--_pressed-container-elevation)}:host(:is([disabled],[soft-disabled])) md-elevation{--md-elevation-level: var(--_disabled-container-elevation)}
 `;
-Cr.styleSheet;
+kr.styleSheet;
 // node_modules/@material/web/button/filled-button.js
-var wr = class extends xr {};
-wr.styles = [
-	ur,
-	Cr,
-	Sr
-], wr = E([D("md-filled-button")], wr);
+var Ar = class extends Dr {};
+Ar.styles = [
+	ar,
+	kr,
+	Or
+], Ar = b([x("md-filled-button")], Ar);
 // src/motion.ts
-var Tr = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-function Er(e, t, n) {
+var jr = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function Mr(e, t, n) {
 	let r = document;
-	if (!(e instanceof HTMLElement) || !r.startViewTransition || Tr()) {
+	if (!(e instanceof HTMLElement) || !r.startViewTransition || jr()) {
 		t();
 		return;
 	}
@@ -3230,7 +3424,7 @@ function Er(e, t, n) {
 	});
 }
 // src/components/persona-filter.ts
-var Dr = d`
+var Nr = d`
     :host { display: inline-flex; }
     .anchor { position: relative; display: inline-flex; align-items: center; }
     /* M3 filter chip: 32dp high (48dp touch target from the row's padding), small corners, outlined */
@@ -3260,7 +3454,7 @@ var Dr = d`
     .gav { width: 20px; height: 20px; flex: none; display: grid; place-items: center; color: #fff; background: var(--gc);
       -webkit-mask: var(--gs) center / contain no-repeat; mask: var(--gs) center / contain no-repeat; }
     .gav .ico { width: 12px; height: 12px; }
-`, Or = class extends w {
+`, Pr = class extends v {
 	constructor(...e) {
 		super(...e), this.data = null, this.scope = "all", this.tab = "overview";
 	}
@@ -3272,16 +3466,16 @@ var Dr = d`
 		};
 	}
 	pick(e) {
-		B()?.navigate(this.tab, e, B()?.state().item);
+		R()?.navigate(this.tab, e, R()?.state().item);
 	}
 	render() {
-		let e = B(), t = this.data;
-		if (!e || !t) return C;
-		let n = t.personas.find((e) => e.id === this.scope), r = (t) => x`<md-menu-item ?selected=${t.id === this.scope} @click=${() => this.pick(t.id)}>
-        <span slot="start" class="av">${T(e.avatar(t, 32))}</span>
+		let e = R(), t = this.data;
+		if (!e || !t) return _;
+		let n = t.personas.find((e) => e.id === this.scope), r = (t) => h`<md-menu-item ?selected=${t.id === this.scope} @click=${() => this.pick(t.id)}>
+        <span slot="start" class="av">${y(e.avatar(t, 32))}</span>
         <div slot="headline">${t.alias}</div><div slot="supporting-text">${t.title}, ${Math.round(100 * t.share)}%</div>
       </md-menu-item>`, i = t.groups || [];
-		return x`<span class="anchor">
+		return h`<span class="anchor">
       <button id="anchor" class="chip ${n ? "selected" : ""}" style=${n ? `--gc: var(--g${n.group.color})` : ""} aria-haspopup="menu"
           aria-label=${n ? `Persona: ${n.alias}, ${n.title}. Change` : "Persona: all visitors. Choose a persona"}
           @click=${() => {
@@ -3289,34 +3483,145 @@ var Dr = d`
 			e && (e.open = !e.open);
 		}}>
         <md-focus-ring></md-focus-ring><md-ripple></md-ripple>
-        ${n ? x`<span class="av">${T(e.avatar(n, 24))}</span>` : T(ICON("users"))}
-        <span class="label">${n ? x`${n.alias}<span class="title">, ${n.title}</span>` : "Persona"}</span>
-        ${n ? C : T(ICON("arrow-drop-down"))}
+        ${n ? h`<span class="av">${y(e.avatar(n, 24))}</span>` : y(ICON("users"))}
+        <span class="label">${n ? h`${n.alias}<span class="title">, ${n.title}</span>` : "Persona"}</span>
+        ${n ? _ : y(ICON("arrow-drop-down"))}
       </button>
-      ${n ? x`<button class="clear" aria-label="Show all visitors" @click=${() => this.pick("all")}>
-        <md-focus-ring></md-focus-ring><md-ripple></md-ripple>${T(ICON("close"))}</button>` : C}
+      ${n ? h`<button class="clear" aria-label="Show all visitors" @click=${() => this.pick("all")}>
+        <md-focus-ring></md-focus-ring><md-ripple></md-ripple>${y(ICON("close"))}</button>` : _}
       <md-menu anchor="anchor" positioning="popover" anchor-corner="end-start" menu-corner="start-start">
         <md-menu-item ?selected=${this.scope === "all"} @click=${() => this.pick("all")}>
-          <span slot="start" class="av">${T(ICON("users"))}</span><div slot="headline">All visitors</div>
+          <span slot="start" class="av">${y(ICON("users"))}</span><div slot="headline">All visitors</div>
           <div slot="supporting-text">The whole audience</div></md-menu-item>
-        ${i.length ? i.map((e) => x`<md-divider role="separator" tabindex="-1"></md-divider>
+        ${i.length ? i.map((e) => h`<md-divider role="separator" tabindex="-1"></md-divider>
             <div class="group" role="presentation" style="--gc:var(--g${e.color});--gs:var(--md-shape-${{
 			1: "cookie-9",
 			2: "clover-4",
 			3: "triangle",
 			4: "pentagon"
-		}[e.color] || "circle"})"><span class="gav">${T(ICON(e.icon))}</span>${e.label}
+		}[e.color] || "circle"})"><span class="gav">${y(ICON(e.icon))}</span>${e.label}
               <span class="share">· ${Math.round(100 * e.share)}% of engaged visitors</span></div>
             ${e.personas.map((e) => t.personas.find((t) => t.id === e)).filter(Boolean).map(r)}`) : t.personas.map(r)}
       </md-menu></span>`;
 	}
 	static {
-		this.styles = [Xn, Dr];
+		this.styles = [yr, Nr];
 	}
 };
-customElements.define("uxa-persona-filter", Or);
+customElements.define("uxa-persona-filter", Pr);
+// src/components/period-filter.ts
+var Fr = (e) => `${e.getFullYear()}-${String(e.getMonth() + 1).padStart(2, "0")}-${String(e.getDate()).padStart(2, "0")}`;
+function Ir(e, t = /* @__PURE__ */ new Date()) {
+	let n = [], r = e ? /* @__PURE__ */ new Date(`${e}T00:00:00`) : null;
+	for (let e = 1; e <= 4; e++) {
+		let i = new Date(t.getFullYear(), t.getMonth() - e, 1), a = new Date(i.getFullYear(), i.getMonth() + 1, 0);
+		if (r && a < r) break;
+		n.push({
+			token: `month:${i.getFullYear()}-${String(i.getMonth() + 1).padStart(2, "0")}`,
+			label: i.toLocaleDateString("en-GB", {
+				month: "long",
+				year: "numeric"
+			})
+		});
+	}
+	return n;
+}
+var Lr = class extends v {
+	constructor(...e) {
+		super(...e), this.data = null, this.period = "", this.tab = "overview", this.error = "";
+	}
+	static {
+		this.properties = {
+			data: { attribute: !1 },
+			period: {},
+			tab: {},
+			error: { state: !0 }
+		};
+	}
+	pick(e) {
+		let t = R()?.state();
+		R()?.navigate(this.tab, t?.scope, t?.item, e);
+	}
+	openCustom() {
+		let e = this.renderRoot.querySelector("md-dialog"), t = this.data?.period, [n, r] = this.renderRoot.querySelectorAll("input[type=date]");
+		t && n && r && (n.value = t.from, r.value = t.to), this.error = "", e && (e.open = !0);
+	}
+	applyCustom(e) {
+		e.preventDefault();
+		let [t, n] = this.renderRoot.querySelectorAll("input[type=date]");
+		!t.value || !n.value ? this.error = "Choose both dates." : t.value > n.value ? this.error = "The first day has to come before the last day." : (this.renderRoot.querySelector("md-dialog").open = !1, this.pick(`${t.value}_${n.value}`));
+	}
+	render() {
+		let e = this.data?.period;
+		if (!e) return _;
+		let t = !!this.period && !/^(\d+d|month(:\d{4}-\d{2})?)$/.test(this.period), n = !!this.period && this.period !== "30d", r = [
+			["7d", "Last 7 days"],
+			["", "Last 30 days"],
+			["90d", "Last 90 days"],
+			["month", "This month"]
+		], i = (e, t) => h`<md-menu-item ?selected=${(this.period || "") === e}
+        @click=${() => this.pick(e)}><div slot="headline">${t}</div></md-menu-item>`, a = Fr(/* @__PURE__ */ new Date());
+		return h`<span class="anchor">
+      <button id="anchor" class="chip ${n ? "selected" : ""}" aria-haspopup="menu"
+          aria-label=${`Period: ${e.name}, ${e.label}. Change`} title=${`${e.label}, compared with ${e.previous.label}`}
+          @click=${() => {
+			let e = this.renderRoot.querySelector("md-menu");
+			e && (e.open = !e.open);
+		}}>
+        <md-focus-ring></md-focus-ring><md-ripple></md-ripple>
+        ${y(ICON("calendar"))}<span class="label">${e.name}</span>
+        ${n ? _ : y(ICON("arrow-drop-down"))}
+      </button>
+      ${n ? h`<button class="clear" aria-label="Back to the last 30 days" @click=${() => this.pick("")}>
+        <md-focus-ring></md-focus-ring><md-ripple></md-ripple>${y(ICON("close"))}</button>` : _}
+      <md-menu anchor="anchor" positioning="popover" anchor-corner="end-start" menu-corner="start-start">
+        ${r.map(([e, t]) => i(e, t))}
+        <md-divider role="separator" tabindex="-1"></md-divider>
+        ${Ir(e.data_from).map((e) => i(e.token, e.label))}
+        <md-divider role="separator" tabindex="-1"></md-divider>
+        <md-menu-item ?selected=${t} @click=${() => this.openCustom()}><div slot="headline">Custom range…</div></md-menu-item>
+      </md-menu>
+      <md-dialog aria-label="Choose a period">
+        <div slot="headline">Choose a period</div>
+        <form slot="content" id="custom" method="dialog" @submit=${(e) => this.applyCustom(e)}>
+          <p>Numbers cover these days. Changes compare them with the same number of days right before.</p>
+          <div class="dates">
+            <label>First day<input type="date" min=${e.data_from || ""} max=${a} required></label>
+            <label>Last day<input type="date" min=${e.data_from || ""} max=${a} required></label>
+          </div>
+          ${this.error ? h`<p class="error" role="alert">${this.error}</p>` : _}
+          ${e.data_from ? h`<p class="note">Data is stored from ${e.data_from}.</p>` : _}
+        </form>
+        <div slot="actions">
+          <md-text-button form="custom" value="cancel" @click=${(e) => {
+			e.preventDefault(), this.renderRoot.querySelector("md-dialog").open = !1;
+		}}>Cancel</md-text-button>
+          <md-text-button form="custom" type="submit">Apply</md-text-button>
+        </div>
+      </md-dialog></span>`;
+	}
+	static {
+		this.styles = [
+			yr,
+			Nr,
+			d`
+    md-dialog { max-width: min(480px, calc(100vw - 48px)); --md-dialog-container-color: var(--md-sys-color-surface-container-high); }
+    md-dialog p { margin: 0 0 16px; color: var(--md-sys-color-on-surface-variant); }
+    .dates { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 420px) { .dates { grid-template-columns: 1fr; } }
+    label { display: grid; gap: 4px; font-size: var(--md-sys-typescale-body-small-size); color: var(--md-sys-color-on-surface-variant); }
+    input { font: inherit; font-size: var(--md-sys-typescale-body-large-size); color: var(--md-sys-color-on-surface); background: transparent;
+      border: 1px solid var(--md-sys-color-outline); border-radius: var(--md-sys-shape-corner-extra-small); padding: 12px; min-height: 48px; box-sizing: border-box; }
+    input:focus { outline: 2px solid var(--md-sys-color-primary); outline-offset: -1px; border-color: transparent; }
+    .error { color: var(--md-sys-color-error); margin-top: 12px; }
+    .note { margin-top: 12px; font-size: var(--md-sys-typescale-body-small-size); }
+  `
+		];
+	}
+};
+customElements.define("uxa-period-filter", Lr);
 // src/views/ui.ts
-var U = () => B().h, W = (e) => e ? T(e) : C, G = (e, t = "", n = !1) => T(ICON(e, t, n)), K = class extends w {
+var z = () => R().h, B = (e) => e ? y(e) : _, V = (e, t = "", n = !1) => y(ICON(e, t, n)), H = class extends v {
 	constructor(...e) {
 		super(...e), this.data = null, this.scope = "all", this.item = "";
 	}
@@ -3330,44 +3635,76 @@ var U = () => B().h, W = (e) => e ? T(e) : C, G = (e, t = "", n = !1) => T(ICON(
 	createRenderRoot() {
 		return this;
 	}
+	connectedCallback() {
+		super.connectedCallback(), this.classList.add("m3-view");
+	}
 	go(e, t, n, r = "") {
-		Er(n, () => {
-			B()?.navigate(e, t, r), window.scrollTo(0, 0);
+		Mr(n, () => {
+			R()?.navigate(e, t, r), window.scrollTo(0, 0);
 		}, ".m3-detail .m3-hero");
 	}
 };
-function q(e, t, n, r) {
-	return x`<header class="m3-page-head">
-    <div class="m3-page-title"><h1 class="m3-headline">${e}</h1>${n ? x`<div class="m3-page-trailing">${n}</div>` : C}</div>
-    ${r ?? C}
-    ${t ? x`<p class="m3-supporting">${t}</p>` : C}
+function U(e, t, n, r) {
+	return h`<header class="m3-page-head">
+    <div class="m3-page-title"><h1 class="m3-headline">${e}</h1>${n ? h`<div class="m3-page-trailing">${n}</div>` : _}</div>
+    ${r ?? _}
+    ${t ? h`<p class="m3-supporting">${t}</p>` : _}
   </header>`;
 }
-function kr(e, t, n) {
-	return x`<div class="m3-filter-row" role="group" aria-label="Filters">
+function W(e, t, n) {
+	return h`<div class="m3-filter-row" role="group" aria-label="Filters">
     <uxa-persona-filter .data=${e.data} .scope=${e.scope} tab=${t}></uxa-persona-filter>
-    ${n ? x`<span class="m3-filter-divider" aria-hidden="true"></span>${n}` : C}
+    <uxa-period-filter .data=${e.data} period=${R()?.state().period || ""} tab=${t}></uxa-period-filter>
+    ${n ? h`<span class="m3-filter-divider" aria-hidden="true"></span>${n}` : _}
   </div>`;
 }
-function J(e, t, n) {
-	return x`<div class="m3-card-head"><span class="m3-icon-box">${G(e)}</span><h2>${t}</h2>${n ?? C}</div>`;
+function Rr(e, t) {
+	return h`<div class="m3-filter-row" role="group" aria-label="Filters">
+    <uxa-period-filter .data=${e.data} period=${R()?.state().period || ""} tab=${t}></uxa-period-filter></div>`;
 }
-function Ar(e, t = "") {
-	return x`<div class="m3-stats ${t}">${e.map((e) => {
-		let t = x`<div class="m3-stat-label">${G(e.icon)}<span>${e.label}</span>${e.open ? G("arrow-right", "sm m3-stat-go") : C}</div>
-      <div class="m3-stat-value">${e.value}</div>${W(e.delta)}`;
-		return e.open ? x`<button class="m3-stat interactive" @click=${e.open} aria-label=${`${e.label}: ${e.value}. ${e.hint || "Show details"}`}>${t}</button>` : x`<div class="m3-stat">${t}</div>`;
+function zr(e, t = !0) {
+	let n = e?.period;
+	return n ? t ? `${n.label}, compared with ${n.previous.label}` : n.label : "";
+}
+function Br(e, t, n = "Print or save as PDF") {
+	let r = `export-${t}`;
+	return h`<span class="m3-anchor m3-no-print">
+    <md-icon-button id=${r} aria-label="Download or print" aria-haspopup="menu" title="Download or print"
+      @click=${(e) => {
+		let t = e.currentTarget.parentElement.querySelector("md-menu");
+		t && (t.open = !t.open);
+	}}>${V("download")}</md-icon-button>
+    <md-menu anchor=${r} positioning="popover" anchor-corner="end-end" menu-corner="start-end">
+      <md-menu-item @click=${() => {
+		let n = R(), r = new URLSearchParams(n?.periodQuery?.() || "");
+		e.scope && e.scope !== "all" && r.set("persona", e.scope), (navigator.language || "").toLowerCase().startsWith("de") && r.set("sep", ";");
+		let i = r.toString();
+		location.assign(`/api/export/${t}.csv${i ? `?${i}` : ""}`);
+	}}><span slot="start">${V("table")}</span><div slot="headline">Download as CSV</div>
+        <div slot="supporting-text">The tables on this page, for this period</div></md-menu-item>
+      <md-menu-item @click=${() => setTimeout(() => window.print(), 50)}><span slot="start">${V("printer")}</span><div slot="headline">${n}</div>
+        <div slot="supporting-text">This page as it looks, without the navigation</div></md-menu-item>
+    </md-menu></span>`;
+}
+function G(e, t, n) {
+	return h`<div class="m3-card-head"><span class="m3-icon-box">${V(e)}</span><h2>${t}</h2>${n ?? _}</div>`;
+}
+function K(e, t = "") {
+	return h`<div class="m3-stats ${t}">${e.map((e) => {
+		let t = h`<div class="m3-stat-label">${V(e.icon)}<span>${e.label}</span>${e.open ? V("arrow-right", "sm m3-stat-go") : _}</div>
+      <div class="m3-stat-value">${e.value}</div>${B(e.delta)}`;
+		return e.open ? h`<button class="m3-stat interactive" @click=${e.open} aria-label=${`${e.label}: ${e.value}. ${e.hint || "Show details"}`}>${t}</button>` : h`<div class="m3-stat">${t}</div>`;
 	})}</div>`;
 }
 // src/views/overview.ts
-function jr(e, t) {
-	let n = e.trends.periods, r = U();
-	if (!n || !n.current) return C;
+function Vr(e, t) {
+	let n = e.trends.periods, r = z();
+	if (!n || !n.current) return _;
 	let i = n.current, a = n.previous, o = (e, t, n) => e == null || t == null ? r.delta(null) : r.delta(e - t, n, { points: !0 });
-	return Ar([
+	return K([
 		{
 			icon: "users",
-			label: `Visitors, last ${n.days} days`,
+			label: "Visitors",
 			value: r.num(i.visitors),
 			delta: r.delta(n.change.visitors, !0)
 		},
@@ -3399,37 +3736,37 @@ function jr(e, t) {
 		}
 	]);
 }
-function Mr(e) {
-	let t = U();
+function Hr(e) {
+	let t = z();
 	return e.groups.map((n) => {
 		let r = e.items.filter((e) => e.group === n.id);
-		return r.length ? x`<section class="m3-card">${J(n.icon, n.label)}
-      <ul class="m3-list">${r.map((e) => x`<li class="m3-list-item">
-        <span class="m3-lead tone-${e.tone}">${G(t.TONE_ICON[e.tone])}</span>
+		return r.length ? h`<section class="m3-card">${G(n.icon, n.label)}
+      <ul class="m3-list">${r.map((e) => h`<li class="m3-list-item">
+        <span class="m3-lead tone-${e.tone}">${V(t.TONE_ICON[e.tone])}</span>
         <div class="m3-list-text"><div class="m3-list-headline">${e.title}</div>
-          <div class="m3-list-supporting">${e.text} ${e.basis === "measured" ? C : W(t.ev({
+          <div class="m3-list-supporting">${e.text} ${e.basis === "measured" ? _ : B(t.ev({
 			basis: e.basis,
 			confidence: e.confidence,
 			why: ""
 		}, { compact: !0 }))}</div></div>
-      </li>`)}</ul></section>` : C;
+      </li>`)}</ul></section>` : _;
 	});
 }
-var Nr = class extends K {
+var Ur = class extends H {
 	groupsPane(e) {
-		let t = U(), n = window.uxa;
-		return x`<section class="m3-card m3-pane">
-      ${J("users", "Persona groups")}
+		let t = z(), n = window.uxa;
+		return h`<section class="m3-card m3-pane">
+      ${G("users", "Persona groups")}
       <p class="m3-supporting">Choose a persona to focus every section on it.</p>
       <div class="m3-pgroups">
-      ${e.groups.map((r) => x`<section class="m3-pgroup" aria-labelledby=${`og-${r.id}`}>
+      ${e.groups.map((r) => h`<section class="m3-pgroup" aria-labelledby=${`og-${r.id}`}>
         <h3 class="m3-pgroup-head" id=${`og-${r.id}`} style="--gc:${t.gc(r)};--gshape:var(--md-shape-${t.gshape(r)})">
-          <span class="m3-swatch sm">${G(r.icon)}</span><span class="m3-pgroup-name">${r.label}</span>
+          <span class="m3-swatch sm">${V(r.icon)}</span><span class="m3-pgroup-name">${r.label}</span>
           <span class="m3-pgroup-share">${t.pct(r.share)} of engaged visitors</span></h3>
         <ul class="m3-list dense m3-pgroup-list">${r.personas.map((r) => {
 			let i = e.personas.find((e) => e.id === r);
-			return x`<li><button class="m3-list-item interactive" data-scope=${i.id} style="--gc:${t.gc(i.group)}">
-            <span class="m3-lead">${W(n.avatar(i, 40))}</span>
+			return h`<li><button class="m3-list-item interactive" data-scope=${i.id} style="--gc:${t.gc(i.group)}">
+            <span class="m3-lead">${B(n.avatar(i, 40))}</span>
             <span class="m3-list-text"><span class="m3-list-headline">${i.alias}</span><span class="m3-list-supporting">${i.title}</span></span>
             <span class="m3-trailing">${t.pct(i.share)}</span></button></li>`;
 		})}</ul></section>`)}
@@ -3437,11 +3774,11 @@ var Nr = class extends K {
     </section>`;
 	}
 	personaBanner(e) {
-		let t = U(), n = window.uxa;
-		return x`<section class="m3-card m3-hero" style="--gc:${t.gc(e.group)}">
-      ${W(n.avatar(e, 72))}
-      <div class="m3-hero-text"><h2 class="m3-title-large">${e.alias}, ${e.title} ${W(t.ev(e.claims.identity))}</h2>
-        <p class="m3-supporting">${G(e.group.icon, "sm")} ${e.group.label}, ${t.num(e.visitors)} visitors, ${t.pct(e.share)} of engaged visitors</p>
+		let t = z(), n = window.uxa;
+		return h`<section class="m3-card m3-hero" style="--gc:${t.gc(e.group)}">
+      ${B(n.avatar(e, 72))}
+      <div class="m3-hero-text"><h2 class="m3-title-large">${e.alias}, ${e.title} ${B(t.ev(e.claims.identity))}</h2>
+        <p class="m3-supporting">${V(e.group.icon, "sm")} ${e.group.label}, ${t.num(e.visitors)} visitors, ${t.pct(e.share)} of engaged visitors</p>
         <p>${e.summary}</p>
         <div class="m3-actions"><md-filled-button @click=${() => this.go("personas")}>Open persona</md-filled-button>
           <md-text-button @click=${() => this.go("overview", "all")}>Show all visitors</md-text-button></div></div>
@@ -3449,50 +3786,53 @@ var Nr = class extends K {
 	}
 	render() {
 		let e = this.data;
-		if (!e) return C;
-		let t = e._persona, n = e.trends.periods.days || 30;
-		return x`
-      ${q("Overview", `Last ${n} days compared with the ${n} days before`, void 0, kr(this, "overview"))}
-      ${t ? this.personaBanner(t) : C}
-      ${jr(e, (e) => this.go(e))}
+		if (!e) return _;
+		let t = e._persona;
+		return h`
+      ${U("Overview", zr(e), Br(this, "overview", "Print the report or save it as PDF"), W(this, "overview"))}
+      ${t ? this.personaBanner(t) : _}
+      ${e.has_demo === !1 && !e.metrics?.visitors && !e.personas?.length ? h`<section class="m3-card m3-banner tonal">${V("database")}
+        <p><strong>No visits for this site yet.</strong> ${R()?.can("admin") ? "Upload an export from Google Analytics or Mouseflow, or set up a live source. Every page fills in once there is data." : "An admin needs to connect a data source first. Every page fills in once there is data."}</p>
+        ${R()?.can("admin") ? h`<md-text-button @click=${() => this.go("connectors", "all")}>Open connectors</md-text-button>` : _}</section>` : _}
+      ${Vr(e, (e) => this.go(e))}
       <div class="m3-feed ${t ? "single" : ""}">
-        <div class="m3-feed-main">${Mr(e.insights)}</div>
-        ${t ? C : x`<aside class="m3-feed-side" aria-label="Persona groups">${this.groupsPane(e)}</aside>`}
+        <div class="m3-feed-main">${Hr(e.insights)}</div>
+        ${t ? _ : h`<aside class="m3-feed-side" aria-label="Persona groups">${this.groupsPane(e)}</aside>`}
       </div>
       <h2 class="m3-section-title">Who they are</h2>
-      ${W(U().whoCards(e, t))}`;
+      ${B(z().whoCards(e, t))}`;
 	}
 };
-customElements.define("uxa-overview", Nr);
+customElements.define("uxa-overview", Ur);
 // node_modules/@material/web/labs/behaviors/focusable.js
-var Pr = Symbol("isFocusable"), Fr = Symbol("privateIsFocusable"), Ir = Symbol("externalTabIndex"), Lr = Symbol("isUpdatingTabIndex"), Rr = Symbol("updateTabIndex");
-function zr(e) {
+var Wr = Symbol("isFocusable"), Gr = Symbol("privateIsFocusable"), Kr = Symbol("externalTabIndex"), qr = Symbol("isUpdatingTabIndex"), Jr = Symbol("updateTabIndex");
+function Yr(e) {
 	var t, n, r;
 	class i extends e {
 		constructor() {
 			super(...arguments), this[t] = !0, this[n] = null, this[r] = !1;
 		}
-		get [Pr]() {
-			return this[Fr];
+		get [Wr]() {
+			return this[Gr];
 		}
-		set [Pr](e) {
-			this[Pr] !== e && (this[Fr] = e, this[Rr]());
+		set [Wr](e) {
+			this[Wr] !== e && (this[Gr] = e, this[Jr]());
 		}
 		connectedCallback() {
-			super.connectedCallback(), this[Rr]();
+			super.connectedCallback(), this[Jr]();
 		}
 		attributeChangedCallback(e, t, n) {
-			e === "tabindex" ? (this.requestUpdate("tabIndex", Number(t ?? -1)), this[Lr] || (this.hasAttribute("tabindex") ? this[Ir] = this.tabIndex : (this[Ir] = null, this[Rr]()))) : super.attributeChangedCallback(e, t, n);
+			e === "tabindex" ? (this.requestUpdate("tabIndex", Number(t ?? -1)), this[qr] || (this.hasAttribute("tabindex") ? this[Kr] = this.tabIndex : (this[Kr] = null, this[Jr]()))) : super.attributeChangedCallback(e, t, n);
 		}
-		[(t = Fr, n = Ir, r = Lr, Rr)]() {
-			let e = this[Pr] ? 0 : -1, t = this[Ir] ?? e;
-			this[Lr] = !0, this.tabIndex = t, this[Lr] = !1;
+		[(t = Gr, n = Kr, r = qr, Jr)]() {
+			let e = this[Wr] ? 0 : -1, t = this[Kr] ?? e;
+			this[qr] = !0, this.tabIndex = t, this[qr] = !1;
 		}
 	}
-	return E([O({ noAccessor: !0 })], i.prototype, "tabIndex", void 0), i;
+	return b([S({ noAccessor: !0 })], i.prototype, "tabIndex", void 0), i;
 }
 // node_modules/@material/web/tabs/internal/tab.js
-var Br = Symbol("animateIndicator"), Vr = zr(w), Y = class extends Vr {
+var Xr = Symbol("animateIndicator"), Zr = Yr(v), Qr = class extends Zr {
 	get selected() {
 		return this.active;
 	}
@@ -3503,8 +3843,8 @@ var Br = Symbol("animateIndicator"), Vr = zr(w), Y = class extends Vr {
 		super(), this.isTab = !0, this.active = !1, this.hasIcon = !1, this.iconOnly = !1, this.fullWidthIndicator = !1, this.internals = this.attachInternals(), this.internals.role = "tab", this.addEventListener("keydown", this.handleKeydown.bind(this));
 	}
 	render() {
-		let e = x`<div class="indicator"></div>`;
-		return x`<div
+		let e = h`<div class="indicator"></div>`;
+		return h`<div
       class="button"
       role="presentation"
       @click=${this.handleContentClick}>
@@ -3512,13 +3852,13 @@ var Br = Symbol("animateIndicator"), Vr = zr(w), Y = class extends Vr {
       <md-elevation part="elevation"></md-elevation>
       <md-ripple .control=${this}></md-ripple>
       <div
-        class="content ${dt(this.getContentClasses())}"
+        class="content ${E(this.getContentClasses())}"
         role="presentation">
         <slot name="icon" @slotchange=${this.handleIconSlotChange}></slot>
         <slot @slotchange=${this.handleSlotChange}></slot>
-        ${this.fullWidthIndicator ? C : e}
+        ${this.fullWidthIndicator ? _ : e}
       </div>
-      ${this.fullWidthIndicator ? e : C}
+      ${this.fullWidthIndicator ? e : _}
     </div>`;
 	}
 	getContentClasses() {
@@ -3536,7 +3876,7 @@ var Br = Symbol("animateIndicator"), Vr = zr(w), Y = class extends Vr {
 	handleContentClick(e) {
 		e.stopPropagation(), this.click();
 	}
-	[Br](e) {
+	[Xr](e) {
 		if (!this.indicator) return;
 		this.indicator.getAnimations().forEach((e) => {
 			e.cancel();
@@ -3544,11 +3884,11 @@ var Br = Symbol("animateIndicator"), Vr = zr(w), Y = class extends Vr {
 		let t = this.getKeyframes(e);
 		t !== null && this.indicator.animate(t, {
 			duration: 250,
-			easing: j.EMPHASIZED
+			easing: D.EMPHASIZED
 		});
 	}
 	getKeyframes(e) {
-		let t = Hr();
+		let t = $r();
 		if (!this.active) return t ? [{ opacity: 1 }, { transform: "none" }] : null;
 		let n = {}, r = e.indicator?.getBoundingClientRect() ?? {}, i = r.left, a = r.width, o = this.indicator.getBoundingClientRect(), s = o.left, c = a / o.width;
 		return !t && i !== void 0 && s !== void 0 && !isNaN(c) ? n.transform = `translateX(${(i - s).toFixed(4)}px) scaleX(${c.toFixed(4)})` : n.opacity = 0, [n, { transform: "none" }];
@@ -3565,28 +3905,28 @@ var Br = Symbol("animateIndicator"), Vr = zr(w), Y = class extends Vr {
 		this.hasIcon = this.assignedIcons.length > 0;
 	}
 };
-E([O({
+b([S({
 	type: Boolean,
 	reflect: !0,
 	attribute: "md-tab"
-})], Y.prototype, "isTab", void 0), E([O({
+})], Qr.prototype, "isTab", void 0), b([S({
 	type: Boolean,
 	reflect: !0
-})], Y.prototype, "active", void 0), E([O({ type: Boolean })], Y.prototype, "selected", null), E([O({
+})], Qr.prototype, "active", void 0), b([S({ type: Boolean })], Qr.prototype, "selected", null), b([S({
 	type: Boolean,
 	attribute: "has-icon"
-})], Y.prototype, "hasIcon", void 0), E([O({
+})], Qr.prototype, "hasIcon", void 0), b([S({
 	type: Boolean,
 	attribute: "icon-only"
-})], Y.prototype, "iconOnly", void 0), E([A(".indicator")], Y.prototype, "indicator", void 0), E([k()], Y.prototype, "fullWidthIndicator", void 0), E([nt({ flatten: !0 })], Y.prototype, "assignedDefaultNodes", void 0), E([tt({
+})], Qr.prototype, "iconOnly", void 0), b([w(".indicator")], Qr.prototype, "indicator", void 0), b([C()], Qr.prototype, "fullWidthIndicator", void 0), b([ct({ flatten: !0 })], Qr.prototype, "assignedDefaultNodes", void 0), b([T({
 	slot: "icon",
 	flatten: !0
-})], Y.prototype, "assignedIcons", void 0);
-function Hr() {
+})], Qr.prototype, "assignedIcons", void 0);
+function $r() {
 	return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 // node_modules/@material/web/tabs/internal/tabs.js
-var Ur = class extends w {
+var ei = class extends v {
 	get activeTab() {
 		return this.tabs.find((e) => e.active) ?? null;
 	}
@@ -3622,7 +3962,7 @@ var Ur = class extends w {
 		});
 	}
 	render() {
-		return x`
+		return h`
       <div class="tabs">
         <slot
           @slotchange=${this.handleSlotChange}
@@ -3633,7 +3973,7 @@ var Ur = class extends w {
 	}
 	async handleTabClick(e) {
 		let t = e.target;
-		await 0, e.defaultPrevented || !Wr(t) || t.active || this.activateTab(t);
+		await 0, e.defaultPrevented || !ti(t) || t.active || this.activateTab(t);
 	}
 	activateTab(e) {
 		let { tabs: t } = this, n = this.activeTab;
@@ -3647,7 +3987,7 @@ var Ur = class extends w {
 					for (let e of t) e.active = e === n;
 					return;
 				}
-				e[Br](n);
+				e[Xr](n);
 			}
 			this.updateFocusableTab(e), this.scrollToTab(e);
 		}
@@ -3688,43 +4028,43 @@ var Ur = class extends w {
 		!this.activeTab && e && this.activateTab(e), this.scrollToTab(this.activeTab);
 	}
 };
-E([tt({
+b([T({
 	flatten: !0,
 	selector: "[md-tab]"
-})], Ur.prototype, "tabs", void 0), E([O({
+})], ei.prototype, "tabs", void 0), b([S({
 	type: Number,
 	attribute: "active-tab-index"
-})], Ur.prototype, "activeTabIndex", null), E([O({
+})], ei.prototype, "activeTabIndex", null), b([S({
 	type: Boolean,
 	attribute: "auto-activate"
-})], Ur.prototype, "autoActivate", void 0), E([A(".tabs")], Ur.prototype, "tabsScrollerElement", void 0), E([A("slot")], Ur.prototype, "slotElement", void 0);
-function Wr(e) {
+})], ei.prototype, "autoActivate", void 0), b([w(".tabs")], ei.prototype, "tabsScrollerElement", void 0), b([w("slot")], ei.prototype, "slotElement", void 0);
+function ti(e) {
 	return e instanceof HTMLElement && e.hasAttribute("md-tab");
 }
 // node_modules/@material/web/tabs/internal/tabs-styles.cssresult.js
-var Gr = d`:host{box-sizing:border-box;display:flex;flex-direction:column;overflow:auto;scroll-behavior:smooth;scrollbar-width:none;position:relative}:host([hidden]){display:none}:host::-webkit-scrollbar{display:none}.tabs{align-items:end;display:flex;height:100%;overflow:inherit;scroll-behavior:inherit;scrollbar-width:inherit;justify-content:space-between;width:100%}::slotted(*){flex:1}::slotted([active]){z-index:1}
+var ni = d`:host{box-sizing:border-box;display:flex;flex-direction:column;overflow:auto;scroll-behavior:smooth;scrollbar-width:none;position:relative}:host([hidden]){display:none}:host::-webkit-scrollbar{display:none}.tabs{align-items:end;display:flex;height:100%;overflow:inherit;scroll-behavior:inherit;scrollbar-width:inherit;justify-content:space-between;width:100%}::slotted(*){flex:1}::slotted([active]){z-index:1}
 `;
-Gr.styleSheet;
+ni.styleSheet;
 // node_modules/@material/web/tabs/tabs.js
-var Kr = class extends Ur {};
-Kr.styles = [Gr], Kr = E([D("md-tabs")], Kr);
+var ri = class extends ei {};
+ri.styles = [ni], ri = b([x("md-tabs")], ri);
 // node_modules/@material/web/tabs/internal/secondary-tab.js
-var qr = class extends Y {
+var ii = class extends Qr {
 	constructor() {
 		super(...arguments), this.fullWidthIndicator = !0;
 	}
-}, Jr = d`:host{--_active-indicator-color: var(--md-secondary-tab-active-indicator-color, var(--md-sys-color-primary, #6750a4));--_active-indicator-height: var(--md-secondary-tab-active-indicator-height, 2px);--_active-label-text-color: var(--md-secondary-tab-active-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_container-color: var(--md-secondary-tab-container-color, var(--md-sys-color-surface, #fef7ff));--_container-elevation: var(--md-secondary-tab-container-elevation, 0);--_container-height: var(--md-secondary-tab-container-height, 48px);--_focus-label-text-color: var(--md-secondary-tab-focus-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-label-text-color: var(--md-secondary-tab-hover-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-state-layer-color: var(--md-secondary-tab-hover-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-state-layer-opacity: var(--md-secondary-tab-hover-state-layer-opacity, 0.08);--_label-text-font: var(--md-secondary-tab-label-text-font, var(--md-sys-typescale-title-small-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-secondary-tab-label-text-line-height, var(--md-sys-typescale-title-small-line-height, 1.25rem));--_label-text-size: var(--md-secondary-tab-label-text-size, var(--md-sys-typescale-title-small-size, 0.875rem));--_label-text-weight: var(--md-secondary-tab-label-text-weight, var(--md-sys-typescale-title-small-weight, var(--md-ref-typeface-weight-medium, 500)));--_pressed-label-text-color: var(--md-secondary-tab-pressed-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_pressed-state-layer-color: var(--md-secondary-tab-pressed-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--_pressed-state-layer-opacity: var(--md-secondary-tab-pressed-state-layer-opacity, 0.12);--_active-focus-icon-color: var(--md-secondary-tab-active-focus-icon-color, );--_active-focus-label-text-color: var(--md-secondary-tab-active-focus-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_active-hover-icon-color: var(--md-secondary-tab-active-hover-icon-color, );--_active-hover-label-text-color: var(--md-secondary-tab-active-hover-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_active-hover-state-layer-color: var(--md-secondary-tab-active-hover-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--_active-hover-state-layer-opacity: var(--md-secondary-tab-active-hover-state-layer-opacity, 0.08);--_active-icon-color: var(--md-secondary-tab-active-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_active-indicator-shape: var(--md-secondary-tab-active-indicator-shape, 0);--_active-pressed-icon-color: var(--md-secondary-tab-active-pressed-icon-color, );--_active-pressed-label-text-color: var(--md-secondary-tab-active-pressed-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_active-pressed-state-layer-color: var(--md-secondary-tab-active-pressed-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--_active-pressed-state-layer-opacity: var(--md-secondary-tab-active-pressed-state-layer-opacity, 0.12);--_label-text-color: var(--md-secondary-tab-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_focus-icon-color: var(--md-secondary-tab-focus-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-icon-color: var(--md-secondary-tab-hover-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_icon-size: var(--md-secondary-tab-icon-size, 24px);--_icon-color: var(--md-secondary-tab-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_pressed-icon-color: var(--md-secondary-tab-pressed-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_container-shape-start-start: var(--md-secondary-tab-container-shape-start-start, var(--md-secondary-tab-container-shape, var(--md-sys-shape-corner-none, 0px)));--_container-shape-start-end: var(--md-secondary-tab-container-shape-start-end, var(--md-secondary-tab-container-shape, var(--md-sys-shape-corner-none, 0px)));--_container-shape-end-end: var(--md-secondary-tab-container-shape-end-end, var(--md-secondary-tab-container-shape, var(--md-sys-shape-corner-none, 0px)));--_container-shape-end-start: var(--md-secondary-tab-container-shape-end-start, var(--md-secondary-tab-container-shape, var(--md-sys-shape-corner-none, 0px)))}
+}, ai = d`:host{--_active-indicator-color: var(--md-secondary-tab-active-indicator-color, var(--md-sys-color-primary, #6750a4));--_active-indicator-height: var(--md-secondary-tab-active-indicator-height, 2px);--_active-label-text-color: var(--md-secondary-tab-active-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_container-color: var(--md-secondary-tab-container-color, var(--md-sys-color-surface, #fef7ff));--_container-elevation: var(--md-secondary-tab-container-elevation, 0);--_container-height: var(--md-secondary-tab-container-height, 48px);--_focus-label-text-color: var(--md-secondary-tab-focus-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-label-text-color: var(--md-secondary-tab-hover-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-state-layer-color: var(--md-secondary-tab-hover-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-state-layer-opacity: var(--md-secondary-tab-hover-state-layer-opacity, 0.08);--_label-text-font: var(--md-secondary-tab-label-text-font, var(--md-sys-typescale-title-small-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-secondary-tab-label-text-line-height, var(--md-sys-typescale-title-small-line-height, 1.25rem));--_label-text-size: var(--md-secondary-tab-label-text-size, var(--md-sys-typescale-title-small-size, 0.875rem));--_label-text-weight: var(--md-secondary-tab-label-text-weight, var(--md-sys-typescale-title-small-weight, var(--md-ref-typeface-weight-medium, 500)));--_pressed-label-text-color: var(--md-secondary-tab-pressed-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_pressed-state-layer-color: var(--md-secondary-tab-pressed-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--_pressed-state-layer-opacity: var(--md-secondary-tab-pressed-state-layer-opacity, 0.12);--_active-focus-icon-color: var(--md-secondary-tab-active-focus-icon-color, );--_active-focus-label-text-color: var(--md-secondary-tab-active-focus-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_active-hover-icon-color: var(--md-secondary-tab-active-hover-icon-color, );--_active-hover-label-text-color: var(--md-secondary-tab-active-hover-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_active-hover-state-layer-color: var(--md-secondary-tab-active-hover-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--_active-hover-state-layer-opacity: var(--md-secondary-tab-active-hover-state-layer-opacity, 0.08);--_active-icon-color: var(--md-secondary-tab-active-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_active-indicator-shape: var(--md-secondary-tab-active-indicator-shape, 0);--_active-pressed-icon-color: var(--md-secondary-tab-active-pressed-icon-color, );--_active-pressed-label-text-color: var(--md-secondary-tab-active-pressed-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_active-pressed-state-layer-color: var(--md-secondary-tab-active-pressed-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--_active-pressed-state-layer-opacity: var(--md-secondary-tab-active-pressed-state-layer-opacity, 0.12);--_label-text-color: var(--md-secondary-tab-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_focus-icon-color: var(--md-secondary-tab-focus-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-icon-color: var(--md-secondary-tab-hover-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_icon-size: var(--md-secondary-tab-icon-size, 24px);--_icon-color: var(--md-secondary-tab-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_pressed-icon-color: var(--md-secondary-tab-pressed-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_container-shape-start-start: var(--md-secondary-tab-container-shape-start-start, var(--md-secondary-tab-container-shape, var(--md-sys-shape-corner-none, 0px)));--_container-shape-start-end: var(--md-secondary-tab-container-shape-start-end, var(--md-secondary-tab-container-shape, var(--md-sys-shape-corner-none, 0px)));--_container-shape-end-end: var(--md-secondary-tab-container-shape-end-end, var(--md-secondary-tab-container-shape, var(--md-sys-shape-corner-none, 0px)));--_container-shape-end-start: var(--md-secondary-tab-container-shape-end-start, var(--md-secondary-tab-container-shape, var(--md-sys-shape-corner-none, 0px)))}
 `;
-Jr.styleSheet;
+ai.styleSheet;
 // node_modules/@material/web/tabs/internal/tab-styles.cssresult.js
-var Yr = d`:host{display:inline-flex;align-items:center;justify-content:center;outline:none;padding:0 16px;position:relative;-webkit-tap-highlight-color:rgba(0,0,0,0);vertical-align:middle;user-select:none;font-family:var(--_label-text-font);font-size:var(--_label-text-size);line-height:var(--_label-text-line-height);font-weight:var(--_label-text-weight);color:var(--_label-text-color);z-index:0;--md-ripple-hover-color: var(--_hover-state-layer-color);--md-ripple-hover-opacity: var(--_hover-state-layer-opacity);--md-ripple-pressed-color: var(--_pressed-state-layer-color);--md-ripple-pressed-opacity: var(--_pressed-state-layer-opacity);--md-elevation-level: var(--_container-elevation)}md-focus-ring{--md-focus-ring-shape: 8px}:host([active]) md-focus-ring{margin-bottom:calc(var(--_active-indicator-height) + 1px)}.button::before{background:var(--_container-color);content:"";inset:0;position:absolute;z-index:-1}.button::before,md-ripple,md-elevation{border-start-start-radius:var(--_container-shape-start-start);border-start-end-radius:var(--_container-shape-start-end);border-end-end-radius:var(--_container-shape-end-end);border-end-start-radius:var(--_container-shape-end-start)}.content{position:relative;box-sizing:border-box;display:inline-flex;flex-direction:row;align-items:center;justify-content:center;height:var(--_container-height);gap:8px}.indicator{position:absolute;box-sizing:border-box;z-index:-1;transform-origin:bottom left;background:var(--_active-indicator-color);border-radius:var(--_active-indicator-shape);height:var(--_active-indicator-height);inset:auto 0 0 0;opacity:0}::slotted([slot=icon]){display:inline-flex;position:relative;writing-mode:horizontal-tb;fill:currentColor;color:var(--_icon-color);font-size:var(--_icon-size);width:var(--_icon-size);height:var(--_icon-size)}:host(:hover){color:var(--_hover-label-text-color);cursor:pointer}:host(:hover) ::slotted([slot=icon]){color:var(--_hover-icon-color)}:host(:focus){color:var(--_focus-label-text-color)}:host(:focus) ::slotted([slot=icon]){color:var(--_focus-icon-color)}:host(:active){color:var(--_pressed-label-text-color)}:host(:active) ::slotted([slot=icon]){color:var(--_pressed-icon-color)}:host([active]) .indicator{opacity:1}:host([active]){color:var(--_active-label-text-color);--md-ripple-hover-color: var(--_active-hover-state-layer-color);--md-ripple-hover-opacity: var(--_active-hover-state-layer-opacity);--md-ripple-pressed-color: var(--_active-pressed-state-layer-color);--md-ripple-pressed-opacity: var(--_active-pressed-state-layer-opacity)}:host([active]) ::slotted([slot=icon]){color:var(--_active-icon-color)}:host([active]:hover){color:var(--_active-hover-label-text-color)}:host([active]:hover) ::slotted([slot=icon]){color:var(--_active-hover-icon-color)}:host([active]:focus){color:var(--_active-focus-label-text-color)}:host([active]:focus) ::slotted([slot=icon]){color:var(--_active-focus-icon-color)}:host([active]:active){color:var(--_active-pressed-label-text-color)}:host([active]:active) ::slotted([slot=icon]){color:var(--_active-pressed-icon-color)}:host,::slotted(*){white-space:nowrap}@media(forced-colors: active){.indicator{background:CanvasText}}
+var oi = d`:host{display:inline-flex;align-items:center;justify-content:center;outline:none;padding:0 16px;position:relative;-webkit-tap-highlight-color:rgba(0,0,0,0);vertical-align:middle;user-select:none;font-family:var(--_label-text-font);font-size:var(--_label-text-size);line-height:var(--_label-text-line-height);font-weight:var(--_label-text-weight);color:var(--_label-text-color);z-index:0;--md-ripple-hover-color: var(--_hover-state-layer-color);--md-ripple-hover-opacity: var(--_hover-state-layer-opacity);--md-ripple-pressed-color: var(--_pressed-state-layer-color);--md-ripple-pressed-opacity: var(--_pressed-state-layer-opacity);--md-elevation-level: var(--_container-elevation)}md-focus-ring{--md-focus-ring-shape: 8px}:host([active]) md-focus-ring{margin-bottom:calc(var(--_active-indicator-height) + 1px)}.button::before{background:var(--_container-color);content:"";inset:0;position:absolute;z-index:-1}.button::before,md-ripple,md-elevation{border-start-start-radius:var(--_container-shape-start-start);border-start-end-radius:var(--_container-shape-start-end);border-end-end-radius:var(--_container-shape-end-end);border-end-start-radius:var(--_container-shape-end-start)}.content{position:relative;box-sizing:border-box;display:inline-flex;flex-direction:row;align-items:center;justify-content:center;height:var(--_container-height);gap:8px}.indicator{position:absolute;box-sizing:border-box;z-index:-1;transform-origin:bottom left;background:var(--_active-indicator-color);border-radius:var(--_active-indicator-shape);height:var(--_active-indicator-height);inset:auto 0 0 0;opacity:0}::slotted([slot=icon]){display:inline-flex;position:relative;writing-mode:horizontal-tb;fill:currentColor;color:var(--_icon-color);font-size:var(--_icon-size);width:var(--_icon-size);height:var(--_icon-size)}:host(:hover){color:var(--_hover-label-text-color);cursor:pointer}:host(:hover) ::slotted([slot=icon]){color:var(--_hover-icon-color)}:host(:focus){color:var(--_focus-label-text-color)}:host(:focus) ::slotted([slot=icon]){color:var(--_focus-icon-color)}:host(:active){color:var(--_pressed-label-text-color)}:host(:active) ::slotted([slot=icon]){color:var(--_pressed-icon-color)}:host([active]) .indicator{opacity:1}:host([active]){color:var(--_active-label-text-color);--md-ripple-hover-color: var(--_active-hover-state-layer-color);--md-ripple-hover-opacity: var(--_active-hover-state-layer-opacity);--md-ripple-pressed-color: var(--_active-pressed-state-layer-color);--md-ripple-pressed-opacity: var(--_active-pressed-state-layer-opacity)}:host([active]) ::slotted([slot=icon]){color:var(--_active-icon-color)}:host([active]:hover){color:var(--_active-hover-label-text-color)}:host([active]:hover) ::slotted([slot=icon]){color:var(--_active-hover-icon-color)}:host([active]:focus){color:var(--_active-focus-label-text-color)}:host([active]:focus) ::slotted([slot=icon]){color:var(--_active-focus-icon-color)}:host([active]:active){color:var(--_active-pressed-label-text-color)}:host([active]:active) ::slotted([slot=icon]){color:var(--_active-pressed-icon-color)}:host,::slotted(*){white-space:nowrap}@media(forced-colors: active){.indicator{background:CanvasText}}
 `;
-Yr.styleSheet;
+oi.styleSheet;
 // node_modules/@material/web/tabs/secondary-tab.js
-var Xr = class extends qr {};
-Xr.styles = [Yr, Jr], Xr = E([D("md-secondary-tab")], Xr);
+var si = class extends ii {};
+si.styles = [oi, ai], si = b([x("md-secondary-tab")], si);
 // src/views/fit.ts
-var Zr = .3, Qr = .45, $r = .6, ei = (e) => `${Math.round(100 * e)}%`, ti = (e) => e >= $r ? "Strong match" : e >= Qr ? "Moderate match" : e >= Zr ? "Weak match" : "No match", ni = (e) => `Content mix ${ei(e.topic)} · Role ${ei(e.role)} · Tasks ${ei(e.tasks)}`, ri = () => x`<details class="m3-expand"><summary>${G("info", "sm")}<span>How is the match calculated?</span>${G("arrow-drop-down", "m3-chevron")}</summary>
+var ci = .3, li = .45, ui = .6, di = (e) => `${Math.round(100 * e)}%`, fi = (e) => e >= ui ? "Strong match" : e >= li ? "Moderate match" : e >= ci ? "Weak match" : "No match", pi = (e) => `Content mix ${di(e.topic)} · Role ${di(e.role)} · Tasks ${di(e.tasks)}`, mi = () => h`<details class="m3-expand"><summary>${V("info", "sm")}<span>How is the match calculated?</span>${V("arrow-drop-down", "m3-chevron")}</summary>
   <p class="m3-body">The match says how well a persona's description agrees with what one group of real visitors actually does on the website.
     It combines three comparisons:</p>
   <ul class="m3-bullets">
@@ -3734,81 +4074,81 @@ var Zr = .3, Qr = .45, $r = .6, ei = (e) => `${Math.round(100 * e)}%`, ti = (e) 
   </ul>
   <p class="m3-note">Below 30%: no match. 30 to 44%: weak, worth checking. 45 to 59%: moderate. 60% and up: strong.
     Each group is matched to at most one persona, best matches first. Behaviour alone can't prove who someone is, so even a strong match is a lead, not proof.</p>
-</details>`, ii = [
+</details>`, hi = [
 	"Profile",
 	"Jobs and pains",
 	"Journey",
 	"Evidence"
-], ai = class extends K {
+], gi = class extends H {
 	constructor(...e) {
 		super(...e), this.tab = 0;
 	}
 	static {
 		this.properties = {
-			...K.properties,
+			...H.properties,
 			tab: { state: !0 }
 		};
 	}
 	list(e) {
-		let t = U(), n = window.uxa;
-		return x`<nav class="m3-card m3-list-pane" aria-label="Personas">
-      ${e.groups.map((r) => x`<section class="m3-pgroup" aria-labelledby=${`pg-${r.id}`}>
+		let t = z(), n = window.uxa;
+		return h`<nav class="m3-card m3-list-pane" aria-label="Personas">
+      ${e.groups.map((r) => h`<section class="m3-pgroup" aria-labelledby=${`pg-${r.id}`}>
         <h2 class="m3-pgroup-head" id=${`pg-${r.id}`} style="--gc:${t.gc(r)};--gshape:var(--md-shape-${t.gshape(r)})">
-          <span class="m3-swatch sm">${G(r.icon)}</span><span class="m3-pgroup-name">${r.label}</span>
+          <span class="m3-swatch sm">${V(r.icon)}</span><span class="m3-pgroup-name">${r.label}</span>
           <span class="m3-pgroup-share">${t.pct(r.share)} of engaged visitors</span></h2>
         <ul class="m3-list m3-pgroup-list">${r.personas.map((r) => {
 			let i = e.personas.find((e) => e.id === r), a = r === this.scope;
-			return x`<li><button class="m3-list-item interactive ${a ? "selected" : ""}" aria-current=${a ? "true" : "false"}
+			return h`<li><button class="m3-list-item interactive ${a ? "selected" : ""}" aria-current=${a ? "true" : "false"}
               style="--gc:${t.gc(i.group)}" @click=${(e) => {
 				this.tab = 0, this.go("personas", a ? "all" : i.id, a ? null : e.currentTarget);
 			}}>
-            <span class="m3-lead">${W(n.avatar(i, 40))}</span>
+            <span class="m3-lead">${B(n.avatar(i, 40))}</span>
             <span class="m3-list-text"><span class="m3-list-headline">${i.alias}
-              ${i.continuity && i.continuity.emerging ? x`<span class="m3-badge-new">New</span>` : C}</span>
+              ${i.continuity && i.continuity.emerging ? h`<span class="m3-badge-new">New</span>` : _}</span>
               <span class="m3-list-supporting">${i.title}</span></span>
             <span class="m3-trailing">${t.pct(i.share)}</span></button></li>`;
 		})}</ul></section>`)}
     </nav>`;
 	}
 	empty(e) {
-		let t = U();
-		return x`<div class="m3-detail-empty">
-      <section class="m3-card m3-empty">${G("users", "lg")}
+		let t = z();
+		return h`<div class="m3-detail-empty">
+      <section class="m3-card m3-empty">${V("users", "lg")}
         <h2 class="m3-title-large">Choose a persona</h2>
         <p class="m3-supporting">Personas start as written hypotheses about who uses the site. Visitors are grouped by behaviour, and each group is
           matched to the hypothesis it fits best. The marker next to each name shows how sure that match is.</p></section>
-      ${e.unsupported_hypotheses.length ? x`<section class="m3-card outlined">${J("circle-x", "Hypotheses the data does not support")}
-        <ul class="m3-list">${e.unsupported_hypotheses.map((e) => x`<li class="m3-list-item"><span class="m3-lead tone-neutral">${G("user")}</span>
-          <div class="m3-list-text"><div class="m3-list-headline">${e.alias}, ${e.title} ${W(t.ev({
+      ${e.unsupported_hypotheses.length ? h`<section class="m3-card outlined">${G("circle-x", "Hypotheses the data does not support")}
+        <ul class="m3-list">${e.unsupported_hypotheses.map((e) => h`<li class="m3-list-item"><span class="m3-lead tone-neutral">${V("user")}</span>
+          <div class="m3-list-text"><div class="m3-list-headline">${e.alias}, ${e.title} ${B(t.ev({
 			basis: "assumption",
 			confidence: "low",
 			why: e.rationale,
 			validate: e.validate
 		}))}</div>
-          <div class="m3-list-supporting">${e.summary || ""} ${e.overlaps_with ? `Its expected behaviour overlaps with ${e.overlaps_with}, who explains that group better.` : "No behaviour group fits it."}</div></div></li>`)}</ul></section>` : C}
-      ${W(t.continuityCard(e))}
-      <p class="m3-supporting">${G("id-card", "sm")} Upload your team's own persona sedcards in
+          <div class="m3-list-supporting">${e.summary || ""} ${e.overlaps_with ? `Its expected behaviour overlaps with ${e.overlaps_with}, who explains that group better.` : "No behaviour group fits it."}</div></div></li>`)}</ul></section>` : _}
+      ${B(t.continuityCard(e))}
+      <p class="m3-supporting">${V("id-card", "sm")} Upload your team's own persona sedcards in
         <a href="/connectors" data-tab-link="connectors" data-anchor="sedcards">Connectors</a>.</p>
     </div>`;
 	}
 	detail(e, t) {
-		let n = U(), r = window.uxa, i = n.gc(t.group), a = t.trend && t.trend.change, o = t.identity_source === "team" ? ", named from your sedcard" : t.identity_source === "unexplained" ? ", not explained by any hypothesis" : "";
-		return x`<article class="m3-detail" aria-label=${`Persona ${t.alias}`} style="--gc:${i};--gshape:var(--md-shape-${n.gshape(t.group)})">
+		let n = z(), r = window.uxa, i = n.gc(t.group), a = t.trend && t.trend.change, o = t.identity_source === "team" ? ", named from your sedcard" : t.identity_source === "unexplained" ? ", not explained by any hypothesis" : "";
+		return h`<article class="m3-detail" aria-label=${`Persona ${t.alias}`} style="--gc:${i};--gshape:var(--md-shape-${n.gshape(t.group)})">
       <div class="m3-detail-top">
-        <md-icon-button class="m3-back" aria-label="All personas" @click=${() => this.go("personas", "all")}>${G("arrow-back")}</md-icon-button>
+        <md-icon-button class="m3-back" aria-label="All personas" @click=${() => this.go("personas", "all")}>${V("arrow-back")}</md-icon-button>
       </div>
       <section class="m3-card m3-hero">
-        ${W(r.avatar(t, 88))}
+        ${B(r.avatar(t, 88))}
         <div class="m3-hero-text">
-          <h2 class="m3-headline-small">${t.alias}, ${t.title} ${W(n.ev(t.claims.identity))}</h2>
-          <p class="m3-supporting">${G(t.group.icon, "sm")} ${t.group.label}, ${n.num(t.visitors)} visitors, ${n.pct(t.share)} of engaged visitors${o}</p>
+          <h2 class="m3-headline-small">${t.alias}, ${t.title} ${B(n.ev(t.claims.identity))}</h2>
+          <p class="m3-supporting">${V(t.group.icon, "sm")} ${t.group.label}, ${n.num(t.visitors)} visitors, ${n.pct(t.share)} of engaged visitors${o}</p>
           <p class="m3-body-large">${t.summary}</p>
           <div class="m3-actions">
             <md-filled-button @click=${() => this.go("journeys")}>Journey map</md-filled-button>
             <md-text-button @click=${() => this.go("personas", "all")}>Show all visitors</md-text-button></div>
         </div>
       </section>
-      ${Ar([
+      ${K([
 			{
 				icon: "target",
 				label: "Converts",
@@ -3838,20 +4178,20 @@ var Zr = .3, Qr = .45, $r = .6, ei = (e) => `${Math.round(100 * e)}%`, ti = (e) 
       <md-tabs aria-label="Persona details" .activeTabIndex=${this.tab} @change=${(e) => {
 			this.tab = e.target.activeTabIndex;
 		}}>
-        ${ii.map((e) => x`<md-secondary-tab>${e}</md-secondary-tab>`)}
+        ${hi.map((e) => h`<md-secondary-tab>${e}</md-secondary-tab>`)}
       </md-tabs>
-      <div class="m3-tab-panel" role="tabpanel" aria-label=${ii[this.tab]}>${this.panel(e, t)}</div>
+      <div class="m3-tab-panel" role="tabpanel" aria-label=${hi[this.tab]}>${this.panel(e, t)}</div>
     </article>`;
 	}
 	panel(e, t) {
-		let n = U(), r = n.gc(t.group);
+		let n = z(), r = n.gc(t.group);
 		switch (this.tab) {
-			case 0: return W(n.whoCards(e, t));
-			case 1: return x`<div class="m3-grid-2">
-        <section class="m3-card">${J("target", "Jobs to be done", W(n.ev(t.claims.jobs)))}${t.jobs.length ? x`<ol class="m3-numbered">${t.jobs.map((e) => x`<li>${e}</li>`)}</ol>` : x`<p class="m3-supporting">No task fits this role yet or reaches 10% of this persona.</p>`}
-          ${oi(t.jobs_also_seen, n)}</section>
-        <section class="m3-card">${J("list-checks", "Tasks and how well they go", t.tasks[0] ? W(n.ev(t.tasks[0].claims.success)) : C)}
-          ${W(n.bars(t.goals, {
+			case 0: return B(n.whoCards(e, t));
+			case 1: return h`<div class="m3-grid-2">
+        <section class="m3-card">${G("target", "Jobs to be done", B(n.ev(t.claims.jobs)))}${t.jobs.length ? h`<ol class="m3-numbered">${t.jobs.map((e) => h`<li>${e}</li>`)}</ol>` : h`<p class="m3-supporting">No task fits this role yet or reaches 10% of this persona.</p>`}
+          ${_i(t.jobs_also_seen, n)}</section>
+        <section class="m3-card">${G("list-checks", "Tasks and how well they go", t.tasks[0] ? B(n.ev(t.tasks[0].claims.success)) : _)}
+          ${B(n.bars(t.goals, {
 				label: "task",
 				value: "success_rate",
 				fmt: (e) => n.pct(e),
@@ -3859,62 +4199,62 @@ var Zr = .3, Qr = .45, $r = .6, ei = (e) => `${Math.round(100 * e)}%`, ti = (e) 
 				color: r,
 				tip: (e) => `${e.task}: ${n.pct(e.success_rate)} success across ${n.num(e.visitors)} visitors`
 			}))}<p class="m3-note">Bar = task success rate.</p></section>
-        <section class="m3-card">${J("triangle-alert", "Pains")}
-          ${t.pains.length ? x`<ul class="m3-list">${t.pains.slice(0, 5).map((e) => x`<li class="m3-list-item"><span class="m3-lead tone-negative">${G(n.SIGNAL_ICON[e.signal] || "triangle-alert")}</span>
-            <div class="m3-list-text"><div class="m3-list-headline wrap">${e.statement}</div><div class="m3-list-supporting">${n.pct(e.share)} of this persona ${W(n.ev(e.claims.cause, { compact: !0 }))}</div></div></li>`)}</ul>` : x`<p class="m3-supporting">No pain clears the threshold.</p>`}</section>
-        <section class="m3-card">${J("book-open", "Needs", W(n.ev(t.claims.needs)))}${W(n.bars(t.needs.content_needs.filter((e) => e.core !== !1).slice(0, 6), {
+        <section class="m3-card">${G("triangle-alert", "Pains")}
+          ${t.pains.length ? h`<ul class="m3-list">${t.pains.slice(0, 5).map((e) => h`<li class="m3-list-item"><span class="m3-lead tone-negative">${V(n.SIGNAL_ICON[e.signal] || "triangle-alert")}</span>
+            <div class="m3-list-text"><div class="m3-list-headline wrap">${e.statement}</div><div class="m3-list-supporting">${n.pct(e.share)} of this persona ${B(n.ev(e.claims.cause, { compact: !0 }))}</div></div></li>`)}</ul>` : h`<p class="m3-supporting">No pain clears the threshold.</p>`}</section>
+        <section class="m3-card">${G("book-open", "Needs", B(n.ev(t.claims.needs)))}${B(n.bars(t.needs.content_needs.filter((e) => e.core !== !1).slice(0, 6), {
 				value: "share",
 				fmt: (e) => n.pct(e),
 				max: 1,
 				color: r
 			}))}
-          ${oi(t.needs.content_needs.filter((e) => e.core === !1).slice(0, 3), n)}
-          ${t.needs.content_gaps.length ? x`<p class="m3-note">${G("search-x", "sm")} Searches that don't find anything: ${t.needs.content_gaps.slice(0, 4).map((e) => `“${e.query}”`).join(", ")}</p>` : C}</section>
+          ${_i(t.needs.content_needs.filter((e) => e.core === !1).slice(0, 3), n)}
+          ${t.needs.content_gaps.length ? h`<p class="m3-note">${V("search-x", "sm")} ${t.needs.content_gaps_basis === "measured" ? "Searches that find nothing" : "Searches they struggle with"}: ${t.needs.content_gaps.slice(0, 4).map((e) => `“${e.label || e.query}”`).join(", ")}</p>` : _}</section>
       </div>`;
-			case 2: return x`<section class="m3-card">${J("route", "Journey at a glance")}
-        <ol class="m3-stage-chain">${t.journey_map.stages.map((e) => x`<li class="m3-stage">
-          <span class="m3-stage-icon">${G(n.STAGE_ICON[e.stage] || "flag")}</span>
+			case 2: return h`<section class="m3-card">${G("route", "Journey at a glance")}
+        <ol class="m3-stage-chain">${t.journey_map.stages.map((e) => h`<li class="m3-stage">
+          <span class="m3-stage-icon">${V(n.STAGE_ICON[e.stage] || "flag")}</span>
           <span class="m3-list-headline">${n.cap(e.stage)}</span>
           <span class="m3-list-supporting">${n.pct(e.share)} reach it</span>
-          <span class="feel ${e.feeling}">${G(n.FEEL_ICON[e.feeling], "sm")} ${n.cap(e.feeling)}</span></li>`)}</ol>
+          <span class="feel ${e.feeling}">${V(n.FEEL_ICON[e.feeling], "sm")} ${n.cap(e.feeling)}</span></li>`)}</ol>
         <div class="m3-actions"><md-filled-button @click=${() => this.go("journeys")}>Open ${t.alias}'s journey map</md-filled-button></div></section>`;
-			default: return x`<div class="m3-stack">
-        ${t.hypothesis ? x`<section class="m3-card">${J("lightbulb", t.identity_source === "team" ? `Original hypothesis: ${t.hypothesis.alias}, ${t.hypothesis.title}` : `Our hypothesis: ${t.hypothesis.alias}, ${t.hypothesis.title}`)}
-          ${t.identity_source === "team" ? x`<p class="m3-supporting">Your sedcard's name is used instead.</p>` : C}
+			default: return h`<div class="m3-stack">
+        ${t.hypothesis ? h`<section class="m3-card">${G("lightbulb", t.identity_source === "team" ? `Original hypothesis: ${t.hypothesis.alias}, ${t.hypothesis.title}` : `Our hypothesis: ${t.hypothesis.alias}, ${t.hypothesis.title}`)}
+          ${t.identity_source === "team" ? h`<p class="m3-supporting">Your sedcard's name is used instead.</p>` : _}
           <p>${t.hypothesis.summary || ""}</p>
           <dl class="m3-defs">
             <dt>Why we assumed it</dt><dd>${t.hypothesis.rationale || ""}</dd>
             <dt>How to check</dt><dd>${t.hypothesis.validate || ""}</dd>
-            <dt>Match with the data</dt><dd>${ei(t.hypothesis.fit.score)}, ${ti(t.hypothesis.fit.score).toLowerCase()} (${ni(t.hypothesis.fit).toLowerCase()})</dd>
+            <dt>Match with the data</dt><dd>${di(t.hypothesis.fit.score)}, ${fi(t.hypothesis.fit.score).toLowerCase()} (${pi(t.hypothesis.fit).toLowerCase()})</dd>
             <dt>Origin</dt><dd>${t.hypothesis.origin || ""}</dd></dl>
-          <div class="m3-expanders">${ri()}</div>
-          ${String(t.hypothesis.id).startsWith("draft_") ? x`<div class="m3-actions"><md-text-button data-remove-hyp=${t.hypothesis.id}>Remove this accepted draft</md-text-button></div>` : C}
-        </section>` : C}
-        ${t.draft ? W(n.draftPanel(t)) : C}
-        ${W(n.teamCardPanel(t))}
-        <section class="m3-card">${W(n.historyPanel(t))}</section>
+          <div class="m3-expanders">${mi()}</div>
+          ${String(t.hypothesis.id).startsWith("draft_") ? h`<div class="m3-actions"><md-text-button data-remove-hyp=${t.hypothesis.id}>Remove this accepted draft</md-text-button></div>` : _}
+        </section>` : _}
+        ${t.draft ? B(n.draftPanel(t)) : _}
+        ${B(n.teamCardPanel(t))}
+        <section class="m3-card">${B(n.historyPanel(t))}</section>
       </div>`;
 		}
 	}
 	render() {
 		let e = this.data;
-		if (!e) return C;
-		if (!e.personas.length) return x`${q("Personas")}<p class="m3-supporting">Not enough data to form personas yet.</p>`;
+		if (!e) return _;
+		if (!e.personas.length) return h`${U("Personas", zr(e, !1), void 0, Rr(this, "personas"))}<p class="m3-supporting">Not enough active personas in this period.</p>`;
 		let t = e._persona;
-		return x`
-      ${q("Personas", `${e.personas.length} personas in ${e.groups.length} groups, from behaviour tested against our hypotheses`)}
+		return h`
+      ${U("Personas", `${zr(e, !1)}. ${e.personas.length} personas in ${e.groups.length} groups, from behaviour tested against our hypotheses.` + (e.inactive_personas?.length ? ` Not active in this period: ${e.inactive_personas.map((e) => e.alias).join(", ")}.` : ""), Br(this, "personas", t ? `Print ${t.alias}'s brief or save it as PDF` : "Print or save as PDF"), Rr(this, "personas"))}
       <div class="m3-list-detail ${t ? "has-detail" : ""}">
         ${this.list(e)}
         <div class="m3-detail-pane">${t ? this.detail(e, t) : this.empty(e)}</div>
       </div>`;
 	}
 };
-customElements.define("uxa-personas", ai);
-function oi(e, t) {
-	return e?.length ? x`<p class="m3-note">Also seen, but not typical for this persona: ${e.map((e) => `${e.label} (${t.pct(e.share)})`).join("; ")}</p>` : C;
+customElements.define("uxa-personas", gi);
+function _i(e, t) {
+	return e?.length ? h`<p class="m3-note">Also seen, but not typical for this persona: ${e.map((e) => `${e.label} (${t.pct(e.share)})`).join("; ")}</p>` : _;
 }
 // src/views/journey-map.ts
-var si = {
+var vi = {
 	get: (e, t) => {
 		try {
 			return localStorage.getItem(e) || t;
@@ -3927,35 +4267,35 @@ var si = {
 			localStorage.setItem(e, t);
 		} catch {}
 	}
-}, X = si.get("uxa-emo", "aggregated") === "individual", ci = (e) => Math.abs(e) < .05 ? "0.0" : e > 0 ? `+${e.toFixed(1)}` : e.toFixed(1), li = {
+}, yi = vi.get("uxa-emo", "aggregated") === "individual", bi = (e) => Math.abs(e) < .05 ? "0.0" : e > 0 ? `+${e.toFixed(1)}` : e.toFixed(1), xi = {
 	positive: "positive",
 	neutral: "neutral",
 	frustrated: "negative"
-}, ui = (e) => {
+}, Si = (e) => {
 	let t = /^(.*?)\s*\(([^)]+)\)\s*$/.exec(e || "");
 	return t ? [t[2], t[1]] : [e, ""];
-}, di = (e) => {
+}, Ci = (e) => {
 	let t = e.split("/").filter(Boolean);
 	return t.length > 1 ? `…/${t[t.length - 1]}` : e;
-}, fi = (e) => e.struggle_share == null ? `${e.friction_rate.toFixed(2)} friction signals per page` : `${Math.round(100 * e.struggle_share)}% struggled`;
-function pi(e) {
+}, wi = (e) => e.struggle_share == null ? `${e.friction_rate.toFixed(2)} friction signals per page` : `${Math.round(100 * e.struggle_share)}% struggled`;
+function Ti(e) {
 	let t = e.feeling_settings || {
 		band: 1.25,
 		floor: .02
 	};
 	return `A visitor struggled when the friction they hit in this stage weighs at least as much as one rage click (a dead click counts 0.6, a quick exit 0.3). Across the site, ${Math.round(100 * (e.struggle_baseline || 0))}% of visitors struggle per stage. Frustrated: at least ${Math.round(100 * (t.band - 1))}% more struggle here than that. Positive: at least ${Math.round(100 * (1 - 1 / t.band))}% fewer, or under ${Math.round(100 * t.floor)}% overall. Neutral: in between.`;
 }
-function mi(e, t) {
-	let n = window.uxa?.data(), r = U(), i = (e, t, n, r, i = !1) => ({
+function Ei(e, t) {
+	let n = window.uxa?.data(), r = z(), i = (e, t, n, r, i = !1) => ({
 		id: e,
 		name: t,
 		color: r,
 		ref: i,
 		values: Object.fromEntries((n && n.stages || []).map((e) => [e.stage, e]))
 	}), a = t !== "all" && e._persona;
-	return a ? [i("all", "All visitors", n.journey_map, "var(--md-sys-color-outline)", !0), i(a.id, a.alias, e.journey_map, r.gc(a.group))] : X ? n.personas.map((e, t) => i(e.id, e.alias, e.journey_map, `var(--emo-${t % 10 + 1})`)) : [i("all", "All visitors", e.journey_map, "var(--series-1)")];
+	return a ? [i("all", "All visitors", n.journey_map, "var(--md-sys-color-outline)", !0), i(a.id, a.alias, e.journey_map, r.gc(a.group))] : yi ? n.personas.map((e, t) => i(e.id, e.alias, e.journey_map, `var(--emo-${t % 10 + 1})`)) : [i("all", "All visitors", e.journey_map, "var(--series-1)")];
 }
-function hi(e) {
+function Di(e) {
 	let t = [], n = [];
 	return e.forEach((e) => {
 		e ? n.push(e) : (n.length && t.push(n), n = []);
@@ -3968,12 +4308,12 @@ function hi(e) {
 		return t;
 	}).join(" ");
 }
-function gi(e, t, n, r) {
-	let i = mi(e, t), a = n.length, o = 100 * a, s = (e) => (2 - Math.max(-2, Math.min(2, e))) / 4 * 100, c = (e) => n.map((t, n) => {
+function Oi(e, t, n, r) {
+	let i = Ei(e, t), a = n.length, o = 100 * a, s = (e) => (2 - Math.max(-2, Math.min(2, e))) / 4 * 100, c = (e) => n.map((t, n) => {
 		let r = e.values[t.stage];
 		return r && r.emotion != null ? [100 * n + 50, s(r.emotion)] : null;
-	}), l = c(i[i.length - 1]).filter(Boolean), u = l.length > 1 ? `${hi(l)} L${l[l.length - 1][0]},50 L${l[0][0]},50 Z` : "", d = U();
-	return x`<div class="jm-emo"><div class="jm-emo-area">
+	}), l = c(i[i.length - 1]).filter(Boolean), u = l.length > 1 ? `${Di(l)} L${l[l.length - 1][0]},50 L${l[0][0]},50 Z` : "", d = z();
+	return h`<div class="jm-emo"><div class="jm-emo-area">
     <svg class="jm-emo-plot" viewBox="0 0 ${o} ${100}" preserveAspectRatio="none" aria-hidden="true">
       <defs><clipPath id="jm-up"><rect x="0" y="0" width=${o} height="50"/></clipPath><clipPath id="jm-down"><rect x="0" y="50" width=${o} height="50"/></clipPath></defs>
       ${[
@@ -3981,90 +4321,92 @@ function gi(e, t, n, r) {
 		25,
 		75,
 		100
-	].map((e) => Ae`<line class="grid" x1="0" x2=${o} y1=${e} y2=${e}/>`)}
+	].map((e) => Ie`<line class="grid" x1="0" x2=${o} y1=${e} y2=${e}/>`)}
       <line class="zero" x1="0" x2=${o} y1="50" y2="50"/>
-      ${i.length <= 2 && u ? Ae`<path class="area up" d=${u} clip-path="url(#jm-up)"/><path class="area down" d=${u} clip-path="url(#jm-down)"/>` : C}
-      ${i.map((e) => Ae`<path class="line ${e.ref ? "ref" : ""} ${i.length > 2 ? "thin" : ""}" d=${hi(c(e))} stroke=${e.color} vector-effect="non-scaling-stroke"/>`)}
+      ${i.length <= 2 && u ? Ie`<path class="area up" d=${u} clip-path="url(#jm-up)"/><path class="area down" d=${u} clip-path="url(#jm-down)"/>` : _}
+      ${i.map((e) => Ie`<path class="line ${e.ref ? "ref" : ""} ${i.length > 2 ? "thin" : ""}" d=${Di(c(e))} stroke=${e.color} vector-effect="non-scaling-stroke"/>`)}
     </svg>
     ${i.flatMap((e) => n.map((t, n) => {
 		let r = e.values[t.stage];
-		if (!r || r.emotion == null) return C;
-		let o = `${e.name}, ${t.stage}: mood ${ci(r.emotion)} (${r.feeling}), ${fi(r)}, ${d.num(r.visitors)} visitors`, c = i.length <= 2 && !e.ref;
-		return x`<span class="jm-dot ${c ? `big tone-${li[r.feeling] || "neutral"}` : ""} ${e.ref ? "ref" : ""}" tabindex="0" role="img" aria-label=${o} data-tip=${o}
-        style="left:${100 * (n + .5) / a}%;top:${s(r.emotion)}%;--c:${e.color}">${c ? G(d.FEEL_ICON[r.feeling] || "meh", "sm") : C}</span>`;
+		if (!r || r.emotion == null) return _;
+		let o = `${e.name}, ${t.stage}: mood ${bi(r.emotion)} (${r.feeling}), ${wi(r)}, ${d.num(r.visitors)} visitors`, c = i.length <= 2 && !e.ref;
+		return h`<span class="jm-dot ${c ? `big tone-${xi[r.feeling] || "neutral"}` : ""} ${e.ref ? "ref" : ""}" tabindex="0" role="img" aria-label=${o} data-tip=${o}
+        style="left:${100 * (n + .5) / a}%;top:${s(r.emotion)}%;--c:${e.color}">${c ? V(d.FEEL_ICON[r.feeling] || "meh", "sm") : _}</span>`;
 	}))}
     <div class="jm-emo-scale" aria-hidden="true"><span>smooth</span><span>frustrating</span></div></div>
     <div class="jm-emo-legend">
-      ${t === "all" ? x`<div class="m3-seg" role="group" aria-label="Emotion curve">
-          <button aria-pressed=${String(!X)} @click=${() => {
-		X && (X = !1, si.set("uxa-emo", "aggregated"), r());
-	}}>${X ? C : G("check", "sm")}All visitors</button>
-          <button aria-pressed=${String(X)} @click=${() => {
-		X || (X = !0, si.set("uxa-emo", "individual"), r());
-	}}>${X ? G("check", "sm") : C}Compare personas</button></div>` : C}
-      ${i.length > 1 ? i.map((e) => e.id !== "all" && e.id !== t ? x`<button class="jm-key" data-scope=${e.id} style="--c:${e.color}" data-tip=${`Focus on ${e.name}`}><i></i>${e.name}</button>` : x`<span class="jm-key ${e.ref ? "ref" : ""}" style="--c:${e.color}"><i></i>${e.name}</span>`) : C}
+      ${t === "all" ? h`<div class="m3-seg" role="group" aria-label="Emotion curve">
+          <button aria-pressed=${String(!yi)} @click=${() => {
+		yi && (yi = !1, vi.set("uxa-emo", "aggregated"), r());
+	}}>${yi ? _ : V("check", "sm")}All visitors</button>
+          <button aria-pressed=${String(yi)} @click=${() => {
+		yi || (yi = !0, vi.set("uxa-emo", "individual"), r());
+	}}>${yi ? V("check", "sm") : _}Compare personas</button></div>` : _}
+      ${i.length > 1 ? i.map((e) => e.id !== "all" && e.id !== t ? h`<button class="jm-key" data-scope=${e.id} style="--c:${e.color}" data-tip=${`Focus on ${e.name}`}><i></i>${e.name}</button>` : h`<span class="jm-key ${e.ref ? "ref" : ""}" style="--c:${e.color}"><i></i>${e.name}</span>`) : _}
     </div>
   </div>`;
 }
-function _i(e, t, n) {
-	let r = U(), i = e.journey_map, a = i.stages || [];
-	if (!a.length) return x`<p class="m3-supporting">Not enough data for a journey map.</p>`;
-	let o = a[0].claims, s = a.length, c = Math.max(...a.map((e) => e.share), .01), l = (e, t, n, i) => x`<div class="jm-rowh" role="rowheader"><span class="jm-rowh-t">${G(e, "sm")}${t}${n ? W(r.ev(n, { compact: !0 })) : C}</span>${i ? x`<span class="jm-rowh-s">${i}</span>` : C}</div>`, u = (e, t) => x`<div class="jm-stage" style="--i:${t}">
-    <span class="jm-step">${t + 1}</span><span class="jm-stage-icon">${G(r.STAGE_ICON[e.stage] || "flag")}</span>
-    <h3 class="jm-stage-name">${r.cap(e.stage)}</h3></div>`, d = (e) => x`<div class="jm-reach" data-tip=${`${r.num(e.visitors)} visitors reach this stage`}>
+function ki(e, t, n) {
+	let r = z(), i = e.journey_map, a = i.stages || [];
+	if (!a.length) return h`<p class="m3-supporting">Not enough data for a journey map.</p>`;
+	let o = a[0].claims, s = a.length, c = Math.max(...a.map((e) => e.share), .01), l = (e, t, n, i) => h`<div class="jm-rowh" role="rowheader"><span class="jm-rowh-t">${V(e, "sm")}${t}${n ? B(r.ev(n, { compact: !0 })) : _}</span>${i ? h`<span class="jm-rowh-s">${i}</span>` : _}</div>`, u = (e, t) => h`<div class="jm-stage" style="--i:${t}">
+    <span class="jm-step">${t + 1}</span><span class="jm-stage-icon">${V(r.STAGE_ICON[e.stage] || "flag")}</span>
+    <h3 class="jm-stage-name">${r.cap(e.stage)}</h3></div>`, d = (e) => h`<div class="jm-reach" data-tip=${`${r.num(e.visitors)} visitors reach this stage`}>
     <div class="jm-reach-bar"><span style="height:${100 * e.share / c}%"></span></div>
-    <div class="jm-reach-n"><strong>${r.pct(e.share)}</strong><span>${r.num(e.visitors)} visitors</span></div></div>`, f = (e) => x`<div class="jm-feel">
-    <span class="jm-feel-chip tone-${li[e.feeling] || "neutral"}" tabindex="0" data-tip=${pi(i)}>${G(r.FEEL_ICON[e.feeling] || "meh", "sm")}${r.cap(e.feeling)}${e.emotion == null ? C : x`<b>${ci(e.emotion)}</b>`}</span>
-    <span class="jm-sub">${fi(e)}${i.struggle_baseline == null ? C : x`<br>site average ${r.pct(i.struggle_baseline)}`}${e.median_seconds_per_page ? x`<br>${e.median_seconds_per_page} s per page` : C}</span></div>`, p = (e) => e.doing.length ? x`<ul class="jm-bars">${e.doing.map((e) => x`<li>
+    <div class="jm-reach-n"><strong>${r.pct(e.share)}</strong><span>${r.num(e.visitors)} visitors</span></div></div>`, f = (e) => h`<div class="jm-feel">
+    <span class="jm-feel-chip tone-${xi[e.feeling] || "neutral"}" tabindex="0" data-tip=${Ti(i)}>${V(r.FEEL_ICON[e.feeling] || "meh", "sm")}${r.cap(e.feeling)}${e.emotion == null ? _ : h`<b>${bi(e.emotion)}</b>`}</span>
+    <span class="jm-sub">${wi(e)}${i.struggle_baseline == null ? _ : h`<br>site average ${r.pct(i.struggle_baseline)}`}${e.median_seconds_per_page ? h`<br>${e.median_seconds_per_page} s per page` : _}</span></div>`, p = (e) => e.doing.length ? h`<ul class="jm-bars">${e.doing.map((e) => h`<li>
       <span class="jm-bar-label">${e.topic}</span><span class="jm-bar-val">${r.pct(e.share)}</span>
-      <span class="jm-bar"><span style="width:${100 * e.share}%"></span></span></li>`)}</ul>` : x`<span class="jm-sub">–</span>`, m = (e) => {
-		if (!e.pain) return x`<span class="jm-sub">No problem clears the threshold</span>`;
-		let [t, n] = ui(e.pain.where);
-		return x`<div class="jm-pain" data-tip=${e.pain.statement}>
-      <span class="jm-pain-signal">${G(r.SIGNAL_ICON[e.pain.signal] || "triangle-alert", "sm")}${r.short(e.pain.signal_label)}</span>
-      <span class="jm-pain-where">${r.cap(t)}</span>${n ? x`<span class="jm-pain-path" title=${n}>${di(n)}</span>` : C}
+      <span class="jm-bar"><span style="width:${100 * e.share}%"></span></span></li>`)}</ul>` : h`<span class="jm-sub">–</span>`, m = (e) => {
+		if (!e.pain) return h`<span class="jm-sub">No problem clears the threshold</span>`;
+		let [t, n] = Si(e.pain.where);
+		return h`<div class="jm-pain" data-tip=${e.pain.statement}>
+      <span class="jm-pain-signal">${V(r.SIGNAL_ICON[e.pain.signal] || "triangle-alert", "sm")}${r.short(e.pain.signal_label)}</span>
+      <span class="jm-pain-where">${r.cap(t)}</span>${n ? h`<span class="jm-pain-path" title=${n}>${Ci(n)}</span>` : _}
       <span class="jm-pain-n">${r.num(e.pain.visitors)} visitors</span></div>`;
-	}, h = (e) => x`<ul class="jm-next">${e.next.map((e) => {
+	}, ee = (e) => h`<ul class="jm-next">${e.next.map((e) => {
 		let t = e.to === "converted" ? "conv" : e.to === "left the site" ? "left" : "";
-		return x`<li class=${t}>${G(t === "conv" ? "circle-check" : t === "left" ? "log-out" : r.STAGE_ICON[e.to] || "arrow-right", "sm")}<span class="jm-next-to">${r.cap(e.to)}</span><span class="jm-next-v">${r.pct(e.share)}</span>
+		return h`<li class=${t}>${V(t === "conv" ? "circle-check" : t === "left" ? "log-out" : r.STAGE_ICON[e.to] || "arrow-right", "sm")}<span class="jm-next-to">${r.cap(e.to)}</span><span class="jm-next-v">${r.pct(e.share)}</span>
         <span class="jm-bar"><span style="width:${100 * e.share}%"></span></span></li>`;
 	})}</ul>
-    <div class="jm-later">${G("target", "sm")}<span><strong>${r.pct(e.converted_later)}</strong> convert later</span></div>`, g = [
+    <div class="jm-later">${V("target", "sm")}<span><strong>${r.pct(e.converted_later)}</strong> convert later</span></div>`, te = [
 		[l("users", "Reach", o.stage, "share of visitors"), d],
 		[l("activity", "What they do"), p],
 		[l("smile", "How it feels", o.feeling), f],
 		[l("triangle-alert", "Main problem"), m],
-		[l("arrow-right", "Where they go next"), h]
+		[l("arrow-right", "Where they go next"), ee]
 	];
-	return x`
+	return h`
     <div class="jm" style="--n:${s}" role="table" aria-label="Journey map">
       <div class="jm-row jm-head" role="row"><div class="jm-corner" role="columnheader"><span class="jm-sub">Stage</span></div>
-        ${a.map((e, t) => x`<div class="jm-cell" role="columnheader">${u(e, t)}</div>`)}</div>
-      <div class="jm-row" role="row">${g[0][0]}${a.map((e) => x`<div class="jm-cell" role="cell">${g[0][1](e)}</div>`)}</div>
+        ${a.map((e, t) => h`<div class="jm-cell" role="columnheader">${u(e, t)}</div>`)}</div>
+      <div class="jm-row" role="row">${te[0][0]}${a.map((e) => h`<div class="jm-cell" role="cell">${te[0][1](e)}</div>`)}</div>
       <div class="jm-row jm-emo-row" role="row">${l("heart", "Emotion", o.feeling, "+2 smooth, −2 frustrating")}
-        <div class="jm-emo-cell" role="cell">${gi(e, t, a, n)}</div></div>
-      ${g.slice(1).map(([e, t]) => x`<div class="jm-row" role="row">${e}${a.map((e) => x`<div class="jm-cell" role="cell">${t(e)}</div>`)}</div>`)}
+        <div class="jm-emo-cell" role="cell">${Oi(e, t, a, n)}</div></div>
+      ${te.slice(1).map(([e, t]) => h`<div class="jm-row" role="row">${e}${a.map((e) => h`<div class="jm-cell" role="cell">${t(e)}</div>`)}</div>`)}
     </div>
-    <div class="jm-cards">${a.map((e, t) => x`<article class="jm-card">
+    <div class="jm-cards">${a.map((e, t) => h`<article class="jm-card">
       ${u(e, t)}${d(e)}
       <h4 class="jm-card-h">How it feels</h4>${f(e)}
       <h4 class="jm-card-h">What they do</h4>${p(e)}
       <h4 class="jm-card-h">Main problem</h4>${m(e)}
-      <h4 class="jm-card-h">Where they go next</h4>${h(e)}</article>`)}</div>`;
+      <h4 class="jm-card-h">Where they go next</h4>${ee(e)}</article>`)}</div>`;
 }
 // src/views/journeys.ts
-var vi = class extends K {
+var Ai = class extends H {
 	render() {
 		let e = this.data;
-		if (!e) return C;
-		let t = U(), n = e.journeys, r = (n.top_paths || [])[0];
-		return x`
-      ${q("Journeys", "Each column is a stage, from first contact to using the product and getting support", void 0, kr(this, "journeys"))}
-      ${Ar([
+		if (!e) return _;
+		let t = z(), n = e.journeys, r = (n.top_paths || [])[0];
+		return h`
+      ${U("Journeys", `${zr(e, !1)}. Each column is a stage, from first contact to using the product and getting support.`, Br(this, "journeys"), W(this, "journeys"))}
+      ${K([
 			{
 				icon: "target",
-				label: "Visitors converting",
-				value: t.pct(n.conversion_rate, 1)
+				label: "Key conversion rate",
+				value: t.pct(n.conversion_rate, 1),
+				open: () => this.go("conversions"),
+				hint: "See which goals it counts and how it is defined"
 			},
 			{
 				icon: "repeat",
@@ -4078,36 +4420,36 @@ var vi = class extends K {
 			}
 		])}
       <section class="m3-card m3-full-bleed">
-        ${J("route", "Journey map", x`<span class="m3-hint">Read a column top to bottom. “Next” can point to an earlier stage.</span>`)}
-        ${_i(e, this.scope, () => this.requestUpdate())}
+        ${G("route", "Journey map", h`<span class="m3-hint">Read a column top to bottom. “Next” can point to an earlier stage.</span>`)}
+        ${ki(e, this.scope, () => this.requestUpdate())}
       </section>
-      <section class="m3-card">${J("workflow", "Most common stage sequences")}
-        ${(n.top_paths || []).length ? x`<ul class="m3-list">${n.top_paths.map((e) => x`<li class="m3-list-item m3-path">
-          <div class="m3-list-text"><div class="m3-chain">${e.path.replace(" ↺", "").split(" → ").map((e, n) => x`${n ? G("arrow-right", "sm") : C}
-            <span class="m3-assist">${G(t.STAGE_ICON[e] || "circle", "sm")}${t.cap(e)}</span>`)}
-            ${e.path.endsWith("↺") ? x`<span class="m3-assist plain" data-tip="These visitors went back and forth between the stages">${G("repeat", "sm")} back and forth</span>` : C}</div></div>
+      <section class="m3-card">${G("workflow", "Most common stage sequences")}
+        ${(n.top_paths || []).length ? h`<ul class="m3-list">${n.top_paths.map((e) => h`<li class="m3-list-item m3-path">
+          <div class="m3-list-text"><div class="m3-chain">${e.path.replace(" ↺", "").split(" → ").map((e, n) => h`${n ? V("arrow-right", "sm") : _}
+            <span class="m3-assist">${V(t.STAGE_ICON[e] || "circle", "sm")}${t.cap(e)}</span>`)}
+            ${e.path.endsWith("↺") ? h`<span class="m3-assist plain" data-tip="These visitors went back and forth between the stages">${V("repeat", "sm")} back and forth</span>` : _}</div></div>
           <div class="m3-progress wide" role="img" aria-label=${t.pct(e.share)}><span style="width:${Math.min(100, 100 * e.share / (r.share || 1))}%"></span></div>
-          <span class="m3-trailing">${t.pct(e.share)}</span></li>`)}</ul>` : x`<p class="m3-supporting">No sequence is shared by enough visitors.</p>`}
+          <span class="m3-trailing">${t.pct(e.share)}</span></li>`)}</ul>` : h`<p class="m3-supporting">No sequence is shared by enough visitors.</p>`}
         <p class="m3-note">Stages each visitor reached across all their visits, in the order they first reached them. Only sequences shared by at least ${e.k_anonymity} visitors are shown.</p>
       </section>`;
 	}
 };
-customElements.define("uxa-journeys", vi);
+customElements.define("uxa-journeys", Ai);
 // src/views/jtbd-map.ts
-var yi = {
+var ji = {
 	functional: "var(--g1)",
 	emotional: "var(--g2)",
 	social: "var(--g3)"
-}, bi = {
+}, Mi = {
 	functional: "Getting something done",
 	emotional: "How it makes them feel",
 	social: "How it makes them look to others"
-}, xi = (e) => e.satisfaction > e.importance ? "overserved" : e.opportunity > 10 ? "underserved" : "served", Si = {
+}, Ni = (e) => e.satisfaction > e.importance ? "overserved" : e.opportunity > 10 ? "underserved" : "served", Pi = {
 	underserved: "Underserved",
 	served: "Appropriately served",
 	overserved: "Overserved"
-}, Ci = () => window.matchMedia("(max-width: 599px)").matches;
-function wi(e, t, n, r) {
+}, Fi = () => window.matchMedia("(max-width: 599px)").matches;
+function Ii(e, t, n, r) {
 	let i = Math.max(1, ...e.map((e) => e.visitors)), a = e.map((e, a) => {
 		let o = e.satisfaction / 10 * t, s = (1 - e.importance / 10) * n;
 		return {
@@ -4135,10 +4477,10 @@ function wi(e, t, n, r) {
 	}
 	return a;
 }
-function Ti(e, t, n) {
-	let r = U();
-	if (!e.length) return x`<p class="m3-supporting">No jobs found in this data.</p>`;
-	let i = Ci(), a = i ? 260 : 640, o = i ? 300 : 340, s = wi(e, a, o, i ? .75 : 1), c = (e, t) => `${100 * e / t}%`, l = [...new Set(e.map((e) => e.job_dimension))], u = [
+function Li(e, t, n) {
+	let r = z();
+	if (!e.length) return h`<p class="m3-supporting">No jobs found in this data.</p>`;
+	let i = Fi(), a = i ? 260 : 640, o = i ? 300 : 340, s = Ii(e, a, o, i ? .75 : 1), c = (e, t) => `${100 * e / t}%`, l = [...new Set(e.map((e) => e.job_dimension))], u = [
 		0,
 		2,
 		4,
@@ -4151,85 +4493,85 @@ function Ti(e, t, n) {
 		overserved: 0
 	};
 	return e.forEach((e) => {
-		d[xi(e)] += 1;
-	}), x`<div class="jt" @pointerleave=${() => n(null)}>
+		d[Ni(e)] += 1;
+	}), h`<div class="jt" @pointerleave=${() => n(null)}>
     <div class="jt-y-title" aria-hidden="true">Importance</div>
-    <div class="jt-y-ticks" aria-hidden="true">${u.map((e) => x`<span style="bottom:${c(e, 10)}">${e}</span>`)}</div>
+    <div class="jt-y-ticks" aria-hidden="true">${u.map((e) => h`<span style="bottom:${c(e, 10)}">${e}</span>`)}</div>
     <div class="jt-plot" role="group" aria-label=${`Opportunity landscape: ${e.length} jobs. ${d.underserved} underserved, ${d.served} appropriately served, ${d.overserved} overserved.`}>
       <svg class="jt-zones" viewBox="0 0 10 10" preserveAspectRatio="none" aria-hidden="true">
-        ${Ae`<polygon class="z-over" points="0,10 10,10 10,0"/>
+        ${Ie`<polygon class="z-over" points="0,10 10,10 10,0"/>
           <polygon class="z-under" points="0,0 10,0 0,5"/>
-          ${u.map((e) => Ae`<line class="grid" x1=${e} x2=${e} y1="0" y2="10"/><line class="grid" x1="0" x2="10" y1=${e} y2=${e}/>`)}
+          ${u.map((e) => Ie`<line class="grid" x1=${e} x2=${e} y1="0" y2="10"/><line class="grid" x1="0" x2="10" y1=${e} y2=${e}/>`)}
           <line class="edge" x1="0" y1="10" x2="10" y2="0"/><line class="edge" x1="0" y1="5" x2="10" y2="0"/>`}
       </svg>
-      <span class="jt-zone under" aria-hidden="true">${G("target", "sm")}Underserved <b>${d.underserved}</b></span>
+      <span class="jt-zone under" aria-hidden="true">${V("target", "sm")}Underserved <b>${d.underserved}</b></span>
       <span class="jt-zone served" aria-hidden="true">Appropriately served <b>${d.served}</b></span>
       <span class="jt-zone over" aria-hidden="true">Overserved <b>${d.overserved}</b></span>
-      ${s.filter((e) => Math.hypot(e.x - e.px, e.y - e.py) > 3).map((e) => x`<span class="jt-pin" aria-hidden="true"
+      ${s.filter((e) => Math.hypot(e.x - e.px, e.y - e.py) > 3).map((e) => h`<span class="jt-pin" aria-hidden="true"
           style="left:${c(e.px, a)};top:${c(e.py, o)}"></span>`)}
       <svg class="jt-leaders" viewBox="0 0 ${a} ${o}" preserveAspectRatio="none" aria-hidden="true">
-        ${s.filter((e) => Math.hypot(e.x - e.px, e.y - e.py) > 3).map((e) => Ae`<line x1=${e.px} y1=${e.py} x2=${e.x} y2=${e.y}/>`)}
+        ${s.filter((e) => Math.hypot(e.x - e.px, e.y - e.py) > 3).map((e) => Ie`<line x1=${e.px} y1=${e.py} x2=${e.x} y2=${e.y}/>`)}
       </svg>
       ${[...s].sort((e, t) => t.r - e.r).map((e) => {
-		let i = e.t, s = `${e.n}. ${i.label}\n${r.cap(i.job_dimension)} job, ${Si[xi(i)].toLowerCase()}\nImportance ${i.importance}, satisfaction ${i.satisfaction}, opportunity ${i.opportunity}\n${r.num(i.visitors)} visitors`;
-		return x`<span class="jt-bubble ${t === i.id ? "hl" : ""} ${t && t !== i.id ? "dim" : ""}" tabindex="0" role="img"
+		let i = e.t, s = `${e.n}. ${i.label}\n${r.cap(i.job_dimension)} job, ${Pi[Ni(i)].toLowerCase()}\nImportance ${i.importance}, satisfaction ${i.satisfaction}, opportunity ${i.opportunity}\n${r.num(i.visitors)} visitors`;
+		return h`<span class="jt-bubble ${t === i.id ? "hl" : ""} ${t && t !== i.id ? "dim" : ""}" tabindex="0" role="img"
           aria-label=${s.replace(/\n/g, ". ")} data-tip=${s}
-          style="left:${c(e.x, a)};top:${c(e.y, o)};--r:${e.r}px;--c:${yi[i.job_dimension] || "var(--series-1)"}"
+          style="left:${c(e.x, a)};top:${c(e.y, o)};--r:${e.r}px;--c:${ji[i.job_dimension] || "var(--series-1)"}"
           @pointerenter=${() => n(i.id)} @focus=${() => n(i.id)} @blur=${() => n(null)}>${e.n}</span>`;
 	})}
     </div>
-    <div class="jt-x-ticks" aria-hidden="true">${u.map((e) => x`<span style="left:${c(e, 10)}">${e}</span>`)}</div>
+    <div class="jt-x-ticks" aria-hidden="true">${u.map((e) => h`<span style="left:${c(e, 10)}">${e}</span>`)}</div>
     <div class="jt-x-title" aria-hidden="true">Satisfaction</div>
   </div>
   <div class="jt-legend">
-    ${l.map((e) => x`<span class="jt-key" title=${bi[e] || ""}><i style="--c:${yi[e] || "var(--series-1)"}"></i>${r.cap(e)}</span>`)}
+    ${l.map((e) => h`<span class="jt-key" title=${Mi[e] || ""}><i style="--c:${ji[e] || "var(--series-1)"}"></i>${r.cap(e)}</span>`)}
     <span class="jt-key zone"><i class="under"></i>Underserved ${d.underserved}</span>
     <span class="jt-key zone"><i class="served"></i>Appropriately served ${d.served}</span>
     <span class="jt-key zone"><i class="over"></i>Overserved ${d.overserved}</span>
     <span class="jt-key size"><i class="s"></i><i class="l"></i>Bubble size: visitors</span>
-    <span class="jt-key">${G("hash", "sm")}Number: rank in the list below</span>
+    <span class="jt-key">${V("hash", "sm")}Number: rank in the list below</span>
   </div>`;
 }
 // node_modules/@material/web/button/internal/outlined-button.js
-var Ei = class extends H {
+var Ri = class extends L {
 	renderElevationOrOutline() {
-		return x`<div class="outline"></div>`;
+		return h`<div class="outline"></div>`;
 	}
-}, Di = d`:host{--_container-height: var(--md-outlined-button-container-height, 40px);--_disabled-label-text-color: var(--md-outlined-button-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-label-text-opacity: var(--md-outlined-button-disabled-label-text-opacity, 0.38);--_disabled-outline-color: var(--md-outlined-button-disabled-outline-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-outline-opacity: var(--md-outlined-button-disabled-outline-opacity, 0.12);--_focus-label-text-color: var(--md-outlined-button-focus-label-text-color, var(--md-sys-color-primary, #6750a4));--_hover-label-text-color: var(--md-outlined-button-hover-label-text-color, var(--md-sys-color-primary, #6750a4));--_hover-state-layer-color: var(--md-outlined-button-hover-state-layer-color, var(--md-sys-color-primary, #6750a4));--_hover-state-layer-opacity: var(--md-outlined-button-hover-state-layer-opacity, 0.08);--_label-text-color: var(--md-outlined-button-label-text-color, var(--md-sys-color-primary, #6750a4));--_label-text-font: var(--md-outlined-button-label-text-font, var(--md-sys-typescale-label-large-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-outlined-button-label-text-line-height, var(--md-sys-typescale-label-large-line-height, 1.25rem));--_label-text-size: var(--md-outlined-button-label-text-size, var(--md-sys-typescale-label-large-size, 0.875rem));--_label-text-weight: var(--md-outlined-button-label-text-weight, var(--md-sys-typescale-label-large-weight, var(--md-ref-typeface-weight-medium, 500)));--_outline-color: var(--md-outlined-button-outline-color, var(--md-sys-color-outline, #79747e));--_outline-width: var(--md-outlined-button-outline-width, 1px);--_pressed-label-text-color: var(--md-outlined-button-pressed-label-text-color, var(--md-sys-color-primary, #6750a4));--_pressed-outline-color: var(--md-outlined-button-pressed-outline-color, var(--md-sys-color-outline, #79747e));--_pressed-state-layer-color: var(--md-outlined-button-pressed-state-layer-color, var(--md-sys-color-primary, #6750a4));--_pressed-state-layer-opacity: var(--md-outlined-button-pressed-state-layer-opacity, 0.12);--_disabled-icon-color: var(--md-outlined-button-disabled-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-icon-opacity: var(--md-outlined-button-disabled-icon-opacity, 0.38);--_focus-icon-color: var(--md-outlined-button-focus-icon-color, var(--md-sys-color-primary, #6750a4));--_hover-icon-color: var(--md-outlined-button-hover-icon-color, var(--md-sys-color-primary, #6750a4));--_icon-color: var(--md-outlined-button-icon-color, var(--md-sys-color-primary, #6750a4));--_icon-size: var(--md-outlined-button-icon-size, 18px);--_pressed-icon-color: var(--md-outlined-button-pressed-icon-color, var(--md-sys-color-primary, #6750a4));--_container-shape-start-start: var(--md-outlined-button-container-shape-start-start, var(--md-outlined-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-start-end: var(--md-outlined-button-container-shape-start-end, var(--md-outlined-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-end: var(--md-outlined-button-container-shape-end-end, var(--md-outlined-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-start: var(--md-outlined-button-container-shape-end-start, var(--md-outlined-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_leading-space: var(--md-outlined-button-leading-space, 24px);--_trailing-space: var(--md-outlined-button-trailing-space, 24px);--_with-leading-icon-leading-space: var(--md-outlined-button-with-leading-icon-leading-space, 16px);--_with-leading-icon-trailing-space: var(--md-outlined-button-with-leading-icon-trailing-space, 24px);--_with-trailing-icon-leading-space: var(--md-outlined-button-with-trailing-icon-leading-space, 24px);--_with-trailing-icon-trailing-space: var(--md-outlined-button-with-trailing-icon-trailing-space, 16px);--_container-color: none;--_disabled-container-color: none;--_disabled-container-opacity: 0}.outline{inset:0;border-style:solid;position:absolute;box-sizing:border-box;border-color:var(--_outline-color);border-start-start-radius:var(--_container-shape-start-start);border-start-end-radius:var(--_container-shape-start-end);border-end-start-radius:var(--_container-shape-end-start);border-end-end-radius:var(--_container-shape-end-end)}:host(:active) .outline{border-color:var(--_pressed-outline-color)}:host(:is([disabled],[soft-disabled])) .outline{border-color:var(--_disabled-outline-color);opacity:var(--_disabled-outline-opacity)}@media(forced-colors: active){:host(:is([disabled],[soft-disabled])) .background{border-color:GrayText}:host(:is([disabled],[soft-disabled])) .outline{opacity:1}}.outline,md-ripple{border-width:var(--_outline-width)}md-ripple{inline-size:calc(100% - 2*var(--_outline-width));block-size:calc(100% - 2*var(--_outline-width));border-style:solid;border-color:rgba(0,0,0,0)}
+}, zi = d`:host{--_container-height: var(--md-outlined-button-container-height, 40px);--_disabled-label-text-color: var(--md-outlined-button-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-label-text-opacity: var(--md-outlined-button-disabled-label-text-opacity, 0.38);--_disabled-outline-color: var(--md-outlined-button-disabled-outline-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-outline-opacity: var(--md-outlined-button-disabled-outline-opacity, 0.12);--_focus-label-text-color: var(--md-outlined-button-focus-label-text-color, var(--md-sys-color-primary, #6750a4));--_hover-label-text-color: var(--md-outlined-button-hover-label-text-color, var(--md-sys-color-primary, #6750a4));--_hover-state-layer-color: var(--md-outlined-button-hover-state-layer-color, var(--md-sys-color-primary, #6750a4));--_hover-state-layer-opacity: var(--md-outlined-button-hover-state-layer-opacity, 0.08);--_label-text-color: var(--md-outlined-button-label-text-color, var(--md-sys-color-primary, #6750a4));--_label-text-font: var(--md-outlined-button-label-text-font, var(--md-sys-typescale-label-large-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-outlined-button-label-text-line-height, var(--md-sys-typescale-label-large-line-height, 1.25rem));--_label-text-size: var(--md-outlined-button-label-text-size, var(--md-sys-typescale-label-large-size, 0.875rem));--_label-text-weight: var(--md-outlined-button-label-text-weight, var(--md-sys-typescale-label-large-weight, var(--md-ref-typeface-weight-medium, 500)));--_outline-color: var(--md-outlined-button-outline-color, var(--md-sys-color-outline, #79747e));--_outline-width: var(--md-outlined-button-outline-width, 1px);--_pressed-label-text-color: var(--md-outlined-button-pressed-label-text-color, var(--md-sys-color-primary, #6750a4));--_pressed-outline-color: var(--md-outlined-button-pressed-outline-color, var(--md-sys-color-outline, #79747e));--_pressed-state-layer-color: var(--md-outlined-button-pressed-state-layer-color, var(--md-sys-color-primary, #6750a4));--_pressed-state-layer-opacity: var(--md-outlined-button-pressed-state-layer-opacity, 0.12);--_disabled-icon-color: var(--md-outlined-button-disabled-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-icon-opacity: var(--md-outlined-button-disabled-icon-opacity, 0.38);--_focus-icon-color: var(--md-outlined-button-focus-icon-color, var(--md-sys-color-primary, #6750a4));--_hover-icon-color: var(--md-outlined-button-hover-icon-color, var(--md-sys-color-primary, #6750a4));--_icon-color: var(--md-outlined-button-icon-color, var(--md-sys-color-primary, #6750a4));--_icon-size: var(--md-outlined-button-icon-size, 18px);--_pressed-icon-color: var(--md-outlined-button-pressed-icon-color, var(--md-sys-color-primary, #6750a4));--_container-shape-start-start: var(--md-outlined-button-container-shape-start-start, var(--md-outlined-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-start-end: var(--md-outlined-button-container-shape-start-end, var(--md-outlined-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-end: var(--md-outlined-button-container-shape-end-end, var(--md-outlined-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-start: var(--md-outlined-button-container-shape-end-start, var(--md-outlined-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_leading-space: var(--md-outlined-button-leading-space, 24px);--_trailing-space: var(--md-outlined-button-trailing-space, 24px);--_with-leading-icon-leading-space: var(--md-outlined-button-with-leading-icon-leading-space, 16px);--_with-leading-icon-trailing-space: var(--md-outlined-button-with-leading-icon-trailing-space, 24px);--_with-trailing-icon-leading-space: var(--md-outlined-button-with-trailing-icon-leading-space, 24px);--_with-trailing-icon-trailing-space: var(--md-outlined-button-with-trailing-icon-trailing-space, 16px);--_container-color: none;--_disabled-container-color: none;--_disabled-container-opacity: 0}.outline{inset:0;border-style:solid;position:absolute;box-sizing:border-box;border-color:var(--_outline-color);border-start-start-radius:var(--_container-shape-start-start);border-start-end-radius:var(--_container-shape-start-end);border-end-start-radius:var(--_container-shape-end-start);border-end-end-radius:var(--_container-shape-end-end)}:host(:active) .outline{border-color:var(--_pressed-outline-color)}:host(:is([disabled],[soft-disabled])) .outline{border-color:var(--_disabled-outline-color);opacity:var(--_disabled-outline-opacity)}@media(forced-colors: active){:host(:is([disabled],[soft-disabled])) .background{border-color:GrayText}:host(:is([disabled],[soft-disabled])) .outline{opacity:1}}.outline,md-ripple{border-width:var(--_outline-width)}md-ripple{inline-size:calc(100% - 2*var(--_outline-width));block-size:calc(100% - 2*var(--_outline-width));border-style:solid;border-color:rgba(0,0,0,0)}
 `;
-Di.styleSheet;
+zi.styleSheet;
 // node_modules/@material/web/button/outlined-button.js
-var Oi = class extends Ei {};
-Oi.styles = [ur, Di], Oi = E([D("md-outlined-button")], Oi);
+var Bi = class extends Ri {};
+Bi.styles = [ar, zi], Bi = b([x("md-outlined-button")], Bi);
 // src/views/settings-ui.ts
-async function ki(e) {
+async function q(e) {
 	let t = await fetch(e);
-	if (!t.ok) throw Error(`The server answered ${t.status}`);
+	if (!t.ok) throw Error(`Something went wrong on the server (${t.status}). Try again`);
 	return t.json();
 }
-async function Ai(e, t, n, r) {
+async function Vi(e, t, n, r) {
 	let i = await fetch(e, {
 		method: "PUT",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(t)
 	});
 	if (!i.ok) {
-		let e = `The server answered ${i.status}`;
+		let e = `Something went wrong on the server (${i.status}). Try again`;
 		try {
 			e = (await i.json()).detail || e;
 		} catch {}
 		throw Error(e);
 	}
 	let a = await i.json();
-	return await B()?.refresh(n), window.uxaUI?.snackbar(r), a;
+	return await R()?.refresh(n), window.uxaUI?.snackbar(r), a;
 }
-var ji = (e, t) => window.uxaUI?.alert(e, t instanceof Error ? t.message : String(t)), Mi = class extends K {
+var J = (e, t) => window.uxaUI?.alert(e, t instanceof Error ? t.message : String(t)), Hi = class extends H {
 	constructor(...e) {
 		super(...e), this.loaded = null, this.draft = null, this.error = "", this.url = "";
 	}
 	static {
 		this.properties = {
-			...K.properties,
+			...H.properties,
 			loaded: { state: !0 },
 			draft: { state: !0 },
 			error: { state: !0 }
@@ -4240,7 +4582,7 @@ var ji = (e, t) => window.uxaUI?.alert(e, t instanceof Error ? t.message : Strin
 	}
 	async reload() {
 		try {
-			this.loaded = await ki(this.url), this.draft = this.toDraft(this.loaded), this.error = "";
+			this.loaded = await q(this.url), this.draft = this.toDraft(this.loaded), this.error = "";
 		} catch (e) {
 			this.error = e instanceof Error ? e.message : String(e);
 		}
@@ -4258,54 +4600,54 @@ var ji = (e, t) => window.uxaUI?.alert(e, t instanceof Error ? t.message : Strin
 		};
 	}
 	saveBar(e) {
-		return this.dirty ? x`<div class="m3-save-bar" role="region" aria-label="Unsaved changes">
-      ${G("info", "sm")}<span>Unsaved changes. Saving rebuilds the analysis, which takes about 30 seconds.</span>
+		return this.dirty ? h`<div class="m3-save-bar" role="region" aria-label="Unsaved changes">
+      ${V("info", "sm")}<span>Unsaved changes. Saving rebuilds the analysis, which takes about 30 seconds.</span>
       <md-text-button @click=${() => {
 			this.draft = this.toDraft(this.loaded);
 		}}>Discard</md-text-button>
-      <md-filled-button @click=${e}>Save</md-filled-button></div>` : C;
+      <md-filled-button @click=${e}>Save</md-filled-button></div>` : _;
 	}
 	loading() {
-		return this.error ? x`<section class="m3-card m3-banner error">${G("circle-alert")}<p>${this.error}</p>
-      <md-text-button @click=${() => this.reload()}>Try again</md-text-button></section>` : x`<p class="m3-supporting">Loading…</p>`;
+		return this.error ? h`<section class="m3-card m3-banner error">${V("circle-alert")}<p>${this.error}</p>
+      <md-text-button @click=${() => this.reload()}>Try again</md-text-button></section>` : h`<p class="m3-supporting">Loading…</p>`;
 	}
-}, Z = (e) => e.target.value, Ni = (e) => e == null ? "–" : e < 90 ? `${Math.round(e)} s` : `${(e / 60).toFixed(1)} min`, Pi = class extends K {
+}, Y = (e) => e.target.value, Ui = (e) => e == null ? "–" : e < 90 ? `${Math.round(e)} s` : `${(e / 60).toFixed(1)} min`, Wi = class extends H {
 	constructor(...e) {
 		super(...e), this.detail = null, this.error = "", this.loadedFor = "";
 	}
 	static {
 		this.properties = {
-			...K.properties,
+			...H.properties,
 			detail: { state: !0 },
 			error: { state: !0 }
 		};
 	}
 	updated() {
-		let e = `${this.item}|${this.scope}`;
+		let e = `${this.item}|${this.scope}|${window.uxa?.periodQuery?.() || ""}`;
 		e !== this.loadedFor && (this.loadedFor = e, this.load());
 	}
 	async load() {
-		let e = this.scope && this.scope !== "all" ? `?persona=${encodeURIComponent(this.scope)}` : "";
+		let e = [this.scope && this.scope !== "all" ? `persona=${encodeURIComponent(this.scope)}` : "", window.uxa?.periodQuery?.() || ""].filter(Boolean).join("&"), t = e ? `?${e}` : "";
 		try {
-			this.detail = await ki(`/api/tasks/${encodeURIComponent(this.item)}${e}`), this.error = "";
+			this.detail = await q(`/api/tasks/${encodeURIComponent(this.item)}${t}`), this.error = "";
 		} catch (e) {
 			this.detail = null, this.error = e instanceof Error ? e.message : String(e);
 		}
 	}
 	render() {
-		let e = (this.data?.tasks)?.find((e) => e.id === this.item), t = this.detail?.label || e?.label || "Task", n = x`<md-text-button class="m3-back" @click=${() => this.go("jobs")}><span slot="icon">${G("arrow-back")}</span>Jobs to be done</md-text-button>`, r = q(t, e?.job?.text, void 0, kr(this, "jobs"));
-		if (this.error) return x`${n}${r}<section class="m3-card m3-banner error">${G("circle-alert")}<p>Could not load this task: ${this.error}</p>
+		let e = (this.data?.tasks)?.find((e) => e.id === this.item), t = this.detail?.label || e?.label || "Task", n = h`<md-text-button class="m3-back" @click=${() => this.go("jobs")}><span slot="icon">${V("arrow-back")}</span>Jobs to be done</md-text-button>`, r = U(t, e?.job?.text, void 0, W(this, "jobs"));
+		if (this.error) return h`${n}${r}<section class="m3-card m3-banner error">${V("circle-alert")}<p>Could not load this task: ${this.error}</p>
       <md-text-button @click=${() => this.load()}>Try again</md-text-button></section>`;
 		let i = this.detail;
-		return i ? x`${n}${r}
-      ${i.enough ? this.stats(i) : C}
+		return i ? h`${n}${r}
+      ${i.enough ? this.stats(i) : _}
       ${this.measured(i)}
-      ${i.enough ? x`${this.funnel(i)}${this.who(i)}${this.pages(i)}${this.routes(i)}${this.exits(i)}` : x`<section class="m3-card m3-banner">${G("info")}<p>Fewer than ${i.k} visitors ${this.scope === "all" ? "" : "in this persona "}started this task,
-          so no numbers are shown. Small groups could point to individual people.</p></section>`}` : x`${n}${r}<p class="m3-supporting">Loading…</p>`;
+      ${i.enough ? h`${this.funnel(i)}${this.who(i)}${this.pages(i)}${this.routes(i)}${this.exits(i)}` : h`<section class="m3-card m3-banner">${V("info")}<p>Fewer than ${i.k} visitors ${this.scope === "all" ? "" : "in this persona "}started this task,
+          so no numbers are shown. Small groups could point to individual people.</p></section>`}` : h`${n}${r}<p class="m3-supporting">Loading…</p>`;
 	}
 	stats(e) {
-		let t = U();
-		return Ar([
+		let t = z();
+		return K([
 			{
 				icon: "users",
 				label: "Visitors who started",
@@ -4324,7 +4666,7 @@ var ji = (e, t) => window.uxaUI?.alert(e, t instanceof Error ? t.message : Strin
 			{
 				icon: "clock",
 				label: "Median time",
-				value: Ni(e.median_seconds)
+				value: Ui(e.median_seconds)
 			},
 			{
 				icon: "triangle-alert",
@@ -4335,163 +4677,173 @@ var ji = (e, t) => window.uxaUI?.alert(e, t instanceof Error ? t.message : Strin
 	}
 	measured(e) {
 		let t = e.definition, n = t.success_goals.filter((e) => !(this.data?.trends?.periods?.current?.goals || []).some((t) => t.goal === e));
-		return x`<section class="m3-card">
-      ${J("target", "How it's measured", t.source === "site" ? C : x`<span class="m3-hint">Changed in Setup</span>`)}
+		return h`<section class="m3-card">
+      ${G("target", "How it's measured", t.source === "site" ? _ : h`<span class="m3-hint">Changed in Setup</span>`)}
       <ol class="m3-rules-explained">
-        <li><strong>Start.</strong> A visit starts the task on its first page matching:
-          <div class="m3-code-list">${t.start.map((e) => x`<code>${e}</code>`)}</div></li>
-        ${t.steps.length ? x`<li><strong>Steps.</strong> The pages in between, in this order:
-          <div class="m3-code-list">${t.steps.map((e, t) => x`<span>${t + 1}. ${e.label} <code>${e.pattern}</code></span>`)}</div></li>` : C}
+        <li><strong>Start.</strong> ${t.text.start}</li>
+        ${t.steps.length ? h`<li><strong>Steps.</strong> The pages in between, in this order:
+          ${t.steps.map((e, t) => h`<span class="m3-step-words">${t + 1}. ${e.label}: ${e.words}</span>`)}</li>` : _}
         <li><strong>Success.</strong> ${t.text.success}</li>
         <li><strong>Counting.</strong> ${t.text.count}</li>
       </ol>
-      ${n.length ? x`<p class="m3-note">${G("info", "sm")} No such goal in Setup > Goals: ${n.map((e) => `“${e}”`).join(", ")}. Add it there or change the task.</p>` : C}
+      ${R()?.can("editor") ? h`<details class="m3-exact-rules"><summary>Exact rules (page patterns)</summary>
+        <div class="m3-code-list">${t.start.map((e) => h`<span>Start <code>${e}</code></span>`)}
+          ${t.steps.map((e, t) => h`<span>${t + 1}. ${e.label} <code>${e.pattern}</code></span>`)}
+          ${t.success_pages.map((e) => h`<span>Success <code>${e}</code></span>`)}</div></details>` : _}
+      ${n.length ? h`<p class="m3-note">${V("info", "sm")} No such goal in Setup > Goals: ${n.map((e) => `“${e}”`).join(", ")}. Add it there or change the task.</p>` : _}
       <div class="m3-actions">
-        <md-outlined-button @click=${() => this.go("tasks-setup", void 0, null, e.id)}><span slot="icon">${G("settings")}</span>Change how this task is measured</md-outlined-button>
+        <md-outlined-button @click=${() => this.go("tasks-setup", void 0, null, e.id)}><span slot="icon">${V("settings")}</span>Change how this task is measured</md-outlined-button>
         <md-text-button @click=${() => this.go("goals")}>Goals</md-text-button>
       </div>
     </section>`;
 	}
 	mf(e, t) {
-		return e.mouseflow ? x`<md-text-button class="m3-mf" href=${e.mouseflow} target="_blank" rel="noopener"
+		return e.mouseflow ? h`<md-text-button class="m3-mf" href=${e.mouseflow} target="_blank" rel="noopener"
       title=${t ? `Opens your Mouseflow recordings. Filter them by the visited page ${t}.` : "Opens your Mouseflow recordings"}>
-      <span slot="icon">${G("scan-eye")}</span>Recordings</md-text-button>` : C;
+      <span slot="icon">${V("scan-eye")}</span>Recordings</md-text-button>` : _;
 	}
 	funnel(e) {
-		let t = U(), n = e.funnel;
-		return x`<section class="m3-card">
-      ${J("route", "Steps from start to success")}
+		let t = z(), n = e.funnel;
+		return h`<section class="m3-card">
+      ${G("route", "Steps from start to success")}
       <ol class="m3-funnel">${n.map((r, i) => {
 			let a = i === n.length - 1;
-			return x`<li class="m3-funnel-step ${a ? "success" : ""}">
-          <div class="m3-funnel-head"><span class="m3-funnel-num">${a ? G("circle-check", "sm") : i + 1}</span>
+			return h`<li class="m3-funnel-step ${a ? "success" : ""}">
+          <div class="m3-funnel-head"><span class="m3-funnel-num">${a ? V("circle-check", "sm") : i + 1}</span>
             <span class="m3-funnel-name">${r.step}</span>
             <span class="m3-trailing">${r.visitors == null ? `fewer than ${e.k}` : `${t.num(r.visitors)} visitors`}, ${t.pct(r.share)}</span></div>
           <div class="m3-funnel-bar" role="img" aria-label=${`${r.step}: ${t.pct(r.share)} of the visitors who started`}><span style="width:${Math.max(1, r.share * 100)}%"></span></div>
-          ${r.pattern ? x`<code class="m3-path-code">${r.pattern}</code>` : C}
-          ${r.struggled != null || r.signals.length ? x`<div class="m3-chips-inline">
-            ${r.struggled == null ? C : x`<span class="m3-assist plain">${G("triangle-alert", "sm")}${t.pct(r.struggled)} had friction here</span>`}
-            ${r.signals.map((e) => x`<span class="m3-assist plain" data-tip=${e.label}>${G(t.SIGNAL_ICON[e.signal] || "triangle-alert", "sm")}${t.short ? t.short(e.label) : e.label} (${e.count})</span>`)}
-            ${a ? C : this.mf(e, r.pattern)}
-          </div>` : C}
-          ${!a && r.dropped ? x`<div class="m3-funnel-drop">${G("log-out", "sm")}<span><strong>${t.num(r.dropped)}</strong> stopped here
-            (${t.pct(r.drop_share)} of those who got this far)</span></div>` : C}
-          ${!a && r.dropped == null ? x`<div class="m3-funnel-drop muted">Fewer than ${e.k} stopped here.</div>` : C}
+          ${r.struggled != null || r.signals.length ? h`<div class="m3-chips-inline">
+            ${r.struggled == null ? _ : h`<span class="m3-assist plain">${V("triangle-alert", "sm")}${t.pct(r.struggled)} had friction here</span>`}
+            ${r.signals.map((e) => h`<span class="m3-assist plain" data-tip=${e.label}>${V(t.SIGNAL_ICON[e.signal] || "triangle-alert", "sm")}${t.short ? t.short(e.label) : e.label} (${e.count})</span>`)}
+            ${a ? _ : this.mf(e, r.pattern)}
+          </div>` : _}
+          ${!a && r.dropped ? h`<div class="m3-funnel-drop">${V("log-out", "sm")}<span><strong>${t.num(r.dropped)}</strong> stopped here
+            (${t.pct(r.drop_share)} of those who got this far)</span></div>` : _}
+          ${!a && r.dropped == null ? h`<div class="m3-funnel-drop muted">Fewer than ${e.k} stopped here.</div>` : _}
         </li>`;
 		})}</ol>
       <p class="m3-note">Each visitor counts once, at the furthest step reached in order. A visitor who succeeded counts as having passed every step.
-        ${n.length <= 2 ? x`No steps are defined yet, so the funnel only shows start and success. The pages and routes below show what people actually do;
-        add steps in <a href="/tasks-setup" data-tab-link="tasks-setup" data-item=${e.id}>Setup › Tasks</a>.` : C}</p>
+        ${n.length <= 2 ? h`No steps are defined yet, so the funnel only shows start and success. The pages and routes below show what people actually do;
+        add steps in <a href="/tasks-setup" data-tab-link="tasks-setup" data-item=${e.id}>Setup › Tasks</a>.` : _}</p>
     </section>`;
 	}
 	who(e) {
-		let t = U(), n = window.uxa, r = e.personas;
-		return x`<section class="m3-card">
-      ${J("users", "Who does it")}
-      ${r.length ? x`<ul class="m3-list dense">${r.map((e) => {
+		let t = z(), n = window.uxa, r = e.personas;
+		return h`<section class="m3-card">
+      ${G("users", "Who does it")}
+      ${r.length ? h`<ul class="m3-list dense">${r.map((e) => {
 			let r = t.persona(e.id);
-			return x`<li><button class="m3-list-item interactive" data-scope=${e.id} style="--gc:${t.gc(e.group || {})}">
-          <span class="m3-lead">${r ? W(n.avatar(r, 40)) : G("user")}</span>
+			return h`<li><button class="m3-list-item interactive" data-scope=${e.id} style="--gc:${t.gc(e.group || {})}">
+          <span class="m3-lead">${r ? B(n.avatar(r, 40)) : V("user")}</span>
           <span class="m3-list-text"><span class="m3-list-headline">${e.alias}, ${e.title}</span>
             <span class="m3-list-supporting">${t.pct(e.share_of_task)} of the people doing this task · ${t.pct(e.share_of_persona)} of this persona try it
-              ${e.fits_role ? x` · <span class="m3-tag">${G("badge-check", "sm")}Their own job</span>` : C}</span></span>
-          <span class="m3-trailing">${W(t.statusFor(e.success_rate))}</span></button></li>`;
-		})}</ul>` : x`<p class="m3-supporting">No persona has at least ${e.k} visitors doing this task.</p>`}
-      ${e.no_persona ? x`<p class="m3-note">${t.num(e.no_persona)} visitors doing it belong to no persona.</p>` : C}
+              ${e.fits_role ? h` · <span class="m3-tag">${V("badge-check", "sm")}Their own job</span>` : _}</span></span>
+          <span class="m3-trailing">${B(t.statusFor(e.success_rate))}</span></button></li>`;
+		})}</ul>` : h`<p class="m3-supporting">No persona has at least ${e.k} visitors doing this task.</p>`}
+      ${e.no_persona ? h`<p class="m3-note">${t.num(e.no_persona)} visitors doing it belong to no persona.</p>` : _}
       <p class="m3-note">Counted across all visitors, also when a persona is in focus. The trailing number is each persona's success rate. Choose a persona to see the task through its eyes.</p>
     </section>`;
 	}
 	pages(e) {
-		let t = U(), n = e.pages;
-		return n.length ? x`<section class="m3-card">
-      ${J("file-text", "Pages people use for it")}
+		let t = z(), n = e.pages;
+		return n.length ? h`<section class="m3-card">
+      ${G("file-text", "Pages people use for it")}
       <div class="m3-cols-head" aria-hidden="true"><span>Page</span><span>Visitors</span><span>Success</span><span>Friction</span></div>
-      <ul class="m3-list divided">${n.map((n) => x`<li class="m3-list-item m3-task-page">
+      <ul class="m3-list divided">${n.map((n) => h`<li class="m3-list-item m3-task-page">
         <div class="m3-list-text"><div class="m3-list-headline"><code class="m3-path-code">${n.path}</code></div>
           <div class="m3-list-supporting">${[n.step ? n.step === "Start" ? "Start page" : `Step: ${n.step}` : null, n.topic].filter(Boolean).join(" · ")}</div>
-          ${n.signals.length ? x`<div class="m3-chips-inline">${n.signals.map((e) => x`<span class="m3-assist plain" data-tip=${e.label}>${G(t.SIGNAL_ICON[e.signal] || "triangle-alert", "sm")}${t.short ? t.short(e.label) : e.label} (${e.count})</span>`)}${this.mf(e, n.path)}</div>` : C}</div>
+          ${n.signals.length ? h`<div class="m3-chips-inline">${n.signals.map((e) => h`<span class="m3-assist plain" data-tip=${e.label}>${V(t.SIGNAL_ICON[e.signal] || "triangle-alert", "sm")}${t.short ? t.short(e.label) : e.label} (${e.count})</span>`)}${this.mf(e, n.path)}</div>` : _}</div>
         <span class="m3-metric" data-label="Visitors">${t.num(n.visitors)}</span>
-        <span class="m3-metric" data-label="Success">${W(t.statusFor(n.success_rate))}</span>
+        <span class="m3-metric" data-label="Success">${B(t.statusFor(n.success_rate))}</span>
         <span class="m3-metric" data-label="Friction">${n.struggled == null ? "–" : t.pct(n.struggled)}</span>
       </li>`)}</ul>
       <p class="m3-note">Success: share of visitors on this page whose attempt succeeded. Friction: share who hit a friction signal on it. Pages with fewer than ${e.k} visitors are left out.</p>
-    </section>` : C;
+    </section>` : _;
 	}
 	routes(e) {
-		let t = U(), n = e.paths;
-		return n.length ? x`<section class="m3-card">
-      ${J("workflow", "Most common routes")}
-      <ul class="m3-list divided">${n.map((e) => x`<li class="m3-list-item">
-        <div class="m3-list-text"><div class="m3-route">${e.pages.map((e, t) => x`${t ? G("arrow-right", "sm") : C}<span>${e}</span>`)}</div>
+		let t = z(), n = e.paths;
+		return n.length ? h`<section class="m3-card">
+      ${G("workflow", "Most common routes")}
+      <ul class="m3-list divided">${n.map((e) => h`<li class="m3-list-item">
+        <div class="m3-list-text"><div class="m3-route">${e.pages.map((e, t) => h`${t ? V("arrow-right", "sm") : _}<span>${e}</span>`)}</div>
           <div class="m3-list-supporting">${t.num(e.visitors)} visitors, ${t.pct(e.share)}</div></div>
-        <span class="m3-trailing">${W(t.statusFor(e.success_rate))}</span></li>`)}</ul>
+        <span class="m3-trailing">${B(t.statusFor(e.success_rate))}</span></li>`)}</ul>
       <p class="m3-note">Pages grouped by topic from Page mapping, from the start page to success or the end of the visit.</p>
-    </section>` : C;
+    </section>` : _;
 	}
 	exits(e) {
-		let t = U(), n = e.exits;
-		return n.length ? x`<section class="m3-card">
-      ${J("log-out", "Where unsuccessful visits ended")}
-      <ul class="m3-list dense">${n.map((n) => x`<li class="m3-list-item">
-        <span class="m3-lead">${G("log-out", "sm")}</span>
+		let t = z(), n = e.exits;
+		return n.length ? h`<section class="m3-card">
+      ${G("log-out", "Where unsuccessful visits ended")}
+      <ul class="m3-list dense">${n.map((n) => h`<li class="m3-list-item">
+        <span class="m3-lead">${V("log-out", "sm")}</span>
         <div class="m3-list-text"><code class="m3-path-code">${n.path}</code></div>
         <span class="m3-trailing m3-row-actions">${t.num(n.visitors)} visitors${this.mf(e, n.path)}</span></li>`)}</ul>
-    </section>` : C;
+    </section>` : _;
 	}
 };
-customElements.define("uxa-task-detail", Pi);
+customElements.define("uxa-task-detail", Wi);
 // src/views/jobs.ts
-var Fi = class extends K {
+var Gi = class extends H {
 	constructor(...e) {
 		super(...e), this.hl = null;
 	}
 	static {
 		this.properties = {
-			...K.properties,
+			...H.properties,
 			hl: { state: !0 }
 		};
 	}
 	render() {
 		let e = this.data;
-		if (!e) return C;
-		if (this.item) return x`<uxa-task-detail .data=${e} .scope=${this.scope} .item=${this.item}></uxa-task-detail>`;
-		let t = U(), n = e.tasks[0] && e.tasks[0].claims, r = Object.fromEntries(e.trends.tasks.map((e) => [e.id, e]));
-		return x`
-      ${q("Jobs to be done", "Opportunity = importance + max(importance − satisfaction, 0). Choose a job to see its steps, how it is measured and who does it.", void 0, kr(this, "jobs"))}
-      <section class="m3-card">${J("chart-line", "Opportunity landscape", x`${n ? W(t.ev(n.success)) : C}`)}
-        ${Ti(e.tasks, this.hl, (e) => {
+		if (!e) return _;
+		if (this.item) return h`<uxa-task-detail .data=${e} .scope=${this.scope} .item=${this.item}></uxa-task-detail>`;
+		let t = z(), n = e.tasks[0] && e.tasks[0].claims, r = Object.fromEntries(e.trends.tasks.map((e) => [e.id, e])), i = e.tasks.filter((e) => e.importance_source !== "team");
+		return h`
+      ${U("Jobs to be done", `${zr(e, !1)}. Choose a job to see its steps, how it is measured and who does it.`, Br(this, "jobs"), W(this, "jobs"))}
+      ${i.length ? h`<section class="m3-card m3-banner">${V("info")}<p>${i.length === e.tasks.length ? "No job has" : `${i.length} of ${e.tasks.length} jobs have`} an importance
+        rating yet, so they sit in the middle of the scale. Rate them in Setup › Tasks.</p>
+        <md-text-button @click=${() => this.go("tasks-setup", "all")}>Rate the jobs</md-text-button></section>` : _}
+      <section class="m3-card">${G("chart-line", "Opportunity landscape", h`${n ? B(t.ev(n.importance)) : _}`)}
+        ${Li(e.tasks, this.hl, (e) => {
 			this.hl = e;
 		})}
-        <p class="m3-note">Importance: share of visitors attempting the job, scaled 0 to 10. Satisfaction: observed task success, 0 to 10. Underserved means opportunity above 10, overserved means satisfaction above importance.</p></section>
-      <section class="m3-card">${J("list-checks", "Jobs, most opportunity first", n ? W(t.ev(n.success, { compact: !0 })) : C)}
-        <div class="m3-cols-head" aria-hidden="true"><span>Job</span><span>Visitors</span><span>Success</span><span>30 days</span><span>Opportunity</span></div>
-        <ul class="m3-list divided">${e.tasks.map((e, n) => x`<li class="m3-list-item m3-job ${this.hl === e.id ? "hl" : ""}"
+        <p class="m3-note"><strong>Opportunity = importance + max(importance − satisfaction, 0).</strong>
+          Importance: how much the job matters to the people who do it, rated 1 to 10 by your team in Setup › Tasks (an assumption until a survey confirms it).
+          Satisfaction: observed task success in this period, 0 to 10. How many people try a job doesn't change its importance; it shows as the bubble size.
+          Underserved: opportunity above 10. Overserved: satisfaction above importance.</p></section>
+      <section class="m3-card">${G("list-checks", "Jobs, most opportunity first", n ? B(t.ev(n.success, { compact: !0 })) : _)}
+        <div class="m3-cols-head" aria-hidden="true"><span>Job</span><span>Visitors</span><span>Success</span><span>Change</span><span>Opportunity</span></div>
+        <ul class="m3-list divided">${e.tasks.map((e, n) => h`<li class="m3-list-item m3-job ${this.hl === e.id ? "hl" : ""}"
           @pointerenter=${() => {
 			this.hl = e.id;
 		}} @pointerleave=${() => {
 			this.hl = null;
 		}}>
-          <span class="m3-lead jt-num" style="--c:${yi[e.job_dimension] || "var(--series-1)"}" aria-label=${`Rank ${n + 1}`}>${n + 1}</span>
+          <span class="m3-lead jt-num" style="--c:${ji[e.job_dimension] || "var(--series-1)"}" aria-label=${`Rank ${n + 1}`}>${n + 1}</span>
           <div class="m3-list-text">
             <div class="m3-list-headline"><a class="m3-link" href=${`/jobs/${e.id}`} data-tab-link="jobs" data-item=${e.id}>${e.label}</a></div>
-            <div class="m3-list-supporting">${e.job.text} ${W(t.ev(e.claims.job, { compact: !0 }))}</div>
+            <div class="m3-list-supporting">${e.job.text} ${B(t.ev(e.claims.job, { compact: !0 }))}</div>
             <div class="m3-chips-inline">
-              <span class="m3-assist">${G(t.DIM_ICON[e.job_dimension] || "wrench", "sm")}${t.cap(e.job_dimension)}</span>
-              <span class="m3-assist plain zone-${xi(e)}">${G(xi(e) === "underserved" ? "target" : xi(e) === "overserved" ? "trending-down" : "circle-check", "sm")}${Si[xi(e)]}</span>
-              ${e.success_drivers.length ? x`<span class="m3-assist plain" data-tip=${`Success more likely after: ${e.success_drivers.map((e) => e.topic).join(", ")}`}>${G("lightbulb", "sm")}Success after ${e.success_drivers[0].topic}${e.success_drivers.length > 1 ? ` +${e.success_drivers.length - 1}` : ""}</span>` : C}
-              ${e.top_exit_pages.length ? x`<span class="m3-assist plain" data-tip=${`Drop-off at: ${e.top_exit_pages.slice(0, 3).map((e) => e.url).join(", ")}`}>${G("log-out", "sm")}Drop-off at ${e.top_exit_pages[0].url}</span>` : C}
+              <span class="m3-assist">${V(t.DIM_ICON[e.job_dimension] || "wrench", "sm")}${t.cap(e.job_dimension)}</span>
+              <span class="m3-assist plain zone-${Ni(e)}">${V(Ni(e) === "underserved" ? "target" : Ni(e) === "overserved" ? "trending-down" : "circle-check", "sm")}${Pi[Ni(e)]}</span>
+              ${e.success_drivers.length ? h`<span class="m3-assist plain" data-tip=${`Success more likely after: ${e.success_drivers.map((e) => e.topic).join(", ")}`}>${V("lightbulb", "sm")}Success after ${e.success_drivers[0].topic}${e.success_drivers.length > 1 ? ` +${e.success_drivers.length - 1}` : ""}</span>` : _}
+              ${e.top_exit_pages.length ? h`<span class="m3-assist plain" data-tip=${`Most leave from: ${e.top_exit_pages.slice(0, 3).map((e) => `${e.name || e.url} (${e.url})`).join(", ")}`}>${V("log-out", "sm")}Most leave from ${e.top_exit_pages[0].name || e.top_exit_pages[0].url}</span>` : _}
+              ${e.failing_visitors ? h`<span class="m3-assist plain" data-tip="Visitors who started the job and didn't succeed in this period. Visitors who reached another goal instead, such as an order, are counted here too but are not a drop-off.">${V("users", "sm")}${t.num(e.failing_visitors)} don't succeed</span>` : _}
+              <span class="m3-assist plain" data-tip=${e.importance_source === "team" ? "Importance rated by your team in Setup › Tasks" : "Not rated yet: counts as 5 of 10"}>${V("star", "sm")}Importance ${e.importance}${e.importance_source === "team" ? "" : " (not rated)"}</span>
             </div>
           </div>
           <span class="m3-metric" data-label="Visitors">${t.num(e.visitors)}</span>
-          <span class="m3-metric" data-label="Success">${W(t.statusFor(e.success_rate))}</span>
-          <span class="m3-metric" data-label="30 days">${r[e.id] ? W(t.delta(r[e.id].change_points, !0, { points: !0 })) : "–"}</span>
+          <span class="m3-metric" data-label="Success">${B(t.statusFor(e.success_rate))}</span>
+          <span class="m3-metric" data-label="Change">${r[e.id] ? B(t.delta(r[e.id].change_points, !0, { points: !0 })) : "–"}</span>
           <span class="m3-metric strong" data-label="Opportunity">${e.opportunity}</span>
         </li>`)}</ul></section>`;
 	}
 };
-customElements.define("uxa-jobs", Fi);
+customElements.define("uxa-jobs", Gi);
 // src/components/select-chip.ts
-var Ii = class extends w {
+var Ki = class extends v {
 	constructor(...e) {
 		super(...e), this.label = "", this.icon = "", this.value = "all", this.options = [];
 	}
@@ -4512,7 +4864,7 @@ var Ii = class extends w {
 	}
 	render() {
 		let e = this.options.find((e) => e.value === this.value);
-		return x`<span class="anchor">
+		return h`<span class="anchor">
       <button id="anchor" class="chip ${e ? "selected" : ""}" aria-haspopup="menu"
           aria-label=${`${this.label}: ${e ? e.label : "all"}. Change`}
           @click=${() => {
@@ -4520,94 +4872,1028 @@ var Ii = class extends w {
 			e && (e.open = !e.open);
 		}}>
         <md-focus-ring></md-focus-ring><md-ripple></md-ripple>
-        ${e && e.icon ? T(ICON(e.icon)) : this.icon ? T(ICON(this.icon)) : C}
-        <span class="label">${e ? e.label : this.label}</span>${e ? C : T(ICON("arrow-drop-down"))}
+        ${e && e.icon ? y(ICON(e.icon)) : this.icon ? y(ICON(this.icon)) : _}
+        <span class="label">${e ? e.label : this.label}</span>${e ? _ : y(ICON("arrow-drop-down"))}
       </button>
-      ${e ? x`<button class="clear" aria-label=${`Clear the ${this.label.toLowerCase()} filter`} @click=${() => this.choose("all")}>
-        <md-focus-ring></md-focus-ring><md-ripple></md-ripple>${T(ICON("close"))}</button>` : C}
+      ${e ? h`<button class="clear" aria-label=${`Clear the ${this.label.toLowerCase()} filter`} @click=${() => this.choose("all")}>
+        <md-focus-ring></md-focus-ring><md-ripple></md-ripple>${y(ICON("close"))}</button>` : _}
       <md-menu anchor="anchor" positioning="popover" anchor-corner="end-start" menu-corner="start-start">
         <md-menu-item ?selected=${!e} @click=${() => this.choose("all")}><div slot="headline">All</div></md-menu-item>
-        ${this.options.map((e) => x`<md-menu-item ?selected=${e.value === this.value} @click=${() => this.choose(e.value)}>
-          ${e.icon ? x`<span slot="start">${T(ICON(e.icon))}</span>` : C}
-          <div slot="headline">${e.label}</div>${e.count == null ? C : x`<span slot="end" class="count">${e.count}</span>`}</md-menu-item>`)}
+        ${this.options.map((e) => h`<md-menu-item ?selected=${e.value === this.value} @click=${() => this.choose(e.value)}>
+          ${e.icon ? h`<span slot="start">${y(ICON(e.icon))}</span>` : _}
+          <div slot="headline">${e.label}</div>${e.count == null ? _ : h`<span slot="end" class="count">${e.count}</span>`}</md-menu-item>`)}
       </md-menu></span>`;
 	}
 	static {
-		this.styles = [Xn, Dr];
+		this.styles = [yr, Nr];
 	}
 };
-customElements.define("uxa-select-chip", Ii);
+customElements.define("uxa-select-chip", Ki);
+// node_modules/@material/web/field/internal/field.js
+var X = class extends v {
+	constructor() {
+		super(...arguments), this.disabled = !1, this.error = !1, this.focused = !1, this.label = "", this.noAsterisk = !1, this.populated = !1, this.required = !1, this.resizable = !1, this.supportingText = "", this.errorText = "", this.count = -1, this.max = -1, this.hasStart = !1, this.hasEnd = !1, this.isAnimating = !1, this.refreshErrorAlert = !1, this.disableTransitions = !1;
+	}
+	get counterText() {
+		let e = this.count ?? -1, t = this.max ?? -1;
+		return e < 0 || t <= 0 ? "" : `${e} / ${t}`;
+	}
+	get supportingOrErrorText() {
+		return this.error && this.errorText ? this.errorText : this.supportingText;
+	}
+	reannounceError() {
+		this.refreshErrorAlert = !0;
+	}
+	update(e) {
+		e.has("disabled") && e.get("disabled") !== void 0 && (this.disableTransitions = !0), this.disabled && this.focused && (e.set("focused", !0), this.focused = !1), this.animateLabelIfNeeded({
+			wasFocused: e.get("focused"),
+			wasPopulated: e.get("populated")
+		}), super.update(e);
+	}
+	render() {
+		let e = this.renderLabel(!0), t = this.renderLabel(!1), n = this.renderOutline?.(e);
+		return h`
+      <div class="field ${E({
+			disabled: this.disabled,
+			"disable-transitions": this.disableTransitions,
+			error: this.error && !this.disabled,
+			focused: this.focused,
+			"with-start": this.hasStart,
+			"with-end": this.hasEnd,
+			populated: this.populated,
+			resizable: this.resizable,
+			required: this.required,
+			"no-label": !this.label
+		})}">
+        <div class="container-overflow">
+          ${this.renderBackground?.()}
+          <slot name="container"></slot>
+          ${this.renderStateLayer?.()} ${this.renderIndicator?.()} ${n}
+          <div class="container">
+            <div class="start">
+              <slot name="start"></slot>
+            </div>
+            <div class="middle">
+              <div class="label-wrapper">
+                ${t} ${n ? _ : e}
+              </div>
+              <div class="content">
+                <slot></slot>
+              </div>
+            </div>
+            <div class="end">
+              <slot name="end"></slot>
+            </div>
+          </div>
+        </div>
+        ${this.renderSupportingText()}
+      </div>
+    `;
+	}
+	updated(e) {
+		(e.has("supportingText") || e.has("errorText") || e.has("count") || e.has("max")) && this.updateSlottedAriaDescribedBy(), this.refreshErrorAlert && requestAnimationFrame(() => {
+			this.refreshErrorAlert = !1;
+		}), this.disableTransitions && requestAnimationFrame(() => {
+			this.disableTransitions = !1;
+		});
+	}
+	renderSupportingText() {
+		let { supportingOrErrorText: e, counterText: t } = this;
+		if (!e && !t) return _;
+		let n = h`<span>${e}</span>`, r = t ? h`<span class="counter">${t}</span>` : _;
+		return h`
+      <div class="supporting-text" role=${this.error && this.errorText && !this.refreshErrorAlert ? "alert" : _}>${n}${r}</div>
+      <slot
+        name="aria-describedby"
+        @slotchange=${this.updateSlottedAriaDescribedBy}></slot>
+    `;
+	}
+	updateSlottedAriaDescribedBy() {
+		for (let e of this.slottedAriaDescribedBy) Ze(h`${this.supportingOrErrorText} ${this.counterText}`, e), e.setAttribute("hidden", "");
+	}
+	renderLabel(e) {
+		if (!this.label) return _;
+		let t;
+		t = e ? this.focused || this.populated || this.isAnimating : !this.focused && !this.populated && !this.isAnimating;
+		let n = {
+			hidden: !t,
+			floating: e,
+			resting: !e
+		}, r = `${this.label}${this.required && !this.noAsterisk ? "*" : ""}`;
+		return h`
+      <span class="label ${E(n)}" aria-hidden=${!t}
+        >${r}</span
+      >
+    `;
+	}
+	animateLabelIfNeeded({ wasFocused: e, wasPopulated: t }) {
+		if (!this.label || (e ??= this.focused, t ??= this.populated, (e || t) === (this.focused || this.populated))) return;
+		let n = this.getLabelKeyframes();
+		n.length && (this.isAnimating = !0, this.labelAnimation?.cancel(), this.labelAnimation = this.floatingLabelEl?.animate(n, {
+			duration: 150,
+			easing: D.STANDARD
+		}), this.labelAnimation?.addEventListener("finish", () => {
+			this.isAnimating = !1;
+		}));
+	}
+	getLabelKeyframes() {
+		let { floatingLabelEl: e, restingLabelEl: t } = this;
+		if (!e || !t) return [];
+		let { x: n, y: r, height: i } = e.getBoundingClientRect(), { x: a, y: o, height: s } = t.getBoundingClientRect(), c = e.scrollWidth, l = t.scrollWidth;
+		if (c === 0 || l === 0) return [];
+		let u = l / c, d = `translateX(${a - n}px) translateY(${o - r + Math.round((s - i * u) / 2)}px) scale(${u})`, f = "translateX(0) translateY(0) scale(1)", p = t.clientWidth, m = l > p ? `${p / u}px` : "";
+		return this.focused || this.populated ? [{
+			transform: d,
+			width: m
+		}, {
+			transform: f,
+			width: m
+		}] : [{
+			transform: f,
+			width: m
+		}, {
+			transform: d,
+			width: m
+		}];
+	}
+	getSurfacePositionClientRect() {
+		return this.containerEl.getBoundingClientRect();
+	}
+};
+b([S({ type: Boolean })], X.prototype, "disabled", void 0), b([S({ type: Boolean })], X.prototype, "error", void 0), b([S({ type: Boolean })], X.prototype, "focused", void 0), b([S()], X.prototype, "label", void 0), b([S({
+	type: Boolean,
+	attribute: "no-asterisk"
+})], X.prototype, "noAsterisk", void 0), b([S({ type: Boolean })], X.prototype, "populated", void 0), b([S({ type: Boolean })], X.prototype, "required", void 0), b([S({ type: Boolean })], X.prototype, "resizable", void 0), b([S({ attribute: "supporting-text" })], X.prototype, "supportingText", void 0), b([S({ attribute: "error-text" })], X.prototype, "errorText", void 0), b([S({ type: Number })], X.prototype, "count", void 0), b([S({ type: Number })], X.prototype, "max", void 0), b([S({
+	type: Boolean,
+	attribute: "has-start"
+})], X.prototype, "hasStart", void 0), b([S({
+	type: Boolean,
+	attribute: "has-end"
+})], X.prototype, "hasEnd", void 0), b([T({ slot: "aria-describedby" })], X.prototype, "slottedAriaDescribedBy", void 0), b([C()], X.prototype, "isAnimating", void 0), b([C()], X.prototype, "refreshErrorAlert", void 0), b([C()], X.prototype, "disableTransitions", void 0), b([w(".label.floating")], X.prototype, "floatingLabelEl", void 0), b([w(".label.resting")], X.prototype, "restingLabelEl", void 0), b([w(".container")], X.prototype, "containerEl", void 0);
+// node_modules/@material/web/field/internal/outlined-field.js
+var qi = class extends X {
+	renderOutline(e) {
+		return h`
+      <div class="outline">
+        <div class="outline-start"></div>
+        <div class="outline-notch">
+          <div class="outline-panel-inactive"></div>
+          <div class="outline-panel-active"></div>
+          <div class="outline-label">${e}</div>
+        </div>
+        <div class="outline-end"></div>
+      </div>
+    `;
+	}
+}, Ji = d`@layer styles{:host{--_bottom-space: var(--md-outlined-field-bottom-space, 16px);--_content-color: var(--md-outlined-field-content-color, var(--md-sys-color-on-surface, #1d1b20));--_content-font: var(--md-outlined-field-content-font, var(--md-sys-typescale-body-large-font, var(--md-ref-typeface-plain, Roboto)));--_content-line-height: var(--md-outlined-field-content-line-height, var(--md-sys-typescale-body-large-line-height, 1.5rem));--_content-size: var(--md-outlined-field-content-size, var(--md-sys-typescale-body-large-size, 1rem));--_content-space: var(--md-outlined-field-content-space, 16px);--_content-weight: var(--md-outlined-field-content-weight, var(--md-sys-typescale-body-large-weight, var(--md-ref-typeface-weight-regular, 400)));--_disabled-content-color: var(--md-outlined-field-disabled-content-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-content-opacity: var(--md-outlined-field-disabled-content-opacity, 0.38);--_disabled-label-text-color: var(--md-outlined-field-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-label-text-opacity: var(--md-outlined-field-disabled-label-text-opacity, 0.38);--_disabled-leading-content-color: var(--md-outlined-field-disabled-leading-content-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-leading-content-opacity: var(--md-outlined-field-disabled-leading-content-opacity, 0.38);--_disabled-outline-color: var(--md-outlined-field-disabled-outline-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-outline-opacity: var(--md-outlined-field-disabled-outline-opacity, 0.12);--_disabled-outline-width: var(--md-outlined-field-disabled-outline-width, 1px);--_disabled-supporting-text-color: var(--md-outlined-field-disabled-supporting-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-supporting-text-opacity: var(--md-outlined-field-disabled-supporting-text-opacity, 0.38);--_disabled-trailing-content-color: var(--md-outlined-field-disabled-trailing-content-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-trailing-content-opacity: var(--md-outlined-field-disabled-trailing-content-opacity, 0.38);--_error-content-color: var(--md-outlined-field-error-content-color, var(--md-sys-color-on-surface, #1d1b20));--_error-focus-content-color: var(--md-outlined-field-error-focus-content-color, var(--md-sys-color-on-surface, #1d1b20));--_error-focus-label-text-color: var(--md-outlined-field-error-focus-label-text-color, var(--md-sys-color-error, #b3261e));--_error-focus-leading-content-color: var(--md-outlined-field-error-focus-leading-content-color, var(--md-sys-color-on-surface-variant, #49454f));--_error-focus-outline-color: var(--md-outlined-field-error-focus-outline-color, var(--md-sys-color-error, #b3261e));--_error-focus-supporting-text-color: var(--md-outlined-field-error-focus-supporting-text-color, var(--md-sys-color-error, #b3261e));--_error-focus-trailing-content-color: var(--md-outlined-field-error-focus-trailing-content-color, var(--md-sys-color-error, #b3261e));--_error-hover-content-color: var(--md-outlined-field-error-hover-content-color, var(--md-sys-color-on-surface, #1d1b20));--_error-hover-label-text-color: var(--md-outlined-field-error-hover-label-text-color, var(--md-sys-color-on-error-container, #410e0b));--_error-hover-leading-content-color: var(--md-outlined-field-error-hover-leading-content-color, var(--md-sys-color-on-surface-variant, #49454f));--_error-hover-outline-color: var(--md-outlined-field-error-hover-outline-color, var(--md-sys-color-on-error-container, #410e0b));--_error-hover-supporting-text-color: var(--md-outlined-field-error-hover-supporting-text-color, var(--md-sys-color-error, #b3261e));--_error-hover-trailing-content-color: var(--md-outlined-field-error-hover-trailing-content-color, var(--md-sys-color-on-error-container, #410e0b));--_error-label-text-color: var(--md-outlined-field-error-label-text-color, var(--md-sys-color-error, #b3261e));--_error-leading-content-color: var(--md-outlined-field-error-leading-content-color, var(--md-sys-color-on-surface-variant, #49454f));--_error-outline-color: var(--md-outlined-field-error-outline-color, var(--md-sys-color-error, #b3261e));--_error-supporting-text-color: var(--md-outlined-field-error-supporting-text-color, var(--md-sys-color-error, #b3261e));--_error-trailing-content-color: var(--md-outlined-field-error-trailing-content-color, var(--md-sys-color-error, #b3261e));--_focus-content-color: var(--md-outlined-field-focus-content-color, var(--md-sys-color-on-surface, #1d1b20));--_focus-label-text-color: var(--md-outlined-field-focus-label-text-color, var(--md-sys-color-primary, #6750a4));--_focus-leading-content-color: var(--md-outlined-field-focus-leading-content-color, var(--md-sys-color-on-surface-variant, #49454f));--_focus-outline-color: var(--md-outlined-field-focus-outline-color, var(--md-sys-color-primary, #6750a4));--_focus-outline-width: var(--md-outlined-field-focus-outline-width, 3px);--_focus-supporting-text-color: var(--md-outlined-field-focus-supporting-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_focus-trailing-content-color: var(--md-outlined-field-focus-trailing-content-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-content-color: var(--md-outlined-field-hover-content-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-label-text-color: var(--md-outlined-field-hover-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-leading-content-color: var(--md-outlined-field-hover-leading-content-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-outline-color: var(--md-outlined-field-hover-outline-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-outline-width: var(--md-outlined-field-hover-outline-width, 1px);--_hover-supporting-text-color: var(--md-outlined-field-hover-supporting-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-trailing-content-color: var(--md-outlined-field-hover-trailing-content-color, var(--md-sys-color-on-surface-variant, #49454f));--_label-text-color: var(--md-outlined-field-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_label-text-font: var(--md-outlined-field-label-text-font, var(--md-sys-typescale-body-large-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-outlined-field-label-text-line-height, var(--md-sys-typescale-body-large-line-height, 1.5rem));--_label-text-padding-bottom: var(--md-outlined-field-label-text-padding-bottom, 8px);--_label-text-populated-line-height: var(--md-outlined-field-label-text-populated-line-height, var(--md-sys-typescale-body-small-line-height, 1rem));--_label-text-populated-size: var(--md-outlined-field-label-text-populated-size, var(--md-sys-typescale-body-small-size, 0.75rem));--_label-text-size: var(--md-outlined-field-label-text-size, var(--md-sys-typescale-body-large-size, 1rem));--_label-text-weight: var(--md-outlined-field-label-text-weight, var(--md-sys-typescale-body-large-weight, var(--md-ref-typeface-weight-regular, 400)));--_leading-content-color: var(--md-outlined-field-leading-content-color, var(--md-sys-color-on-surface-variant, #49454f));--_leading-space: var(--md-outlined-field-leading-space, 16px);--_outline-color: var(--md-outlined-field-outline-color, var(--md-sys-color-outline, #79747e));--_outline-label-padding: var(--md-outlined-field-outline-label-padding, 4px);--_outline-width: var(--md-outlined-field-outline-width, 1px);--_supporting-text-color: var(--md-outlined-field-supporting-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_supporting-text-font: var(--md-outlined-field-supporting-text-font, var(--md-sys-typescale-body-small-font, var(--md-ref-typeface-plain, Roboto)));--_supporting-text-leading-space: var(--md-outlined-field-supporting-text-leading-space, 16px);--_supporting-text-line-height: var(--md-outlined-field-supporting-text-line-height, var(--md-sys-typescale-body-small-line-height, 1rem));--_supporting-text-size: var(--md-outlined-field-supporting-text-size, var(--md-sys-typescale-body-small-size, 0.75rem));--_supporting-text-top-space: var(--md-outlined-field-supporting-text-top-space, 4px);--_supporting-text-trailing-space: var(--md-outlined-field-supporting-text-trailing-space, 16px);--_supporting-text-weight: var(--md-outlined-field-supporting-text-weight, var(--md-sys-typescale-body-small-weight, var(--md-ref-typeface-weight-regular, 400)));--_top-space: var(--md-outlined-field-top-space, 16px);--_trailing-content-color: var(--md-outlined-field-trailing-content-color, var(--md-sys-color-on-surface-variant, #49454f));--_trailing-space: var(--md-outlined-field-trailing-space, 16px);--_with-leading-content-leading-space: var(--md-outlined-field-with-leading-content-leading-space, 12px);--_with-trailing-content-trailing-space: var(--md-outlined-field-with-trailing-content-trailing-space, 12px);--_container-shape-start-start: var(--md-outlined-field-container-shape-start-start, var(--md-outlined-field-container-shape, var(--md-sys-shape-corner-extra-small, 4px)));--_container-shape-start-end: var(--md-outlined-field-container-shape-start-end, var(--md-outlined-field-container-shape, var(--md-sys-shape-corner-extra-small, 4px)));--_container-shape-end-end: var(--md-outlined-field-container-shape-end-end, var(--md-outlined-field-container-shape, var(--md-sys-shape-corner-extra-small, 4px)));--_container-shape-end-start: var(--md-outlined-field-container-shape-end-start, var(--md-outlined-field-container-shape, var(--md-sys-shape-corner-extra-small, 4px)))}.outline{border-color:var(--_outline-color);border-radius:inherit;display:flex;pointer-events:none;height:100%;position:absolute;width:100%;z-index:1}.outline-start::before,.outline-start::after,.outline-panel-inactive::before,.outline-panel-inactive::after,.outline-panel-active::before,.outline-panel-active::after,.outline-end::before,.outline-end::after{border:inherit;content:"";inset:0;position:absolute}.outline-start,.outline-end{border:inherit;border-radius:inherit;box-sizing:border-box;position:relative}.outline-start::before,.outline-start::after,.outline-end::before,.outline-end::after{border-bottom-style:solid;border-top-style:solid}.outline-start::after,.outline-end::after{opacity:0;transition:opacity 150ms cubic-bezier(0.2, 0, 0, 1)}.focused .outline-start::after,.focused .outline-end::after{opacity:1}.outline-start::before,.outline-start::after{border-inline-start-style:solid;border-inline-end-style:none;border-start-start-radius:inherit;border-start-end-radius:0;border-end-start-radius:inherit;border-end-end-radius:0;margin-inline-end:var(--_outline-label-padding)}.outline-end{flex-grow:1;margin-inline-start:calc(-1*var(--_outline-label-padding))}.outline-end::before,.outline-end::after{border-inline-start-style:none;border-inline-end-style:solid;border-start-start-radius:0;border-start-end-radius:inherit;border-end-start-radius:0;border-end-end-radius:inherit}.outline-notch{align-items:flex-start;border:inherit;display:flex;margin-inline-start:calc(-1*var(--_outline-label-padding));margin-inline-end:var(--_outline-label-padding);max-width:calc(100% - var(--_leading-space) - var(--_trailing-space));padding:0 var(--_outline-label-padding);position:relative}.no-label .outline-notch{display:none}.outline-panel-inactive,.outline-panel-active{border:inherit;border-bottom-style:solid;inset:0;position:absolute}.outline-panel-inactive::before,.outline-panel-inactive::after,.outline-panel-active::before,.outline-panel-active::after{border-top-style:solid;border-bottom:none;bottom:auto;transform:scaleX(1);transition:transform 150ms cubic-bezier(0.2, 0, 0, 1)}.outline-panel-inactive::before,.outline-panel-active::before{right:50%;transform-origin:top left}.outline-panel-inactive::after,.outline-panel-active::after{left:50%;transform-origin:top right}.populated .outline-panel-inactive::before,.populated .outline-panel-inactive::after,.populated .outline-panel-active::before,.populated .outline-panel-active::after,.focused .outline-panel-inactive::before,.focused .outline-panel-inactive::after,.focused .outline-panel-active::before,.focused .outline-panel-active::after{transform:scaleX(0)}.outline-panel-active{opacity:0;transition:opacity 150ms cubic-bezier(0.2, 0, 0, 1)}.focused .outline-panel-active{opacity:1}.outline-label{display:flex;max-width:100%;transform:translateY(calc(-100% + var(--_label-text-padding-bottom)))}.outline-start,.field:not(.with-start) .content ::slotted(*){padding-inline-start:max(var(--_leading-space),max(var(--_container-shape-start-start),var(--_container-shape-end-start)) + var(--_outline-label-padding))}.field:not(.with-start) .label-wrapper{margin-inline-start:max(var(--_leading-space),max(var(--_container-shape-start-start),var(--_container-shape-end-start)) + var(--_outline-label-padding))}.field:not(.with-end) .content ::slotted(*){padding-inline-end:max(var(--_trailing-space),max(var(--_container-shape-start-end),var(--_container-shape-end-end)))}.field:not(.with-end) .label-wrapper{margin-inline-end:max(var(--_trailing-space),max(var(--_container-shape-start-end),var(--_container-shape-end-end)))}.outline-start::before,.outline-end::before,.outline-panel-inactive,.outline-panel-inactive::before,.outline-panel-inactive::after{border-width:var(--_outline-width)}:hover .outline{border-color:var(--_hover-outline-color);color:var(--_hover-outline-color)}:hover .outline-start::before,:hover .outline-end::before,:hover .outline-panel-inactive,:hover .outline-panel-inactive::before,:hover .outline-panel-inactive::after{border-width:var(--_hover-outline-width)}.focused .outline{border-color:var(--_focus-outline-color);color:var(--_focus-outline-color)}.outline-start::after,.outline-end::after,.outline-panel-active,.outline-panel-active::before,.outline-panel-active::after{border-width:var(--_focus-outline-width)}.disabled .outline{border-color:var(--_disabled-outline-color);color:var(--_disabled-outline-color)}.disabled .outline-start,.disabled .outline-end,.disabled .outline-panel-inactive{opacity:var(--_disabled-outline-opacity)}.disabled .outline-start::before,.disabled .outline-end::before,.disabled .outline-panel-inactive,.disabled .outline-panel-inactive::before,.disabled .outline-panel-inactive::after{border-width:var(--_disabled-outline-width)}.error .outline{border-color:var(--_error-outline-color);color:var(--_error-outline-color)}.error:hover .outline{border-color:var(--_error-hover-outline-color);color:var(--_error-hover-outline-color)}.error.focused .outline{border-color:var(--_error-focus-outline-color);color:var(--_error-focus-outline-color)}.resizable .container{bottom:var(--_focus-outline-width);inset-inline-end:var(--_focus-outline-width);clip-path:inset(var(--_focus-outline-width) 0 0 var(--_focus-outline-width))}.resizable .container>*{top:var(--_focus-outline-width);inset-inline-start:var(--_focus-outline-width)}.resizable .container:dir(rtl){clip-path:inset(var(--_focus-outline-width) var(--_focus-outline-width) 0 0)}}@layer hcm{@media(forced-colors: active){.disabled .outline{border-color:GrayText;color:GrayText}.disabled :is(.outline-start,.outline-end,.outline-panel-inactive){opacity:1}}}
+`;
+Ji.styleSheet;
+// node_modules/@material/web/field/internal/shared-styles.cssresult.js
+var Yi = d`:host{display:inline-flex;resize:both}.field{display:flex;flex:1;flex-direction:column;writing-mode:horizontal-tb;max-width:100%}.container-overflow{border-start-start-radius:var(--_container-shape-start-start);border-start-end-radius:var(--_container-shape-start-end);border-end-end-radius:var(--_container-shape-end-end);border-end-start-radius:var(--_container-shape-end-start);display:flex;height:100%;position:relative}.container{align-items:center;border-radius:inherit;display:flex;flex:1;max-height:100%;min-height:100%;min-width:min-content;position:relative}.field,.container-overflow{resize:inherit}.resizable:not(.disabled) .container{resize:inherit;overflow:hidden}.disabled{pointer-events:none}slot[name=container]{border-radius:inherit}slot[name=container]::slotted(*){border-radius:inherit;inset:0;pointer-events:none;position:absolute}@layer styles{.start,.middle,.end{display:flex;box-sizing:border-box;height:100%;position:relative}.start{color:var(--_leading-content-color)}.end{color:var(--_trailing-content-color)}.start,.end{align-items:center;justify-content:center}.with-start .start{margin-inline:var(--_with-leading-content-leading-space) var(--_content-space)}.with-end .end{margin-inline:var(--_content-space) var(--_with-trailing-content-trailing-space)}.middle{align-items:stretch;align-self:baseline;flex:1}.content{color:var(--_content-color);display:flex;flex:1;opacity:0;transition:opacity 83ms cubic-bezier(0.2, 0, 0, 1)}.no-label .content,.focused .content,.populated .content{opacity:1;transition-delay:67ms}:is(.disabled,.disable-transitions) .content{transition:none}.content ::slotted(*){all:unset;color:currentColor;font-family:var(--_content-font);font-size:var(--_content-size);line-height:var(--_content-line-height);font-weight:var(--_content-weight);width:100%;overflow-wrap:revert;white-space:revert}.content ::slotted(:not(textarea)){padding-top:var(--_top-space);padding-bottom:var(--_bottom-space)}.content ::slotted(textarea){margin-top:var(--_top-space);margin-bottom:var(--_bottom-space)}:hover .content{color:var(--_hover-content-color)}:hover .start{color:var(--_hover-leading-content-color)}:hover .end{color:var(--_hover-trailing-content-color)}.focused .content{color:var(--_focus-content-color)}.focused .start{color:var(--_focus-leading-content-color)}.focused .end{color:var(--_focus-trailing-content-color)}.disabled .content{color:var(--_disabled-content-color)}.disabled.no-label .content,.disabled.focused .content,.disabled.populated .content{opacity:var(--_disabled-content-opacity)}.disabled .start{color:var(--_disabled-leading-content-color);opacity:var(--_disabled-leading-content-opacity)}.disabled .end{color:var(--_disabled-trailing-content-color);opacity:var(--_disabled-trailing-content-opacity)}.error .content{color:var(--_error-content-color)}.error .start{color:var(--_error-leading-content-color)}.error .end{color:var(--_error-trailing-content-color)}.error:hover .content{color:var(--_error-hover-content-color)}.error:hover .start{color:var(--_error-hover-leading-content-color)}.error:hover .end{color:var(--_error-hover-trailing-content-color)}.error.focused .content{color:var(--_error-focus-content-color)}.error.focused .start{color:var(--_error-focus-leading-content-color)}.error.focused .end{color:var(--_error-focus-trailing-content-color)}}@layer hcm{@media(forced-colors: active){.disabled :is(.start,.content,.end){color:GrayText;opacity:1}}}@layer styles{.label{box-sizing:border-box;color:var(--_label-text-color);overflow:hidden;max-width:100%;text-overflow:ellipsis;white-space:nowrap;z-index:1;font-family:var(--_label-text-font);font-size:var(--_label-text-size);line-height:var(--_label-text-line-height);font-weight:var(--_label-text-weight);width:min-content}.label-wrapper{inset:0;pointer-events:none;position:absolute}.label.resting{position:absolute;top:var(--_top-space)}.label.floating{font-size:var(--_label-text-populated-size);line-height:var(--_label-text-populated-line-height);transform-origin:top left}.label.hidden{opacity:0}.no-label .label{display:none}.label-wrapper{inset:0;position:absolute;text-align:initial}:hover .label{color:var(--_hover-label-text-color)}.focused .label{color:var(--_focus-label-text-color)}.disabled .label{color:var(--_disabled-label-text-color)}.disabled .label:not(.hidden){opacity:var(--_disabled-label-text-opacity)}.error .label{color:var(--_error-label-text-color)}.error:hover .label{color:var(--_error-hover-label-text-color)}.error.focused .label{color:var(--_error-focus-label-text-color)}}@layer hcm{@media(forced-colors: active){.disabled .label:not(.hidden){color:GrayText;opacity:1}}}@layer styles{.supporting-text{color:var(--_supporting-text-color);display:flex;font-family:var(--_supporting-text-font);font-size:var(--_supporting-text-size);line-height:var(--_supporting-text-line-height);font-weight:var(--_supporting-text-weight);gap:16px;justify-content:space-between;padding-inline-start:var(--_supporting-text-leading-space);padding-inline-end:var(--_supporting-text-trailing-space);padding-top:var(--_supporting-text-top-space)}.supporting-text :nth-child(2){flex-shrink:0}:hover .supporting-text{color:var(--_hover-supporting-text-color)}.focus .supporting-text{color:var(--_focus-supporting-text-color)}.disabled .supporting-text{color:var(--_disabled-supporting-text-color);opacity:var(--_disabled-supporting-text-opacity)}.error .supporting-text{color:var(--_error-supporting-text-color)}.error:hover .supporting-text{color:var(--_error-hover-supporting-text-color)}.error.focus .supporting-text{color:var(--_error-focus-supporting-text-color)}}@layer hcm{@media(forced-colors: active){.disabled .supporting-text{color:GrayText;opacity:1}}}
+`;
+Yi.styleSheet;
+// node_modules/@material/web/field/outlined-field.js
+var Xi = class extends qi {};
+Xi.styles = [Yi, Ji], Xi = b([x("md-outlined-field")], Xi);
+// node_modules/@material/web/labs/behaviors/constraint-validation.js
+var Zi = Symbol("createValidator"), Qi = Symbol("getValidityAnchor"), $i = Symbol("privateValidator"), ea = Symbol("privateSyncValidity"), ta = Symbol("privateCustomValidationMessage");
+function na(e) {
+	var t;
+	class n extends e {
+		constructor() {
+			super(...arguments), this[t] = "";
+		}
+		get validity() {
+			return this[ea](), this[k].validity;
+		}
+		get validationMessage() {
+			return this[ea](), this[k].validationMessage;
+		}
+		get willValidate() {
+			return this[ea](), this[k].willValidate;
+		}
+		checkValidity() {
+			return this[ea](), this[k].checkValidity();
+		}
+		reportValidity() {
+			return this[ea](), this[k].reportValidity();
+		}
+		setCustomValidity(e) {
+			this[ta] = e, this[ea]();
+		}
+		requestUpdate(e, t, n) {
+			super.requestUpdate(e, t, n), this[ea]();
+		}
+		firstUpdated(e) {
+			super.firstUpdated(e), this[ea]();
+		}
+		[(t = ta, ea)]() {
+			this[$i] || (this[$i] = this[Zi]());
+			let { validity: e, validationMessage: t } = this[$i].getValidity(), n = !!this[ta], r = this[ta] || t;
+			this[k].setValidity({
+				...e,
+				customError: n
+			}, r, this[Qi]() ?? void 0);
+		}
+		[Zi]() {
+			throw Error("Implement [createValidator]");
+		}
+		[Qi]() {
+			throw Error("Implement [getValidityAnchor]");
+		}
+	}
+	return n;
+}
+// node_modules/@material/web/labs/behaviors/on-report-validity.js
+var ra = Symbol("onReportValidity"), ia = Symbol("privateCleanupFormListeners"), aa = Symbol("privateDoNotReportInvalid"), oa = Symbol("privateIsSelfReportingValidity"), sa = Symbol("privateCallOnReportValidity");
+function ca(e) {
+	var t, n, r;
+	class i extends e {
+		constructor(...e) {
+			super(...e), this[t] = new AbortController(), this[n] = !1, this[r] = !1, this.addEventListener("invalid", (e) => {
+				!this[aa] && e.isTrusted && this.addEventListener("invalid", () => {
+					this[sa](e);
+				}, { once: !0 });
+			}, { capture: !0 });
+		}
+		checkValidity() {
+			this[aa] = !0;
+			let e = super.checkValidity();
+			return this[aa] = !1, e;
+		}
+		reportValidity() {
+			this[oa] = !0;
+			let e = super.reportValidity();
+			return e && this[sa](null), this[oa] = !1, e;
+		}
+		[(t = ia, n = aa, r = oa, sa)](e) {
+			let t = e?.defaultPrevented;
+			t || (this[ra](e), !t && e?.defaultPrevented && (this[oa] || fa(this[k].form, this)) && this.focus());
+		}
+		[ra](e) {
+			throw Error("Implement [onReportValidity]");
+		}
+		formAssociatedCallback(e) {
+			super.formAssociatedCallback && super.formAssociatedCallback(e), this[ia].abort(), e && (this[ia] = new AbortController(), la(this, e, () => {
+				this[sa](null);
+			}, this[ia].signal));
+		}
+	}
+	return i;
+}
+function la(e, t, n, r) {
+	let i = da(t), a = !1, o, s = !1;
+	i.addEventListener("before", () => {
+		s = !0, o = new AbortController(), a = !1, e.addEventListener("invalid", () => {
+			a = !0;
+		}, { signal: o.signal });
+	}, { signal: r }), i.addEventListener("after", () => {
+		s = !1, o?.abort(), a || n();
+	}, { signal: r }), t.addEventListener("submit", () => {
+		s || n();
+	}, { signal: r });
+}
+var ua = /* @__PURE__ */ new WeakMap();
+function da(e) {
+	if (!ua.has(e)) {
+		let t = new EventTarget();
+		ua.set(e, t);
+		for (let n of ["reportValidity", "requestSubmit"]) {
+			let r = e[n];
+			e[n] = function() {
+				t.dispatchEvent(new Event("before"));
+				let e = Reflect.apply(r, this, arguments);
+				return t.dispatchEvent(new Event("after")), e;
+			};
+		}
+	}
+	return ua.get(e);
+}
+function fa(e, t) {
+	if (!e) return !0;
+	let n;
+	for (let t of e.elements) if (t.matches(":invalid")) {
+		n = t;
+		break;
+	}
+	return n === t;
+}
+// node_modules/@material/web/labs/behaviors/validators/validator.js
+var pa = class {
+	constructor(e) {
+		this.getCurrentState = e, this.currentValidity = {
+			validity: {},
+			validationMessage: ""
+		};
+	}
+	getValidity() {
+		let e = this.getCurrentState();
+		if (this.prevState && this.equals(this.prevState, e)) return this.currentValidity;
+		let { validity: t, validationMessage: n } = this.computeValidity(e);
+		return this.prevState = this.copy(e), this.currentValidity = {
+			validationMessage: n,
+			validity: {
+				badInput: t.badInput,
+				customError: t.customError,
+				patternMismatch: t.patternMismatch,
+				rangeOverflow: t.rangeOverflow,
+				rangeUnderflow: t.rangeUnderflow,
+				stepMismatch: t.stepMismatch,
+				tooLong: t.tooLong,
+				tooShort: t.tooShort,
+				typeMismatch: t.typeMismatch,
+				valueMissing: t.valueMissing
+			}
+		}, this.currentValidity;
+	}
+}, ma = class extends pa {
+	computeValidity(e) {
+		return this.selectControl ||= document.createElement("select"), Ze(h`<option value=${e.value}></option>`, this.selectControl), this.selectControl.value = e.value, this.selectControl.required = e.required, {
+			validity: this.selectControl.validity,
+			validationMessage: this.selectControl.validationMessage
+		};
+	}
+	equals(e, t) {
+		return e.value === t.value && e.required === t.required;
+	}
+	copy({ value: e, required: t }) {
+		return {
+			value: e,
+			required: t
+		};
+	}
+};
+// node_modules/@material/web/select/internal/shared.js
+function ha(e) {
+	let t = [];
+	for (let n = 0; n < e.length; n++) {
+		let r = e[n];
+		r.selected && t.push([r, n]);
+	}
+	return t;
+}
+// node_modules/@material/web/select/internal/select.js
+var ga, _a = Symbol("value"), va = Ht(ca(na(tn(Qt(v))))), Z = class extends va {
+	get value() {
+		return this[_a];
+	}
+	set value(e) {
+		this.lastUserSetValue = e, this.select(e);
+	}
+	get options() {
+		return this.menu?.items ?? [];
+	}
+	get selectedIndex() {
+		let [e, t] = (this.getSelectedOptions() ?? [])[0] ?? [];
+		return t ?? -1;
+	}
+	set selectedIndex(e) {
+		this.lastUserSetSelectedIndex = e, this.selectIndex(e);
+	}
+	get selectedOptions() {
+		return (this.getSelectedOptions() ?? []).map(([e]) => e);
+	}
+	get hasError() {
+		return this.error || this.nativeError;
+	}
+	constructor() {
+		super(), this.quick = !1, this.required = !1, this.errorText = "", this.label = "", this.noAsterisk = !1, this.supportingText = "", this.error = !1, this.menuPositioning = "popover", this.clampMenuWidth = !1, this.typeaheadDelay = 200, this.hasLeadingIcon = !1, this.displayText = "", this.menuAlign = "start", this[ga] = "", this.lastUserSetValue = null, this.lastUserSetSelectedIndex = null, this.lastSelectedOption = null, this.lastSelectedOptionRecords = [], this.nativeError = !1, this.nativeErrorText = "", this.focused = !1, this.open = !1, this.defaultFocus = M.NONE, this.prevOpen = this.open, this.selectWidth = 0, this.addEventListener("focus", this.handleFocus.bind(this)), this.addEventListener("blur", this.handleBlur.bind(this));
+	}
+	select(e) {
+		let t = this.options.find((t) => t.value === e);
+		t && this.selectItem(t);
+	}
+	selectIndex(e) {
+		let t = this.options[e];
+		t && this.selectItem(t);
+	}
+	reset() {
+		for (let e of this.options) e.selected = e.hasAttribute("selected");
+		this.updateValueAndDisplayText(), this.nativeError = !1, this.nativeErrorText = "";
+	}
+	showPicker() {
+		this.open = !0;
+	}
+	[(ga = _a, ra)](e) {
+		e?.preventDefault();
+		let t = this.getErrorText();
+		this.nativeError = !!e, this.nativeErrorText = this.validationMessage, t === this.getErrorText() && this.field?.reannounceError();
+	}
+	update(e) {
+		if (this.hasUpdated || this.initUserSelection(), this.prevOpen !== this.open && this.open) {
+			let e = this.getBoundingClientRect();
+			this.selectWidth = e.width;
+		}
+		this.prevOpen = this.open, super.update(e);
+	}
+	render() {
+		return h`
+      <span
+        class="select ${E(this.getRenderClasses())}"
+        @focusout=${this.handleFocusout}>
+        ${this.renderField()} ${this.renderMenu()}
+      </span>
+    `;
+	}
+	async firstUpdated(e) {
+		await this.menu?.updateComplete, this.lastSelectedOptionRecords.length || this.initUserSelection(), !this.lastSelectedOptionRecords.length && !this.options.length && setTimeout(() => {
+			this.updateValueAndDisplayText();
+		}), super.firstUpdated(e);
+	}
+	getRenderClasses() {
+		return {
+			disabled: this.disabled,
+			error: this.error,
+			open: this.open
+		};
+	}
+	renderField() {
+		let e = this.ariaLabel || this.label;
+		return It`
+      <${this.fieldTag}
+          aria-haspopup="listbox"
+          role="combobox"
+          part="field"
+          id="field"
+          tabindex=${this.disabled ? "-1" : "0"}
+          aria-label=${e || _}
+          aria-describedby="description"
+          aria-expanded=${this.open ? "true" : "false"}
+          aria-controls="listbox"
+          class="field"
+          label=${this.label}
+          ?no-asterisk=${this.noAsterisk}
+          .focused=${this.focused || this.open}
+          .populated=${!!this.displayText}
+          .disabled=${this.disabled}
+          .required=${this.required}
+          .error=${this.hasError}
+          ?has-start=${this.hasLeadingIcon}
+          has-end
+          supporting-text=${this.supportingText}
+          error-text=${this.getErrorText()}
+          @keydown=${this.handleKeydown}
+          @click=${this.handleClick}>
+         ${this.renderFieldContent()}
+         <div id="description" slot="aria-describedby"></div>
+      </${this.fieldTag}>`;
+	}
+	renderFieldContent() {
+		return [
+			this.renderLeadingIcon(),
+			this.renderLabel(),
+			this.renderTrailingIcon()
+		];
+	}
+	renderLeadingIcon() {
+		return h`
+      <span class="icon leading" slot="start">
+        <slot name="leading-icon" @slotchange=${this.handleIconChange}></slot>
+      </span>
+    `;
+	}
+	renderTrailingIcon() {
+		return h`
+      <span class="icon trailing" slot="end">
+        <slot name="trailing-icon" @slotchange=${this.handleIconChange}>
+          <svg height="5" viewBox="7 10 10 5" focusable="false">
+            <polygon
+              class="down"
+              stroke="none"
+              fill-rule="evenodd"
+              points="7 10 12 15 17 10"></polygon>
+            <polygon
+              class="up"
+              stroke="none"
+              fill-rule="evenodd"
+              points="7 15 12 10 17 15"></polygon>
+          </svg>
+        </slot>
+      </span>
+    `;
+	}
+	renderLabel() {
+		return h`<div id="label">${this.displayText || h`&nbsp;`}</div>`;
+	}
+	renderMenu() {
+		let e = this.label || this.ariaLabel;
+		return h`<div class="menu-wrapper">
+      <md-menu
+        id="listbox"
+        .defaultFocus=${this.defaultFocus}
+        role="listbox"
+        tabindex="-1"
+        aria-label=${e || _}
+        stay-open-on-focusout
+        part="menu"
+        exportparts="focus-ring: menu-focus-ring"
+        anchor="field"
+        style=${pn({
+			"--__menu-min-width": `${this.selectWidth}px`,
+			"--__menu-max-width": this.clampMenuWidth ? `${this.selectWidth}px` : void 0
+		})}
+        no-navigation-wrap
+        .open=${this.open}
+        .quick=${this.quick}
+        .positioning=${this.menuPositioning}
+        .typeaheadDelay=${this.typeaheadDelay}
+        .anchorCorner=${this.menuAlign === "start" ? "end-start" : "end-end"}
+        .menuCorner=${this.menuAlign === "start" ? "start-start" : "start-end"}
+        @opening=${this.handleOpening}
+        @opened=${this.redispatchEvent}
+        @closing=${this.redispatchEvent}
+        @closed=${this.handleClosed}
+        @close-menu=${this.handleCloseMenu}
+        @request-selection=${this.handleRequestSelection}
+        @request-deselection=${this.handleRequestDeselection}>
+        ${this.renderMenuContent()}
+      </md-menu>
+    </div>`;
+	}
+	renderMenuContent() {
+		return h`<slot></slot>`;
+	}
+	handleKeydown(e) {
+		if (this.open || this.disabled || !this.menu) return;
+		let t = this.menu.typeaheadController, n = e.code === "Space" || e.code === "ArrowDown" || e.code === "ArrowUp" || e.code === "End" || e.code === "Home" || e.code === "Enter";
+		if (!t.isTypingAhead && n) switch (e.preventDefault(), this.open = !0, e.code) {
+			case "Space":
+			case "ArrowDown":
+			case "Enter":
+				this.defaultFocus = M.NONE;
+				break;
+			case "End":
+				this.defaultFocus = M.LAST_ITEM;
+				break;
+			case "ArrowUp":
+			case "Home": this.defaultFocus = M.FIRST_ITEM;
+		}
+		else if (e.key.length === 1) {
+			t.onKeydown(e), e.preventDefault();
+			let { lastActiveRecord: n } = t;
+			if (!n) return;
+			this.labelEl?.setAttribute?.("aria-live", "polite"), this.selectItem(n[N.ITEM]) && this.dispatchInteractionEvents();
+		}
+	}
+	handleClick() {
+		this.open = !this.open;
+	}
+	handleFocus() {
+		this.focused = !0;
+	}
+	handleBlur() {
+		this.focused = !1;
+	}
+	handleFocusout(e) {
+		e.relatedTarget && Mn(e.relatedTarget, this) || (this.open = !1);
+	}
+	getSelectedOptions() {
+		if (!this.menu) return this.lastSelectedOptionRecords = [], null;
+		let e = this.menu.items;
+		return this.lastSelectedOptionRecords = ha(e), this.lastSelectedOptionRecords;
+	}
+	async getUpdateComplete() {
+		return await this.menu?.updateComplete, super.getUpdateComplete();
+	}
+	updateValueAndDisplayText() {
+		let e = this.getSelectedOptions() ?? [], t = !1;
+		if (e.length) {
+			let [n] = e[0];
+			t = this.lastSelectedOption !== n, this.lastSelectedOption = n, this[_a] = n.value, this.displayText = n.displayText;
+		} else t = this.lastSelectedOption !== null, this.lastSelectedOption = null, this[_a] = "", this.displayText = "";
+		return t;
+	}
+	async handleOpening(e) {
+		if (this.labelEl?.removeAttribute?.("aria-live"), this.redispatchEvent(e), this.defaultFocus !== M.NONE) return;
+		let t = this.menu.items, n = gn(t)?.item, [r] = this.lastSelectedOptionRecords[0] ?? [null];
+		n && n !== r && (n.tabIndex = -1), r ??= t[0], r && (r.tabIndex = 0, r.focus());
+	}
+	redispatchEvent(e) {
+		Qn(this, e);
+	}
+	handleClosed(e) {
+		this.open = !1, this.redispatchEvent(e);
+	}
+	handleCloseMenu(e) {
+		let t = e.detail.reason, n = e.detail.itemPath[0];
+		this.open = !1;
+		let r = !1;
+		t.kind === "click-selection" || t.kind === "keydown" && jn(t.key) ? r = this.selectItem(n) : (n.tabIndex = -1, n.blur()), r && this.dispatchInteractionEvents();
+	}
+	selectItem(e) {
+		return (this.getSelectedOptions() ?? []).forEach(([t]) => {
+			e !== t && (t.selected = !1, t.tabIndex = -1);
+		}), e.selected = !0, e.tabIndex = 0, this.updateValueAndDisplayText();
+	}
+	handleRequestSelection(e) {
+		let t = e.target;
+		this.lastSelectedOptionRecords.some(([e]) => e === t) || this.selectItem(t);
+	}
+	handleRequestDeselection(e) {
+		let t = e.target;
+		this.lastSelectedOptionRecords.some(([e]) => e === t) && this.updateValueAndDisplayText();
+	}
+	initUserSelection() {
+		this.lastUserSetValue && !this.lastSelectedOptionRecords.length ? this.select(this.lastUserSetValue) : this.lastUserSetSelectedIndex !== null && !this.lastSelectedOptionRecords.length ? this.selectIndex(this.lastUserSetSelectedIndex) : this.updateValueAndDisplayText();
+	}
+	handleIconChange() {
+		this.hasLeadingIcon = this.leadingIcons.length > 0;
+	}
+	dispatchInteractionEvents() {
+		this.dispatchEvent(new Event("input", {
+			bubbles: !0,
+			composed: !0
+		})), this.dispatchEvent(new Event("change", { bubbles: !0 }));
+	}
+	getErrorText() {
+		return this.error ? this.errorText : this.nativeErrorText;
+	}
+	[$t]() {
+		return this.value;
+	}
+	formResetCallback() {
+		this.reset();
+	}
+	formStateRestoreCallback(e) {
+		this.value = e;
+	}
+	click() {
+		this.field?.click();
+	}
+	[Zi]() {
+		return new ma(() => this);
+	}
+	[Qi]() {
+		return this.field;
+	}
+};
+Z.shadowRootOptions = {
+	...v.shadowRootOptions,
+	delegatesFocus: !0
+}, b([S({ type: Boolean })], Z.prototype, "quick", void 0), b([S({ type: Boolean })], Z.prototype, "required", void 0), b([S({
+	type: String,
+	attribute: "error-text"
+})], Z.prototype, "errorText", void 0), b([S()], Z.prototype, "label", void 0), b([S({
+	type: Boolean,
+	attribute: "no-asterisk"
+})], Z.prototype, "noAsterisk", void 0), b([S({
+	type: String,
+	attribute: "supporting-text"
+})], Z.prototype, "supportingText", void 0), b([S({
+	type: Boolean,
+	reflect: !0
+})], Z.prototype, "error", void 0), b([S({ attribute: "menu-positioning" })], Z.prototype, "menuPositioning", void 0), b([S({
+	type: Boolean,
+	attribute: "clamp-menu-width"
+})], Z.prototype, "clampMenuWidth", void 0), b([S({
+	type: Number,
+	attribute: "typeahead-delay"
+})], Z.prototype, "typeaheadDelay", void 0), b([S({
+	type: Boolean,
+	attribute: "has-leading-icon"
+})], Z.prototype, "hasLeadingIcon", void 0), b([S({ attribute: "display-text" })], Z.prototype, "displayText", void 0), b([S({ attribute: "menu-align" })], Z.prototype, "menuAlign", void 0), b([S()], Z.prototype, "value", null), b([S({
+	type: Number,
+	attribute: "selected-index"
+})], Z.prototype, "selectedIndex", null), b([C()], Z.prototype, "nativeError", void 0), b([C()], Z.prototype, "nativeErrorText", void 0), b([C()], Z.prototype, "focused", void 0), b([C()], Z.prototype, "open", void 0), b([C()], Z.prototype, "defaultFocus", void 0), b([w(".field")], Z.prototype, "field", void 0), b([w("md-menu")], Z.prototype, "menu", void 0), b([w("#label")], Z.prototype, "labelEl", void 0), b([T({
+	slot: "leading-icon",
+	flatten: !0
+})], Z.prototype, "leadingIcons", void 0);
+// node_modules/@material/web/select/internal/outlined-select.js
+var ya = class extends Z {
+	constructor() {
+		super(...arguments), this.fieldTag = Pt`md-outlined-field`;
+	}
+}, ba = d`:host{--_text-field-disabled-input-text-color: var(--md-outlined-select-text-field-disabled-input-text-color, var(--md-sys-color-on-surface, #1d1b20));--_text-field-disabled-input-text-opacity: var(--md-outlined-select-text-field-disabled-input-text-opacity, 0.38);--_text-field-disabled-label-text-color: var(--md-outlined-select-text-field-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_text-field-disabled-label-text-opacity: var(--md-outlined-select-text-field-disabled-label-text-opacity, 0.38);--_text-field-disabled-leading-icon-color: var(--md-outlined-select-text-field-disabled-leading-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_text-field-disabled-leading-icon-opacity: var(--md-outlined-select-text-field-disabled-leading-icon-opacity, 0.38);--_text-field-disabled-outline-color: var(--md-outlined-select-text-field-disabled-outline-color, var(--md-sys-color-on-surface, #1d1b20));--_text-field-disabled-outline-opacity: var(--md-outlined-select-text-field-disabled-outline-opacity, 0.12);--_text-field-disabled-outline-width: var(--md-outlined-select-text-field-disabled-outline-width, 1px);--_text-field-disabled-supporting-text-color: var(--md-outlined-select-text-field-disabled-supporting-text-color, var(--md-sys-color-on-surface, #1d1b20));--_text-field-disabled-supporting-text-opacity: var(--md-outlined-select-text-field-disabled-supporting-text-opacity, 0.38);--_text-field-disabled-trailing-icon-color: var(--md-outlined-select-text-field-disabled-trailing-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_text-field-disabled-trailing-icon-opacity: var(--md-outlined-select-text-field-disabled-trailing-icon-opacity, 0.38);--_text-field-error-focus-input-text-color: var(--md-outlined-select-text-field-error-focus-input-text-color, var(--md-sys-color-on-surface, #1d1b20));--_text-field-error-focus-label-text-color: var(--md-outlined-select-text-field-error-focus-label-text-color, var(--md-sys-color-error, #b3261e));--_text-field-error-focus-leading-icon-color: var(--md-outlined-select-text-field-error-focus-leading-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_text-field-error-focus-outline-color: var(--md-outlined-select-text-field-error-focus-outline-color, var(--md-sys-color-error, #b3261e));--_text-field-error-focus-supporting-text-color: var(--md-outlined-select-text-field-error-focus-supporting-text-color, var(--md-sys-color-error, #b3261e));--_text-field-error-focus-trailing-icon-color: var(--md-outlined-select-text-field-error-focus-trailing-icon-color, var(--md-sys-color-error, #b3261e));--_text-field-error-hover-input-text-color: var(--md-outlined-select-text-field-error-hover-input-text-color, var(--md-sys-color-on-surface, #1d1b20));--_text-field-error-hover-label-text-color: var(--md-outlined-select-text-field-error-hover-label-text-color, var(--md-sys-color-on-error-container, #410e0b));--_text-field-error-hover-leading-icon-color: var(--md-outlined-select-text-field-error-hover-leading-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_text-field-error-hover-outline-color: var(--md-outlined-select-text-field-error-hover-outline-color, var(--md-sys-color-on-error-container, #410e0b));--_text-field-error-hover-supporting-text-color: var(--md-outlined-select-text-field-error-hover-supporting-text-color, var(--md-sys-color-error, #b3261e));--_text-field-error-hover-trailing-icon-color: var(--md-outlined-select-text-field-error-hover-trailing-icon-color, var(--md-sys-color-on-error-container, #410e0b));--_text-field-error-input-text-color: var(--md-outlined-select-text-field-error-input-text-color, var(--md-sys-color-on-surface, #1d1b20));--_text-field-error-label-text-color: var(--md-outlined-select-text-field-error-label-text-color, var(--md-sys-color-error, #b3261e));--_text-field-error-leading-icon-color: var(--md-outlined-select-text-field-error-leading-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_text-field-error-outline-color: var(--md-outlined-select-text-field-error-outline-color, var(--md-sys-color-error, #b3261e));--_text-field-error-supporting-text-color: var(--md-outlined-select-text-field-error-supporting-text-color, var(--md-sys-color-error, #b3261e));--_text-field-error-trailing-icon-color: var(--md-outlined-select-text-field-error-trailing-icon-color, var(--md-sys-color-error, #b3261e));--_text-field-focus-input-text-color: var(--md-outlined-select-text-field-focus-input-text-color, var(--md-sys-color-on-surface, #1d1b20));--_text-field-focus-label-text-color: var(--md-outlined-select-text-field-focus-label-text-color, var(--md-sys-color-primary, #6750a4));--_text-field-focus-leading-icon-color: var(--md-outlined-select-text-field-focus-leading-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_text-field-focus-outline-color: var(--md-outlined-select-text-field-focus-outline-color, var(--md-sys-color-primary, #6750a4));--_text-field-focus-outline-width: var(--md-outlined-select-text-field-focus-outline-width, 3px);--_text-field-focus-supporting-text-color: var(--md-outlined-select-text-field-focus-supporting-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_text-field-focus-trailing-icon-color: var(--md-outlined-select-text-field-focus-trailing-icon-color, var(--md-sys-color-primary, #6750a4));--_text-field-hover-input-text-color: var(--md-outlined-select-text-field-hover-input-text-color, var(--md-sys-color-on-surface, #1d1b20));--_text-field-hover-label-text-color: var(--md-outlined-select-text-field-hover-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_text-field-hover-leading-icon-color: var(--md-outlined-select-text-field-hover-leading-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_text-field-hover-outline-color: var(--md-outlined-select-text-field-hover-outline-color, var(--md-sys-color-on-surface, #1d1b20));--_text-field-hover-outline-width: var(--md-outlined-select-text-field-hover-outline-width, 1px);--_text-field-hover-supporting-text-color: var(--md-outlined-select-text-field-hover-supporting-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_text-field-hover-trailing-icon-color: var(--md-outlined-select-text-field-hover-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_text-field-input-text-color: var(--md-outlined-select-text-field-input-text-color, var(--md-sys-color-on-surface, #1d1b20));--_text-field-input-text-font: var(--md-outlined-select-text-field-input-text-font, var(--md-sys-typescale-body-large-font, var(--md-ref-typeface-plain, Roboto)));--_text-field-input-text-line-height: var(--md-outlined-select-text-field-input-text-line-height, var(--md-sys-typescale-body-large-line-height, 1.5rem));--_text-field-input-text-size: var(--md-outlined-select-text-field-input-text-size, var(--md-sys-typescale-body-large-size, 1rem));--_text-field-input-text-weight: var(--md-outlined-select-text-field-input-text-weight, var(--md-sys-typescale-body-large-weight, var(--md-ref-typeface-weight-regular, 400)));--_text-field-label-text-color: var(--md-outlined-select-text-field-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_text-field-label-text-font: var(--md-outlined-select-text-field-label-text-font, var(--md-sys-typescale-body-large-font, var(--md-ref-typeface-plain, Roboto)));--_text-field-label-text-line-height: var(--md-outlined-select-text-field-label-text-line-height, var(--md-sys-typescale-body-large-line-height, 1.5rem));--_text-field-label-text-populated-line-height: var(--md-outlined-select-text-field-label-text-populated-line-height, var(--md-sys-typescale-body-small-line-height, 1rem));--_text-field-label-text-populated-size: var(--md-outlined-select-text-field-label-text-populated-size, var(--md-sys-typescale-body-small-size, 0.75rem));--_text-field-label-text-size: var(--md-outlined-select-text-field-label-text-size, var(--md-sys-typescale-body-large-size, 1rem));--_text-field-label-text-weight: var(--md-outlined-select-text-field-label-text-weight, var(--md-sys-typescale-body-large-weight, var(--md-ref-typeface-weight-regular, 400)));--_text-field-leading-icon-color: var(--md-outlined-select-text-field-leading-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_text-field-leading-icon-size: var(--md-outlined-select-text-field-leading-icon-size, 24px);--_text-field-outline-color: var(--md-outlined-select-text-field-outline-color, var(--md-sys-color-outline, #79747e));--_text-field-outline-width: var(--md-outlined-select-text-field-outline-width, 1px);--_text-field-supporting-text-color: var(--md-outlined-select-text-field-supporting-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_text-field-supporting-text-font: var(--md-outlined-select-text-field-supporting-text-font, var(--md-sys-typescale-body-small-font, var(--md-ref-typeface-plain, Roboto)));--_text-field-supporting-text-line-height: var(--md-outlined-select-text-field-supporting-text-line-height, var(--md-sys-typescale-body-small-line-height, 1rem));--_text-field-supporting-text-size: var(--md-outlined-select-text-field-supporting-text-size, var(--md-sys-typescale-body-small-size, 0.75rem));--_text-field-supporting-text-weight: var(--md-outlined-select-text-field-supporting-text-weight, var(--md-sys-typescale-body-small-weight, var(--md-ref-typeface-weight-regular, 400)));--_text-field-trailing-icon-color: var(--md-outlined-select-text-field-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_text-field-trailing-icon-size: var(--md-outlined-select-text-field-trailing-icon-size, 24px);--_text-field-container-shape-start-start: var(--md-outlined-select-text-field-container-shape-start-start, var(--md-outlined-select-text-field-container-shape, var(--md-sys-shape-corner-extra-small, 4px)));--_text-field-container-shape-start-end: var(--md-outlined-select-text-field-container-shape-start-end, var(--md-outlined-select-text-field-container-shape, var(--md-sys-shape-corner-extra-small, 4px)));--_text-field-container-shape-end-end: var(--md-outlined-select-text-field-container-shape-end-end, var(--md-outlined-select-text-field-container-shape, var(--md-sys-shape-corner-extra-small, 4px)));--_text-field-container-shape-end-start: var(--md-outlined-select-text-field-container-shape-end-start, var(--md-outlined-select-text-field-container-shape, var(--md-sys-shape-corner-extra-small, 4px)));--md-outlined-field-container-shape-end-end: var(--_text-field-container-shape-end-end);--md-outlined-field-container-shape-end-start: var(--_text-field-container-shape-end-start);--md-outlined-field-container-shape-start-end: var(--_text-field-container-shape-start-end);--md-outlined-field-container-shape-start-start: var(--_text-field-container-shape-start-start);--md-outlined-field-content-color: var(--_text-field-input-text-color);--md-outlined-field-content-font: var(--_text-field-input-text-font);--md-outlined-field-content-line-height: var(--_text-field-input-text-line-height);--md-outlined-field-content-size: var(--_text-field-input-text-size);--md-outlined-field-content-weight: var(--_text-field-input-text-weight);--md-outlined-field-disabled-content-color: var(--_text-field-disabled-input-text-color);--md-outlined-field-disabled-content-opacity: var(--_text-field-disabled-input-text-opacity);--md-outlined-field-disabled-label-text-color: var(--_text-field-disabled-label-text-color);--md-outlined-field-disabled-label-text-opacity: var(--_text-field-disabled-label-text-opacity);--md-outlined-field-disabled-leading-content-color: var(--_text-field-disabled-leading-icon-color);--md-outlined-field-disabled-leading-content-opacity: var(--_text-field-disabled-leading-icon-opacity);--md-outlined-field-disabled-outline-color: var(--_text-field-disabled-outline-color);--md-outlined-field-disabled-outline-opacity: var(--_text-field-disabled-outline-opacity);--md-outlined-field-disabled-outline-width: var(--_text-field-disabled-outline-width);--md-outlined-field-disabled-supporting-text-color: var(--_text-field-disabled-supporting-text-color);--md-outlined-field-disabled-supporting-text-opacity: var(--_text-field-disabled-supporting-text-opacity);--md-outlined-field-disabled-trailing-content-color: var(--_text-field-disabled-trailing-icon-color);--md-outlined-field-disabled-trailing-content-opacity: var(--_text-field-disabled-trailing-icon-opacity);--md-outlined-field-error-content-color: var(--_text-field-error-input-text-color);--md-outlined-field-error-focus-content-color: var(--_text-field-error-focus-input-text-color);--md-outlined-field-error-focus-label-text-color: var(--_text-field-error-focus-label-text-color);--md-outlined-field-error-focus-leading-content-color: var(--_text-field-error-focus-leading-icon-color);--md-outlined-field-error-focus-outline-color: var(--_text-field-error-focus-outline-color);--md-outlined-field-error-focus-supporting-text-color: var(--_text-field-error-focus-supporting-text-color);--md-outlined-field-error-focus-trailing-content-color: var(--_text-field-error-focus-trailing-icon-color);--md-outlined-field-error-hover-content-color: var(--_text-field-error-hover-input-text-color);--md-outlined-field-error-hover-label-text-color: var(--_text-field-error-hover-label-text-color);--md-outlined-field-error-hover-leading-content-color: var(--_text-field-error-hover-leading-icon-color);--md-outlined-field-error-hover-outline-color: var(--_text-field-error-hover-outline-color);--md-outlined-field-error-hover-supporting-text-color: var(--_text-field-error-hover-supporting-text-color);--md-outlined-field-error-hover-trailing-content-color: var(--_text-field-error-hover-trailing-icon-color);--md-outlined-field-error-label-text-color: var(--_text-field-error-label-text-color);--md-outlined-field-error-leading-content-color: var(--_text-field-error-leading-icon-color);--md-outlined-field-error-outline-color: var(--_text-field-error-outline-color);--md-outlined-field-error-supporting-text-color: var(--_text-field-error-supporting-text-color);--md-outlined-field-error-trailing-content-color: var(--_text-field-error-trailing-icon-color);--md-outlined-field-focus-content-color: var(--_text-field-focus-input-text-color);--md-outlined-field-focus-label-text-color: var(--_text-field-focus-label-text-color);--md-outlined-field-focus-leading-content-color: var(--_text-field-focus-leading-icon-color);--md-outlined-field-focus-outline-color: var(--_text-field-focus-outline-color);--md-outlined-field-focus-outline-width: var(--_text-field-focus-outline-width);--md-outlined-field-focus-supporting-text-color: var(--_text-field-focus-supporting-text-color);--md-outlined-field-focus-trailing-content-color: var(--_text-field-focus-trailing-icon-color);--md-outlined-field-hover-content-color: var(--_text-field-hover-input-text-color);--md-outlined-field-hover-label-text-color: var(--_text-field-hover-label-text-color);--md-outlined-field-hover-leading-content-color: var(--_text-field-hover-leading-icon-color);--md-outlined-field-hover-outline-color: var(--_text-field-hover-outline-color);--md-outlined-field-hover-outline-width: var(--_text-field-hover-outline-width);--md-outlined-field-hover-supporting-text-color: var(--_text-field-hover-supporting-text-color);--md-outlined-field-hover-trailing-content-color: var(--_text-field-hover-trailing-icon-color);--md-outlined-field-label-text-color: var(--_text-field-label-text-color);--md-outlined-field-label-text-font: var(--_text-field-label-text-font);--md-outlined-field-label-text-line-height: var(--_text-field-label-text-line-height);--md-outlined-field-label-text-populated-line-height: var(--_text-field-label-text-populated-line-height);--md-outlined-field-label-text-populated-size: var(--_text-field-label-text-populated-size);--md-outlined-field-label-text-size: var(--_text-field-label-text-size);--md-outlined-field-label-text-weight: var(--_text-field-label-text-weight);--md-outlined-field-leading-content-color: var(--_text-field-leading-icon-color);--md-outlined-field-outline-color: var(--_text-field-outline-color);--md-outlined-field-outline-width: var(--_text-field-outline-width);--md-outlined-field-supporting-text-color: var(--_text-field-supporting-text-color);--md-outlined-field-supporting-text-font: var(--_text-field-supporting-text-font);--md-outlined-field-supporting-text-line-height: var(--_text-field-supporting-text-line-height);--md-outlined-field-supporting-text-size: var(--_text-field-supporting-text-size);--md-outlined-field-supporting-text-weight: var(--_text-field-supporting-text-weight);--md-outlined-field-trailing-content-color: var(--_text-field-trailing-icon-color)}[has-start] .icon.leading{font-size:var(--_text-field-leading-icon-size);height:var(--_text-field-leading-icon-size);width:var(--_text-field-leading-icon-size)}.icon.trailing{font-size:var(--_text-field-trailing-icon-size);height:var(--_text-field-trailing-icon-size);width:var(--_text-field-trailing-icon-size)}
+`;
+ba.styleSheet;
+// node_modules/@material/web/select/internal/shared-styles.cssresult.js
+var xa = d`:host{color:unset;min-width:210px;display:flex}.field{cursor:default;outline:none}.select{position:relative;flex-direction:column}.icon.trailing svg,.icon ::slotted(*){fill:currentColor}.icon ::slotted(*){width:inherit;height:inherit;font-size:inherit}.icon slot{display:flex;height:100%;width:100%;align-items:center;justify-content:center}.icon.trailing :is(.up,.down){opacity:0;transition:opacity 75ms linear 75ms}.select:not(.open) .down,.select.open .up{opacity:1}.field,.select,md-menu{min-width:inherit;width:inherit;max-width:inherit;display:flex}md-menu{min-width:var(--__menu-min-width);max-width:var(--__menu-max-width, inherit)}.menu-wrapper{width:0px;height:0px;max-width:inherit}md-menu ::slotted(:not[disabled]){cursor:pointer}.field,.select{width:100%}:host{display:inline-flex}:host([disabled]){pointer-events:none}
+`;
+xa.styleSheet;
+// node_modules/@material/web/select/outlined-select.js
+var Sa = class extends ya {};
+Sa.styles = [xa, ba], Sa = b([x("md-outlined-select")], Sa);
+// node_modules/@material/web/select/internal/selectoption/selectOptionController.js
+function Ca() {
+	return new Event("request-selection", {
+		bubbles: !0,
+		composed: !0
+	});
+}
+function wa() {
+	return new Event("request-deselection", {
+		bubbles: !0,
+		composed: !0
+	});
+}
+var Ta = class {
+	get role() {
+		return this.menuItemController.role;
+	}
+	get typeaheadText() {
+		return this.menuItemController.typeaheadText;
+	}
+	setTypeaheadText(e) {
+		this.menuItemController.setTypeaheadText(e);
+	}
+	get displayText() {
+		return this.internalDisplayText === null ? this.menuItemController.typeaheadText : this.internalDisplayText;
+	}
+	setDisplayText(e) {
+		this.internalDisplayText = e;
+	}
+	constructor(e, t) {
+		this.host = e, this.internalDisplayText = null, this.firstUpdate = !0, this.onClick = () => {
+			this.menuItemController.onClick();
+		}, this.onKeydown = (e) => {
+			this.menuItemController.onKeydown(e);
+		}, this.lastSelected = this.host.selected, this.menuItemController = new Gn(e, t), e.addController(this);
+	}
+	hostUpdate() {
+		this.lastSelected !== this.host.selected && (this.host.ariaSelected = this.host.selected ? "true" : "false");
+	}
+	hostUpdated() {
+		this.lastSelected !== this.host.selected && !this.firstUpdate && (this.host.selected ? this.host.dispatchEvent(Ca()) : this.host.dispatchEvent(wa())), this.lastSelected = this.host.selected, this.firstUpdate = !1;
+	}
+}, Ea = Ht(v), Q = class extends Ea {
+	constructor() {
+		super(...arguments), this.disabled = !1, this.isMenuItem = !0, this.selected = !1, this.value = "", this.type = "option", this.selectOptionController = new Ta(this, {
+			getHeadlineElements: () => this.headlineElements,
+			getSupportingTextElements: () => this.supportingTextElements,
+			getDefaultElements: () => this.defaultElements,
+			getInteractiveElement: () => this.listItemRoot
+		});
+	}
+	get typeaheadText() {
+		return this.selectOptionController.typeaheadText;
+	}
+	set typeaheadText(e) {
+		this.selectOptionController.setTypeaheadText(e);
+	}
+	get displayText() {
+		return this.selectOptionController.displayText;
+	}
+	set displayText(e) {
+		this.selectOptionController.setDisplayText(e);
+	}
+	render() {
+		return this.renderListItem(h`
+      <md-item>
+        <div slot="container">
+          ${this.renderRipple()} ${this.renderFocusRing()}
+        </div>
+        <slot name="start" slot="start"></slot>
+        <slot name="end" slot="end"></slot>
+        ${this.renderBody()}
+      </md-item>
+    `);
+	}
+	renderListItem(e) {
+		return h`
+      <li
+        id="item"
+        tabindex=${this.disabled ? -1 : 0}
+        role=${this.selectOptionController.role}
+        aria-label=${this.ariaLabel || _}
+        aria-selected=${this.ariaSelected || _}
+        aria-checked=${this.ariaChecked || _}
+        aria-expanded=${this.ariaExpanded || _}
+        aria-haspopup=${this.ariaHasPopup || _}
+        class="list-item ${E(this.getRenderClasses())}"
+        @click=${this.selectOptionController.onClick}
+        @keydown=${this.selectOptionController.onKeydown}
+        >${e}</li
+      >
+    `;
+	}
+	renderRipple() {
+		return h` <md-ripple
+      part="ripple"
+      for="item"
+      ?disabled=${this.disabled}></md-ripple>`;
+	}
+	renderFocusRing() {
+		return h` <md-focus-ring
+      part="focus-ring"
+      for="item"
+      inward></md-focus-ring>`;
+	}
+	getRenderClasses() {
+		return {
+			disabled: this.disabled,
+			selected: this.selected
+		};
+	}
+	renderBody() {
+		return h`
+      <slot></slot>
+      <slot name="overline" slot="overline"></slot>
+      <slot name="headline" slot="headline"></slot>
+      <slot name="supporting-text" slot="supporting-text"></slot>
+      <slot
+        name="trailing-supporting-text"
+        slot="trailing-supporting-text"></slot>
+    `;
+	}
+	focus() {
+		this.listItemRoot?.focus();
+	}
+};
+Q.shadowRootOptions = {
+	...v.shadowRootOptions,
+	delegatesFocus: !0
+}, b([S({
+	type: Boolean,
+	reflect: !0
+})], Q.prototype, "disabled", void 0), b([S({
+	type: Boolean,
+	attribute: "md-menu-item",
+	reflect: !0
+})], Q.prototype, "isMenuItem", void 0), b([S({ type: Boolean })], Q.prototype, "selected", void 0), b([S()], Q.prototype, "value", void 0), b([w(".list-item")], Q.prototype, "listItemRoot", void 0), b([T({ slot: "headline" })], Q.prototype, "headlineElements", void 0), b([T({ slot: "supporting-text" })], Q.prototype, "supportingTextElements", void 0), b([ct({ slot: "" })], Q.prototype, "defaultElements", void 0), b([S({ attribute: "typeahead-text" })], Q.prototype, "typeaheadText", null), b([S({ attribute: "display-text" })], Q.prototype, "displayText", null);
+// node_modules/@material/web/select/select-option.js
+var Da = class extends Q {};
+Da.styles = [qn], Da = b([x("md-select-option")], Da);
 // src/views/pains.ts
-var Li = "all", Ri = class extends K {
+var Oa = "all", ka = "all", Aa = {
+	open: {
+		label: "Open",
+		icon: "circle"
+	},
+	in_progress: {
+		label: "In progress",
+		icon: "construction"
+	},
+	fixed: {
+		label: "Fixed",
+		icon: "build"
+	},
+	verified: {
+		label: "Verified",
+		icon: "task-alt"
+	}
+}, ja = class extends H {
 	constructor(...e) {
-		super(...e), this.filter = Li;
+		super(...e), this.filter = Oa, this.status = ka, this.why = {}, this.statuses = null;
 	}
 	static {
 		this.properties = {
-			...K.properties,
-			filter: { state: !0 }
+			...H.properties,
+			filter: { state: !0 },
+			status: { state: !0 },
+			why: { state: !0 },
+			statuses: { state: !0 }
 		};
 	}
 	setFilter(e) {
-		this.filter = Li = e;
+		this.filter = Oa = e;
+	}
+	setStatus(e) {
+		this.status = ka = e;
+	}
+	statusOf(e) {
+		return (this.statuses || this.data.pain_status || {})[e] || { status: "open" };
+	}
+	async changeStatus(e, t) {
+		try {
+			let n = await fetch(`/api/pains/${e.id}/status`, {
+				method: "PUT",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ status: t })
+			}), r = await n.json().catch(() => ({}));
+			if (!n.ok) throw Error(r.detail || `Something went wrong on the server (${n.status}). Try again`);
+			this.statuses = r.pain_status, this.data.pain_status = r.pain_status, window.uxaUI?.snackbar(`Marked as ${Aa[t].label.toLowerCase()}`);
+		} catch (e) {
+			J("Could not change the status", e);
+		}
+	}
+	async lookWhy(e) {
+		if (this.why[e.id] && this.why[e.id] !== "loading") {
+			let { [e.id]: t, ...n } = this.why;
+			this.why = n;
+		} else {
+			this.why = {
+				...this.why,
+				[e.id]: "loading"
+			};
+			try {
+				let t = R()?.periodQuery() || "";
+				this.why = {
+					...this.why,
+					[e.id]: await q(`/api/pains/${e.id}/recordings${t ? `?${t}` : ""}`)
+				};
+			} catch (t) {
+				this.why = {
+					...this.why,
+					[e.id]: { error: t instanceof Error ? t.message : String(t) }
+				};
+			}
+		}
+	}
+	whyPanel(e) {
+		let t = this.why[e.id], n = z();
+		if (!t) return _;
+		if (t === "loading") return h`<div class="m3-why" aria-live="polite"><p class="m3-supporting">Looking for recordings in Mouseflow…</p></div>`;
+		if (t.error) return h`<div class="m3-why"><p class="m3-supporting">${t.error}</p></div>`;
+		if (!t.configured) return h`<div class="m3-why"><p class="m3-supporting">Connect Mouseflow's live API to watch recordings of this pain.
+      <a href="/connectors" data-tab-link="connectors">See connectors</a></p></div>`;
+		if (t.note) return h`<div class="m3-why"><p class="m3-supporting">${t.note}</p></div>`;
+		let r = t.recordings || [];
+		return h`<div class="m3-why">
+      <p class="m3-supporting">${r.length ? h`Recordings from the last days that show this on <code>${t.path}</code>. They open in Mouseflow.` : h`No recording of the last days shows this on <code>${t.path}</code>. Mouseflow records a sample of visits, so try again later or look in Mouseflow.`}</p>
+      ${r.length ? h`<ul class="m3-why-list">${r.map((e) => h`<li><a href=${e.url} target="_blank" rel="noopener">${V("play", "sm")}
+        <span>${n.fmtDate(e.day)}${e.seconds ? `, ${Math.max(1, Math.round(e.seconds / 60))} min` : ""}${e.pages ? `, ${e.pages} pages` : ""}${e.device ? `, ${e.device}` : ""}</span></a></li>`)}</ul>` : _}
+      ${t.list ? h`<a class="m3-link-out" href=${t.list} target="_blank" rel="noopener">All recordings in Mouseflow ${V("open-in-new", "sm")}</a>` : _}
+    </div>`;
+	}
+	impactLine(e) {
+		let t = e.impact, n = z();
+		return t ? t.lost_conversions > 0 ? h`<span class="m3-impact" title=${`Of the ${n.num(t.exposed)} visitors who were there, ${n.pct(t.rate_with)} of those with this pain reached a key conversion, ${n.pct(t.rate_without)} of those without. An estimate, not proof.`}>
+          ≈ ${n.num(t.lost_conversions)} conversion${t.lost_conversions === 1 ? "" : "s"} lost</span>` : h`<span class="m3-impact none" title=${`Of the ${n.num(t.exposed)} visitors who were there, ${n.pct(t.rate_with)} of those with this pain reached a key conversion, ${n.pct(t.rate_without)} of those without.`}>No conversion loss seen</span>` : h`<span class="m3-impact none" title="Fewer than ${this.data.k_anonymity} visitors on one side, so the conversions it costs can't be estimated.">Too few visitors to estimate the cost</span>`;
+	}
+	statusControl(e) {
+		let t = this.statusOf(e.id), n = z(), r = R()?.can("editor"), i = t.since ? `since ${n.fmtDate(t.since)}${t.by ? `, ${t.by}` : ""}` : "";
+		return r ? h`<md-outlined-select class="m3-status-pick" aria-label="Status" title=${i} .value=${t.status}
+        @change=${(n) => {
+			let r = Y(n);
+			r !== t.status && this.changeStatus(e, r);
+		}}>
+        ${Object.entries(Aa).map(([e, n]) => h`<md-select-option value=${e} ?selected=${t.status === e}>
+          <span slot="start">${V(n.icon, "sm")}</span><div slot="headline">${n.label}</div></md-select-option>`)}</md-outlined-select>` : t.status === "open" ? _ : h`<span class="m3-pain-status ${t.status}" title=${i}>${V(Aa[t.status].icon, "sm")}${Aa[t.status].label}</span>`;
 	}
 	render() {
 		let e = this.data;
-		if (!e) return C;
-		let t = U(), n = e.needs, r = {};
+		if (!e) return _;
+		let t = z(), n = e.needs, r = {};
 		e.pains.forEach((e) => {
 			(r[e.signal] = r[e.signal] || []).push(e);
 		}), this.filter !== "all" && !r[this.filter] && (this.filter = "all");
-		let i = Object.fromEntries(e.trends.pains.map((e) => [e.signal + e.where, e])), a = Object.entries(r).filter(([e]) => this.filter === "all" || e === this.filter);
-		return x`
-      ${q("Pains and needs", "Severity = share of visitors affected × signal weight", void 0, kr(this, "pains", Object.keys(r).length > 1 ? x`<uxa-select-chip label="Signal" icon="triangle-alert" .value=${this.filter}
+		let i = Object.fromEntries(e.trends.pains.map((e) => [e.signal + e.where, e])), a = Object.entries(r).filter(([e]) => this.filter === "all" || e === this.filter), o = (e) => this.status === "all" || this.statusOf(e.id).status === this.status, s = a.map(([e, t]) => [e, t.filter(o)]).filter(([, e]) => e.length), c = e.pains.reduce((e, t) => e + (t.impact?.lost_conversions || 0), 0), l = !!(e.connectors || []).find((e) => e.id === "mouseflow")?.live?.configured, u = {};
+		return e.pains.forEach((e) => {
+			let t = this.statusOf(e.id).status;
+			u[t] = (u[t] || 0) + 1;
+		}), h`
+      ${U("Pains and needs", `${zr(e, !1)}. Severity = share of visitors affected × signal weight.${c ? ` Together these pains likely cost about ${t.num(c)} key conversions.` : ""}`, Br(this, "pains"), W(this, "pains", h`
+        ${Object.keys(r).length > 1 ? h`<uxa-select-chip label="Signal" icon="triangle-alert" .value=${this.filter}
           .options=${Object.entries(r).map(([e, n]) => ({
 			value: e,
 			label: t.short(n[0].signal_label),
 			count: n.length,
 			icon: t.SIGNAL_ICON[e] || "triangle-alert"
 		}))}
-          @change=${(e) => this.setFilter(e.detail)}></uxa-select-chip>` : C))}
-      ${e.available.click_signals ? C : x`<section class="m3-card m3-banner">${G("info")}<p>Only Google Analytics is connected, so frustration is read from behaviour:
+          @change=${(e) => this.setFilter(e.detail)}></uxa-select-chip>` : _}
+        <uxa-select-chip label="Status" icon="task-alt" .value=${this.status}
+          .options=${Object.entries(Aa).map(([e, t]) => ({
+			value: e,
+			label: t.label,
+			count: u[e] || 0,
+			icon: t.icon
+		}))}
+          @change=${(e) => this.setStatus(e.detail)}></uxa-select-chip>`))}
+      ${e.available.click_signals ? _ : h`<section class="m3-card m3-banner">${V("info")}<p>Only Google Analytics is connected, so frustration is read from behaviour:
         going straight back, forms started but not sent or started twice, reworded searches, 404 pages and very short visits. Rage clicks, dead clicks and errors need a session analytics tool.</p>
-        <md-text-button @click=${() => this.go("connectors")}>See connectors</md-text-button></section>`}
-      <div class="m3-grid-2">${a.map(([e, n]) => x`<section class="m3-card">
-        ${J(t.SIGNAL_ICON[e] || "triangle-alert", t.short(n[0].signal_label), W(t.ev(n[0].claims.signal)))}
+        ${R()?.can("admin") ? h`<md-text-button @click=${() => this.go("connectors")}>See connectors</md-text-button>` : _}</section>`}
+      ${s.length ? _ : h`<p class="m3-supporting">No pain has this status.</p>`}
+      <div class="m3-grid-2">${s.map(([e, n]) => h`<section class="m3-card">
+        ${G(t.SIGNAL_ICON[e] || "triangle-alert", t.short(n[0].signal_label), B(t.ev(n[0].claims.signal)))}
         <ul class="m3-list divided">${n.map((e) => {
 			let n = i[e.signal + e.where];
-			return x`<li class="m3-list-item">
-          <span class="m3-lead tone-negative">${G("triangle-alert")}</span>
-          <div class="m3-list-text"><div class="m3-list-headline wrap">${e.statement} ${W(t.ev(e.claims.cause, { compact: !0 }))}</div>
-            <div class="m3-list-supporting">${t.num(e.visitors)} visitors (${t.pct(e.share, 1)}) ${n ? W(t.delta(n.change, !1, { note: "vs previous 30 days" })) : C}</div></div>
+			return h`<li class="m3-list-item m3-pain-row">
+          <span class="m3-lead tone-negative">${V("triangle-alert")}</span>
+          <div class="m3-list-text"><div class="m3-list-headline wrap">${e.statement} ${B(t.ev(e.claims.cause, { compact: !0 }))}</div>
+            <div class="m3-list-supporting">${t.num(e.visitors)} visitors (${t.pct(e.share, 1)}) ${n ? B(t.delta(n.change, !1, { note: "vs the period before" })) : _}</div>
+            <div class="m3-pain-meta">${this.impactLine(e)}${this.statusControl(e)}
+              ${e.path && l ? h`<md-text-button class="m3-why-btn" @click=${() => this.lookWhy(e)} aria-expanded=${this.why[e.id] ? "true" : "false"}>
+                <span slot="icon">${V("play")}</span>Why? See recordings</md-text-button>` : _}</div>
+            ${this.whyPanel(e)}</div>
           <span class="m3-metric strong" title="Severity">${e.severity}</span></li>`;
 		})}</ul></section>`)}</div>
       <h2 class="m3-section-title">Needs</h2>
       <div class="m3-grid-3">
-        <section class="m3-card">${J("book-open", "What people read up on", W(t.ev({
+        <section class="m3-card">${G("book-open", "What people read up on", B(t.ev({
 			basis: "assumption",
 			confidence: "medium",
 			why: "Needs are attached to pages in taxonomy.yaml; reading a page suggests the need."
-		})))}${W(t.bars(n.content_needs, { icon: () => "book-open" }))}</section>
-        <section class="m3-card">${J("search-x", "Searches that don't find anything", W(t.ev(n.claim)))}${W(t.bars(n.content_gaps, {
-			label: "query",
+		})))}${B(t.bars(n.content_needs, { icon: () => "book-open" }))}</section>
+        <section class="m3-card">${G("search-x", n.content_gaps_basis === "measured" ? "Searches that find nothing" : "Searches people struggle with", B(t.ev(n.claim)))}${B(t.bars(n.content_gaps, {
+			label: "label",
 			icon: () => "search-x",
 			color: "var(--bad)",
 			tip: (e) => `${e.query}: ${t.num(e.visitors)} visitors${e.struggle_rate ? `, ${t.pct(e.struggle_rate)} of those who searched it reworded or left` : ""}`
 		}))}</section>
-        <section class="m3-card">${J("search", "Top search terms")}${W(t.bars(n.search_terms, {
-			label: "term",
+        <section class="m3-card">${G("search", "Top search terms")}${B(t.bars(n.search_terms, {
+			label: "label",
 			icon: () => "search"
 		}))}</section>
       </div>`;
 	}
 };
-customElements.define("uxa-pains", Ri);
+customElements.define("uxa-pains", ja);
 // src/views/trends.ts
-var zi = class extends K {
+var Ma = class extends H {
 	render() {
 		let e = this.data;
-		if (!e) return C;
-		let t = U(), n = e.trends, r = n.weeks, i = n.annotations, a = (e) => r.map((t) => t[e]), o = (e, n, a) => W(t.lineChart({
+		if (!e) return _;
+		let t = z(), n = e.trends, r = n.weeks, i = n.annotations, a = (e) => r.map((t) => t[e]), o = (e, n, a) => B(t.lineChart({
 			weeks: r,
 			annotations: i,
 			title: e,
@@ -4618,14 +5904,14 @@ var zi = class extends K {
 			confidence: "medium",
 			why: e.available.click_signals ? "Click-level friction from session analytics plus GA4 behaviour." : "Derived from GA4 behaviour only."
 		};
-		return x`
-      ${q("Trends", `Weekly, last ${r.length} weeks; a dashed line is the week in progress`, void 0, kr(this, "trends"))}
-      ${jr(e, (e) => this.go(e))}
-      ${i.length ? x`<section class="m3-card">${J("flag", "Logged events", x`<span class="m3-hint">Marked on every chart</span>`)}
-        <div class="m3-chips-inline">${i.map((e) => x`<span class="m3-assist">${G(t.KIND_ICON[e.kind] || "flag", "sm")}
-          <strong>${e.label}</strong>&nbsp;${t.fmtDate(e.start)}${e.end ? ` to ${t.fmtDate(e.end)}` : " onward"}</span>`)}</div></section>` : C}
+		return h`
+      ${U("Trends", `${zr(e)}. The weekly charts show all ${r.length} stored weeks; a dashed line is the week in progress.`, Br(this, "trends"), W(this, "trends"))}
+      ${Vr(e, (e) => this.go(e))}
+      ${i.length ? h`<section class="m3-card">${G("flag", "Logged events", h`<span class="m3-hint">Marked on every chart</span>`)}
+        <div class="m3-chips-inline">${i.map((e) => h`<span class="m3-assist">${V(t.KIND_ICON[e.kind] || "flag", "sm")}
+          <strong>${e.label}</strong>&nbsp;${t.fmtDate(e.start)}${e.end ? ` to ${t.fmtDate(e.end)}` : " onward"}</span>`)}</div></section>` : _}
       <div class="m3-charts">
-        <section class="m3-card">${J("users", "Visitors per week")}${o("Visitors per week", [{
+        <section class="m3-card">${G("users", "Visitors per week")}${o("Visitors per week", [{
 			name: "Active visitors",
 			values: a("visitors"),
 			color: "var(--series-1)"
@@ -4634,72 +5920,74 @@ var zi = class extends K {
 			values: a("new_visitors"),
 			color: "var(--series-2)"
 		}])}</section>
-        <section class="m3-card">${J("target", "Key conversion rate", x`<md-text-button class="m3-head-action" @click=${() => this.go("conversions")}>How it's counted</md-text-button>`)}${o("Conversion rate per week", [{
+        <section class="m3-card">${G("target", "Key conversion rate", h`<md-text-button class="m3-head-action" @click=${() => this.go("conversions")}>How it's counted</md-text-button>`)}${o("Conversion rate per week", [{
 			name: "Conversion rate",
 			values: a("conversion_rate"),
 			color: "var(--series-1)"
-		}], (e) => t.pct(e))}</section>
-        <section class="m3-card">${J("circle-check", "Task success rate", e.tasks[0] ? W(t.ev(e.tasks[0].claims.success)) : C)}${o("Task success per week", [{
+		}], (e) => t.pct(e))}
+          <p class="m3-note">Each point counts one week's visitors and visits, so it sits below the ${n.periods.days}-day rate of ${t.pct(e.metrics.conversion_rate, 1)}:
+            over a longer period people have more visits in which to convert.</p></section>
+        <section class="m3-card">${G("circle-check", "Task success rate", e.tasks[0] ? B(t.ev(e.tasks[0].claims.success)) : _)}${o("Task success per week", [{
 			name: "Task success",
 			values: a("task_success_rate"),
 			color: "var(--series-1)"
 		}], (e) => t.pct(e))}</section>
-        <section class="m3-card">${J("triangle-alert", "Friction signals per visit", W(t.ev(c)))}${o("Friction per visit per week", [{
+        <section class="m3-card">${G("triangle-alert", "Friction signals per visit", B(t.ev(c)))}${o("Friction per visit per week", [{
 			name: "Friction per visit",
 			values: a("friction_per_session"),
 			color: "var(--series-1)"
 		}], (e) => e.toFixed(2))}</section>
       </div>
       <div class="m3-grid-2">
-        ${e._persona ? C : x`<section class="m3-card">${J("users", "How each persona develops", x`<span class="m3-hint">Active visitors, last ${n.periods.days} days against the ${n.periods.days} before</span>`)}
+        ${e._persona ? _ : h`<section class="m3-card">${G("users", "How each persona develops", h`<span class="m3-hint">Active visitors in this period against the ${n.periods.days} days before</span>`)}
           <ul class="m3-list sparks">${e.personas.map((e) => {
 			let r = n.personas.find((t) => t.id === e.id) || {};
-			return x`<li>
+			return h`<li>
             <button class="m3-list-item interactive" data-scope=${e.id} style="--gc:${t.gc(e.group)}">
-              <span class="m3-lead">${W(B().avatar(e, 40))}</span>
+              <span class="m3-lead">${B(R().avatar(e, 40))}</span>
               <div class="m3-list-text"><div class="m3-list-headline">${e.alias}</div><div class="m3-list-supporting">${e.title}</div></div>
-              <span class="m3-spark">${W(t.sparkline(r.weekly || [], t.gc(e.group)))}</span>
-              <span class="m3-trailing m3-num-stack"><strong>${t.num(r.current)}</strong>${W(t.delta(r.change, null))}</span></button></li>`;
+              <span class="m3-spark">${B(t.sparkline(r.weekly || [], t.gc(e.group)))}</span>
+              <span class="m3-trailing m3-num-stack"><strong>${t.num(r.current)}</strong>${B(t.delta(r.change, null))}</span></button></li>`;
 		})}</ul></section>`}
-        <section class="m3-card">${J("activity", "Pains on the move", x`<span class="m3-hint">Share of visitors on that page who hit it</span>`)}
-          ${s.length ? x`<ul class="m3-list divided sparks">${s.map((e) => {
+        <section class="m3-card">${G("activity", "Pains on the move", h`<span class="m3-hint">Share of visitors on that page who hit it</span>`)}
+          ${s.length ? h`<ul class="m3-list divided sparks">${s.map((e) => {
 			let n = ["rising", "new"].includes(e.direction), r = ["falling", "resolved"].includes(e.direction), i = n ? "negative" : r ? "positive" : "neutral", a = e.linked_event && Math.min(e.exposed_visitors.current, e.exposed_visitors.previous) >= 40 ? e.linked_event : null;
-			return x`<li class="m3-list-item">
-              <span class="m3-lead tone-${i}">${G(n ? "trending-up" : r ? "trending-down" : "minus")}</span>
+			return h`<li class="m3-list-item">
+              <span class="m3-lead tone-${i}">${V(n ? "trending-up" : r ? "trending-down" : "minus")}</span>
               <div class="m3-list-text"><div class="m3-list-headline wrap">${e.statement}</div>
-                <div class="m3-list-supporting">${G(t.SIGNAL_ICON[e.signal] || "triangle-alert", "sm")} ${t.short(e.signal_label || e.signal)}</div>
-                ${a ? x`<div class="m3-chips-inline"><span class="m3-assist plain">${G(t.KIND_ICON[a.kind] || "flag", "sm")}Changed around “${a.label}”, ${t.fmtDate(a.start)} ${W(t.ev(a.claim, { compact: !0 }))}</span></div>` : C}</div>
-              <span class="m3-spark">${W(t.sparkline(e.weekly, n ? "var(--bad)" : r ? "var(--good)" : "var(--ink-3)"))}</span>
+                <div class="m3-list-supporting">${V(t.SIGNAL_ICON[e.signal] || "triangle-alert", "sm")} ${t.short(e.signal_label || e.signal)}</div>
+                ${a ? h`<div class="m3-chips-inline"><span class="m3-assist plain">${V(t.KIND_ICON[a.kind] || "flag", "sm")}Changed around “${a.label}”, ${t.fmtDate(a.start)} ${B(t.ev(a.claim, { compact: !0 }))}</span></div>` : _}</div>
+              <span class="m3-spark">${B(t.sparkline(e.weekly, n ? "var(--bad)" : r ? "var(--good)" : "var(--ink-3)"))}</span>
               <span class="m3-trailing m3-num-stack"><strong>${t.pct(e.current_share)}</strong><span class="m3-hint">was ${t.pct(e.previous_share)}</span></span></li>`;
-		})}</ul>` : x`<p class="m3-supporting">No significant changes.</p>`}</section>
+		})}</ul>` : h`<p class="m3-supporting">No significant changes.</p>`}</section>
       </div>
       <div class="m3-grid-3">
-        <section class="m3-card">${J("search", "Searches gaining ground")}
-          ${W(t.bars(t.dedupeTerms(n.searches).slice(0, 8).map((e) => ({
+        <section class="m3-card">${G("search", "Searches gaining ground")}
+          ${B(t.bars(t.dedupeTerms(n.searches).slice(0, 8).map((e) => ({
 			...e,
 			label: e.term
 		})), {
 			value: "current",
 			icon: () => "search",
-			tip: (e) => `${e.term}: ${e.current} visitors in the last 30 days (was ${e.previous})`
+			tip: (e) => `${e.term}: ${e.current} visitors in this period (was ${e.previous})`
 		}))}
-          <p class="m3-note">Visitors who searched for it in the last 30 days, sorted by growth.</p></section>
-        <section class="m3-card">${J("share-2", "Channel mix")}
-          <ul class="m3-list dense">${n.channels.map((e) => x`<li class="m3-list-item">
-            <span class="m3-lead">${G(t.CHANNEL_ICON[e.channel] || "link")}</span>
+          <p class="m3-note">Visitors who searched for it in this period, sorted by growth.</p></section>
+        <section class="m3-card">${G("share-2", "Channel mix")}
+          <ul class="m3-list dense">${n.channels.map((e) => h`<li class="m3-list-item">
+            <span class="m3-lead">${V(t.CHANNEL_ICON[e.channel] || "link")}</span>
             <div class="m3-list-text"><div class="m3-list-headline">${t.cap(e.channel)}</div></div>
-            <span class="m3-trailing m3-num-stack"><strong>${t.pct(e.current_share)}</strong>${W(t.delta(e.change, null))}</span></li>`)}</ul>
-          <p class="m3-note">Share of visitors arriving through each channel at least once.</p></section>
-        <section class="m3-card">${J("list-checks", "Task success change")}
-          <ul class="m3-list dense no-lead">${n.tasks.map((e) => x`<li class="m3-list-item">
+            <span class="m3-trailing m3-num-stack"><strong>${t.pct(e.current_share)}</strong>${B(t.delta(e.change, null))}</span></li>`)}</ul>
+          <p class="m3-note">Share of visitors arriving through each channel at least once in this period, so the shares add up to more than 100%.</p></section>
+        <section class="m3-card">${G("list-checks", "Task success change", h`<span class="m3-hint">Against the ${n.periods.days} days before</span>`)}
+          <ul class="m3-list dense no-lead">${n.tasks.map((e) => h`<li class="m3-list-item">
             <div class="m3-list-text"><div class="m3-list-headline wrap">${e.label}</div></div>
-            <span class="m3-trailing m3-num-stack"><strong>${t.pct(e.current)}</strong>${W(t.delta(e.change_points, !0, { points: !0 }))}</span></li>`)}</ul></section>
+            <span class="m3-trailing m3-num-stack"><strong>${t.pct(e.current)}</strong>${B(t.delta(e.change_points, !0, { points: !0 }))}</span></li>`)}</ul></section>
       </div>`;
 	}
 };
-customElements.define("uxa-trends", zi);
+customElements.define("uxa-trends", Ma);
 // node_modules/@material/web/chips/internal/chip.js
-var Bi = Lt(w), Vi = class extends Bi {
+var Na = Ht(v), Pa = class extends Na {
 	get rippleDisabled() {
 		return this.disabled || this.softDisabled;
 	}
@@ -4710,8 +5998,8 @@ var Bi = Lt(w), Vi = class extends Bi {
 		(!this.disabled || this.alwaysFocusable) && super.focus(e);
 	}
 	render() {
-		return x`
-      <div class="container ${dt(this.getContainerClasses())}">
+		return h`
+      <div class="container ${E(this.getContainerClasses())}">
         ${this.renderContainerContent()}
       </div>
     `;
@@ -4726,7 +6014,7 @@ var Bi = Lt(w), Vi = class extends Bi {
 		};
 	}
 	renderContainerContent() {
-		return x`
+		return h`
       ${this.renderOutline()}
       <md-focus-ring part="focus-ring" for=${this.primaryId}></md-focus-ring>
       <md-ripple
@@ -4736,19 +6024,19 @@ var Bi = Lt(w), Vi = class extends Bi {
     `;
 	}
 	renderOutline() {
-		return x`<span class="outline"></span>`;
+		return h`<span class="outline"></span>`;
 	}
 	renderLeadingIcon() {
-		return x`<slot name="icon" @slotchange=${this.handleIconChange}></slot>`;
+		return h`<slot name="icon" @slotchange=${this.handleIconChange}></slot>`;
 	}
 	renderPrimaryContent() {
-		return x`
+		return h`
       <span class="leading icon" aria-hidden="true">
         ${this.renderLeadingIcon()}
       </span>
       <span class="label">
         <span class="label-text" id="label">
-          ${this.label ? this.label : x`<slot></slot>`}
+          ${this.label ? this.label : h`<slot></slot>`}
         </span>
       </span>
       <span class="touch"></span>
@@ -4762,34 +6050,34 @@ var Bi = Lt(w), Vi = class extends Bi {
 		(this.softDisabled || this.disabled && this.alwaysFocusable) && (e.stopImmediatePropagation(), e.preventDefault());
 	}
 };
-Vi.shadowRootOptions = {
-	...w.shadowRootOptions,
+Pa.shadowRootOptions = {
+	...v.shadowRootOptions,
 	delegatesFocus: !0
-}, E([O({
+}, b([S({
 	type: Boolean,
 	reflect: !0
-})], Vi.prototype, "disabled", void 0), E([O({
+})], Pa.prototype, "disabled", void 0), b([S({
 	type: Boolean,
 	attribute: "soft-disabled",
 	reflect: !0
-})], Vi.prototype, "softDisabled", void 0), E([O({
+})], Pa.prototype, "softDisabled", void 0), b([S({
 	type: Boolean,
 	attribute: "always-focusable"
-})], Vi.prototype, "alwaysFocusable", void 0), E([O()], Vi.prototype, "label", void 0), E([O({
+})], Pa.prototype, "alwaysFocusable", void 0), b([S()], Pa.prototype, "label", void 0), b([S({
 	type: Boolean,
 	reflect: !0,
 	attribute: "has-icon"
-})], Vi.prototype, "hasIcon", void 0);
+})], Pa.prototype, "hasIcon", void 0);
 // node_modules/@material/web/chips/internal/chip-set.js
-var Hi = class extends w {
+var Fa = class extends v {
 	get chips() {
-		return this.childElements.filter((e) => e instanceof Vi);
+		return this.childElements.filter((e) => e instanceof Pa);
 	}
 	constructor() {
 		super(), this.internals = this.attachInternals(), this.addEventListener("focusin", this.updateTabIndices.bind(this)), this.addEventListener("update-focus", this.updateTabIndices.bind(this)), this.addEventListener("keydown", this.handleKeyDown.bind(this)), this.internals.role = "toolbar";
 	}
 	render() {
-		return x`<slot @slotchange=${this.updateTabIndices}></slot>`;
+		return h`<slot @slotchange=${this.updateTabIndices}></slot>`;
 	}
 	handleKeyDown(e) {
 		let t = e.key === "ArrowLeft", n = e.key === "ArrowRight", r = e.key === "Home", i = e.key === "End";
@@ -4825,27 +6113,27 @@ var Hi = class extends w {
 		t && (t.tabIndex = 0);
 	}
 };
-E([tt()], Hi.prototype, "childElements", void 0);
+b([T()], Fa.prototype, "childElements", void 0);
 // node_modules/@material/web/chips/internal/chip-set-styles.cssresult.js
-var Ui = d`:host{display:flex;flex-wrap:wrap;gap:8px}
+var Ia = d`:host{display:flex;flex-wrap:wrap;gap:8px}
 `;
-Ui.styleSheet;
+Ia.styleSheet;
 // node_modules/@material/web/chips/chip-set.js
-var Wi = class extends Hi {};
-Wi.styles = [Ui], Wi = E([D("md-chip-set")], Wi);
+var La = class extends Fa {};
+La.styles = [Ia], La = b([x("md-chip-set")], La);
 // node_modules/@material/web/chips/internal/elevated-styles.cssresult.js
-var Gi = d`.elevated{--md-elevation-level: var(--_elevated-container-elevation);--md-elevation-shadow-color: var(--_elevated-container-shadow-color)}.elevated::before{background:var(--_elevated-container-color)}.elevated:hover{--md-elevation-level: var(--_elevated-hover-container-elevation)}.elevated:focus-within{--md-elevation-level: var(--_elevated-focus-container-elevation)}.elevated:active{--md-elevation-level: var(--_elevated-pressed-container-elevation)}.elevated.disabled{--md-elevation-level: var(--_elevated-disabled-container-elevation)}.elevated.disabled::before{background:var(--_elevated-disabled-container-color);opacity:var(--_elevated-disabled-container-opacity)}@media(forced-colors: active){.elevated md-elevation{border:1px solid CanvasText}.elevated.disabled md-elevation{border-color:GrayText}}
+var Ra = d`.elevated{--md-elevation-level: var(--_elevated-container-elevation);--md-elevation-shadow-color: var(--_elevated-container-shadow-color)}.elevated::before{background:var(--_elevated-container-color)}.elevated:hover{--md-elevation-level: var(--_elevated-hover-container-elevation)}.elevated:focus-within{--md-elevation-level: var(--_elevated-focus-container-elevation)}.elevated:active{--md-elevation-level: var(--_elevated-pressed-container-elevation)}.elevated.disabled{--md-elevation-level: var(--_elevated-disabled-container-elevation)}.elevated.disabled::before{background:var(--_elevated-disabled-container-color);opacity:var(--_elevated-disabled-container-opacity)}@media(forced-colors: active){.elevated md-elevation{border:1px solid CanvasText}.elevated.disabled md-elevation{border-color:GrayText}}
 `;
-Gi.styleSheet;
+Ra.styleSheet;
 // node_modules/@material/web/chips/internal/multi-action-chip.js
-var Ki = "aria-label-remove", qi = class extends Vi {
+var za = "aria-label-remove", Ba = class extends Pa {
 	get ariaLabelRemove() {
-		if (this.hasAttribute(Ki)) return this.getAttribute(Ki);
+		if (this.hasAttribute(za)) return this.getAttribute(za);
 		let { ariaLabel: e } = this;
 		return e || this.label ? `Remove ${e || this.label}` : null;
 	}
 	set ariaLabelRemove(e) {
-		e !== this.ariaLabelRemove && (e === null ? this.removeAttribute(Ki) : this.setAttribute(Ki, e), this.requestUpdate());
+		e !== this.ariaLabelRemove && (e === null ? this.removeAttribute(za) : this.setAttribute(za, e), this.requestUpdate());
 	}
 	constructor() {
 		super(), this.handleTrailingActionFocus = this.handleTrailingActionFocus.bind(this), this.addEventListener("keydown", this.handleKeyDown.bind(this));
@@ -4854,7 +6142,7 @@ var Ki = "aria-label-remove", qi = class extends Vi {
 		(this.alwaysFocusable || !this.disabled) && e?.trailing && this.trailingAction ? this.trailingAction.focus(e) : super.focus(e);
 	}
 	renderContainerContent() {
-		return x`
+		return h`
       ${super.renderContainerContent()}
       ${this.renderTrailingAction(this.handleTrailingActionFocus)}
     `;
@@ -4873,15 +6161,15 @@ var Ki = "aria-label-remove", qi = class extends Vi {
 	}
 };
 // node_modules/@material/web/chips/internal/trailing-icons.js
-function Ji({ ariaLabel: e, disabled: t, focusListener: n, tabbable: r = !1 }) {
-	return x`
+function Va({ ariaLabel: e, disabled: t, focusListener: n, tabbable: r = !1 }) {
+	return h`
     <span id="remove-label" hidden aria-hidden="true">Remove</span>
     <button
       class="trailing action"
-      aria-label=${e || C}
-      aria-labelledby=${e ? C : "remove-label label"}
-      tabindex=${r ? C : -1}
-      @click=${Yi}
+      aria-label=${e || _}
+      aria-labelledby=${e ? _ : "remove-label label"}
+      tabindex=${r ? _ : -1}
+      @click=${Ha}
       @focus=${n}>
       <md-focus-ring part="trailing-focus-ring"></md-focus-ring>
       <md-ripple ?disabled=${t}></md-ripple>
@@ -4897,11 +6185,11 @@ function Ji({ ariaLabel: e, disabled: t, focusListener: n, tabbable: r = !1 }) {
     </button>
   `;
 }
-function Yi(e) {
+function Ha(e) {
 	this.disabled || this.softDisabled || (e.stopPropagation(), this.dispatchEvent(new Event("remove", { cancelable: !0 })) && this.remove());
 }
 // node_modules/@material/web/chips/internal/filter-chip.js
-var Xi = class extends qi {
+var Ua = class extends Ba {
 	constructor() {
 		super(...arguments), this.elevated = !1, this.removable = !1, this.selected = !1, this.hasSelectedIcon = !1;
 	}
@@ -4919,13 +6207,13 @@ var Xi = class extends qi {
 	}
 	renderPrimaryAction(e) {
 		let { ariaLabel: t } = this;
-		return x`
+		return h`
       <button
         class="primary action"
         id="button"
-        aria-label=${t || C}
+        aria-label=${t || _}
         aria-pressed=${this.selected}
-        aria-disabled=${this.softDisabled || C}
+        aria-disabled=${this.softDisabled || _}
         ?disabled=${this.disabled && !this.alwaysFocusable}
         @click=${this.handleClickOnChild}
         >${e}</button
@@ -4933,7 +6221,7 @@ var Xi = class extends qi {
     `;
 	}
 	renderLeadingIcon() {
-		return this.selected ? x`
+		return this.selected ? h`
       <slot name="selected-icon">
         <svg class="checkmark" viewBox="0 0 18 18" aria-hidden="true">
           <path
@@ -4943,81 +6231,81 @@ var Xi = class extends qi {
     ` : super.renderLeadingIcon();
 	}
 	renderTrailingAction(e) {
-		return this.removable ? Ji({
+		return this.removable ? Va({
 			focusListener: e,
 			ariaLabel: this.ariaLabelRemove,
 			disabled: this.disabled || this.softDisabled
-		}) : C;
+		}) : _;
 	}
 	renderOutline() {
-		return this.elevated ? x`<md-elevation part="elevation"></md-elevation>` : super.renderOutline();
+		return this.elevated ? h`<md-elevation part="elevation"></md-elevation>` : super.renderOutline();
 	}
 	handleClickOnChild(e) {
 		if (this.disabled || this.softDisabled) return;
 		let t = this.selected;
-		this.selected = !this.selected, rr(this, e) || (this.selected = t);
+		this.selected = !this.selected, Qn(this, e) || (this.selected = t);
 	}
 };
-E([O({ type: Boolean })], Xi.prototype, "elevated", void 0), E([O({ type: Boolean })], Xi.prototype, "removable", void 0), E([O({
+b([S({ type: Boolean })], Ua.prototype, "elevated", void 0), b([S({ type: Boolean })], Ua.prototype, "removable", void 0), b([S({
 	type: Boolean,
 	reflect: !0
-})], Xi.prototype, "selected", void 0), E([O({
+})], Ua.prototype, "selected", void 0), b([S({
 	type: Boolean,
 	reflect: !0,
 	attribute: "has-selected-icon"
-})], Xi.prototype, "hasSelectedIcon", void 0), E([A(".primary.action")], Xi.prototype, "primaryAction", void 0), E([A(".trailing.action")], Xi.prototype, "trailingAction", void 0);
+})], Ua.prototype, "hasSelectedIcon", void 0), b([w(".primary.action")], Ua.prototype, "primaryAction", void 0), b([w(".trailing.action")], Ua.prototype, "trailingAction", void 0);
 // node_modules/@material/web/chips/internal/filter-styles.cssresult.js
-var Zi = d`:host{--_container-height: var(--md-filter-chip-container-height, 32px);--_disabled-label-text-color: var(--md-filter-chip-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-label-text-opacity: var(--md-filter-chip-disabled-label-text-opacity, 0.38);--_elevated-container-elevation: var(--md-filter-chip-elevated-container-elevation, 1);--_elevated-container-shadow-color: var(--md-filter-chip-elevated-container-shadow-color, var(--md-sys-color-shadow, #000));--_elevated-disabled-container-color: var(--md-filter-chip-elevated-disabled-container-color, var(--md-sys-color-on-surface, #1d1b20));--_elevated-disabled-container-elevation: var(--md-filter-chip-elevated-disabled-container-elevation, 0);--_elevated-disabled-container-opacity: var(--md-filter-chip-elevated-disabled-container-opacity, 0.12);--_elevated-focus-container-elevation: var(--md-filter-chip-elevated-focus-container-elevation, 1);--_elevated-hover-container-elevation: var(--md-filter-chip-elevated-hover-container-elevation, 2);--_elevated-pressed-container-elevation: var(--md-filter-chip-elevated-pressed-container-elevation, 1);--_elevated-selected-container-color: var(--md-filter-chip-elevated-selected-container-color, var(--md-sys-color-secondary-container, #e8def8));--_label-text-font: var(--md-filter-chip-label-text-font, var(--md-sys-typescale-label-large-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-filter-chip-label-text-line-height, var(--md-sys-typescale-label-large-line-height, 1.25rem));--_label-text-size: var(--md-filter-chip-label-text-size, var(--md-sys-typescale-label-large-size, 0.875rem));--_label-text-weight: var(--md-filter-chip-label-text-weight, var(--md-sys-typescale-label-large-weight, var(--md-ref-typeface-weight-medium, 500)));--_selected-focus-label-text-color: var(--md-filter-chip-selected-focus-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-hover-label-text-color: var(--md-filter-chip-selected-hover-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-hover-state-layer-color: var(--md-filter-chip-selected-hover-state-layer-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-hover-state-layer-opacity: var(--md-filter-chip-selected-hover-state-layer-opacity, 0.08);--_selected-label-text-color: var(--md-filter-chip-selected-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-pressed-label-text-color: var(--md-filter-chip-selected-pressed-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-pressed-state-layer-color: var(--md-filter-chip-selected-pressed-state-layer-color, var(--md-sys-color-on-surface-variant, #49454f));--_selected-pressed-state-layer-opacity: var(--md-filter-chip-selected-pressed-state-layer-opacity, 0.12);--_elevated-container-color: var(--md-filter-chip-elevated-container-color, var(--md-sys-color-surface-container-low, #f7f2fa));--_disabled-outline-color: var(--md-filter-chip-disabled-outline-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-outline-opacity: var(--md-filter-chip-disabled-outline-opacity, 0.12);--_disabled-selected-container-color: var(--md-filter-chip-disabled-selected-container-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-selected-container-opacity: var(--md-filter-chip-disabled-selected-container-opacity, 0.12);--_focus-outline-color: var(--md-filter-chip-focus-outline-color, var(--md-sys-color-on-surface-variant, #49454f));--_outline-color: var(--md-filter-chip-outline-color, var(--md-sys-color-outline, #79747e));--_outline-width: var(--md-filter-chip-outline-width, 1px);--_selected-container-color: var(--md-filter-chip-selected-container-color, var(--md-sys-color-secondary-container, #e8def8));--_selected-outline-width: var(--md-filter-chip-selected-outline-width, 0px);--_focus-label-text-color: var(--md-filter-chip-focus-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-label-text-color: var(--md-filter-chip-hover-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-state-layer-color: var(--md-filter-chip-hover-state-layer-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-state-layer-opacity: var(--md-filter-chip-hover-state-layer-opacity, 0.08);--_label-text-color: var(--md-filter-chip-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_pressed-label-text-color: var(--md-filter-chip-pressed-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_pressed-state-layer-color: var(--md-filter-chip-pressed-state-layer-color, var(--md-sys-color-on-secondary-container, #1d192b));--_pressed-state-layer-opacity: var(--md-filter-chip-pressed-state-layer-opacity, 0.12);--_icon-size: var(--md-filter-chip-icon-size, 18px);--_disabled-leading-icon-color: var(--md-filter-chip-disabled-leading-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-leading-icon-opacity: var(--md-filter-chip-disabled-leading-icon-opacity, 0.38);--_selected-focus-leading-icon-color: var(--md-filter-chip-selected-focus-leading-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-hover-leading-icon-color: var(--md-filter-chip-selected-hover-leading-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-leading-icon-color: var(--md-filter-chip-selected-leading-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-pressed-leading-icon-color: var(--md-filter-chip-selected-pressed-leading-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_focus-leading-icon-color: var(--md-filter-chip-focus-leading-icon-color, var(--md-sys-color-primary, #6750a4));--_hover-leading-icon-color: var(--md-filter-chip-hover-leading-icon-color, var(--md-sys-color-primary, #6750a4));--_leading-icon-color: var(--md-filter-chip-leading-icon-color, var(--md-sys-color-primary, #6750a4));--_pressed-leading-icon-color: var(--md-filter-chip-pressed-leading-icon-color, var(--md-sys-color-primary, #6750a4));--_disabled-trailing-icon-color: var(--md-filter-chip-disabled-trailing-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-trailing-icon-opacity: var(--md-filter-chip-disabled-trailing-icon-opacity, 0.38);--_selected-focus-trailing-icon-color: var(--md-filter-chip-selected-focus-trailing-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-hover-trailing-icon-color: var(--md-filter-chip-selected-hover-trailing-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-pressed-trailing-icon-color: var(--md-filter-chip-selected-pressed-trailing-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-trailing-icon-color: var(--md-filter-chip-selected-trailing-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_focus-trailing-icon-color: var(--md-filter-chip-focus-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-trailing-icon-color: var(--md-filter-chip-hover-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_pressed-trailing-icon-color: var(--md-filter-chip-pressed-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_trailing-icon-color: var(--md-filter-chip-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_container-shape-start-start: var(--md-filter-chip-container-shape-start-start, var(--md-filter-chip-container-shape, var(--md-sys-shape-corner-small, 8px)));--_container-shape-start-end: var(--md-filter-chip-container-shape-start-end, var(--md-filter-chip-container-shape, var(--md-sys-shape-corner-small, 8px)));--_container-shape-end-end: var(--md-filter-chip-container-shape-end-end, var(--md-filter-chip-container-shape, var(--md-sys-shape-corner-small, 8px)));--_container-shape-end-start: var(--md-filter-chip-container-shape-end-start, var(--md-filter-chip-container-shape, var(--md-sys-shape-corner-small, 8px)));--_leading-space: var(--md-filter-chip-leading-space, 16px);--_trailing-space: var(--md-filter-chip-trailing-space, 16px);--_icon-label-space: var(--md-filter-chip-icon-label-space, 8px);--_with-leading-icon-leading-space: var(--md-filter-chip-with-leading-icon-leading-space, 8px);--_with-trailing-icon-trailing-space: var(--md-filter-chip-with-trailing-icon-trailing-space, 8px)}.selected.elevated::before{background:var(--_elevated-selected-container-color)}.checkmark{height:var(--_icon-size);width:var(--_icon-size)}.disabled .checkmark{opacity:var(--_disabled-leading-icon-opacity)}@media(forced-colors: active){.disabled .checkmark{opacity:1}}
+var Wa = d`:host{--_container-height: var(--md-filter-chip-container-height, 32px);--_disabled-label-text-color: var(--md-filter-chip-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-label-text-opacity: var(--md-filter-chip-disabled-label-text-opacity, 0.38);--_elevated-container-elevation: var(--md-filter-chip-elevated-container-elevation, 1);--_elevated-container-shadow-color: var(--md-filter-chip-elevated-container-shadow-color, var(--md-sys-color-shadow, #000));--_elevated-disabled-container-color: var(--md-filter-chip-elevated-disabled-container-color, var(--md-sys-color-on-surface, #1d1b20));--_elevated-disabled-container-elevation: var(--md-filter-chip-elevated-disabled-container-elevation, 0);--_elevated-disabled-container-opacity: var(--md-filter-chip-elevated-disabled-container-opacity, 0.12);--_elevated-focus-container-elevation: var(--md-filter-chip-elevated-focus-container-elevation, 1);--_elevated-hover-container-elevation: var(--md-filter-chip-elevated-hover-container-elevation, 2);--_elevated-pressed-container-elevation: var(--md-filter-chip-elevated-pressed-container-elevation, 1);--_elevated-selected-container-color: var(--md-filter-chip-elevated-selected-container-color, var(--md-sys-color-secondary-container, #e8def8));--_label-text-font: var(--md-filter-chip-label-text-font, var(--md-sys-typescale-label-large-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-filter-chip-label-text-line-height, var(--md-sys-typescale-label-large-line-height, 1.25rem));--_label-text-size: var(--md-filter-chip-label-text-size, var(--md-sys-typescale-label-large-size, 0.875rem));--_label-text-weight: var(--md-filter-chip-label-text-weight, var(--md-sys-typescale-label-large-weight, var(--md-ref-typeface-weight-medium, 500)));--_selected-focus-label-text-color: var(--md-filter-chip-selected-focus-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-hover-label-text-color: var(--md-filter-chip-selected-hover-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-hover-state-layer-color: var(--md-filter-chip-selected-hover-state-layer-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-hover-state-layer-opacity: var(--md-filter-chip-selected-hover-state-layer-opacity, 0.08);--_selected-label-text-color: var(--md-filter-chip-selected-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-pressed-label-text-color: var(--md-filter-chip-selected-pressed-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-pressed-state-layer-color: var(--md-filter-chip-selected-pressed-state-layer-color, var(--md-sys-color-on-surface-variant, #49454f));--_selected-pressed-state-layer-opacity: var(--md-filter-chip-selected-pressed-state-layer-opacity, 0.12);--_elevated-container-color: var(--md-filter-chip-elevated-container-color, var(--md-sys-color-surface-container-low, #f7f2fa));--_disabled-outline-color: var(--md-filter-chip-disabled-outline-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-outline-opacity: var(--md-filter-chip-disabled-outline-opacity, 0.12);--_disabled-selected-container-color: var(--md-filter-chip-disabled-selected-container-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-selected-container-opacity: var(--md-filter-chip-disabled-selected-container-opacity, 0.12);--_focus-outline-color: var(--md-filter-chip-focus-outline-color, var(--md-sys-color-on-surface-variant, #49454f));--_outline-color: var(--md-filter-chip-outline-color, var(--md-sys-color-outline, #79747e));--_outline-width: var(--md-filter-chip-outline-width, 1px);--_selected-container-color: var(--md-filter-chip-selected-container-color, var(--md-sys-color-secondary-container, #e8def8));--_selected-outline-width: var(--md-filter-chip-selected-outline-width, 0px);--_focus-label-text-color: var(--md-filter-chip-focus-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-label-text-color: var(--md-filter-chip-hover-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-state-layer-color: var(--md-filter-chip-hover-state-layer-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-state-layer-opacity: var(--md-filter-chip-hover-state-layer-opacity, 0.08);--_label-text-color: var(--md-filter-chip-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_pressed-label-text-color: var(--md-filter-chip-pressed-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_pressed-state-layer-color: var(--md-filter-chip-pressed-state-layer-color, var(--md-sys-color-on-secondary-container, #1d192b));--_pressed-state-layer-opacity: var(--md-filter-chip-pressed-state-layer-opacity, 0.12);--_icon-size: var(--md-filter-chip-icon-size, 18px);--_disabled-leading-icon-color: var(--md-filter-chip-disabled-leading-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-leading-icon-opacity: var(--md-filter-chip-disabled-leading-icon-opacity, 0.38);--_selected-focus-leading-icon-color: var(--md-filter-chip-selected-focus-leading-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-hover-leading-icon-color: var(--md-filter-chip-selected-hover-leading-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-leading-icon-color: var(--md-filter-chip-selected-leading-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-pressed-leading-icon-color: var(--md-filter-chip-selected-pressed-leading-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_focus-leading-icon-color: var(--md-filter-chip-focus-leading-icon-color, var(--md-sys-color-primary, #6750a4));--_hover-leading-icon-color: var(--md-filter-chip-hover-leading-icon-color, var(--md-sys-color-primary, #6750a4));--_leading-icon-color: var(--md-filter-chip-leading-icon-color, var(--md-sys-color-primary, #6750a4));--_pressed-leading-icon-color: var(--md-filter-chip-pressed-leading-icon-color, var(--md-sys-color-primary, #6750a4));--_disabled-trailing-icon-color: var(--md-filter-chip-disabled-trailing-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-trailing-icon-opacity: var(--md-filter-chip-disabled-trailing-icon-opacity, 0.38);--_selected-focus-trailing-icon-color: var(--md-filter-chip-selected-focus-trailing-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-hover-trailing-icon-color: var(--md-filter-chip-selected-hover-trailing-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-pressed-trailing-icon-color: var(--md-filter-chip-selected-pressed-trailing-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_selected-trailing-icon-color: var(--md-filter-chip-selected-trailing-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_focus-trailing-icon-color: var(--md-filter-chip-focus-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-trailing-icon-color: var(--md-filter-chip-hover-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_pressed-trailing-icon-color: var(--md-filter-chip-pressed-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_trailing-icon-color: var(--md-filter-chip-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_container-shape-start-start: var(--md-filter-chip-container-shape-start-start, var(--md-filter-chip-container-shape, var(--md-sys-shape-corner-small, 8px)));--_container-shape-start-end: var(--md-filter-chip-container-shape-start-end, var(--md-filter-chip-container-shape, var(--md-sys-shape-corner-small, 8px)));--_container-shape-end-end: var(--md-filter-chip-container-shape-end-end, var(--md-filter-chip-container-shape, var(--md-sys-shape-corner-small, 8px)));--_container-shape-end-start: var(--md-filter-chip-container-shape-end-start, var(--md-filter-chip-container-shape, var(--md-sys-shape-corner-small, 8px)));--_leading-space: var(--md-filter-chip-leading-space, 16px);--_trailing-space: var(--md-filter-chip-trailing-space, 16px);--_icon-label-space: var(--md-filter-chip-icon-label-space, 8px);--_with-leading-icon-leading-space: var(--md-filter-chip-with-leading-icon-leading-space, 8px);--_with-trailing-icon-trailing-space: var(--md-filter-chip-with-trailing-icon-trailing-space, 8px)}.selected.elevated::before{background:var(--_elevated-selected-container-color)}.checkmark{height:var(--_icon-size);width:var(--_icon-size)}.disabled .checkmark{opacity:var(--_disabled-leading-icon-opacity)}@media(forced-colors: active){.disabled .checkmark{opacity:1}}
 `;
-Zi.styleSheet;
+Wa.styleSheet;
 // node_modules/@material/web/chips/internal/selectable-styles.cssresult.js
-var Qi = d`.selected{--md-ripple-hover-color: var(--_selected-hover-state-layer-color);--md-ripple-hover-opacity: var(--_selected-hover-state-layer-opacity);--md-ripple-pressed-color: var(--_selected-pressed-state-layer-color);--md-ripple-pressed-opacity: var(--_selected-pressed-state-layer-opacity)}:where(.selected)::before{background:var(--_selected-container-color)}:where(.selected) .outline{border-width:var(--_selected-outline-width)}:where(.selected.disabled)::before{background:var(--_disabled-selected-container-color);opacity:var(--_disabled-selected-container-opacity)}:where(.selected) .label{color:var(--_selected-label-text-color)}:where(.selected:hover) .label{color:var(--_selected-hover-label-text-color)}:where(.selected:focus) .label{color:var(--_selected-focus-label-text-color)}:where(.selected:active) .label{color:var(--_selected-pressed-label-text-color)}:where(.selected) .leading.icon{color:var(--_selected-leading-icon-color)}:where(.selected:hover) .leading.icon{color:var(--_selected-hover-leading-icon-color)}:where(.selected:focus) .leading.icon{color:var(--_selected-focus-leading-icon-color)}:where(.selected:active) .leading.icon{color:var(--_selected-pressed-leading-icon-color)}@media(forced-colors: active){:where(.selected:not(.elevated))::before{border:1px solid CanvasText}:where(.selected) .outline{border-width:1px}}
+var Ga = d`.selected{--md-ripple-hover-color: var(--_selected-hover-state-layer-color);--md-ripple-hover-opacity: var(--_selected-hover-state-layer-opacity);--md-ripple-pressed-color: var(--_selected-pressed-state-layer-color);--md-ripple-pressed-opacity: var(--_selected-pressed-state-layer-opacity)}:where(.selected)::before{background:var(--_selected-container-color)}:where(.selected) .outline{border-width:var(--_selected-outline-width)}:where(.selected.disabled)::before{background:var(--_disabled-selected-container-color);opacity:var(--_disabled-selected-container-opacity)}:where(.selected) .label{color:var(--_selected-label-text-color)}:where(.selected:hover) .label{color:var(--_selected-hover-label-text-color)}:where(.selected:focus) .label{color:var(--_selected-focus-label-text-color)}:where(.selected:active) .label{color:var(--_selected-pressed-label-text-color)}:where(.selected) .leading.icon{color:var(--_selected-leading-icon-color)}:where(.selected:hover) .leading.icon{color:var(--_selected-hover-leading-icon-color)}:where(.selected:focus) .leading.icon{color:var(--_selected-focus-leading-icon-color)}:where(.selected:active) .leading.icon{color:var(--_selected-pressed-leading-icon-color)}@media(forced-colors: active){:where(.selected:not(.elevated))::before{border:1px solid CanvasText}:where(.selected) .outline{border-width:1px}}
 `;
-Qi.styleSheet;
+Ga.styleSheet;
 // node_modules/@material/web/chips/internal/shared-styles.cssresult.js
-var $i = d`:host{border-start-start-radius:var(--_container-shape-start-start);border-start-end-radius:var(--_container-shape-start-end);border-end-start-radius:var(--_container-shape-end-start);border-end-end-radius:var(--_container-shape-end-end);display:inline-flex;height:var(--_container-height);cursor:pointer;-webkit-tap-highlight-color:rgba(0,0,0,0);--md-ripple-hover-color: var(--_hover-state-layer-color);--md-ripple-hover-opacity: var(--_hover-state-layer-opacity);--md-ripple-pressed-color: var(--_pressed-state-layer-color);--md-ripple-pressed-opacity: var(--_pressed-state-layer-opacity)}:host(:is([disabled],[soft-disabled])){pointer-events:none}:host([touch-target=wrapper]){margin:max(0px,(48px - var(--_container-height))/2) 0}md-focus-ring{--md-focus-ring-shape-start-start: var(--_container-shape-start-start);--md-focus-ring-shape-start-end: var(--_container-shape-start-end);--md-focus-ring-shape-end-end: var(--_container-shape-end-end);--md-focus-ring-shape-end-start: var(--_container-shape-end-start)}.container{border-radius:inherit;box-sizing:border-box;display:flex;height:100%;position:relative;width:100%}.container::before{border-radius:inherit;content:"";inset:0;pointer-events:none;position:absolute}.container:not(.disabled){cursor:pointer}.container.disabled{pointer-events:none}.cell{display:flex}.action{align-items:baseline;appearance:none;background:none;border:none;border-radius:inherit;display:flex;outline:none;padding:0;position:relative;text-decoration:none}.primary.action{min-width:0;padding-inline-start:var(--_leading-space);padding-inline-end:var(--_trailing-space)}.has-icon .primary.action{padding-inline-start:var(--_with-leading-icon-leading-space)}.touch{height:48px;inset:50% 0 0;position:absolute;transform:translateY(-50%);width:100%}:host([touch-target=none]) .touch{display:none}.outline{border:var(--_outline-width) solid var(--_outline-color);border-radius:inherit;inset:0;pointer-events:none;position:absolute}:where(:focus) .outline{border-color:var(--_focus-outline-color)}:where(.disabled) .outline{border-color:var(--_disabled-outline-color);opacity:var(--_disabled-outline-opacity)}md-ripple{border-radius:inherit}.label,.icon,.touch{z-index:1}.label{align-items:center;color:var(--_label-text-color);display:flex;font-family:var(--_label-text-font);font-size:var(--_label-text-size);font-weight:var(--_label-text-weight);height:100%;line-height:var(--_label-text-line-height);overflow:hidden;user-select:none}.label-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}:where(:hover) .label{color:var(--_hover-label-text-color)}:where(:focus) .label{color:var(--_focus-label-text-color)}:where(:active) .label{color:var(--_pressed-label-text-color)}:where(.disabled) .label{color:var(--_disabled-label-text-color);opacity:var(--_disabled-label-text-opacity)}.icon{align-self:center;display:flex;fill:currentColor;position:relative}.icon ::slotted(:first-child){font-size:var(--_icon-size);height:var(--_icon-size);width:var(--_icon-size)}.leading.icon{color:var(--_leading-icon-color)}.leading.icon ::slotted(*),.leading.icon svg{margin-inline-end:var(--_icon-label-space)}:where(:hover) .leading.icon{color:var(--_hover-leading-icon-color)}:where(:focus) .leading.icon{color:var(--_focus-leading-icon-color)}:where(:active) .leading.icon{color:var(--_pressed-leading-icon-color)}:where(.disabled) .leading.icon{color:var(--_disabled-leading-icon-color);opacity:var(--_disabled-leading-icon-opacity)}@media(forced-colors: active){:where(.disabled) :is(.label,.outline,.leading.icon){color:GrayText;opacity:1}}a,button{text-transform:inherit}a,button:not(:disabled,[aria-disabled=true]){cursor:inherit}
+var Ka = d`:host{border-start-start-radius:var(--_container-shape-start-start);border-start-end-radius:var(--_container-shape-start-end);border-end-start-radius:var(--_container-shape-end-start);border-end-end-radius:var(--_container-shape-end-end);display:inline-flex;height:var(--_container-height);cursor:pointer;-webkit-tap-highlight-color:rgba(0,0,0,0);--md-ripple-hover-color: var(--_hover-state-layer-color);--md-ripple-hover-opacity: var(--_hover-state-layer-opacity);--md-ripple-pressed-color: var(--_pressed-state-layer-color);--md-ripple-pressed-opacity: var(--_pressed-state-layer-opacity)}:host(:is([disabled],[soft-disabled])){pointer-events:none}:host([touch-target=wrapper]){margin:max(0px,(48px - var(--_container-height))/2) 0}md-focus-ring{--md-focus-ring-shape-start-start: var(--_container-shape-start-start);--md-focus-ring-shape-start-end: var(--_container-shape-start-end);--md-focus-ring-shape-end-end: var(--_container-shape-end-end);--md-focus-ring-shape-end-start: var(--_container-shape-end-start)}.container{border-radius:inherit;box-sizing:border-box;display:flex;height:100%;position:relative;width:100%}.container::before{border-radius:inherit;content:"";inset:0;pointer-events:none;position:absolute}.container:not(.disabled){cursor:pointer}.container.disabled{pointer-events:none}.cell{display:flex}.action{align-items:baseline;appearance:none;background:none;border:none;border-radius:inherit;display:flex;outline:none;padding:0;position:relative;text-decoration:none}.primary.action{min-width:0;padding-inline-start:var(--_leading-space);padding-inline-end:var(--_trailing-space)}.has-icon .primary.action{padding-inline-start:var(--_with-leading-icon-leading-space)}.touch{height:48px;inset:50% 0 0;position:absolute;transform:translateY(-50%);width:100%}:host([touch-target=none]) .touch{display:none}.outline{border:var(--_outline-width) solid var(--_outline-color);border-radius:inherit;inset:0;pointer-events:none;position:absolute}:where(:focus) .outline{border-color:var(--_focus-outline-color)}:where(.disabled) .outline{border-color:var(--_disabled-outline-color);opacity:var(--_disabled-outline-opacity)}md-ripple{border-radius:inherit}.label,.icon,.touch{z-index:1}.label{align-items:center;color:var(--_label-text-color);display:flex;font-family:var(--_label-text-font);font-size:var(--_label-text-size);font-weight:var(--_label-text-weight);height:100%;line-height:var(--_label-text-line-height);overflow:hidden;user-select:none}.label-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}:where(:hover) .label{color:var(--_hover-label-text-color)}:where(:focus) .label{color:var(--_focus-label-text-color)}:where(:active) .label{color:var(--_pressed-label-text-color)}:where(.disabled) .label{color:var(--_disabled-label-text-color);opacity:var(--_disabled-label-text-opacity)}.icon{align-self:center;display:flex;fill:currentColor;position:relative}.icon ::slotted(:first-child){font-size:var(--_icon-size);height:var(--_icon-size);width:var(--_icon-size)}.leading.icon{color:var(--_leading-icon-color)}.leading.icon ::slotted(*),.leading.icon svg{margin-inline-end:var(--_icon-label-space)}:where(:hover) .leading.icon{color:var(--_hover-leading-icon-color)}:where(:focus) .leading.icon{color:var(--_focus-leading-icon-color)}:where(:active) .leading.icon{color:var(--_pressed-leading-icon-color)}:where(.disabled) .leading.icon{color:var(--_disabled-leading-icon-color);opacity:var(--_disabled-leading-icon-opacity)}@media(forced-colors: active){:where(.disabled) :is(.label,.outline,.leading.icon){color:GrayText;opacity:1}}a,button{text-transform:inherit}a,button:not(:disabled,[aria-disabled=true]){cursor:inherit}
 `;
-$i.styleSheet;
+Ka.styleSheet;
 // node_modules/@material/web/chips/internal/trailing-icon-styles.cssresult.js
-var ea = d`.trailing.action{align-items:center;justify-content:center;padding-inline-start:var(--_icon-label-space);padding-inline-end:var(--_with-trailing-icon-trailing-space)}.trailing.action :is(md-ripple,md-focus-ring){border-radius:50%;height:calc(1.3333333333*var(--_icon-size));width:calc(1.3333333333*var(--_icon-size))}.trailing.action md-focus-ring{inset:unset}.has-trailing .primary.action{padding-inline-end:0}.trailing.icon{color:var(--_trailing-icon-color);height:var(--_icon-size);width:var(--_icon-size)}:where(:hover) .trailing.icon{color:var(--_hover-trailing-icon-color)}:where(:focus) .trailing.icon{color:var(--_focus-trailing-icon-color)}:where(:active) .trailing.icon{color:var(--_pressed-trailing-icon-color)}:where(.disabled) .trailing.icon{color:var(--_disabled-trailing-icon-color);opacity:var(--_disabled-trailing-icon-opacity)}:where(.selected) .trailing.icon{color:var(--_selected-trailing-icon-color)}:where(.selected:hover) .trailing.icon{color:var(--_selected-hover-trailing-icon-color)}:where(.selected:focus) .trailing.icon{color:var(--_selected-focus-trailing-icon-color)}:where(.selected:active) .trailing.icon{color:var(--_selected-pressed-trailing-icon-color)}@media(forced-colors: active){.trailing.icon{color:ButtonText}:where(.disabled) .trailing.icon{color:GrayText;opacity:1}}
+var qa = d`.trailing.action{align-items:center;justify-content:center;padding-inline-start:var(--_icon-label-space);padding-inline-end:var(--_with-trailing-icon-trailing-space)}.trailing.action :is(md-ripple,md-focus-ring){border-radius:50%;height:calc(1.3333333333*var(--_icon-size));width:calc(1.3333333333*var(--_icon-size))}.trailing.action md-focus-ring{inset:unset}.has-trailing .primary.action{padding-inline-end:0}.trailing.icon{color:var(--_trailing-icon-color);height:var(--_icon-size);width:var(--_icon-size)}:where(:hover) .trailing.icon{color:var(--_hover-trailing-icon-color)}:where(:focus) .trailing.icon{color:var(--_focus-trailing-icon-color)}:where(:active) .trailing.icon{color:var(--_pressed-trailing-icon-color)}:where(.disabled) .trailing.icon{color:var(--_disabled-trailing-icon-color);opacity:var(--_disabled-trailing-icon-opacity)}:where(.selected) .trailing.icon{color:var(--_selected-trailing-icon-color)}:where(.selected:hover) .trailing.icon{color:var(--_selected-hover-trailing-icon-color)}:where(.selected:focus) .trailing.icon{color:var(--_selected-focus-trailing-icon-color)}:where(.selected:active) .trailing.icon{color:var(--_selected-pressed-trailing-icon-color)}@media(forced-colors: active){.trailing.icon{color:ButtonText}:where(.disabled) .trailing.icon{color:GrayText;opacity:1}}
 `;
-ea.styleSheet;
+qa.styleSheet;
 // node_modules/@material/web/chips/filter-chip.js
-var ta = class extends Xi {};
-ta.styles = [
-	$i,
-	Gi,
-	ea,
-	Qi,
-	Zi
-], ta = E([D("md-filter-chip")], ta);
+var Ja = class extends Ua {};
+Ja.styles = [
+	Ka,
+	Ra,
+	qa,
+	Ga,
+	Wa
+], Ja = b([x("md-filter-chip")], Ja);
 // src/views/assumptions.ts
-var na = {
+var Ya = {
 	area: "all",
 	confidence: "all"
-}, ra = [
+}, Xa = [
 	"low",
 	"medium",
 	"high"
-], ia = class extends K {
+], Za = class extends H {
 	constructor(...e) {
-		super(...e), this.area = na.area, this.confidence = na.confidence;
+		super(...e), this.area = Ya.area, this.confidence = Ya.confidence;
 	}
 	static {
 		this.properties = {
-			...K.properties,
+			...H.properties,
 			area: { state: !0 },
 			confidence: { state: !0 }
 		};
 	}
 	set(e, t) {
 		let n = this[e] === t ? "all" : t;
-		this[e] = na[e] = n;
+		this[e] = Ya[e] = n;
 	}
 	render() {
 		let e = this.data;
-		if (!e) return C;
-		let t = U(), n = B(), r = (t) => e.personas.find((e) => e.id === t), i = e.assumptions;
+		if (!e) return _;
+		let t = z(), n = R(), r = (t) => e.personas.find((e) => e.id === t), i = e.assumptions;
 		e._persona && (i = i.filter((t) => t.persona === e._persona.id));
 		let a = {
 			low: 0,
@@ -5034,8 +6322,8 @@ var na = {
 			(l[e.area] = l[e.area] || []).push(e);
 		});
 		let u = (e) => t.AREA_LABEL[e] || t.cap(e);
-		return x`
-      ${q("Assumptions", "Everything interpreted rather than counted, least certain first", void 0, kr(this, "assumptions", x`
+		return h`
+      ${U("Assumptions", "Everything interpreted rather than counted, least certain first", void 0, W(this, "assumptions", h`
         <uxa-select-chip label="Topic" icon="tag" .value=${this.area}
           .options=${s.map((e) => ({
 			value: e,
@@ -5043,93 +6331,93 @@ var na = {
 			count: i.filter((t) => t.area === e).length
 		}))}
           @change=${(e) => {
-			this.area = na.area = e.detail;
+			this.area = Ya.area = e.detail;
 		}}></uxa-select-chip>
         <md-chip-set class="m3-filters" aria-label="Filter by confidence">
-          ${ra.map((e) => x`<md-filter-chip label=${`${t.cap(e)} confidence`} ?selected=${this.confidence === e} ?disabled=${!a[e]}
+          ${Xa.map((e) => h`<md-filter-chip label=${`${t.cap(e)} confidence`} ?selected=${this.confidence === e} ?disabled=${!a[e]}
             @click=${() => this.set("confidence", e)}></md-filter-chip>`)}
         </md-chip-set>`))}
       <section class="m3-card">
-        ${J("lightbulb", `${i.length} assumptions`, x`<span class="m3-hint">${a.low} low, ${a.medium} medium, ${a.high} high confidence</span>`)}
+        ${G("lightbulb", `${i.length} assumptions`, h`<span class="m3-hint">${a.low} low, ${a.medium} medium, ${a.high} high confidence</span>`)}
         <div class="m3-conf-bar" role="img" aria-label=${`${a.low} low, ${a.medium} medium, ${a.high} high confidence`}>
-          ${ra.map((e) => a[e] ? x`<span class="c-${e}" style="flex-grow:${a[e] / o}"></span>` : C)}</div>
+          ${Xa.map((e) => a[e] ? h`<span class="c-${e}" style="flex-grow:${a[e] / o}"></span>` : _)}</div>
         <p class="m3-note">Each one says why we believe it, how to check it with real people, and which connector would make it more certain.</p>
       </section>
-      ${Object.keys(l).length ? Object.entries(l).map(([e, i]) => x`<section class="m3-card">
-        ${J(t.AREA_ICON?.[e] || "lightbulb", u(e), x`<span class="m3-hint">${i.length} assumption${i.length > 1 ? "s" : ""}, ${i.filter((e) => e.confidence === "low").length} low confidence</span>`)}
+      ${Object.keys(l).length ? Object.entries(l).map(([e, i]) => h`<section class="m3-card">
+        ${G(t.AREA_ICON?.[e] || "lightbulb", u(e), h`<span class="m3-hint">${i.length} assumption${i.length > 1 ? "s" : ""}, ${i.filter((e) => e.confidence === "low").length} low confidence</span>`)}
         <ul class="m3-list divided">${i.map((e) => {
 			let i = e.persona && r(e.persona);
-			return x`<li class="m3-list-item m3-assumption">
-          <span class="m3-lead conf-${e.confidence}" title=${`${t.cap(e.confidence)} confidence`}>${G(e.confidence === "high" ? "circle-check" : e.confidence === "medium" ? "circle-dot" : "circle-dashed")}</span>
+			return h`<li class="m3-list-item m3-assumption">
+          <span class="m3-lead conf-${e.confidence}" title=${`${t.cap(e.confidence)} confidence`}>${V(e.confidence === "high" ? "circle-check" : e.confidence === "medium" ? "circle-dot" : "circle-dashed")}</span>
           <div class="m3-list-text">
-            <div class="m3-list-headline wrap">${e.claim} ${W(t.ev(e, { compact: !0 }))}</div>
-            ${e.why ? x`<div class="m3-list-supporting">${e.why}</div>` : C}
-            ${e.validate ? x`<div class="m3-check">${G("flask-conical", "sm")}<span><strong>How to check:</strong> ${e.validate}</span></div>` : C}
+            <div class="m3-list-headline wrap">${e.claim} ${B(t.ev(e, { compact: !0 }))}</div>
+            ${e.why ? h`<div class="m3-list-supporting">${e.why}</div>` : _}
+            ${e.validate ? h`<div class="m3-check">${V("flask-conical", "sm")}<span><strong>How to check:</strong> ${e.validate}</span></div>` : _}
             <div class="m3-chips-inline">
-              ${i ? x`<button class="m3-assist" data-scope=${i.id} style="--gc:${t.gc(i.group)}">${W(n.avatar(i, 20))}${i.alias}</button>` : e.subject ? x`<span class="m3-assist plain">${G("tag", "sm")}${e.subject}</span>` : C}
-              ${(e.improve_with || []).map((e) => x`<button class="m3-assist" data-tab-link="connectors">${G("link", "sm")}${t.connectorName(e)}</button>`)}
+              ${i ? h`<button class="m3-assist" data-scope=${i.id} style="--gc:${t.gc(i.group)}">${B(n.avatar(i, 20))}${i.alias}</button>` : e.subject ? h`<span class="m3-assist plain">${V("tag", "sm")}${e.subject}</span>` : _}
+              ${(e.improve_with || []).map((e) => h`<button class="m3-assist" data-tab-link="connectors">${V("link", "sm")}${t.connectorName(e)}</button>`)}
             </div>
           </div>
           <span class="m3-trailing m3-conf-label conf-${e.confidence}">${t.cap(e.confidence)}</span>
         </li>`;
-		})}</ul></section>`) : x`<section class="m3-card m3-empty">${G("filter-x")}<p>No assumptions match these filters.</p>
+		})}</ul></section>`) : h`<section class="m3-card m3-empty">${V("filter-x")}<p>No assumptions match these filters.</p>
           <md-text-button @click=${() => {
-			this.area = na.area = "all", this.confidence = na.confidence = "all";
+			this.area = Ya.area = "all", this.confidence = Ya.confidence = "all";
 		}}>Show all</md-text-button></section>`}`;
 	}
 };
-customElements.define("uxa-assumptions", ia);
+customElements.define("uxa-assumptions", Za);
 // src/views/orgs.ts
-var aa = class extends K {
+var Qa = class extends H {
 	render() {
 		let e = this.data;
-		if (!e) return C;
-		let t = U(), n = e.organizations;
-		return x`
-      ${q("Organisations", `${t.pct(n.coverage)} of visitors on identifiable corporate networks`)}
-      <section class="m3-card">${J("building-2", "Organisations, most visitors first")}
-        ${n.organizations.length ? x`
+		if (!e) return _;
+		let t = z(), n = e.organizations;
+		return h`
+      ${U("Organisations", `${t.pct(n.coverage)} of visitors on identifiable corporate networks`)}
+      <section class="m3-card">${G("building-2", "Organisations, most visitors first")}
+        ${n.organizations.length ? h`
         <div class="m3-cols-head m3-org" aria-hidden="true"><span>Organisation</span><span>Visitors</span><span>Roles</span><span>Intent</span></div>
-        <ul class="m3-list divided">${n.organizations.map((e) => x`<li class="m3-list-item m3-org">
-          <span class="m3-lead">${G("building-2")}</span>
+        <ul class="m3-list divided">${n.organizations.map((e) => h`<li class="m3-list-item m3-org">
+          <span class="m3-lead">${V("building-2")}</span>
           <div class="m3-list-text">
-            <div class="m3-list-headline">${e.name}${e.converted ? x`<span class="m3-status connected">${G("circle-check", "sm")}Converted</span>` : C}</div>
+            <div class="m3-list-headline">${e.name}${e.converted ? h`<span class="m3-status connected">${V("circle-check", "sm")}Converted</span>` : _}</div>
             <div class="m3-list-supporting">${e.industry} · ${e.size_band}</div>
             <div class="m3-chips-inline">
-              <span class="m3-assist">${G(t.STAGE_ICON[e.furthest_stage] || "flag", "sm")}Furthest: ${t.cap(e.furthest_stage)}</span>
-              ${e.top_topics.map((e) => x`<span class="m3-assist plain">${e}</span>`)}
+              <span class="m3-assist">${V(t.STAGE_ICON[e.furthest_stage] || "flag", "sm")}Furthest: ${t.cap(e.furthest_stage)}</span>
+              ${e.top_topics.map((e) => h`<span class="m3-assist plain">${e}</span>`)}
             </div>
           </div>
           <span class="m3-metric" data-label="Visitors">${t.num(e.visitors)}</span>
           <span class="m3-metric" data-label="Roles">${e.committee_breadth}</span>
           <span class="m3-metric strong" data-label="Intent">${e.avg_intent}</span>
-        </li>`)}</ul>` : x`<p class="m3-supporting">No organisation has enough visitors to be listed.</p>`}
+        </li>`)}</ul>` : h`<p class="m3-supporting">No organisation has enough visitors to be listed.</p>`}
         <p class="m3-note">Only organisations with at least ${e.k_anonymity} visitors are listed. Home and mobile networks are never resolved,
           and per-role counts inside an organisation are never shown.</p></section>`;
 	}
 };
-customElements.define("uxa-orgs", aa);
+customElements.define("uxa-orgs", Qa);
 // node_modules/@material/web/button/internal/filled-tonal-button.js
-var oa = class extends H {
+var $a = class extends L {
 	renderElevationOrOutline() {
-		return x`<md-elevation part="elevation"></md-elevation>`;
+		return h`<md-elevation part="elevation"></md-elevation>`;
 	}
-}, sa = d`:host{--_container-color: var(--md-filled-tonal-button-container-color, var(--md-sys-color-secondary-container, #e8def8));--_container-elevation: var(--md-filled-tonal-button-container-elevation, 0);--_container-height: var(--md-filled-tonal-button-container-height, 40px);--_container-shadow-color: var(--md-filled-tonal-button-container-shadow-color, var(--md-sys-color-shadow, #000));--_disabled-container-color: var(--md-filled-tonal-button-disabled-container-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-container-elevation: var(--md-filled-tonal-button-disabled-container-elevation, 0);--_disabled-container-opacity: var(--md-filled-tonal-button-disabled-container-opacity, 0.12);--_disabled-label-text-color: var(--md-filled-tonal-button-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-label-text-opacity: var(--md-filled-tonal-button-disabled-label-text-opacity, 0.38);--_focus-container-elevation: var(--md-filled-tonal-button-focus-container-elevation, 0);--_focus-label-text-color: var(--md-filled-tonal-button-focus-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-container-elevation: var(--md-filled-tonal-button-hover-container-elevation, 1);--_hover-label-text-color: var(--md-filled-tonal-button-hover-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-state-layer-color: var(--md-filled-tonal-button-hover-state-layer-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-state-layer-opacity: var(--md-filled-tonal-button-hover-state-layer-opacity, 0.08);--_label-text-color: var(--md-filled-tonal-button-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_label-text-font: var(--md-filled-tonal-button-label-text-font, var(--md-sys-typescale-label-large-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-filled-tonal-button-label-text-line-height, var(--md-sys-typescale-label-large-line-height, 1.25rem));--_label-text-size: var(--md-filled-tonal-button-label-text-size, var(--md-sys-typescale-label-large-size, 0.875rem));--_label-text-weight: var(--md-filled-tonal-button-label-text-weight, var(--md-sys-typescale-label-large-weight, var(--md-ref-typeface-weight-medium, 500)));--_pressed-container-elevation: var(--md-filled-tonal-button-pressed-container-elevation, 0);--_pressed-label-text-color: var(--md-filled-tonal-button-pressed-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_pressed-state-layer-color: var(--md-filled-tonal-button-pressed-state-layer-color, var(--md-sys-color-on-secondary-container, #1d192b));--_pressed-state-layer-opacity: var(--md-filled-tonal-button-pressed-state-layer-opacity, 0.12);--_disabled-icon-color: var(--md-filled-tonal-button-disabled-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-icon-opacity: var(--md-filled-tonal-button-disabled-icon-opacity, 0.38);--_focus-icon-color: var(--md-filled-tonal-button-focus-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-icon-color: var(--md-filled-tonal-button-hover-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_icon-color: var(--md-filled-tonal-button-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_icon-size: var(--md-filled-tonal-button-icon-size, 18px);--_pressed-icon-color: var(--md-filled-tonal-button-pressed-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_container-shape-start-start: var(--md-filled-tonal-button-container-shape-start-start, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-start-end: var(--md-filled-tonal-button-container-shape-start-end, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-end: var(--md-filled-tonal-button-container-shape-end-end, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-start: var(--md-filled-tonal-button-container-shape-end-start, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_leading-space: var(--md-filled-tonal-button-leading-space, 24px);--_trailing-space: var(--md-filled-tonal-button-trailing-space, 24px);--_with-leading-icon-leading-space: var(--md-filled-tonal-button-with-leading-icon-leading-space, 16px);--_with-leading-icon-trailing-space: var(--md-filled-tonal-button-with-leading-icon-trailing-space, 24px);--_with-trailing-icon-leading-space: var(--md-filled-tonal-button-with-trailing-icon-leading-space, 24px);--_with-trailing-icon-trailing-space: var(--md-filled-tonal-button-with-trailing-icon-trailing-space, 16px)}
+}, eo = d`:host{--_container-color: var(--md-filled-tonal-button-container-color, var(--md-sys-color-secondary-container, #e8def8));--_container-elevation: var(--md-filled-tonal-button-container-elevation, 0);--_container-height: var(--md-filled-tonal-button-container-height, 40px);--_container-shadow-color: var(--md-filled-tonal-button-container-shadow-color, var(--md-sys-color-shadow, #000));--_disabled-container-color: var(--md-filled-tonal-button-disabled-container-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-container-elevation: var(--md-filled-tonal-button-disabled-container-elevation, 0);--_disabled-container-opacity: var(--md-filled-tonal-button-disabled-container-opacity, 0.12);--_disabled-label-text-color: var(--md-filled-tonal-button-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-label-text-opacity: var(--md-filled-tonal-button-disabled-label-text-opacity, 0.38);--_focus-container-elevation: var(--md-filled-tonal-button-focus-container-elevation, 0);--_focus-label-text-color: var(--md-filled-tonal-button-focus-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-container-elevation: var(--md-filled-tonal-button-hover-container-elevation, 1);--_hover-label-text-color: var(--md-filled-tonal-button-hover-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-state-layer-color: var(--md-filled-tonal-button-hover-state-layer-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-state-layer-opacity: var(--md-filled-tonal-button-hover-state-layer-opacity, 0.08);--_label-text-color: var(--md-filled-tonal-button-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_label-text-font: var(--md-filled-tonal-button-label-text-font, var(--md-sys-typescale-label-large-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-filled-tonal-button-label-text-line-height, var(--md-sys-typescale-label-large-line-height, 1.25rem));--_label-text-size: var(--md-filled-tonal-button-label-text-size, var(--md-sys-typescale-label-large-size, 0.875rem));--_label-text-weight: var(--md-filled-tonal-button-label-text-weight, var(--md-sys-typescale-label-large-weight, var(--md-ref-typeface-weight-medium, 500)));--_pressed-container-elevation: var(--md-filled-tonal-button-pressed-container-elevation, 0);--_pressed-label-text-color: var(--md-filled-tonal-button-pressed-label-text-color, var(--md-sys-color-on-secondary-container, #1d192b));--_pressed-state-layer-color: var(--md-filled-tonal-button-pressed-state-layer-color, var(--md-sys-color-on-secondary-container, #1d192b));--_pressed-state-layer-opacity: var(--md-filled-tonal-button-pressed-state-layer-opacity, 0.12);--_disabled-icon-color: var(--md-filled-tonal-button-disabled-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-icon-opacity: var(--md-filled-tonal-button-disabled-icon-opacity, 0.38);--_focus-icon-color: var(--md-filled-tonal-button-focus-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_hover-icon-color: var(--md-filled-tonal-button-hover-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_icon-color: var(--md-filled-tonal-button-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_icon-size: var(--md-filled-tonal-button-icon-size, 18px);--_pressed-icon-color: var(--md-filled-tonal-button-pressed-icon-color, var(--md-sys-color-on-secondary-container, #1d192b));--_container-shape-start-start: var(--md-filled-tonal-button-container-shape-start-start, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-start-end: var(--md-filled-tonal-button-container-shape-start-end, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-end: var(--md-filled-tonal-button-container-shape-end-end, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_container-shape-end-start: var(--md-filled-tonal-button-container-shape-end-start, var(--md-filled-tonal-button-container-shape, var(--md-sys-shape-corner-full, 9999px)));--_leading-space: var(--md-filled-tonal-button-leading-space, 24px);--_trailing-space: var(--md-filled-tonal-button-trailing-space, 24px);--_with-leading-icon-leading-space: var(--md-filled-tonal-button-with-leading-icon-leading-space, 16px);--_with-leading-icon-trailing-space: var(--md-filled-tonal-button-with-leading-icon-trailing-space, 24px);--_with-trailing-icon-leading-space: var(--md-filled-tonal-button-with-trailing-icon-leading-space, 24px);--_with-trailing-icon-trailing-space: var(--md-filled-tonal-button-with-trailing-icon-trailing-space, 16px)}
 `;
-sa.styleSheet;
+eo.styleSheet;
 // node_modules/@material/web/button/filled-tonal-button.js
-var ca = class extends oa {};
-ca.styles = [
-	ur,
-	Cr,
-	sa
-], ca = E([D("md-filled-tonal-button")], ca);
+var to = class extends $a {};
+to.styles = [
+	ar,
+	kr,
+	eo
+], to = b([x("md-filled-tonal-button")], to);
 // src/views/connectors.ts
-var la = {
+var no = {
 	connected: "circle-check",
 	available: "circle",
 	planned: "clock"
-}, ua = [
+}, ro = [
 	[
 		"connected",
 		"Connected",
@@ -5145,125 +6433,151 @@ var la = {
 		"Planned",
 		"Described, not implemented yet"
 	]
-], da = (e) => e.currentTarget.parentElement.querySelector("input[type=file]").click(), fa = class extends K {
+], io = "<script>\n(function () {\n  var tries = 0;\n  (function setGaClientId() {\n    var m = document.cookie.match(/(?:^|; )_ga=([^;]+)/);\n    if (m) {\n      window._mfq = window._mfq || [];\n      window._mfq.push([\"setVariable\", \"ga_client_id\", decodeURIComponent(m[1])]);\n    } else if (tries++ < 20) {\n      setTimeout(setGaClientId, 500);   // GA may set the cookie a moment later\n    }\n  })();\n})();\n<\/script>", ao = (e) => e.currentTarget.parentElement.querySelector("input[type=file]").click(), oo = class extends H {
 	render() {
 		let e = this.data;
-		if (!e) return C;
+		if (!e) return _;
 		let t = e.connectors, n = e.data_mode === "uploaded";
-		return x`
-      ${q("Connectors", `${t.filter((e) => e.status === "connected").length} of ${t.length} connected. Google Analytics is the base; each further source makes specific assumptions more certain.`)}
-      ${n ? x`<section class="m3-card m3-banner tonal">${G("database")}<p><strong>You're looking at your uploaded data.</strong>
+		return h`
+      ${U("Connectors", `${t.filter((e) => e.status === "connected").length} of ${t.length} connected. Google Analytics is the base; each further source makes specific assumptions more certain.`)}
+      ${e.has_demo === !1 ? h`<section class="m3-card m3-banner tonal">${V("database")}<p>${e.metrics?.visitors ? h`<strong>You're looking at this site's own data.</strong> Upload more files below, or set up a live source under Setup › Sites.` : h`<strong>This site has no data yet.</strong> Upload an export from Google Analytics or Mouseflow below, or set up a live source
+            under Setup › Sites. The first day with data fills every page.`}</p></section>` : n ? h`<section class="m3-card m3-banner tonal">${V("database")}<p><strong>You're looking at your uploaded data.</strong>
           The demo data is switched off. Upload more files below, or go back to the demo data, which removes everything you uploaded.</p>
-          <md-text-button data-reset-demo>Back to demo data</md-text-button></section>` : x`<section class="m3-card m3-banner">${G("info")}<p>You're looking at demo data. Connectors that are implemented can be tried with demo data first:
+          <md-text-button data-reset-demo>Back to demo data</md-text-button></section>` : h`<section class="m3-card m3-banner">${V("info")}<p>You're looking at demo data. Connectors that are implemented can be tried with demo data first:
           the whole analysis is rebuilt as if the source were connected. Connectors whose tool can export data also take a file, and your first file with visits replaces the demo data.</p></section>`}
       ${this.sedcards(e)}
-      ${ua.map(([e, r, i]) => {
+      ${ro.map(([e, r, i]) => {
 			let a = t.filter((t) => t.status === e);
-			return a.length ? x`<section class="m3-conn-section" aria-labelledby=${`sec-${e}`}>
+			return a.length ? h`<section class="m3-conn-section" aria-labelledby=${`sec-${e}`}>
           <div class="m3-section-head"><h2 class="m3-section-title" id=${`sec-${e}`}>${r} <span class="m3-count">${a.length}</span></h2><p class="m3-supporting">${i}</p></div>
-          <div class="m3-conn-grid">${a.map((e) => this.card(e, n))}</div></section>` : C;
+          <div class="m3-conn-grid">${a.map((e) => this.card(e, n))}</div></section>` : _;
 		})}`;
 	}
 	sedcards(e) {
-		let t = U(), n = B(), r = e.cards, i = r.unmatched || [], a = (r.suggested_new || []).map((e) => t.persona(e)).filter(Boolean), o = (e, r = "") => x`<button class="m3-assist" data-scope=${e.id} style="--gc:${t.gc(e.group)}">${W(n.avatar(e, 20))}${e.alias}${r}</button>`;
-		return x`<section class="m3-card" id="sedcards">
-      ${J("id-card", "Check your own persona sedcards", r.uploaded ? x`<span class="m3-hint">${r.uploaded} uploaded</span>` : C)}
+		let t = z(), n = R(), r = e.cards, i = r.unmatched || [], a = (r.suggested_new || []).map((e) => t.persona(e)).filter(Boolean), o = (e, r = "") => h`<button class="m3-assist" data-scope=${e.id} style="--gc:${t.gc(e.group)}">${B(n.avatar(e, 20))}${e.alias}${r}</button>`;
+		return h`<section class="m3-card" id="sedcards">
+      ${G("id-card", "Check your own persona sedcards", r.uploaded ? h`<span class="m3-hint">${r.uploaded} uploaded</span>` : _)}
       <p class="m3-body">Upload your team's persona cards as JSON or YAML. Each card is matched to a behaviour group, every field is checked against the data,
         and you get concrete suggestions. Matched personas then carry your names and titles across the app.</p>
       <div class="m3-actions">
-        <span class="m3-file"><md-filled-button @click=${da}><span slot="icon">${G("upload", "", !1)}</span>Upload sedcards</md-filled-button>
+        <span class="m3-file"><md-filled-button @click=${ao}><span slot="icon">${V("upload", "", !1)}</span>Upload sedcards</md-filled-button>
           <input type="file" id="cards-file" accept=".json,.yaml,.yml,application/json" class="sr-only" tabindex="-1" aria-hidden="true"></span>
         <md-outlined-button data-download-template>Download the template</md-outlined-button>
-        ${r.uploaded ? x`<md-text-button data-remove-cards>Remove uploaded cards</md-text-button>` : C}
+        ${r.uploaded ? h`<md-text-button data-remove-cards>Remove uploaded cards</md-text-button>` : _}
       </div>
-      ${r.uploaded ? x`<div class="m3-grid-2 m3-sedcard-result">
-        <div><h3 class="m3-subhead">Matched to the data</h3>${r.matched.length ? x`<ul class="m3-list dense">${r.matched.map((e) => {
+      ${r.uploaded ? h`<div class="m3-grid-2 m3-sedcard-result">
+        <div><h3 class="m3-subhead">Matched to the data</h3>${r.matched.length ? h`<ul class="m3-list dense">${r.matched.map((e) => {
 			let n = t.persona(e.persona);
-			return n ? x`<li class="m3-list-item">
-            <span class="m3-lead tone-positive">${G("circle-check")}</span><div class="m3-list-text"><div class="m3-fit-line">${o(n)}<span class="m3-fit" title="Match score ${e.fit.toFixed(2)} on a 0 to 1 scale"><strong>${ei(e.fit)}</strong> ${ti(e.fit)}</span></div>
-            ${e.topic == null ? C : x`<div class="m3-list-supporting">${ni(e)}</div>`}</div></li>` : C;
-		})}</ul>` : x`<p class="m3-supporting">None.</p>`}</div>
-        <div><h3 class="m3-subhead">Not found in the data</h3>${i.length ? x`<ul class="m3-list dense">${i.map((e) => x`<li class="m3-list-item">
-            <span class="m3-lead tone-negative">${G("circle-x")}</span><div class="m3-list-text"><div class="m3-list-headline wrap"><strong>${e.name}</strong>${e.title ? `, ${e.title}` : ""}</div>
-            <div class="m3-list-supporting">No behaviour group fits (best match ${ei(e.best_fit)}, a card needs at least 30%). Check whether this persona uses the website at all.</div></div></li>`)}</ul>` : x`<p class="m3-supporting">Every card matches a group.</p>`}</div>
-        <div class="m3-expanders m3-fit-help">${ri()}</div>
-        ${a.length ? x`<div><h3 class="m3-subhead">Groups your cards don't describe yet</h3>
+			return n ? h`<li class="m3-list-item">
+            <span class="m3-lead tone-positive">${V("circle-check")}</span><div class="m3-list-text"><div class="m3-fit-line">${o(n)}<span class="m3-fit" title="Match score ${e.fit.toFixed(2)} on a 0 to 1 scale"><strong>${di(e.fit)}</strong> ${fi(e.fit)}</span></div>
+            ${e.topic == null ? _ : h`<div class="m3-list-supporting">${pi(e)}</div>`}</div></li>` : _;
+		})}</ul>` : h`<p class="m3-supporting">None.</p>`}</div>
+        <div><h3 class="m3-subhead">Not found in the data</h3>${i.length ? h`<ul class="m3-list dense">${i.map((e) => h`<li class="m3-list-item">
+            <span class="m3-lead tone-negative">${V("circle-x")}</span><div class="m3-list-text"><div class="m3-list-headline wrap"><strong>${e.name}</strong>${e.title ? `, ${e.title}` : ""}</div>
+            <div class="m3-list-supporting">No behaviour group fits (best match ${di(e.best_fit)}, a card needs at least 30%). Check whether this persona uses the website at all.</div></div></li>`)}</ul>` : h`<p class="m3-supporting">Every card matches a group.</p>`}</div>
+        <div class="m3-expanders m3-fit-help">${mi()}</div>
+        ${a.length ? h`<div><h3 class="m3-subhead">Groups your cards don't describe yet</h3>
           <div class="m3-chips-inline">${a.map((e) => o(e, `, ${e.title}, ${t.pct(e.share)}`))}</div>
-          <p class="m3-note">Consider writing new sedcards for these groups.</p></div>` : C}
-      </div>` : C}
+          <p class="m3-note">Consider writing new sedcards for these groups.</p></div>` : _}
+      </div>` : _}
     </section>`;
 	}
 	card(e, t) {
-		let n = U(), r = e.uploads || [], i = r[0], a = e.demo_source && !e.required && !t && !r.length, o = e.export ? x`<span class="m3-file">
-        ${r.length ? x`<md-outlined-button @click=${da}><span slot="icon">${G("upload")}</span>Upload another file</md-outlined-button>` : x`<md-filled-button @click=${da}><span slot="icon">${G("upload")}</span>Upload export</md-filled-button>`}
-        <input type="file" class="sr-only" tabindex="-1" aria-hidden="true" data-upload-connector=${e.id} accept=${e.export.accept}></span>` : C, s = a ? e.status === "connected" ? x`<md-text-button data-demo=${e.demo_source} data-enable="false">Disconnect demo data</md-text-button>` : e.export ? x`<md-filled-tonal-button data-demo=${e.demo_source} data-enable="true"><span slot="icon">${G("sparkles")}</span>Try with demo data</md-filled-tonal-button>` : x`<md-filled-button data-demo=${e.demo_source} data-enable="true"><span slot="icon">${G("sparkles")}</span>Try with demo data</md-filled-button>` : C, c = e.upload ? x`<md-filled-tonal-button data-tab-link="connectors" data-anchor="sedcards"><span slot="icon">${G("id-card")}</span>${e.status === "connected" ? "Review sedcards" : "Upload sedcards"}</md-filled-tonal-button>` : C, l = !!(e.export || a || e.upload);
-		return x`<article class="m3-card m3-conn ${e.status}" id=${`conn-${e.id}`}>
-      <header class="m3-conn-head"><span class="m3-icon-box">${G(e.icon)}</span>
+		let n = z(), r = e.uploads || [], i = r[0], a = e.demo_source && !e.required && !t && !r.length && this.data?.has_demo !== !1, o = e.export ? h`<span class="m3-file">
+        ${r.length ? h`<md-outlined-button @click=${ao}><span slot="icon">${V("upload")}</span>Upload another file</md-outlined-button>` : h`<md-filled-button @click=${ao}><span slot="icon">${V("upload")}</span>Upload export</md-filled-button>`}
+        <input type="file" class="sr-only" tabindex="-1" aria-hidden="true" data-upload-connector=${e.id} accept=${e.export.accept}></span>` : _, s = a ? e.status === "connected" ? h`<md-text-button data-demo=${e.demo_source} data-enable="false">Disconnect demo data</md-text-button>` : e.export ? h`<md-filled-tonal-button data-demo=${e.demo_source} data-enable="true"><span slot="icon">${V("sparkles")}</span>Try with demo data</md-filled-tonal-button>` : h`<md-filled-button data-demo=${e.demo_source} data-enable="true"><span slot="icon">${V("sparkles")}</span>Try with demo data</md-filled-button>` : _, c = e.upload ? h`<md-filled-tonal-button data-tab-link="connectors" data-anchor="sedcards"><span slot="icon">${V("id-card")}</span>${e.status === "connected" ? "Review sedcards" : "Upload sedcards"}</md-filled-tonal-button>` : _, l = !!(e.export || a || e.upload);
+		return h`<article class="m3-card m3-conn ${e.status}" id=${`conn-${e.id}`}>
+      <header class="m3-conn-head"><span class="m3-icon-box">${V(e.icon)}</span>
         <div class="m3-list-text"><h3 class="m3-conn-name">${e.name}</h3><div class="m3-list-supporting">${e.category}</div></div>
-        <span class="m3-status ${e.status}">${G(la[e.status], "sm")}${n.cap(e.status)}${e.mode ? `, ${e.mode}` : ""}</span></header>
+        <span class="m3-status ${e.status}">${V(no[e.status], "sm")}${n.cap(e.status)}${e.mode ? `, ${e.mode}` : ""}</span></header>
       <div class="m3-conn-cols">
-        <div><h4 class="m3-overline">Adds</h4><ul class="m3-bullets">${e.provides.map((e) => x`<li>${e}</li>`)}</ul></div>
-        <div><h4 class="m3-overline">How it helps</h4><ul class="m3-bullets">${e.helps.map((e) => x`<li>${e}</li>`)}</ul></div>
+        <div><h4 class="m3-overline">Adds</h4><ul class="m3-bullets">${e.provides.map((e) => h`<li>${e}</li>`)}</ul></div>
+        <div><h4 class="m3-overline">How it helps</h4><ul class="m3-bullets">${e.helps.map((e) => h`<li>${e}</li>`)}</ul></div>
       </div>
-      <div><h4 class="m3-overline">Makes more certain</h4><div class="m3-chips-inline tight">${e.improves_labels.map((e) => x`<span class="m3-assist plain">${e}</span>`)}</div></div>
-      ${i ? x`<div class="m3-upload-log">${G("file-check")}<div class="m3-list-text"><div class="m3-list-headline">${i.file}<span class="m3-hint">${n.fmtDateTime(i.at)}</span></div>
-        <div class="m3-list-supporting">${n.uploadSummary(e.id, i.summary)}${r.length > 1 ? x`<br>${r.length - 1} earlier upload${r.length > 2 ? "s" : ""}` : C}</div></div></div>` : C}
-      ${e.sync ? this.sync(e.sync) : C}
-      ${e.live ? this.live(e.live) : C}
-      ${e.no_export ? x`<p class="m3-note m3-inline-note">${G("ban", "sm")}<span>${e.no_export}</span></p>` : C}
+      <div><h4 class="m3-overline">Makes more certain</h4><div class="m3-chips-inline tight">${e.improves_labels.map((e) => h`<span class="m3-assist plain">${e}</span>`)}</div></div>
+      ${i ? h`<div class="m3-upload-log">${V("file-check")}<div class="m3-list-text"><div class="m3-list-headline">${i.file}<span class="m3-hint">${n.fmtDateTime(i.at)}</span></div>
+        <div class="m3-list-supporting">${n.uploadSummary(e.id, i.summary)}${r.length > 1 ? h`<br>${r.length - 1} earlier upload${r.length > 2 ? "s" : ""}` : _}</div></div></div>` : _}
+      ${e.sync ? this.sync(e.sync) : _}
+      ${e.live ? this.live(e.live) : _}
+      ${e.no_export ? h`<p class="m3-note m3-inline-note">${V("ban", "sm")}<span>${e.no_export}</span></p>` : _}
       <div class="m3-expanders">
-        <details class="m3-expand"><summary>${G("shield-check", "sm")}<span>Setup and privacy</span>${G("arrow-drop-down", "m3-chevron")}</summary>
-          <ul class="m3-bullets">${e.setup.map((e) => x`<li>${e}</li>`)}</ul><p class="m3-note">${e.privacy}</p></details>
-        ${e.export ? x`<details class="m3-expand"><summary>${G("download", "sm")}<span>How to export</span>${G("arrow-drop-down", "m3-chevron")}</summary>
-          <ul class="m3-bullets">${e.export.how.map((e) => x`<li>${e}</li>`)}</ul>
-          <p class="m3-note">Files: ${e.export.accept.replace(/\./g, "").replace(/,/g, ", ").toUpperCase()}. Everything goes through the same consent check and pseudonymisation as a live connection.</p></details>` : C}
+        <details class="m3-expand"><summary>${V("shield-check", "sm")}<span>Setup and privacy</span>${V("arrow-drop-down", "m3-chevron")}</summary>
+          <ul class="m3-bullets">${e.setup.map((e) => h`<li>${e}</li>`)}</ul><p class="m3-note">${e.privacy}</p></details>
+        ${e.export ? h`<details class="m3-expand"><summary>${V("download", "sm")}<span>How to export</span>${V("arrow-drop-down", "m3-chevron")}</summary>
+          <ul class="m3-bullets">${e.export.how.map((e) => h`<li>${e}</li>`)}</ul>
+          <p class="m3-note">Files: ${e.export.accept.replace(/\./g, "").replace(/,/g, ", ").toUpperCase()}. Everything goes through the same consent check and pseudonymisation as a live connection.</p></details>` : _}
       </div>
-      ${l ? x`<div class="m3-actions">${o}${s}${c}</div>` : C}
+      ${l ? h`<div class="m3-actions">${o}${s}${c}</div>` : _}
     </article>`;
 	}
 	live(e) {
-		let t = U(), n = e.last;
-		if (!e.configured) return x`<section class="m3-live">
-      <div class="m3-live-head"><h4 class="m3-live-title">Live API</h4><span class="m3-status">${G("circle", "sm")}Not set up</span></div>
-      <p class="m3-supporting">Add the Mouseflow credentials on the server to pull recordings every night. See Setup and privacy below.</p></section>`;
-		let r = !e.running && n && !n.ok, i = e.running ? x`<span class="m3-status available">${G("cloud-sync", "sm")}Pulling…</span>` : r ? x`<span class="m3-status error">${G("circle-alert", "sm")}Needs attention</span>` : n ? x`<span class="m3-status connected">${G("circle-check", "sm")}Connected</span>` : x`<span class="m3-status">${G("circle", "sm")}Not pulled yet</span>`, a = e.website?.name || e.website?.domain || "Website not checked yet", o = Math.min(100, 100 * (e.calls_this_month || 0) / (e.monthly_quota || 1));
-		return x`<section class="m3-live" aria-label="Mouseflow live API">
+		let t = z(), n = e.last;
+		if (!e.configured) return h`<section class="m3-live">
+      <div class="m3-live-head"><h4 class="m3-live-title">Live API</h4><span class="m3-status">${V("circle", "sm")}Not set up</span></div>
+      <p class="m3-supporting">Add the Mouseflow credentials on the server to pull recordings every night. See Setup and privacy below.</p>
+      ${this.gaLink(null)}</section>`;
+		let r = !e.running && n && !n.ok, i = e.running ? h`<span class="m3-status available">${V("cloud-sync", "sm")}Pulling…</span>` : r ? h`<span class="m3-status error">${V("circle-alert", "sm")}Needs attention</span>` : n ? h`<span class="m3-status connected">${V("circle-check", "sm")}Connected</span>` : h`<span class="m3-status">${V("circle", "sm")}Not pulled yet</span>`, a = e.website?.name || e.website?.domain || "Website not checked yet", o = Math.min(100, 100 * (e.calls_this_month || 0) / (e.monthly_quota || 1));
+		return h`<section class="m3-live" aria-label="Mouseflow live API">
       <div class="m3-live-head"><h4 class="m3-live-title">Live API</h4>${i}</div>
       <dl class="m3-facts">
         <div><dt>Website</dt><dd>${a} <span class="m3-hint">${String(e.region).toUpperCase()}</span></dd></div>
-        <div><dt>Last pull</dt><dd>${n ? x`${t.fmtDateTime(n.at)}${n.ok ? x` <span class="m3-hint">${t.num(n.recordings)} recordings</span>` : C}` : "Never"}</dd></div>
+        <div><dt>Last pull</dt><dd>${n ? h`${t.fmtDateTime(n.at)}${n.ok ? h` <span class="m3-hint">${t.num(n.recordings)} recordings</span>` : _}` : "Never"}</dd></div>
         <div><dt>API calls this month</dt><dd>${t.num(e.calls_this_month)} <span class="m3-hint">of ${t.num(e.monthly_quota)}</span>
           <div class="m3-progress thin" role="progressbar" aria-label="API calls used this month" aria-valuenow=${Math.round(o)} aria-valuemin="0" aria-valuemax="100"><span style="width:${o}%"></span></div></dd></div>
       </dl>
-      ${e.running ? this.pulling(e.progress) : C}
-      ${r ? x`<div class="m3-live-error">${G("circle-alert", "sm")}<div><p>${n.error}</p>
-        ${n.detail ? x`<details class="m3-live-detail"><summary>Details</summary><pre>${n.detail}</pre></details>` : C}</div></div>` : C}
+      ${this.gaLink(n)}
+      ${e.running ? this.pulling(e.progress) : _}
+      ${r ? h`<div class="m3-live-error">${V("circle-alert", "sm")}<div><p>${n.error}</p>
+        ${n.detail ? h`<details class="m3-live-detail"><summary>Details</summary><pre>${n.detail}</pre></details>` : _}</div></div>` : _}
       <div class="m3-actions">
         <md-outlined-button data-mf-test>Test connection</md-outlined-button>
-        <md-filled-tonal-button data-mf-sync ?disabled=${e.running}><span slot="icon">${G("cloud-sync", "", !1)}</span>Pull now</md-filled-tonal-button>
+        <md-filled-tonal-button data-mf-sync ?disabled=${e.running}><span slot="icon">${V("cloud-sync", "", !1)}</span>Pull now</md-filled-tonal-button>
       </div></section>`;
 	}
+	gaLink(e) {
+		let t = z(), n = e?.ok && e.recordings || 0, r = e?.with_ga_client_id || 0, i = e?.joined_to_ga4_visits || 0, a = n ? r === 0 ? "missing" : i === 0 ? "nomatch" : "ok" : "unknown";
+		return h`<div class="m3-ga-link">
+      <div class="m3-live-head"><h4 class="m3-live-title">Link with Google Analytics</h4>
+        ${a === "ok" ? h`<span class="m3-status connected">${V("circle-check", "sm")}Linked</span>` : a === "unknown" ? h`<span class="m3-status">${V("circle", "sm")}Shows after the next pull</span>` : h`<span class="m3-status error">${V("circle-alert", "sm")}Not linked yet</span>`}</div>
+      <p class="m3-supporting">${n ? h`In the last pull, <strong>${t.num(r)} of ${t.num(n)}</strong> recordings carried the GA client id
+          and <strong>${t.num(i)}</strong> were joined to their Google Analytics visit.` : _}
+        ${a === "nomatch" ? " The ids arrive, but no matching Google Analytics visit is in the app yet: connect the GA4 BigQuery export or upload a GA4 export." : ""}
+        Linked, a recording's rage clicks and errors count for the same visit, persona and task as its Google Analytics data, instead of as a separate visit.</p>
+      ${a === "ok" ? _ : h`<details class="m3-expand"><summary>${V("code", "sm")}<span>How to link them</span>${V("arrow-drop-down", "m3-chevron")}</summary>
+        <ol class="m3-bullets">
+          <li>In Google Tag Manager, add a tag of type <strong>Custom HTML</strong> with the code below, fired on <strong>All Pages</strong>
+            with the same consent condition as Mouseflow. Or paste it into the site template after the Mouseflow script.</li>
+          <li>It reads Google Analytics' <code>_ga</code> cookie and sets it as the Mouseflow variable <code>ga_client_id</code>.</li>
+          <li>New recordings carry it from then on. After the next pull, this box shows how many were linked.</li>
+        </ol>
+        <pre class="m3-code">${io}</pre>
+        <div class="m3-actions"><md-outlined-button @click=${() => navigator.clipboard.writeText(io).then(() => window.uxaUI?.snackbar("Code copied"))}>
+          <span slot="icon">${V("content-copy")}</span>Copy the code</md-outlined-button></div>
+        <p class="m3-note">The client id is a random number Google Analytics stores in the browser, not a name or e-mail address. The app turns it into the same
+          keyed pseudonym as the visit and never stores it as it is.</p></details>`}
+    </div>`;
+	}
 	pulling(e) {
-		let t = U(), n = e && e.days ? Math.round(100 * e.days_done / e.days) : 0, r = e ? e.step === "analysing" ? `Adding ${t.num(e.recordings)} recordings to the analysis…` : `Day ${e.days_done} of ${e.days} · ${t.num(e.recordings)} recordings so far` : "Starting…";
-		return x`<div class="m3-live-progress"><div class="m3-progress" role="progressbar" aria-label="Mouseflow pull" aria-valuenow=${n} aria-valuemin="0" aria-valuemax="100">
+		let t = z(), n = e && e.days ? Math.round(100 * e.days_done / e.days) : 0, r = e ? e.step === "analysing" ? `Adding ${t.num(e.recordings)} recordings to the analysis…` : `Day ${e.days_done} of ${e.days} · ${t.num(e.recordings)} recordings so far` : "Starting…";
+		return h`<div class="m3-live-progress"><div class="m3-progress" role="progressbar" aria-label="Mouseflow pull" aria-valuenow=${n} aria-valuemin="0" aria-valuemax="100">
       <span style="width:${Math.max(n, 2)}%"></span></div><p class="m3-supporting" aria-live="polite">${r}</p></div>`;
 	}
 	sync(e) {
-		let t = U(), n = e.last;
-		return x`<div class="m3-sync">${G("cloud-sync")}<div class="m3-list-text">
+		let t = z(), n = e.last;
+		return h`<div class="m3-sync">${V("cloud-sync")}<div class="m3-list-text">
       <div class="m3-list-headline">Daily sync ${e.enabled ? `at ${e.schedule}` : "is off"}</div>
       <div class="m3-list-supporting">${n ? `Last run ${t.fmtDateTime(n.at)}: ${n.ok ? `${n.mode}, ${t.num(n.stored)} visits stored in ${n.seconds} s` : `failed (${n.error})`}.` : "Not run yet."}
-        ${e.enabled ? `Next run ${t.fmtDateTime(e.next)}.` : x`Turn it on with <code>UXA_DAILY_SYNC=1</code>, or run <code>python -m uxa sync --source ga4</code> from cron.`}</div></div>
+        ${e.enabled ? `Next run ${t.fmtDateTime(e.next)}.` : h`Turn it on with <code>UXA_DAILY_SYNC=1</code>, or run <code>python -m uxa sync --source ga4</code> from cron.`}</div></div>
       <md-text-button data-sync-now>Sync now</md-text-button></div>`;
 	}
 };
-customElements.define("uxa-connectors", fa);
+customElements.define("uxa-connectors", oo);
 // src/views/privacy.ts
-var pa = class extends K {
+var so = class extends H {
 	render() {
 		let e = this.data;
-		if (!e) return C;
-		let t = U(), n = e.privacy, r = n.ingest, i = [
+		if (!e) return _;
+		let t = z(), n = e.privacy, r = n.ingest, i = [
 			[
 				"circle-check",
 				"Consent gate",
@@ -5313,11 +6627,11 @@ var pa = class extends K {
 			label: e.replace(/_/g, " "),
 			visitors: t
 		})).sort((e, t) => t.visitors - e.visitors).slice(0, 10);
-		return x`
-      ${q("Privacy and compliance", "How visits are filtered, pseudonymised and aggregated before anything is shown.")}
-      ${n.using_dev_secret ? x`<section class="m3-card m3-banner error">${G("triangle-alert")}<p><strong>Development secret in use.</strong>
-        Set <code>UXA_PSEUDONYM_SECRET</code> before processing real data.</p></section>` : C}
-      ${Ar([
+		return h`
+      ${U("Privacy and compliance", "How visits are filtered, pseudonymised and aggregated before anything is shown.")}
+      ${n.using_dev_secret ? h`<section class="m3-card m3-banner error">${V("triangle-alert")}<p><strong>Development secret in use.</strong>
+        Set <code>UXA_PSEUDONYM_SECRET</code> before processing real data.</p></section>` : _}
+      ${K([
 			{
 				icon: "download",
 				label: "Visits received",
@@ -5340,97 +6654,21 @@ var pa = class extends K {
 			}
 		])}
       <div class="m3-grid-2">
-        <section class="m3-card">${J("shield-check", "Safeguards active")}
-          <ul class="m3-list divided">${i.map(([e, t, n]) => x`<li class="m3-list-item">
-            <span class="m3-lead tone-positive">${G(e)}</span>
+        <section class="m3-card">${G("shield-check", "Safeguards active")}
+          <ul class="m3-list divided">${i.map(([e, t, n]) => h`<li class="m3-list-item">
+            <span class="m3-lead tone-positive">${V(e)}</span>
             <div class="m3-list-text"><div class="m3-list-headline">${t}</div><div class="m3-list-supporting">${n}</div></div><span></span></li>`)}</ul>
-          <div class="m3-actions"><md-text-button href="/api/privacy/ropa" target="_blank"><span slot="icon">${G("file-text")}</span>Open the record of processing (JSON)</md-text-button></div>
+          <div class="m3-actions"><md-text-button href="/api/privacy/ropa" target="_blank"><span slot="icon">${V("file-text")}</span>Open the record of processing (JSON)</md-text-button></div>
         </section>
-        <section class="m3-card">${J("eye", "Hidden cells by dimension", x`<span class="m3-hint">Fewer than ${n.k_anonymity} visitors</span>`)}
-          ${W(t.bars(a))}
+        <section class="m3-card">${G("eye", "Hidden cells by dimension", h`<span class="m3-hint">Fewer than ${n.k_anonymity} visitors</span>`)}
+          ${B(t.bars(a))}
           <p class="m3-note">Connected sources: ${n.sources.map((e) => t.connectorName(e)).join(", ")}.</p></section>
       </div>`;
 	}
 };
-customElements.define("uxa-privacy", pa);
-// node_modules/@material/web/labs/behaviors/constraint-validation.js
-var ma = Symbol("createValidator"), ha = Symbol("getValidityAnchor"), ga = Symbol("privateValidator"), Q = Symbol("privateSyncValidity"), _a = Symbol("privateCustomValidationMessage");
-function va(e) {
-	var t;
-	class n extends e {
-		constructor() {
-			super(...arguments), this[t] = "";
-		}
-		get validity() {
-			return this[Q](), this[N].validity;
-		}
-		get validationMessage() {
-			return this[Q](), this[N].validationMessage;
-		}
-		get willValidate() {
-			return this[Q](), this[N].willValidate;
-		}
-		checkValidity() {
-			return this[Q](), this[N].checkValidity();
-		}
-		reportValidity() {
-			return this[Q](), this[N].reportValidity();
-		}
-		setCustomValidity(e) {
-			this[_a] = e, this[Q]();
-		}
-		requestUpdate(e, t, n) {
-			super.requestUpdate(e, t, n), this[Q]();
-		}
-		firstUpdated(e) {
-			super.firstUpdated(e), this[Q]();
-		}
-		[(t = _a, Q)]() {
-			this[ga] || (this[ga] = this[ma]());
-			let { validity: e, validationMessage: t } = this[ga].getValidity(), n = !!this[_a], r = this[_a] || t;
-			this[N].setValidity({
-				...e,
-				customError: n
-			}, r, this[ha]() ?? void 0);
-		}
-		[ma]() {
-			throw Error("Implement [createValidator]");
-		}
-		[ha]() {
-			throw Error("Implement [getValidityAnchor]");
-		}
-	}
-	return n;
-}
-// node_modules/@material/web/labs/behaviors/validators/validator.js
-var ya = class {
-	constructor(e) {
-		this.getCurrentState = e, this.currentValidity = {
-			validity: {},
-			validationMessage: ""
-		};
-	}
-	getValidity() {
-		let e = this.getCurrentState();
-		if (this.prevState && this.equals(this.prevState, e)) return this.currentValidity;
-		let { validity: t, validationMessage: n } = this.computeValidity(e);
-		return this.prevState = this.copy(e), this.currentValidity = {
-			validationMessage: n,
-			validity: {
-				badInput: t.badInput,
-				customError: t.customError,
-				patternMismatch: t.patternMismatch,
-				rangeOverflow: t.rangeOverflow,
-				rangeUnderflow: t.rangeUnderflow,
-				stepMismatch: t.stepMismatch,
-				tooLong: t.tooLong,
-				tooShort: t.tooShort,
-				typeMismatch: t.typeMismatch,
-				valueMissing: t.valueMissing
-			}
-		}, this.currentValidity;
-	}
-}, ba = class extends ya {
+customElements.define("uxa-privacy", so);
+// node_modules/@material/web/labs/behaviors/validators/checkbox-validator.js
+var co = class extends pa {
 	computeValidity(e) {
 		return this.checkboxControl || (this.checkboxControl = document.createElement("input"), this.checkboxControl.type = "checkbox"), this.checkboxControl.checked = e.checked, this.checkboxControl.required = e.required, {
 			validity: this.checkboxControl.validity,
@@ -5446,17 +6684,17 @@ var ya = class {
 			required: t
 		};
 	}
-}, xa = Lt(va(Xt(qt(w)))), $ = class extends xa {
+}, lo = Ht(na(tn(Qt(v)))), uo = class extends lo {
 	constructor() {
 		super(), this.checked = !1, this.indeterminate = !1, this.required = !1, this.value = "on", this.prevChecked = !1, this.prevDisabled = !1, this.prevIndeterminate = !1, this.addEventListener("click", (e) => {
-			fr(e) && this.input && (this.focus(), dr(this.input));
+			sr(e) && this.input && (this.focus(), or(this.input));
 		});
 	}
 	update(e) {
 		(e.has("checked") || e.has("disabled") || e.has("indeterminate")) && (this.prevChecked = e.get("checked") ?? this.checked, this.prevDisabled = e.get("disabled") ?? this.disabled, this.prevIndeterminate = e.get("indeterminate") ?? this.indeterminate), super.update(e);
 	}
 	render() {
-		let e = !this.prevChecked && !this.prevIndeterminate, t = this.prevChecked && !this.prevIndeterminate, n = this.prevIndeterminate, r = this.checked && !this.indeterminate, i = this.indeterminate, a = dt({
+		let e = !this.prevChecked && !this.prevIndeterminate, t = this.prevChecked && !this.prevIndeterminate, n = this.prevIndeterminate, r = this.checked && !this.indeterminate, i = this.indeterminate, a = E({
 			disabled: this.disabled,
 			selected: r || i,
 			unselected: !r && !i,
@@ -5467,14 +6705,14 @@ var ya = class {
 			"prev-indeterminate": n,
 			"prev-disabled": this.prevDisabled
 		}), { ariaLabel: o, ariaInvalid: s } = this;
-		return x`
+		return h`
       <div class="container ${a}">
         <input
           type="checkbox"
           id="input"
-          aria-checked=${i ? "mixed" : C}
-          aria-label=${o || C}
-          aria-invalid=${s || C}
+          aria-checked=${i ? "mixed" : _}
+          aria-label=${o || _}
+          aria-invalid=${s || _}
           ?disabled=${this.disabled}
           ?required=${this.required}
           .indeterminate=${this.indeterminate}
@@ -5498,12 +6736,12 @@ var ya = class {
 		this.checked = t.checked, this.indeterminate = t.indeterminate;
 	}
 	handleChange(e) {
-		rr(this, e);
+		Qn(this, e);
 	}
-	[Jt]() {
+	[$t]() {
 		return !this.checked || this.indeterminate ? null : this.value;
 	}
-	[Yt]() {
+	[en]() {
 		return String(this.checked);
 	}
 	formResetCallback() {
@@ -5512,32 +6750,32 @@ var ya = class {
 	formStateRestoreCallback(e) {
 		this.checked = e === "true";
 	}
-	[ma]() {
-		return new ba(() => this);
+	[Zi]() {
+		return new co(() => this);
 	}
-	[ha]() {
+	[Qi]() {
 		return this.input;
 	}
 };
-$.shadowRootOptions = {
-	...w.shadowRootOptions,
+uo.shadowRootOptions = {
+	...v.shadowRootOptions,
 	delegatesFocus: !0
-}, E([O({ type: Boolean })], $.prototype, "checked", void 0), E([O({ type: Boolean })], $.prototype, "indeterminate", void 0), E([O({ type: Boolean })], $.prototype, "required", void 0), E([O()], $.prototype, "value", void 0), E([k()], $.prototype, "prevChecked", void 0), E([k()], $.prototype, "prevDisabled", void 0), E([k()], $.prototype, "prevIndeterminate", void 0), E([A("input")], $.prototype, "input", void 0);
+}, b([S({ type: Boolean })], uo.prototype, "checked", void 0), b([S({ type: Boolean })], uo.prototype, "indeterminate", void 0), b([S({ type: Boolean })], uo.prototype, "required", void 0), b([S()], uo.prototype, "value", void 0), b([C()], uo.prototype, "prevChecked", void 0), b([C()], uo.prototype, "prevDisabled", void 0), b([C()], uo.prototype, "prevIndeterminate", void 0), b([w("input")], uo.prototype, "input", void 0);
 // node_modules/@material/web/checkbox/internal/checkbox-styles.cssresult.js
-var Sa = d`:host{border-start-start-radius:var(--md-checkbox-container-shape-start-start, var(--md-checkbox-container-shape, 2px));border-start-end-radius:var(--md-checkbox-container-shape-start-end, var(--md-checkbox-container-shape, 2px));border-end-end-radius:var(--md-checkbox-container-shape-end-end, var(--md-checkbox-container-shape, 2px));border-end-start-radius:var(--md-checkbox-container-shape-end-start, var(--md-checkbox-container-shape, 2px));display:inline-flex;height:var(--md-checkbox-container-size, 18px);position:relative;vertical-align:top;width:var(--md-checkbox-container-size, 18px);-webkit-tap-highlight-color:rgba(0,0,0,0);cursor:pointer}:host([disabled]){cursor:default}:host([touch-target=wrapper]){margin:max(0px,(48px - var(--md-checkbox-container-size, 18px))/2)}md-focus-ring{height:44px;inset:unset;width:44px}input{appearance:none;height:48px;margin:0;opacity:0;outline:none;position:absolute;width:48px;z-index:1;cursor:inherit}:host([touch-target=none]) input{height:100%;width:100%}.container{border-radius:inherit;display:flex;height:100%;place-content:center;place-items:center;position:relative;width:100%}.outline,.background,.icon{inset:0;position:absolute}.outline,.background{border-radius:inherit}.outline{border-color:var(--md-checkbox-outline-color, var(--md-sys-color-on-surface-variant, #49454f));border-style:solid;border-width:var(--md-checkbox-outline-width, 2px);box-sizing:border-box}.background{background-color:var(--md-checkbox-selected-container-color, var(--md-sys-color-primary, #6750a4))}.background,.icon{opacity:0;transition-duration:150ms,50ms;transition-property:transform,opacity;transition-timing-function:cubic-bezier(0.3, 0, 0.8, 0.15),linear;transform:scale(0.6)}:where(.selected) :is(.background,.icon){opacity:1;transition-duration:350ms,50ms;transition-timing-function:cubic-bezier(0.05, 0.7, 0.1, 1),linear;transform:scale(1)}md-ripple{border-radius:var(--md-checkbox-state-layer-shape, var(--md-sys-shape-corner-full, 9999px));height:var(--md-checkbox-state-layer-size, 40px);inset:unset;width:var(--md-checkbox-state-layer-size, 40px);--md-ripple-hover-color: var(--md-checkbox-hover-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--md-ripple-hover-opacity: var(--md-checkbox-hover-state-layer-opacity, 0.08);--md-ripple-pressed-color: var(--md-checkbox-pressed-state-layer-color, var(--md-sys-color-primary, #6750a4));--md-ripple-pressed-opacity: var(--md-checkbox-pressed-state-layer-opacity, 0.12)}.selected md-ripple{--md-ripple-hover-color: var(--md-checkbox-selected-hover-state-layer-color, var(--md-sys-color-primary, #6750a4));--md-ripple-hover-opacity: var(--md-checkbox-selected-hover-state-layer-opacity, 0.08);--md-ripple-pressed-color: var(--md-checkbox-selected-pressed-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--md-ripple-pressed-opacity: var(--md-checkbox-selected-pressed-state-layer-opacity, 0.12)}.icon{fill:var(--md-checkbox-selected-icon-color, var(--md-sys-color-on-primary, #fff));height:var(--md-checkbox-icon-size, 18px);width:var(--md-checkbox-icon-size, 18px)}.mark.short{height:2px;transition-property:transform,height;width:2px}.mark.long{height:2px;transition-property:transform,width;width:10px}.mark{animation-duration:150ms;animation-timing-function:cubic-bezier(0.3, 0, 0.8, 0.15);transition-duration:150ms;transition-timing-function:cubic-bezier(0.3, 0, 0.8, 0.15)}.selected .mark{animation-duration:350ms;animation-timing-function:cubic-bezier(0.05, 0.7, 0.1, 1);transition-duration:350ms;transition-timing-function:cubic-bezier(0.05, 0.7, 0.1, 1)}.checked .mark,.prev-checked.unselected .mark{transform:scaleY(-1) translate(7px, -14px) rotate(45deg)}.checked .mark.short,.prev-checked.unselected .mark.short{height:5.6568542495px}.checked .mark.long,.prev-checked.unselected .mark.long{width:11.313708499px}.indeterminate .mark,.prev-indeterminate.unselected .mark{transform:scaleY(-1) translate(4px, -10px) rotate(0deg)}.prev-unselected .mark{transition-property:none}.prev-unselected.checked .mark.long{animation-name:prev-unselected-to-checked}@keyframes prev-unselected-to-checked{from{width:0}}:where(:hover) .outline{border-color:var(--md-checkbox-hover-outline-color, var(--md-sys-color-on-surface, #1d1b20));border-width:var(--md-checkbox-hover-outline-width, 2px)}:where(:hover) .background{background:var(--md-checkbox-selected-hover-container-color, var(--md-sys-color-primary, #6750a4))}:where(:hover) .icon{fill:var(--md-checkbox-selected-hover-icon-color, var(--md-sys-color-on-primary, #fff))}:where(:focus-within) .outline{border-color:var(--md-checkbox-focus-outline-color, var(--md-sys-color-on-surface, #1d1b20));border-width:var(--md-checkbox-focus-outline-width, 2px)}:where(:focus-within) .background{background:var(--md-checkbox-selected-focus-container-color, var(--md-sys-color-primary, #6750a4))}:where(:focus-within) .icon{fill:var(--md-checkbox-selected-focus-icon-color, var(--md-sys-color-on-primary, #fff))}:where(:active) .outline{border-color:var(--md-checkbox-pressed-outline-color, var(--md-sys-color-on-surface, #1d1b20));border-width:var(--md-checkbox-pressed-outline-width, 2px)}:where(:active) .background{background:var(--md-checkbox-selected-pressed-container-color, var(--md-sys-color-primary, #6750a4))}:where(:active) .icon{fill:var(--md-checkbox-selected-pressed-icon-color, var(--md-sys-color-on-primary, #fff))}:where(.disabled,.prev-disabled) :is(.background,.icon,.mark){animation-duration:0s;transition-duration:0s}:where(.disabled) .outline{border-color:var(--md-checkbox-disabled-outline-color, var(--md-sys-color-on-surface, #1d1b20));border-width:var(--md-checkbox-disabled-outline-width, 2px);opacity:var(--md-checkbox-disabled-container-opacity, 0.38)}:where(.selected.disabled) .outline{visibility:hidden}:where(.selected.disabled) .background{background:var(--md-checkbox-selected-disabled-container-color, var(--md-sys-color-on-surface, #1d1b20));opacity:var(--md-checkbox-selected-disabled-container-opacity, 0.38)}:where(.disabled) .icon{fill:var(--md-checkbox-selected-disabled-icon-color, var(--md-sys-color-surface, #fef7ff))}@media(forced-colors: active){.background{background-color:CanvasText}.selected.disabled .background{background-color:GrayText;opacity:1}.outline{border-color:CanvasText}.disabled .outline{border-color:GrayText;opacity:1}.icon{fill:Canvas}}
+var fo = d`:host{border-start-start-radius:var(--md-checkbox-container-shape-start-start, var(--md-checkbox-container-shape, 2px));border-start-end-radius:var(--md-checkbox-container-shape-start-end, var(--md-checkbox-container-shape, 2px));border-end-end-radius:var(--md-checkbox-container-shape-end-end, var(--md-checkbox-container-shape, 2px));border-end-start-radius:var(--md-checkbox-container-shape-end-start, var(--md-checkbox-container-shape, 2px));display:inline-flex;height:var(--md-checkbox-container-size, 18px);position:relative;vertical-align:top;width:var(--md-checkbox-container-size, 18px);-webkit-tap-highlight-color:rgba(0,0,0,0);cursor:pointer}:host([disabled]){cursor:default}:host([touch-target=wrapper]){margin:max(0px,(48px - var(--md-checkbox-container-size, 18px))/2)}md-focus-ring{height:44px;inset:unset;width:44px}input{appearance:none;height:48px;margin:0;opacity:0;outline:none;position:absolute;width:48px;z-index:1;cursor:inherit}:host([touch-target=none]) input{height:100%;width:100%}.container{border-radius:inherit;display:flex;height:100%;place-content:center;place-items:center;position:relative;width:100%}.outline,.background,.icon{inset:0;position:absolute}.outline,.background{border-radius:inherit}.outline{border-color:var(--md-checkbox-outline-color, var(--md-sys-color-on-surface-variant, #49454f));border-style:solid;border-width:var(--md-checkbox-outline-width, 2px);box-sizing:border-box}.background{background-color:var(--md-checkbox-selected-container-color, var(--md-sys-color-primary, #6750a4))}.background,.icon{opacity:0;transition-duration:150ms,50ms;transition-property:transform,opacity;transition-timing-function:cubic-bezier(0.3, 0, 0.8, 0.15),linear;transform:scale(0.6)}:where(.selected) :is(.background,.icon){opacity:1;transition-duration:350ms,50ms;transition-timing-function:cubic-bezier(0.05, 0.7, 0.1, 1),linear;transform:scale(1)}md-ripple{border-radius:var(--md-checkbox-state-layer-shape, var(--md-sys-shape-corner-full, 9999px));height:var(--md-checkbox-state-layer-size, 40px);inset:unset;width:var(--md-checkbox-state-layer-size, 40px);--md-ripple-hover-color: var(--md-checkbox-hover-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--md-ripple-hover-opacity: var(--md-checkbox-hover-state-layer-opacity, 0.08);--md-ripple-pressed-color: var(--md-checkbox-pressed-state-layer-color, var(--md-sys-color-primary, #6750a4));--md-ripple-pressed-opacity: var(--md-checkbox-pressed-state-layer-opacity, 0.12)}.selected md-ripple{--md-ripple-hover-color: var(--md-checkbox-selected-hover-state-layer-color, var(--md-sys-color-primary, #6750a4));--md-ripple-hover-opacity: var(--md-checkbox-selected-hover-state-layer-opacity, 0.08);--md-ripple-pressed-color: var(--md-checkbox-selected-pressed-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--md-ripple-pressed-opacity: var(--md-checkbox-selected-pressed-state-layer-opacity, 0.12)}.icon{fill:var(--md-checkbox-selected-icon-color, var(--md-sys-color-on-primary, #fff));height:var(--md-checkbox-icon-size, 18px);width:var(--md-checkbox-icon-size, 18px)}.mark.short{height:2px;transition-property:transform,height;width:2px}.mark.long{height:2px;transition-property:transform,width;width:10px}.mark{animation-duration:150ms;animation-timing-function:cubic-bezier(0.3, 0, 0.8, 0.15);transition-duration:150ms;transition-timing-function:cubic-bezier(0.3, 0, 0.8, 0.15)}.selected .mark{animation-duration:350ms;animation-timing-function:cubic-bezier(0.05, 0.7, 0.1, 1);transition-duration:350ms;transition-timing-function:cubic-bezier(0.05, 0.7, 0.1, 1)}.checked .mark,.prev-checked.unselected .mark{transform:scaleY(-1) translate(7px, -14px) rotate(45deg)}.checked .mark.short,.prev-checked.unselected .mark.short{height:5.6568542495px}.checked .mark.long,.prev-checked.unselected .mark.long{width:11.313708499px}.indeterminate .mark,.prev-indeterminate.unselected .mark{transform:scaleY(-1) translate(4px, -10px) rotate(0deg)}.prev-unselected .mark{transition-property:none}.prev-unselected.checked .mark.long{animation-name:prev-unselected-to-checked}@keyframes prev-unselected-to-checked{from{width:0}}:where(:hover) .outline{border-color:var(--md-checkbox-hover-outline-color, var(--md-sys-color-on-surface, #1d1b20));border-width:var(--md-checkbox-hover-outline-width, 2px)}:where(:hover) .background{background:var(--md-checkbox-selected-hover-container-color, var(--md-sys-color-primary, #6750a4))}:where(:hover) .icon{fill:var(--md-checkbox-selected-hover-icon-color, var(--md-sys-color-on-primary, #fff))}:where(:focus-within) .outline{border-color:var(--md-checkbox-focus-outline-color, var(--md-sys-color-on-surface, #1d1b20));border-width:var(--md-checkbox-focus-outline-width, 2px)}:where(:focus-within) .background{background:var(--md-checkbox-selected-focus-container-color, var(--md-sys-color-primary, #6750a4))}:where(:focus-within) .icon{fill:var(--md-checkbox-selected-focus-icon-color, var(--md-sys-color-on-primary, #fff))}:where(:active) .outline{border-color:var(--md-checkbox-pressed-outline-color, var(--md-sys-color-on-surface, #1d1b20));border-width:var(--md-checkbox-pressed-outline-width, 2px)}:where(:active) .background{background:var(--md-checkbox-selected-pressed-container-color, var(--md-sys-color-primary, #6750a4))}:where(:active) .icon{fill:var(--md-checkbox-selected-pressed-icon-color, var(--md-sys-color-on-primary, #fff))}:where(.disabled,.prev-disabled) :is(.background,.icon,.mark){animation-duration:0s;transition-duration:0s}:where(.disabled) .outline{border-color:var(--md-checkbox-disabled-outline-color, var(--md-sys-color-on-surface, #1d1b20));border-width:var(--md-checkbox-disabled-outline-width, 2px);opacity:var(--md-checkbox-disabled-container-opacity, 0.38)}:where(.selected.disabled) .outline{visibility:hidden}:where(.selected.disabled) .background{background:var(--md-checkbox-selected-disabled-container-color, var(--md-sys-color-on-surface, #1d1b20));opacity:var(--md-checkbox-selected-disabled-container-opacity, 0.38)}:where(.disabled) .icon{fill:var(--md-checkbox-selected-disabled-icon-color, var(--md-sys-color-surface, #fef7ff))}@media(forced-colors: active){.background{background-color:CanvasText}.selected.disabled .background{background-color:GrayText;opacity:1}.outline{border-color:CanvasText}.disabled .outline{border-color:GrayText;opacity:1}.icon{fill:Canvas}}
 `;
-Sa.styleSheet;
+fo.styleSheet;
 // node_modules/@material/web/checkbox/checkbox.js
-var Ca = class extends $ {};
-Ca.styles = [Sa], Ca = E([D("md-checkbox")], Ca);
+var po = class extends uo {};
+po.styles = [fo], po = b([x("md-checkbox")], po);
 // src/views/goals.ts
-var wa = class extends Mi {
+var mo = class extends Hi {
 	constructor(...e) {
 		super(...e), this.newEvent = "", this.url = "/api/settings/goals";
 	}
 	static {
 		this.properties = {
-			...Mi.properties,
+			...Hi.properties,
 			newEvent: { state: !0 }
 		};
 	}
@@ -5551,36 +6789,36 @@ var wa = class extends Mi {
 		};
 	}
 	render() {
-		if (!this.loaded || !this.draft) return x`${q("Goals")}${this.loading()}`;
+		if (!this.loaded || !this.draft) return h`${U("Goals")}${this.loading()}`;
 		let e = this.loaded, t = this.draft;
-		return x`
-      ${q("Goals", "What counts as a conversion. Conversion rates, “convert later” in the journey map and the trends all use these goals.")}
+		return h`
+      ${U("Goals", "What counts as a conversion. Conversion rates, “convert later” in the journey map and the trends all use these goals.")}
       ${this.events(e, t)}
       ${this.pages(e, t)}
-      ${e.customised ? x`<section class="m3-card m3-banner">${G("info")}<p>These goals were changed in the app. The site file
+      ${e.customised ? h`<section class="m3-card m3-banner">${V("info")}<p>These goals were changed in the app. The site file
           (<code>taxonomy.yaml</code>) still holds the original list.</p>
-          <md-text-button @click=${() => this.reset()}>Reset to the site file</md-text-button></section>` : C}
+          <md-text-button @click=${() => this.reset()}>Reset to the site file</md-text-button></section>` : _}
       ${this.saveBar(() => this.save())}`;
 	}
 	events(e, t) {
-		let n = U(), r = new Set(t.events), i = [...e.events.map((e) => e.name), ...t.events.filter((t) => !e.events.some((e) => e.name === t))], a = (t) => e.events.find((e) => e.name === t), o = (e, n) => this.set({ events: n ? [...r, e].sort() : t.events.filter((t) => t !== e) }), s = () => {
+		let n = z(), r = new Set(t.events), i = [...e.events.map((e) => e.name), ...t.events.filter((t) => !e.events.some((e) => e.name === t))], a = (t) => e.events.find((e) => e.name === t), o = (e, n) => this.set({ events: n ? [...r, e].sort() : t.events.filter((t) => t !== e) }), s = () => {
 			let e = this.newEvent.trim();
 			e && !r.has(e) && this.set({ events: [...r, e].sort() }), this.newEvent = "";
 		};
-		return x`<section class="m3-card">
-      ${J("target", "Events that count as a goal")}
+		return h`<section class="m3-card">
+      ${G("target", "Events that count as a goal")}
       <p class="m3-body">Conversion events your analytics sends, such as <code>purchase</code> or <code>generate_lead</code>.
         A visitor converts when one of the checked events happens.</p>
       <ul class="m3-list dense m3-check-list">${i.map((t) => {
 			let i = a(t), s = !i || !i.seen ? "Not in your data yet" : i.visitors == null ? `Fewer than ${e.k} visitors` : `${n.num(i.visitors)} visitors`;
-			return x`<li class="m3-list-item"><label class="m3-check-row">
+			return h`<li class="m3-list-item"><label class="m3-check-row">
           <md-checkbox touch-target="wrapper" ?checked=${r.has(t)} @change=${(e) => o(t, e.target.checked)}></md-checkbox>
           <code>${t}</code></label><span></span><span class="m3-trailing">${s}</span></li>`;
 		})}</ul>
       <div class="m3-inline-form">
         <label class="m3-field"><span>Add an event name</span>
           <input .value=${this.newEvent} @input=${(e) => {
-			this.newEvent = Z(e);
+			this.newEvent = Y(e);
 		}} @keydown=${(e) => {
 			e.key === "Enter" && s();
 		}}
@@ -5592,30 +6830,30 @@ var wa = class extends Mi {
     </section>`;
 	}
 	pages(e, t) {
-		let n = U(), r = t.goal_pages, i = (e, t) => this.set({ goal_pages: r.map((n, r) => r === e ? {
+		let n = z(), r = t.goal_pages, i = (e, t) => this.set({ goal_pages: r.map((n, r) => r === e ? {
 			...n,
 			...t
 		} : n) }), a = (t) => e.goal_pages.find((e) => e.pattern === t.pattern && e.label === t.label);
-		return x`<section class="m3-card">
-      ${J("flag", "Pages that count as a goal")}
+		return h`<section class="m3-card">
+      ${G("flag", "Pages that count as a goal")}
       <p class="m3-body">Reaching one of these pages counts as converting, for example a thank-you page after a form.
         This works with any source, including Mouseflow on its own.</p>
-      ${r.length ? x`<div class="m3-rule-table goals" role="table" aria-label="Page goals">
+      ${r.length ? h`<div class="m3-rule-table goals" role="table" aria-label="Page goals">
         <div class="m3-rule-row head" role="row"><span role="columnheader">Goal name</span><span role="columnheader">Address contains or matches</span><span role="columnheader">Visitors</span><span></span></div>
         ${r.map((t, o) => {
 			let s = a(t);
-			return x`<div class="m3-rule-row" role="row">
-            <label class="m3-field bare" role="cell"><span class="sr-only">Goal name</span><input .value=${t.label} placeholder="Form sent" @input=${(e) => i(o, { label: Z(e) })}></label>
-            <label class="m3-field bare" role="cell"><span class="sr-only">Address pattern</span><input .value=${t.pattern} placeholder="thank-you" spellcheck="false" @input=${(e) => i(o, { pattern: Z(e) })}></label>
+			return h`<div class="m3-rule-row" role="row">
+            <label class="m3-field bare" role="cell"><span class="sr-only">Goal name</span><input .value=${t.label} placeholder="Form sent" @input=${(e) => i(o, { label: Y(e) })}></label>
+            <label class="m3-field bare" role="cell"><span class="sr-only">Address pattern</span><input .value=${t.pattern} placeholder="thank-you" spellcheck="false" @input=${(e) => i(o, { pattern: Y(e) })}></label>
             <span class="m3-trailing" role="cell">${s ? s.visitors == null ? `<${e.k}` : n.num(s.visitors) : "–"}</span>
-            <md-icon-button role="cell" aria-label=${`Remove ${t.label || "page goal"}`} @click=${() => this.set({ goal_pages: r.filter((e, t) => t !== o) })}>${G("close")}</md-icon-button>
+            <md-icon-button role="cell" aria-label=${`Remove ${t.label || "page goal"}`} @click=${() => this.set({ goal_pages: r.filter((e, t) => t !== o) })}>${V("close")}</md-icon-button>
           </div>`;
-		})}</div>` : x`<p class="m3-supporting">No page goals yet.</p>`}
+		})}</div>` : h`<p class="m3-supporting">No page goals yet.</p>`}
       <div class="m3-actions"><md-text-button @click=${() => this.set({ goal_pages: [...r, {
 			label: "",
 			pattern: ""
 		}] })}>
-        <span slot="icon">${G("add")}</span>Add a page goal</md-text-button></div>
+        <span slot="icon">${V("add")}</span>Add a page goal</md-text-button></div>
       <p class="m3-note">The pattern is matched against the page path without the country prefix (/DE-en). Plain text such as
         <code>thank-you</code> matches anywhere; <code>^/shop/checkout/done</code> matches the start.</p>
     </section>`;
@@ -5623,12 +6861,12 @@ var wa = class extends Mi {
 	async save() {
 		let e = this.draft;
 		try {
-			this.loaded = await Ai(this.url, {
+			this.loaded = await Vi(this.url, {
 				key_conversions: e.events,
 				goal_pages: e.goal_pages.filter((e) => e.pattern.trim())
 			}, "Saving the goals and rebuilding the analysis…", "Goals saved"), this.draft = this.toDraft(this.loaded);
 		} catch (e) {
-			ji("Could not save the goals", e);
+			J("Could not save the goals", e);
 		}
 	}
 	async reset() {
@@ -5638,24 +6876,24 @@ var wa = class extends Mi {
 			text: "Your changes to the goals are removed.",
 			confirm: "Reset"
 		})) try {
-			this.loaded = await Ai(this.url, {
+			this.loaded = await Vi(this.url, {
 				key_conversions: null,
 				goal_pages: null
 			}, "Resetting the goals and rebuilding the analysis…", "Goals reset"), this.draft = this.toDraft(this.loaded);
 		} catch (e) {
-			ji("Could not reset the goals", e);
+			J("Could not reset the goals", e);
 		}
 	}
 };
-customElements.define("uxa-goals", wa);
+customElements.define("uxa-goals", mo);
 // src/views/page-mapping.ts
-var Ta = (e) => e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), Ea = class extends Mi {
+var ho = (e) => e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), go = class extends Hi {
 	constructor(...e) {
 		super(...e), this.testUrl = "", this.tested = null, this.filter = "", this.url = "/api/settings/pages";
 	}
 	static {
 		this.properties = {
-			...Mi.properties,
+			...Hi.properties,
 			testUrl: { state: !0 },
 			tested: { state: !0 },
 			filter: { state: !0 }
@@ -5672,11 +6910,11 @@ var Ta = (e) => e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), Ea = class extends Mi 
 		};
 	}
 	render() {
-		if (!this.loaded || !this.draft) return x`${q("Page mapping")}${this.loading()}`;
-		let e = this.loaded, t = U(), n = e.rules.filter((e) => e.source === "site");
-		return x`
-      ${q("Page mapping", "Which journey stage each page belongs to. The journey map, the emotion curve and the personas' content mix all build on this.")}
-      ${Ar([
+		if (!this.loaded || !this.draft) return h`${U("Page mapping")}${this.loading()}`;
+		let e = this.loaded, t = z(), n = e.rules.filter((e) => e.source === "site");
+		return h`
+      ${U("Page mapping", "Which journey stage each page belongs to. The journey map, the emotion curve and the personas' content mix all build on this.")}
+      ${K([
 			{
 				icon: "map",
 				label: "Page views with a stage",
@@ -5701,31 +6939,31 @@ var Ta = (e) => e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), Ea = class extends Mi 
       ${this.saveBar(() => this.save())}`;
 	}
 	tester() {
-		let e = this.tested, t = U(), n = async () => {
+		let e = this.tested, t = z(), n = async () => {
 			if (this.testUrl.trim()) try {
-				this.tested = await ki(`/api/settings/pages/test?url=${encodeURIComponent(this.testUrl)}`);
+				this.tested = await q(`/api/settings/pages/test?url=${encodeURIComponent(this.testUrl)}`);
 			} catch (e) {
-				ji("Could not test the address", e);
+				J("Could not test the address", e);
 			}
 		};
-		return x`<section class="m3-card">
-      ${J("search", "Test an address")}
+		return h`<section class="m3-card">
+      ${G("search", "Test an address")}
       <div class="m3-inline-form">
         <label class="m3-field grow"><span>Page address</span>
           <input type="url" .value=${this.testUrl} @input=${(e) => {
-			this.testUrl = Z(e);
+			this.testUrl = Y(e);
 		}} @keydown=${(e) => {
 			e.key === "Enter" && n();
 		}}
             placeholder="https://www.miltenyibiotec.com/DE-en/products/…" spellcheck="false" autocomplete="off"></label>
         <md-outlined-button @click=${n} ?disabled=${!this.testUrl.trim()}>Test</md-outlined-button>
       </div>
-      ${e ? x`<div class="m3-test-result" aria-live="polite">
-        ${e.rule ? x`${G("circle-check", "sm")}<span><strong>${t.cap(e.rule.stage)}</strong>, topic “${e.rule.topic}”.
-            Matched by ${e.rule.source === "custom" ? "your rule" : "the site file's rule"} <code>${e.rule.pattern}</code>.</span>` : x`${G("circle-alert", "sm")}<span>No rule matches <code>${e.path}</code>, so these views are left out of the journey map.
+      ${e ? h`<div class="m3-test-result" aria-live="polite">
+        ${e.rule ? h`${V("circle-check", "sm")}<span><strong>${t.cap(e.rule.stage)}</strong>, topic “${e.rule.topic}”.
+            Matched by ${e.rule.source === "custom" ? "your rule" : "the site file's rule"} <code>${e.rule.pattern}</code>.</span>` : h`${V("circle-alert", "sm")}<span>No rule matches <code>${e.path}</code>, so these views are left out of the journey map.
             <md-text-button @click=${() => this.addRule(e.path)}>Add a rule for it</md-text-button></span>`}
-        ${e.goal ? x`<span class="m3-test-goal">${G("flag", "sm")}Counts as the goal “${e.goal}”.</span>` : C}
-      </div>` : C}
+        ${e.goal ? h`<span class="m3-test-goal">${V("flag", "sm")}Counts as the goal “${e.goal}”.</span>` : _}
+      </div>` : _}
     </section>`;
 	}
 	custom(e) {
@@ -5733,39 +6971,39 @@ var Ta = (e) => e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), Ea = class extends Mi 
 			...t,
 			...n
 		} : t) });
-		return x`<section class="m3-card" id="custom-rules">
-      ${J("workflow", "Your rules")}
+		return h`<section class="m3-card" id="custom-rules">
+      ${G("workflow", "Your rules")}
       <p class="m3-body">Your rules are checked before the site file's rules, so they win when both match. The first matching rule decides.</p>
-      ${t.length ? x`<div class="m3-rule-table" role="table" aria-label="Your page rules">
+      ${t.length ? h`<div class="m3-rule-table" role="table" aria-label="Your page rules">
         <div class="m3-rule-row head" role="row"><span role="columnheader">Address pattern</span><span role="columnheader">Topic</span><span role="columnheader">Stage</span><span></span></div>
-        ${t.map((r, i) => x`<div class="m3-rule-row" role="row">
-          <label class="m3-field bare" role="cell"><span class="sr-only">Address pattern</span><input .value=${r.pattern} spellcheck="false" placeholder="^/company/" @input=${(e) => n(i, { pattern: Z(e) })}></label>
-          <label class="m3-field bare" role="cell"><span class="sr-only">Topic</span><input .value=${r.topic} list="uxa-topics" placeholder="product page" @input=${(e) => n(i, { topic: Z(e) })}></label>
-          <label class="m3-field bare" role="cell"><span class="sr-only">Stage</span><select .value=${r.stage} @change=${(e) => n(i, { stage: Z(e) })}>
-            ${e.stages.map((e) => x`<option value=${e} ?selected=${e === r.stage}>${U().cap(e)}</option>`)}</select></label>
-          <md-icon-button role="cell" aria-label="Remove this rule" @click=${() => this.set({ custom: t.filter((e, t) => t !== i) })}>${G("close")}</md-icon-button>
-        </div>`)}</div>` : x`<p class="m3-supporting">No rules of your own yet. Every page is mapped by the site file.</p>`}
-      <datalist id="uxa-topics">${e.topics.map((e) => x`<option value=${e}></option>`)}</datalist>
-      <div class="m3-actions"><md-text-button @click=${() => this.addRule("")}><span slot="icon">${G("add")}</span>Add a rule</md-text-button></div>
+        ${t.map((r, i) => h`<div class="m3-rule-row" role="row">
+          <label class="m3-field bare" role="cell"><span class="sr-only">Address pattern</span><input .value=${r.pattern} spellcheck="false" placeholder="^/company/" @input=${(e) => n(i, { pattern: Y(e) })}></label>
+          <label class="m3-field bare" role="cell"><span class="sr-only">Topic</span><input .value=${r.topic} list="uxa-topics" placeholder="product page" @input=${(e) => n(i, { topic: Y(e) })}></label>
+          <label class="m3-field bare" role="cell"><span class="sr-only">Stage</span><select .value=${r.stage} @change=${(e) => n(i, { stage: Y(e) })}>
+            ${e.stages.map((e) => h`<option value=${e} ?selected=${e === r.stage}>${z().cap(e)}</option>`)}</select></label>
+          <md-icon-button role="cell" aria-label="Remove this rule" @click=${() => this.set({ custom: t.filter((e, t) => t !== i) })}>${V("close")}</md-icon-button>
+        </div>`)}</div>` : h`<p class="m3-supporting">No rules of your own yet. Every page is mapped by the site file.</p>`}
+      <datalist id="uxa-topics">${e.topics.map((e) => h`<option value=${e}></option>`)}</datalist>
+      <div class="m3-actions"><md-text-button @click=${() => this.addRule("")}><span slot="icon">${V("add")}</span>Add a rule</md-text-button></div>
       <p class="m3-note">Patterns are matched against the page path without the country prefix (/DE-en). <code>^/company/</code> matches every
         page under /company; <code>thank-you</code> matches the text anywhere.</p>
     </section>`;
 	}
 	unmapped(e) {
-		let t = U(), n = e.unmapped;
-		return x`<section class="m3-card">
-      ${J("file-x", "Most visited pages without a stage")}
-      ${n.length ? x`<ul class="m3-list dense">${n.map((e) => x`<li class="m3-list-item">
-          <span class="m3-lead">${G("file", "sm")}</span>
+		let t = z(), n = e.unmapped;
+		return h`<section class="m3-card">
+      ${G("file-x", "Most visited pages without a stage")}
+      ${n.length ? h`<ul class="m3-list dense">${n.map((e) => h`<li class="m3-list-item">
+          <span class="m3-lead">${V("file", "sm")}</span>
           <div class="m3-list-text"><code class="m3-path-code">${e.path}</code></div>
           <span class="m3-trailing m3-row-actions">${t.num(e.visitors)} visitors<md-text-button @click=${() => this.addRule(e.path)}>Map</md-text-button></span></li>`)}</ul>
-          <p class="m3-note">Pages seen by fewer than ${e.k} visitors are not listed.</p>` : x`<p class="m3-supporting">Every page with at least ${e.k} visitors has a stage.</p>`}
+          <p class="m3-note">Pages seen by fewer than ${e.k} visitors are not listed.</p>` : h`<p class="m3-supporting">Every page with at least ${e.k} visitors has a stage.</p>`}
     </section>`;
 	}
 	feeling(e) {
-		let t = this.draft.feeling, n = (e) => Number(Z(e));
-		return x`<section class="m3-card">
-      ${J("smile", "How it feels", e.feeling_customised ? x`<span class="m3-hint">Changed in the app</span>` : C)}
+		let t = this.draft.feeling, n = (e) => Number(Y(e));
+		return h`<section class="m3-card">
+      ${G("smile", "How it feels", e.feeling_customised ? h`<span class="m3-hint">Changed in the app</span>` : _)}
       <p class="m3-body">Each stage is compared with the site average: how many visitors struggled there, against how many struggle per stage across the site.</p>
       <div class="m3-number-fields">
         <label class="m3-field"><span>A visitor struggled at</span>
@@ -5789,27 +7027,27 @@ var Ta = (e) => e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), Ea = class extends Mi 
 		} })}>%</span>
           <small>Stages where hardly anyone struggles stay positive</small></label>
       </div>
-      ${e.feeling_customised ? x`<div class="m3-actions"><md-text-button @click=${() => this.resetFeeling()}>Reset to the defaults</md-text-button></div>` : C}
+      ${e.feeling_customised ? h`<div class="m3-actions"><md-text-button @click=${() => this.resetFeeling()}>Reset to the defaults</md-text-button></div>` : _}
     </section>`;
 	}
 	siteRules(e) {
-		let t = U(), n = this.filter.trim().toLowerCase(), r = n ? e.filter((e) => `${e.pattern} ${e.topic} ${e.stage}`.toLowerCase().includes(n)) : e;
-		return x`<section class="m3-card">
+		let t = z(), n = this.filter.trim().toLowerCase(), r = n ? e.filter((e) => `${e.pattern} ${e.topic} ${e.stage}`.toLowerCase().includes(n)) : e;
+		return h`<section class="m3-card">
       <details class="m3-expand">
-        <summary>${G("file-text", "sm")}<span>Rules from the site file (${e.length})</span>${G("arrow-drop-down", "m3-chevron")}</summary>
+        <summary>${V("file-text", "sm")}<span>Rules from the site file (${e.length})</span>${V("arrow-drop-down", "m3-chevron")}</summary>
         <p class="m3-supporting">From <code>taxonomy.yaml</code>. To change one, add a rule of your own with the same pattern: yours comes first.</p>
         <label class="m3-field"><span>Filter</span><input .value=${this.filter} @input=${(e) => {
-			this.filter = Z(e);
+			this.filter = Y(e);
 		}} placeholder="product, decision, /shop…"></label>
         <div class="m3-rule-table readonly" role="table" aria-label="Rules from the site file">
           <div class="m3-rule-row head" role="row"><span role="columnheader">Address pattern</span><span role="columnheader">Topic</span><span role="columnheader">Stage</span></div>
-          ${r.map((e) => x`<div class="m3-rule-row" role="row"><code role="cell">${e.pattern}</code><span role="cell">${e.topic}</span><span role="cell">${t.cap(e.stage)}</span></div>`)}
+          ${r.map((e) => h`<div class="m3-rule-row" role="row"><code role="cell">${e.pattern}</code><span role="cell">${e.topic}</span><span role="cell">${t.cap(e.stage)}</span></div>`)}
         </div>
       </details>
     </section>`;
 	}
 	addRule(e) {
-		let t = e ? `^${Ta(e)}$` : "";
+		let t = e ? `^${ho(e)}$` : "";
 		this.set({ custom: [...this.draft.custom, {
 			pattern: t,
 			topic: "",
@@ -5826,33 +7064,33 @@ var Ta = (e) => e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), Ea = class extends Mi 
 		let e = this.draft;
 		try {
 			let t = { custom_pages: e.custom.filter((e) => e.pattern.trim()) };
-			JSON.stringify(e.feeling) !== JSON.stringify(this.loaded.feeling) && (t.feeling = e.feeling), this.loaded = await Ai(this.url, t, "Saving the page mapping and rebuilding the analysis…", "Page mapping saved"), this.draft = this.toDraft(this.loaded);
+			JSON.stringify(e.feeling) !== JSON.stringify(this.loaded.feeling) && (t.feeling = e.feeling), this.loaded = await Vi(this.url, t, "Saving the page mapping and rebuilding the analysis…", "Page mapping saved"), this.draft = this.toDraft(this.loaded);
 		} catch (e) {
-			ji("Could not save the page mapping", e);
+			J("Could not save the page mapping", e);
 		}
 	}
 	async resetFeeling() {
 		try {
-			this.loaded = await Ai(this.url, { feeling: null }, "Resetting “How it feels” and rebuilding the analysis…", "“How it feels” reset"), this.draft = this.toDraft(this.loaded);
+			this.loaded = await Vi(this.url, { feeling: null }, "Resetting “How it feels” and rebuilding the analysis…", "“How it feels” reset"), this.draft = this.toDraft(this.loaded);
 		} catch (e) {
-			ji("Could not reset", e);
+			J("Could not reset", e);
 		}
 	}
 };
-customElements.define("uxa-page-mapping", Ea);
+customElements.define("uxa-page-mapping", go);
 // src/views/conversions.ts
-var Da = class extends K {
+var _o = class extends H {
 	constructor(...e) {
 		super(...e), this.tasks = [];
 	}
 	static {
 		this.properties = {
-			...K.properties,
+			...H.properties,
 			tasks: { state: !0 }
 		};
 	}
 	connectedCallback() {
-		super.connectedCallback(), ki("/api/settings/tasks").then((e) => {
+		super.connectedCallback(), q("/api/settings/tasks").then((e) => {
 			this.tasks = e.tasks;
 		}).catch(() => {
 			this.tasks = [];
@@ -5860,76 +7098,76 @@ var Da = class extends K {
 	}
 	render() {
 		let e = this.data;
-		if (!e) return C;
-		let t = U(), n = e.trends.periods, r = n.current || {}, i = e.trends.weeks, a = r.goals || [], o = a.filter((e) => e.visitors), s = a.filter((e) => e.kind === "page").length;
-		return x`
-      <md-text-button class="m3-back" @click=${() => this.go("overview")}><span slot="icon">${G("arrow-back")}</span>Overview</md-text-button>
-      ${q("Key conversion rate", `Last ${n.days || 30} days compared with the ${n.days || 30} days before`, void 0, kr(this, "conversions"))}
-      ${Ar([
+		if (!e) return _;
+		let t = z(), n = e.trends.periods.current || {}, r = e.trends.weeks, i = n.goals || [], a = i.filter((e) => e.visitors), o = i.filter((e) => e.kind === "page").length;
+		return h`
+      <md-text-button class="m3-back" @click=${() => this.go("overview")}><span slot="icon">${V("arrow-back")}</span>Overview</md-text-button>
+      ${U("Key conversion rate", zr(e), void 0, W(this, "conversions"))}
+      ${K([
 			{
 				icon: "target",
 				label: "Key conversion rate",
-				value: t.pct(r.conversion_rate, 1)
+				value: t.pct(n.conversion_rate, 1)
 			},
 			{
 				icon: "users",
-				label: `Visitors, last ${n.days || 30} days`,
-				value: t.num(r.visitors)
+				label: "Visitors",
+				value: t.num(n.visitors)
 			},
 			{
 				icon: "flag",
 				label: "Goals reached at least once",
-				value: `${o.length} of ${a.length}`
+				value: `${a.length} of ${i.length}`
 			}
 		])}
       <section class="m3-card">
-        ${J("info", "How it's defined")}
+        ${G("info", "How it's defined")}
         <p class="m3-body-large">The share of visitors who reached <strong>at least one goal</strong> in any of their visits during the period.</p>
         <ul class="m3-rules-explained">
           <li><strong>Goals</strong> are set in Setup › Goals. A goal is either a page, such as a thank-you or order confirmation page,
             or a conversion event from your analytics, such as <code>purchase</code> in Google Analytics.</li>
-          <li><strong>Mouseflow</strong> sends no conversion events. With Mouseflow data alone, only page goals count${s ? "" : x`, and <strong>no page goal is set yet</strong>, so the rate stays at 0%`}.</li>
+          <li><strong>Mouseflow</strong> sends no conversion events. With Mouseflow data alone, only page goals count${o ? "" : h`, and <strong>no page goal is set yet</strong>, so the rate stays at 0%`}.</li>
           <li>Each visitor counts once, however many goals they reach. A visitor who reaches several goals appears in each goal below, so the goals can add up to more than the rate.</li>
           <li>The weekly chart uses the same rule per week: visitors that week who reached a goal ÷ visitors that week.</li>
         </ul>
-        <div class="m3-actions"><md-outlined-button @click=${() => this.go("goals")}><span slot="icon">${G("settings")}</span>Change the goals</md-outlined-button></div>
+        <div class="m3-actions"><md-outlined-button @click=${() => this.go("goals")}><span slot="icon">${V("settings")}</span>Change the goals</md-outlined-button></div>
       </section>
-      ${r.visitors && !o.length ? x`<section class="m3-card m3-banner">${G("circle-alert")}<p>No visitor reached a goal in this period.
+      ${n.visitors && !a.length ? h`<section class="m3-card m3-banner">${V("circle-alert")}<p>No visitor reached a goal in this period.
         Check that the page goals match your confirmation pages, for example by testing an address in Page mapping.</p>
-        <md-text-button @click=${() => this.go("page-mapping")}>Test an address</md-text-button></section>` : C}
+        <md-text-button @click=${() => this.go("page-mapping")}>Test an address</md-text-button></section>` : _}
       <section class="m3-card">
-        ${J("flag", "Goals that make up the rate")}
-        ${a.length ? x`<div class="m3-cols-head" aria-hidden="true"><span>Goal</span><span>Visitors</span><span>Share of visitors</span></div>
-        <ul class="m3-list divided">${a.map((n) => {
+        ${G("flag", "Goals that make up the rate")}
+        ${i.length ? h`<div class="m3-cols-head" aria-hidden="true"><span>Goal</span><span>Visitors</span><span>Share of visitors</span></div>
+        <ul class="m3-list divided">${i.map((n) => {
 			let r = this.tasks.filter((e) => (e.success_goals || []).includes(n.goal) || (e.success_events || []).includes(`conversion:${n.goal}`));
-			return x`<li class="m3-list-item m3-goal-row">
-            <span class="m3-lead">${G(n.kind === "page" ? "file-check" : "target")}</span>
+			return h`<li class="m3-list-item m3-goal-row">
+            <span class="m3-lead">${V(n.kind === "page" ? "file-check" : "target")}</span>
             <div class="m3-list-text"><div class="m3-list-headline">${n.goal}</div>
-              <div class="m3-list-supporting">${n.kind === "page" ? x`Page goal: address matches <code>${n.pattern}</code>` : x`Conversion event <code>${n.goal}</code>`}</div>
-              ${r.length ? x`<div class="m3-chips-inline">${r.map((e) => x`<a class="m3-link m3-assist plain" href=${`/jobs/${e.id}`} data-tab-link="jobs" data-item=${e.id}>${G("list-checks", "sm")}Completes “${e.label}”</a>`)}</div>` : C}
+              <div class="m3-list-supporting">${n.kind === "page" ? h`Page goal: address matches <code>${n.pattern}</code>` : h`Conversion event <code>${n.goal}</code>`}</div>
+              ${r.length ? h`<div class="m3-chips-inline">${r.map((e) => h`<a class="m3-link m3-assist plain" href=${`/jobs/${e.id}`} data-tab-link="jobs" data-item=${e.id}>${V("list-checks", "sm")}Completes “${e.label}”</a>`)}</div>` : _}
             </div>
             <span class="m3-metric" data-label="Visitors">${n.visitors == null ? `<${e.k_anonymity}` : t.num(n.visitors)}</span>
-            <span class="m3-metric m3-share" data-label="Share">${n.share == null ? "–" : x`<span class="m3-mini-bar"><span style="width:${Math.min(100, n.share / Math.max(1e-4, ...a.map((e) => e.share || 0)) * 100)}%"></span></span>${t.pct(n.share, 1)}`}</span>
+            <span class="m3-metric m3-share" data-label="Share">${n.share == null ? "–" : h`<span class="m3-mini-bar"><span style="width:${Math.min(100, n.share / Math.max(1e-4, ...i.map((e) => e.share || 0)) * 100)}%"></span></span>${t.pct(n.share, 1)}`}</span>
           </li>`;
-		})}</ul>` : x`<p class="m3-supporting">No goals are set. Add page goals or events in Setup › Goals.</p>`}
+		})}</ul>` : h`<p class="m3-supporting">No goals are set. Add page goals or events in Setup › Goals.</p>`}
         <p class="m3-note">Goals reached by fewer than ${e.k_anonymity} visitors show no exact number.</p>
       </section>
-      <section class="m3-card">${J("chart-line", "Per week")}${W(t.lineChart({
-			weeks: i,
+      <section class="m3-card">${G("chart-line", "Per week")}${B(t.lineChart({
+			weeks: r,
 			annotations: e.trends.annotations,
 			title: "Conversion rate per week",
 			series: [{
 				name: "Conversion rate",
-				values: i.map((e) => e.conversion_rate),
+				values: r.map((e) => e.conversion_rate),
 				color: "var(--series-1)"
 			}],
 			fmt: (e) => t.pct(e)
 		}))}</section>`;
 	}
 };
-customElements.define("uxa-conversions", Da);
+customElements.define("uxa-conversions", _o);
 // src/views/task-setup.ts
-var Oa = (e) => Z(e).split("\n"), ka = class extends Mi {
+var vo = (e) => Y(e).split("\n"), yo = class extends Hi {
 	constructor(...e) {
 		super(...e), this.url = "/api/settings/tasks", this.scrolled = "";
 	}
@@ -5942,7 +7180,9 @@ var Oa = (e) => Z(e).split("\n"), ka = class extends Mi {
 			success_events: [...e.success_events],
 			success_pages: [...e.success_pages],
 			steps: e.steps.map((e) => ({ ...e })),
-			in_file: e.in_file
+			in_file: e.in_file,
+			importance: e.importance ?? null,
+			job: { ...e.job || {} }
 		}));
 	}
 	set(e) {
@@ -5959,21 +7199,21 @@ var Oa = (e) => Z(e).split("\n"), ka = class extends Mi {
 		}
 	}
 	render() {
-		if (!this.loaded || !this.draft) return x`${q("Tasks")}${this.loading()}`;
+		if (!this.loaded || !this.draft) return h`${U("Tasks")}${this.loading()}`;
 		let e = this.loaded, t = this.draft;
-		return x`
-      ${q("Tasks", "How each task is measured: where it starts, what counts as success, and the steps in between. Jobs to be done, the personas and the task pages all use these rules.")}
-      <section class="m3-card m3-banner">${G("info")}<p>A task starts on the first page of a visit that matches a start pattern. It succeeds when the
+		return h`
+      ${U("Tasks", "How each task is measured: where it starts, what counts as success, and the steps in between. Jobs to be done, the personas and the task pages all use these rules.")}
+      <section class="m3-card m3-banner">${V("info")}<p>A task starts on the first page of a visit that matches a start pattern. It succeeds when the
         <strong>same visit</strong> reaches one of its goals, events or success pages. Goals come from <a href="/goals" data-tab-link="goals">Setup › Goals</a>,
         so a page goal such as an order confirmation also works with Mouseflow alone.</p></section>
-      ${t.map((t, n) => this.task(t, n, e))}
-      <div class="m3-actions"><md-text-button @click=${() => this.add()}><span slot="icon">${G("add")}</span>Add a task</md-text-button></div>
-      ${e.customised ? x`<section class="m3-card m3-banner">${G("info")}<p>Tasks were changed in the app. The site file (<code>taxonomy.yaml</code>) still holds the originals.</p>
-        <md-text-button @click=${() => this.reset()}>Reset to the site file</md-text-button></section>` : C}
+      <div class="m3-stack">${t.map((t, n) => this.task(t, n, e))}</div>
+      <div class="m3-actions"><md-text-button @click=${() => this.add()}><span slot="icon">${V("add")}</span>Add a task</md-text-button></div>
+      ${e.customised ? h`<section class="m3-card m3-banner">${V("info")}<p>Tasks were changed in the app. The site file (<code>taxonomy.yaml</code>) still holds the originals.</p>
+        <md-text-button @click=${() => this.reset()}>Reset to the site file</md-text-button></section>` : _}
       ${this.saveBar(() => this.save())}`;
 	}
 	task(e, t, n) {
-		let r = U(), i = this.draft, a = n.tasks.find((t) => t.id === e.id), o = (e) => this.set(i.map((n, r) => r === t ? {
+		let r = z(), i = this.draft, a = n.tasks.find((t) => t.id === e.id), o = (e) => this.set(i.map((n, r) => r === t ? {
 			...n,
 			...e
 		} : n)), s = [.../* @__PURE__ */ new Set([...n.goals, ...e.success_goals])], c = (t, n) => o({ success_goals: n ? [...e.success_goals, t] : e.success_goals.filter((e) => e !== t) }), l = (t, n) => o({ steps: e.steps.map((e, r) => r === t ? {
@@ -5983,46 +7223,70 @@ var Oa = (e) => Z(e).split("\n"), ka = class extends Mi {
 			let r = [...e.steps], [i] = r.splice(t, 1);
 			r.splice(t + n, 0, i), o({ steps: r });
 		}, d = a?.visitors == null ? e.id ? `Fewer than ${n.k} visitors` : "New" : `${r.num(a.visitors)} visitors, ${r.pct(a.success_rate)} succeed`;
-		return x`<section class="m3-card m3-task-card">
+		return h`<section class="m3-card m3-task-card">
       <details class="m3-expand" id=${`task-${e.id || `new-${t}`}`} ?open=${!e.id}>
-        <summary>${G("list-checks", "sm")}<span>${e.label || "New task"}</span><span class="m3-hint">${d}</span>${G("arrow-drop-down", "m3-chevron")}</summary>
+        <summary>${V("list-checks", "sm")}<span>${e.label || "New task"}</span><span class="m3-hint">${d}</span>${V("arrow-drop-down", "m3-chevron")}</summary>
         <div class="m3-task-form">
-          <label class="m3-field"><span>Name</span><input .value=${e.label} placeholder="Order through procurement" @input=${(e) => o({ label: Z(e) })}></label>
+          <label class="m3-field"><span>Name</span><input .value=${e.label} placeholder="Order through procurement" @input=${(e) => o({ label: Y(e) })}></label>
           <label class="m3-field"><span>Start pages, one pattern per line</span>
-            <textarea rows="2" spellcheck="false" .value=${e.start.join("\n")} placeholder="^/support/ordering/purchase-order-upload" @input=${(e) => o({ start: Oa(e) })}></textarea>
+            <textarea rows="2" spellcheck="false" .value=${e.start.join("\n")} placeholder="^/support/ordering/purchase-order-upload" @input=${(e) => o({ start: vo(e) })}></textarea>
             <small>The task starts on the first page of a visit that matches one of these.</small></label>
 
           <fieldset class="m3-fieldset"><legend>Succeeds when the same visit reaches</legend>
-            ${s.length ? x`<ul class="m3-list dense m3-check-list">${s.map((t) => x`<li class="m3-list-item"><label class="m3-check-row">
+            ${s.length ? h`<ul class="m3-list dense m3-check-list">${s.map((t) => h`<li class="m3-list-item"><label class="m3-check-row">
               <md-checkbox touch-target="wrapper" ?checked=${e.success_goals.includes(t)} @change=${(e) => c(t, e.target.checked)}></md-checkbox>
-              <span>The goal “${t}”</span></label>${n.goals.includes(t) ? C : x`<span class="m3-trailing">Not in Setup › Goals</span>`}</li>`)}</ul>` : x`<p class="m3-supporting">No goals yet. Add page goals in <a href="/goals" data-tab-link="goals">Setup › Goals</a>.</p>`}
+              <span>The goal “${t}”</span></label>${n.goals.includes(t) ? _ : h`<span class="m3-trailing">Not in Setup › Goals</span>`}</li>`)}</ul>` : h`<p class="m3-supporting">No goals yet. Add page goals in <a href="/goals" data-tab-link="goals">Setup › Goals</a>.</p>`}
             <label class="m3-field"><span>Or a page, one pattern per line</span>
-              <textarea rows="1" spellcheck="false" .value=${e.success_pages.join("\n")} placeholder="purchase-order-confirmation" @input=${(e) => o({ success_pages: Oa(e) })}></textarea></label>
+              <textarea rows="1" spellcheck="false" .value=${e.success_pages.join("\n")} placeholder="purchase-order-confirmation" @input=${(e) => o({ success_pages: vo(e) })}></textarea></label>
             <label class="m3-field"><span>Or an event, one per line</span>
-              <textarea rows="1" spellcheck="false" .value=${e.success_events.join("\n")} placeholder="conversion:po_upload" @input=${(e) => o({ success_events: Oa(e) })}></textarea>
+              <textarea rows="1" spellcheck="false" .value=${e.success_events.join("\n")} placeholder="conversion:po_upload" @input=${(e) => o({ success_events: vo(e) })}></textarea>
               <small><code>conversion:po_upload</code> is the analytics conversion po_upload; <code>download</code> is any download.</small></label>
           </fieldset>
 
           <fieldset class="m3-fieldset"><legend>Steps in between (optional, in order)</legend>
-            ${e.steps.length ? x`<div class="m3-rule-table steps" role="table" aria-label="Steps">
+            ${e.steps.length ? h`<div class="m3-rule-table steps" role="table" aria-label="Steps">
               <div class="m3-rule-row head" role="row"><span role="columnheader">Step name</span><span role="columnheader">Address pattern</span><span></span></div>
-              ${e.steps.map((t, n) => x`<div class="m3-rule-row" role="row">
-                <label class="m3-field bare" role="cell"><span class="sr-only">Step name</span><input .value=${t.label} placeholder="Upload form" @input=${(e) => l(n, { label: Z(e) })}></label>
-                <label class="m3-field bare" role="cell"><span class="sr-only">Address pattern</span><input .value=${t.pattern} spellcheck="false" placeholder="^/support/ordering/purchase-order-upload" @input=${(e) => l(n, { pattern: Z(e) })}></label>
+              ${e.steps.map((t, n) => h`<div class="m3-rule-row" role="row">
+                <label class="m3-field bare" role="cell"><span class="sr-only">Step name</span><input .value=${t.label} placeholder="Upload form" @input=${(e) => l(n, { label: Y(e) })}></label>
+                <label class="m3-field bare" role="cell"><span class="sr-only">Address pattern</span><input .value=${t.pattern} spellcheck="false" placeholder="^/support/ordering/purchase-order-upload" @input=${(e) => l(n, { pattern: Y(e) })}></label>
                 <span role="cell" class="m3-row-actions">
-                  <md-icon-button aria-label="Move up" ?disabled=${n === 0} @click=${() => u(n, -1)}>${G("chevron-up")}</md-icon-button>
-                  <md-icon-button aria-label="Move down" ?disabled=${n === e.steps.length - 1} @click=${() => u(n, 1)}>${G("chevron-down")}</md-icon-button>
-                  <md-icon-button aria-label=${`Remove step ${t.label || n + 1}`} @click=${() => o({ steps: e.steps.filter((e, t) => t !== n) })}>${G("close")}</md-icon-button></span>
-              </div>`)}</div>` : x`<p class="m3-supporting">No steps. The task page then shows only start and success, plus the routes people actually take.</p>`}
+                  <md-icon-button aria-label="Move up" ?disabled=${n === 0} @click=${() => u(n, -1)}>${V("chevron-up")}</md-icon-button>
+                  <md-icon-button aria-label="Move down" ?disabled=${n === e.steps.length - 1} @click=${() => u(n, 1)}>${V("chevron-down")}</md-icon-button>
+                  <md-icon-button aria-label=${`Remove step ${t.label || n + 1}`} @click=${() => o({ steps: e.steps.filter((e, t) => t !== n) })}>${V("close")}</md-icon-button></span>
+              </div>`)}</div>` : h`<p class="m3-supporting">No steps. The task page then shows only start and success, plus the routes people actually take.</p>`}
             <div class="m3-actions"><md-text-button @click=${() => o({ steps: [...e.steps, {
 			label: "",
 			pattern: ""
-		}] })}><span slot="icon">${G("add")}</span>Add a step</md-text-button></div>
+		}] })}><span slot="icon">${V("add")}</span>Add a step</md-text-button></div>
+          </fieldset>
+
+          <fieldset class="m3-fieldset"><legend>The job behind it</legend>
+            <label class="m3-field"><span>How much it matters to the people who do it, 1 to 10</span>
+              <input type="number" min="1" max="10" step="1" inputmode="numeric" .value=${e.importance == null ? "" : String(e.importance)} placeholder="Not rated (counts as 5)"
+                @input=${(e) => o({ importance: Y(e) === "" ? null : Number(Y(e)) })}>
+              <small>Your team's rating, an assumption until people confirm it. It sets the job's importance in the opportunity landscape; how many people try it does not.</small></label>
+            <div class="m3-job-fields">
+              <label class="m3-field"><span>When …</span><input .value=${e.job.situation || ""} placeholder="a lab has asked me to buy products"
+                @input=${(t) => o({ job: {
+			...e.job,
+			situation: Y(t)
+		} })}></label>
+              <label class="m3-field"><span>I want to …</span><input .value=${e.job.motivation || ""} placeholder="place orders through our purchasing system"
+                @input=${(t) => o({ job: {
+			...e.job,
+			motivation: Y(t)
+		} })}></label>
+              <label class="m3-field"><span>so I can …</span><input .value=${e.job.outcome || ""} placeholder="stay compliant with our procurement rules"
+                @input=${(t) => o({ job: {
+			...e.job,
+			outcome: Y(t)
+		} })}></label>
+            </div>
           </fieldset>
 
           <div class="m3-actions">
-            ${e.id && a ? x`<md-text-button @click=${() => this.go("jobs", "all", null, e.id)}>Open the task page</md-text-button>` : C}
-            ${e.in_file ? C : x`<md-text-button @click=${() => this.set(i.filter((e, n) => n !== t))}>Remove this task</md-text-button>`}
+            ${e.id && a ? h`<md-text-button @click=${() => this.go("jobs", "all", null, e.id)}>Open the task page</md-text-button>` : _}
+            ${e.in_file ? _ : h`<md-text-button @click=${() => this.set(i.filter((e, n) => n !== t))}>Remove this task</md-text-button>`}
           </div>
           <p class="m3-note">Patterns are matched against the page path without the country prefix (/DE-en). Plain text matches anywhere; <code>^</code> matches the start.</p>
         </div>
@@ -6038,7 +7302,9 @@ var Oa = (e) => Z(e).split("\n"), ka = class extends Mi {
 			success_events: [],
 			success_pages: [],
 			steps: [],
-			in_file: !1
+			in_file: !1,
+			importance: null,
+			job: {}
 		}]), this.updateComplete.then(() => {
 			let e = this.querySelectorAll(".m3-task-card"), t = e[e.length - 1];
 			t?.scrollIntoView({
@@ -6055,12 +7321,14 @@ var Oa = (e) => Z(e).split("\n"), ka = class extends Mi {
 			success_goals: t.success_goals,
 			success_events: e(t.success_events),
 			success_pages: e(t.success_pages),
-			steps: t.steps.filter((e) => e.pattern.trim())
+			steps: t.steps.filter((e) => e.pattern.trim()),
+			importance: t.importance,
+			job: t.job
 		}));
 		try {
-			this.loaded = await Ai(this.url, { tasks: t }, "Saving the tasks and rebuilding the analysis…", "Tasks saved"), this.draft = this.toDraft(this.loaded);
+			this.loaded = await Vi(this.url, { tasks: t }, "Saving the tasks and rebuilding the analysis…", "Tasks saved"), this.draft = this.toDraft(this.loaded);
 		} catch (e) {
-			ji("Could not save the tasks", e);
+			J("Could not save the tasks", e);
 		}
 	}
 	async reset() {
@@ -6070,14 +7338,1990 @@ var Oa = (e) => Z(e).split("\n"), ka = class extends Mi {
 			text: "Your changes to the tasks are removed, and tasks you added are deleted.",
 			confirm: "Reset"
 		})) try {
-			this.loaded = await Ai(this.url, { tasks: null }, "Resetting the tasks and rebuilding the analysis…", "Tasks reset"), this.draft = this.toDraft(this.loaded);
+			this.loaded = await Vi(this.url, { tasks: null }, "Resetting the tasks and rebuilding the analysis…", "Tasks reset"), this.draft = this.toDraft(this.loaded);
 		} catch (e) {
-			ji("Could not reset the tasks", e);
+			J("Could not reset the tasks", e);
 		}
 	}
 };
+customElements.define("uxa-task-setup", yo);
+// src/views/marketing.ts
+var bo = {
+	campaign: "Campaign",
+	release: "Release",
+	other: "Other",
+	season: "Season"
+}, xo = 10, So = class extends H {
+	constructor(...e) {
+		super(...e), this.events = null, this.more = {};
+	}
+	static {
+		this.properties = {
+			...H.properties,
+			events: { state: !0 },
+			more: { state: !0 }
+		};
+	}
+	connectedCallback() {
+		super.connectedCallback(), this.loadEvents();
+	}
+	async loadEvents() {
+		try {
+			this.events = (await q("/api/events")).events;
+		} catch {
+			this.events = [];
+		}
+	}
+	row(e, t, n, r, i) {
+		let a = z();
+		return h`<li class="m3-list-item m3-mkt-row">
+      <span class="m3-lead">${V(t)}</span>
+      <div class="m3-list-text"><div class="m3-list-headline wrap">${n}</div>
+        ${r ? h`<div class="m3-list-supporting">${r}</div>` : _}
+        ${e.personas.length ? h`<div class="m3-chips-inline">${e.personas.map((e) => {
+			let t = this.data.personas.find((t) => t.id === e.id);
+			return h`<button class="m3-assist m3-link interactive" data-scope=${e.id} style=${t ? `--gc:${a.gc(t.group)}` : ""}
+            aria-label=${`${e.alias}: ${a.pct(e.share)} of these visitors. Focus on ${e.alias}`}>${V("user", "sm")}${e.alias} ${a.pct(e.share)}</button>`;
+		})}</div>` : _}
+      </div>
+      <span class="m3-metric" data-label="Visitors"><strong>${a.num(e.visitors)}</strong><span class="m3-hint">${a.pct(e.share)}</span></span>
+      <span class="m3-metric m3-share" data-label="Key conversion rate">
+        <span class="m3-mini-bar"><span style="width:${Math.min(100, 100 * e.conversion_rate / Math.max(1e-4, i))}%"></span></span>${a.pct(e.conversion_rate, 1)}
+        ${e.conversion_rate_in_visit == null ? _ : h`<span class="m3-hint">${a.pct(e.conversion_rate_in_visit, 1)} in that visit</span>`}</span>
+      <span class="m3-metric" data-label="Single page">${a.pct(e.single_page_rate)}</span>
+      <span class="m3-metric" data-label="Pages per visit">${e.pages_per_visit}</span>
+    </li>`;
+	}
+	table(e, t, n, r, i, a, o, s, c) {
+		let l = this.more[e] ? r : r.slice(0, xo), u = Math.max(0, ...r.map((e) => e.conversion_rate));
+		return h`<section class="m3-card">${G(n, t)}
+      ${r.length ? h`<div class="m3-cols-head m3-mkt-head" aria-hidden="true"><span>${t}</span><span>Visitors</span><span>Key conversion rate</span><span>Single page</span><span>Pages/visit</span></div>
+        <ul class="m3-list divided">${l.map((e) => this.row(e, o(e), i(e), a(e), u))}</ul>
+        ${r.length > xo ? h`<md-text-button @click=${() => {
+			this.more = {
+				...this.more,
+				[e]: !this.more[e]
+			};
+		}}>
+          <span slot="icon">${V(this.more[e] ? "chevron-up" : "chevron-down")}</span>${this.more[e] ? "Show less" : `Show all ${r.length}`}</md-text-button>` : _}` : h`<p class="m3-supporting">${s}</p>`}
+      ${c ? h`<p class="m3-note">${c}</p>` : _}
+    </section>`;
+	}
+	eventsCard() {
+		let e = z(), t = this.events;
+		return h`<section class="m3-card" id="events">${G("event-note", "Campaigns and releases", h`<md-text-button class="m3-head-action" @click=${() => this.go("releases")}>${R()?.can("editor") ? "Log one or see its effect" : "See their effect"}</md-text-button>`)}
+      <p class="m3-supporting">Logged events are marked on every trend chart. Releases and campaigns compares the days before and after each one.</p>
+      ${t === null ? h`<p class="m3-supporting">Loading…</p>` : t.length ? h`<ul class="m3-list divided">${t.map((t) => h`<li class="m3-list-item">
+          <span class="m3-lead">${V(e.KIND_ICON[t.kind] || "flag")}</span>
+          <div class="m3-list-text"><div class="m3-list-headline wrap">${t.label}</div>
+            <div class="m3-list-supporting">${bo[t.kind] || t.kind}, ${e.fmtDate(t.start)}${t.end ? ` to ${e.fmtDate(t.end)}` : " onward"}${t.editable ? "" : ", from the data source"}</div></div>
+        </li>`)}</ul>` : h`<p class="m3-supporting">No events logged yet.</p>`}
+    </section>`;
+	}
+	render() {
+		let e = this.data;
+		if (!e) return _;
+		let t = z(), n = e.marketing || {
+			channels: [],
+			campaigns: [],
+			landing_pages: [],
+			sources: []
+		}, r = (e) => t.cap(String(e).replace(/_/g, " ")).replace(/^Ai /, "AI ");
+		return h`
+      ${U("Marketing", `${zr(e, !1)}. Which channels, campaigns and landing pages bring which people, and whether those visits reach a goal.`, Br(this, "marketing"), W(this, "marketing"))}
+      ${K([
+			{
+				icon: "users",
+				label: "Visitors",
+				value: t.num(n.visitors)
+			},
+			{
+				icon: "repeat",
+				label: "Visits",
+				value: t.num(n.visits)
+			},
+			{
+				icon: "target",
+				label: "Key conversion rate",
+				value: t.pct(n.conversion_rate, 1),
+				open: () => this.go("conversions"),
+				hint: "See which goals it counts"
+			},
+			{
+				icon: "megaphone",
+				label: "Visits with a campaign tag",
+				value: t.pct(n.campaign_coverage)
+			}
+		])}
+      <section class="m3-card m3-banner">${V("info")}<p><strong>How it's counted.</strong> A visitor counts for every channel, referring site, campaign and
+        landing page one of their visits arrived with, so the visitor shares add up to more than 100%.
+        <strong>Key conversion rate</strong> means the same as above: the share of these visitors who reached a key conversion in this period, in any visit.
+        Below it, the share who converted in a visit that arrived this way. <strong>Single page</strong> is the share of visits that saw one page only.
+        Personas show who makes up at least ${e.k_anonymity} of the visitors.</p></section>
+      ${this.table("channels", "Channels", "share-2", n.channels, (e) => r(e.key), (e) => e.top_goal ? `Most reached goal: ${e.top_goal}` : "", (e) => t.CHANNEL_ICON[e.key] || "link", "No channel reaches enough visitors in this period.")}
+      ${this.table("campaigns", "Campaigns", "megaphone", n.campaigns, (e) => h`<span title=${`utm_campaign=${e.key}`}>${e.name || e.key}</span>`, (e) => h`${t.fmtDate(e.first_day)} to ${t.fmtDate(e.last_day)}, mostly ${r(e.channel)}${e.landing_page ? h`, lands on “${e.landing_name || e.landing_page}”` : _}`, () => "megaphone", "No visits with a campaign tag (utm_campaign) reach enough visitors in this period.", "From the utm_campaign tag of the link people arrived with. Tag every campaign link so it shows here.")}
+      ${this.table("landing", "Landing pages", "web", n.landing_pages, (e) => h`<span title=${e.key}>${e.name || e.key}</span>`, (e) => [
+			e.key,
+			e.topic ? t.cap(e.topic) : "",
+			e.stage ? `${t.cap(e.stage)} stage` : "",
+			`mostly ${r(e.channel)}`
+		].filter(Boolean).join(", "), () => "web", "No landing page reaches enough visitors in this period.", "The first page of each visit.")}
+      ${this.table("sources", "Referring sites", "link", n.sources, (e) => e.key, (e) => e.top_goal ? `Most reached goal: ${e.top_goal}` : "", () => "link", "No referring site reaches enough visitors in this period.")}
+      ${this.eventsCard()}`;
+	}
+};
+customElements.define("uxa-marketing", So);
+// src/views/users.ts
+var Co = {
+	viewer: "Viewer",
+	editor: "Editor",
+	admin: "Admin"
+};
+function wo(e, t, n, r) {
+	if (n === "admin") return h`<p class="m3-note m3-site-access">Admins always have every site.</p>`;
+	let i = t !== null, a = n === "editor" ? ["viewer", "editor"] : ["viewer"], o = (e, i) => {
+		let a = { ...t || {} };
+		i ? a[e] = n : delete a[e], r(a);
+	};
+	return h`<fieldset class="m3-site-access"><legend>Sites</legend>
+    <label class="m3-pick"><input type="radio" .checked=${!i} @change=${() => r(null)}> Every site, as ${Co[n].toLowerCase()}</label>
+    <label class="m3-pick"><input type="radio" .checked=${i} @change=${() => r(t || {})}> Only these sites</label>
+    ${i ? h`<ul class="m3-site-picks">${e.map((e) => h`<li>
+      <label class="m3-pick"><input type="checkbox" .checked=${!!t[e.id]} @change=${(t) => o(e.id, t.target.checked)}> ${e.name}</label>
+      ${t[e.id] && a.length > 1 ? h`<label class="m3-field bare"><span class="sr-only">Role on ${e.name}</span>
+        <select @change=${(n) => r({
+		...t,
+		[e.id]: Y(n)
+	})}>${a.map((n) => h`<option value=${n} ?selected=${t[e.id] === n}>${Co[n]}</option>`)}</select></label>` : _}
+    </li>`)}</ul>` : _}
+  </fieldset>`;
+}
+function To(e, t) {
+	if (e.length < 2) return "";
+	if (t.role === "admin" || !t.sites) return "every site";
+	let n = (t) => e.find((e) => e.id === t)?.name || t;
+	return Object.entries(t.sites).map(([e, t]) => `${n(e)} (${Co[t].toLowerCase()})`).join(", ");
+}
+async function Eo(e, t, n) {
+	let r = await fetch(t, {
+		method: e,
+		headers: { "Content-Type": "application/json" },
+		body: n ? JSON.stringify(n) : void 0
+	}), i = await r.json().catch(() => ({}));
+	if (!r.ok) throw Error(i.detail || `Something went wrong on the server (${r.status}). Try again`);
+	return i;
+}
+var Do = class extends H {
+	constructor(...e) {
+		super(...e), this.list = null, this.error = "", this.adding = null, this.reset = null, this.access = null;
+	}
+	static {
+		this.properties = {
+			...H.properties,
+			list: { state: !0 },
+			error: { state: !0 },
+			adding: { state: !0 },
+			reset: { state: !0 },
+			access: { state: !0 }
+		};
+	}
+	connectedCallback() {
+		super.connectedCallback(), this.load();
+	}
+	async load() {
+		try {
+			this.list = await q("/api/users"), this.error = "";
+		} catch (e) {
+			this.error = e instanceof Error ? e.message : String(e);
+		}
+	}
+	async act(e, t, n) {
+		try {
+			return await e(), await this.load(), window.uxaUI?.snackbar(t), !0;
+		} catch (e) {
+			return J(n, e), !1;
+		}
+	}
+	addForm() {
+		let e = this.adding, t = (e) => {
+			this.adding = {
+				...this.adding,
+				...e
+			};
+		};
+		return h`<form class="m3-user-form" @submit=${(t) => {
+			t.preventDefault(), this.act(() => Eo("POST", "/api/users", e), `${e.email} can sign in now`, "Could not add the account").then((e) => {
+				e && (this.adding = null);
+			});
+		}}>
+      <label class="m3-field"><span>E-mail address</span><input type="email" required autocomplete="off" .value=${e.email} @input=${(e) => t({ email: Y(e) })}></label>
+      <label class="m3-field"><span>Name</span><input .value=${e.name} autocomplete="off" @input=${(e) => t({ name: Y(e) })}></label>
+      <label class="m3-field"><span>Role</span><select .value=${e.role} @change=${(e) => t({ role: Y(e) })}>
+        ${Object.entries(Co).map(([t, n]) => h`<option value=${t} ?selected=${e.role === t}>${n}</option>`)}</select></label>
+      <label class="m3-field"><span>First password, at least 10 characters</span><input type="text" required minlength="10" autocomplete="off" spellcheck="false"
+        .value=${e.password} @input=${(e) => t({ password: Y(e) })}></label>
+      ${(this.list?.sites || []).length > 1 ? wo(this.list.sites, e.sites ?? null, e.role, (e) => t({ sites: e })) : _}
+      <p class="m3-note">Send the password to the person yourself, for example in person or by phone. They can change it in the account menu after signing in.</p>
+      <div class="m3-actions"><md-text-button type="button" @click=${() => {
+			this.adding = null;
+		}}>Cancel</md-text-button>
+        <md-filled-tonal-button type="submit">Add account</md-filled-tonal-button></div>
+    </form>`;
+	}
+	user(e, t, n) {
+		let r = z(), i = t?.id === e.id, a = (t, n) => this.act(() => Eo("PATCH", `/api/users/${e.id}`, t), n, "Could not change the account");
+		return h`<li class="m3-list-item m3-user-row ${e.active ? "" : "off"}">
+      <span class="m3-lead"><span class="m3-initial" aria-hidden="true">${(e.name || e.email)[0].toUpperCase()}</span></span>
+      <div class="m3-list-text"><div class="m3-list-headline">${e.name}${i ? " (you)" : ""}${e.active ? "" : ", turned off"}</div>
+        <div class="m3-list-supporting">${e.email}${e.email === n ? ", set on the server" : ""} · ${e.last_login ? `last signed in ${r.fmtDateTime(e.last_login)}` : "never signed in"}${To(this.list.sites || [], e) ? h`<br>Sites: ${To(this.list.sites, e)}` : _}</div>
+        ${this.access?.id === e.id ? h`<form class="m3-access-form" @submit=${(t) => {
+			t.preventDefault();
+			let n = this.access.sites;
+			a(n === null ? { all_sites: !0 } : { sites: n }, `Sites changed for ${e.email}`).then((e) => {
+				e && (this.access = null);
+			});
+		}}>
+          ${wo(this.list.sites, this.access.sites, e.role, (t) => {
+			this.access = {
+				id: e.id,
+				sites: t
+			};
+		})}
+          <div class="m3-actions"><md-text-button type="button" @click=${() => {
+			this.access = null;
+		}}>Cancel</md-text-button>
+            <md-filled-tonal-button type="submit">Save sites</md-filled-tonal-button></div></form>` : _}
+        ${this.reset === e.id ? h`<form class="m3-inline-form" @submit=${(t) => {
+			t.preventDefault();
+			let n = t.target.querySelector("input").value;
+			a({ password: n }, `New password set for ${e.email}`).then((e) => {
+				e && (this.reset = null);
+			});
+		}}>
+          <label class="m3-field grow"><span>New password, at least 10 characters</span><input type="text" required minlength="10" autocomplete="off" spellcheck="false"></label>
+          <md-text-button type="button" @click=${() => {
+			this.reset = null;
+		}}>Cancel</md-text-button>
+          <md-filled-tonal-button type="submit">Set password</md-filled-tonal-button></form>` : _}
+      </div>
+      <label class="m3-field bare m3-role-pick"><span class="sr-only">Role of ${e.email}</span>
+        <select ?disabled=${i} @change=${(t) => a({ role: Y(t) }, `${e.email} is now ${Co[Y(t)].toLowerCase()}`)}>
+          ${Object.entries(Co).map(([t, n]) => h`<option value=${t} ?selected=${e.role === t}>${n}</option>`)}</select></label>
+      <span class="m3-row-actions">
+        ${(this.list.sites || []).length > 1 && e.role !== "admin" ? h`<md-icon-button aria-label=${`Choose the sites ${e.email} can open`} title="Choose sites"
+          @click=${() => {
+			this.access = {
+				id: e.id,
+				sites: e.sites ?? null
+			};
+		}}>${V("web")}</md-icon-button>` : _}
+        <md-icon-button aria-label=${`Set a new password for ${e.email}`} title="Set a new password" @click=${() => {
+			this.reset = e.id;
+		}}>${V("key")}</md-icon-button>
+        ${i ? _ : h`<md-icon-button aria-label=${e.active ? `Turn off ${e.email}` : `Turn on ${e.email}`} title=${e.active ? "Turn off" : "Turn on"}
+          @click=${() => a({ active: !e.active }, e.active ? `${e.email} can't sign in any more` : `${e.email} can sign in again`)}>${V(e.active ? "ban" : "check")}</md-icon-button>
+        <md-icon-button aria-label=${`Remove ${e.email}`} title="Remove" @click=${async () => {
+			await window.uxaUI?.confirm({
+				icon: "delete",
+				title: `Remove ${e.email}?`,
+				text: "The account is deleted and signed out everywhere. What it changed stays.",
+				confirm: "Remove"
+			}) && this.act(() => Eo("DELETE", `/api/users/${e.id}`), `${e.email} removed`, "Could not remove the account");
+		}}>${V("delete")}</md-icon-button>`}
+      </span>
+    </li>`;
+	}
+	keepCard(e) {
+		let t = e.env_up_to_date;
+		return h`<section class="m3-card m3-banner">${V(t ? "info" : "circle-alert")}
+      <p>${t ? h`<strong>Accounts are kept in the server variable <code>UXA_USERS</code>.</strong> After you add or change an account, copy them again
+            and replace the variable's value, or the change is lost at the next deploy.` : h`<strong>Copy the accounts to the server, or they are lost at the next deploy.</strong> This server has no permanent storage, so
+            its database is rebuilt on every deploy. Copy the accounts, then in Railway open the service's <strong>Variables</strong>,
+            add <code>UXA_USERS</code> and paste the value. Do it again after each change here. Passwords are copied only as
+            scrypt hashes. With a volume attached to the service, nothing needs to be copied.`}</p>
+        <md-filled-tonal-button @click=${() => this.copyEnv()}><span slot="icon">${V("key")}</span>Copy accounts</md-filled-tonal-button>
+    </section>`;
+	}
+	async copyEnv() {
+		try {
+			let { value: e } = await q("/api/users/env");
+			await navigator.clipboard.writeText(e), window.uxaUI?.snackbar("Copied. Paste it as the value of UXA_USERS in Railway.");
+		} catch (e) {
+			J("Could not copy the accounts", e);
+		}
+	}
+	render() {
+		let e = U("Users", "Who can sign in, and what each role may do.");
+		if (this.error) return h`${e}<section class="m3-card m3-banner error">${V("circle-alert")}<p>${this.error}</p>
+      <md-text-button @click=${() => this.load()}>Try again</md-text-button></section>`;
+		let t = this.list, n = R()?.me();
+		return t ? n?.enabled ? h`${e}
+      ${t.persistent ? _ : this.keepCard(t)}
+      <section class="m3-card">${G("user-cog", "Accounts", this.adding ? _ : h`<md-filled-tonal-button class="m3-head-action"
+          @click=${() => {
+			this.adding = {
+				email: "",
+				name: "",
+				role: "viewer",
+				password: "",
+				sites: null
+			};
+		}}><span slot="icon">${V("user-plus")}</span>Add account</md-filled-tonal-button>`)}
+        ${this.adding ? this.addForm() : _}
+        <ul class="m3-list divided">${t.users.map((e) => this.user(e, n.user, t.bootstrap_admin))}</ul>
+      </section>
+      <section class="m3-card">${G("shield-check", "Roles")}
+        <ul class="m3-list dense">${Object.entries(t.roles).map(([e, t]) => h`<li class="m3-list-item">
+          <span class="m3-lead">${V(e === "admin" ? "user-cog" : e === "editor" ? "pencil" : "scan-eye")}</span>
+          <div class="m3-list-text"><div class="m3-list-headline">${Co[e]}</div><div class="m3-list-supporting">${t}</div></div></li>`)}</ul>
+        <p class="m3-note">Changing a password or turning an account off signs it out in every browser. Sign-ins, changes and downloads are written to the audit log with the account that did them.</p>
+      </section>` : h`${e}<section class="m3-card m3-banner">${V("info")}<p>Sign-in is off: this app has no accounts yet, so it is open to anyone who
+      can reach it. To turn it on, set <code>UXA_ADMIN_EMAIL</code> and <code>UXA_ADMIN_PASSWORD</code> on the server and restart it, or run
+      <code>python -m uxa user add</code>. That first account is an admin and can add everyone else here.</p></section>` : h`${e}<p class="m3-supporting">Loading…</p>`;
+	}
+};
+customElements.define("uxa-users", Do);
+// src/views/pages.ts
+var Oo = [
+	{
+		key: "device",
+		label: "Device",
+		icon: "monitor-smartphone"
+	},
+	{
+		key: "country",
+		label: "Country",
+		icon: "globe"
+	},
+	{
+		key: "channel",
+		label: "Channel",
+		icon: "share-2"
+	},
+	{
+		key: "visitor",
+		label: "Visit",
+		icon: "user-check",
+		name: (e) => e === "new" ? "First visits" : "Return visits"
+	}
+], ko = 50, Ao = {}, jo = class extends H {
+	constructor(...e) {
+		super(...e), this.pages = null, this.segment = { ...Ao }, this.sort = "visitors", this.desc = !0, this.query = "", this.all = !1, this.error = "", this.loadedFor = "";
+	}
+	static {
+		this.properties = {
+			...H.properties,
+			pages: { state: !0 },
+			segment: { state: !0 },
+			sort: { state: !0 },
+			desc: { state: !0 },
+			query: { state: !0 },
+			all: { state: !0 },
+			error: { state: !0 }
+		};
+	}
+	key() {
+		return [
+			R()?.periodQuery() || "",
+			this.scope,
+			JSON.stringify(this.segment)
+		].join("|");
+	}
+	updated() {
+		this.data && this.key() !== this.loadedFor && this.load();
+	}
+	async load() {
+		let e = this.loadedFor = this.key(), t = new URLSearchParams(R()?.periodQuery() || "");
+		this.scope && this.scope !== "all" && t.set("persona", this.scope), Object.entries(this.segment).forEach(([e, n]) => {
+			n && n !== "all" && t.set(e, n);
+		});
+		try {
+			let n = await q(`/api/pages?${t}`);
+			e === this.loadedFor && (this.pages = n, this.error = "");
+		} catch (e) {
+			this.error = e instanceof Error ? e.message : String(e);
+		}
+	}
+	setSegment(e, t) {
+		let n = {
+			...this.segment,
+			[e]: t
+		};
+		t === "all" && delete n[e], this.segment = Ao = n, this.all = !1;
+	}
+	sortBy(e) {
+		this.sort === e ? this.desc = !this.desc : (this.sort = e, this.desc = e !== "path");
+	}
+	render() {
+		let e = this.data;
+		if (!e) return _;
+		let t = z(), n = this.pages, r = [
+			{
+				key: "visitors",
+				label: "Visitors",
+				num: !0,
+				fmt: (e) => t.num(e.visitors)
+			},
+			{
+				key: "entries",
+				label: "Entries",
+				num: !0,
+				fmt: (e) => t.num(e.entries)
+			},
+			{
+				key: "exit_rate",
+				label: "Exit rate",
+				num: !0,
+				fmt: (e) => e.exit_rate == null ? "–" : t.pct(e.exit_rate)
+			},
+			{
+				key: "seconds",
+				label: "Time on page",
+				num: !0,
+				fmt: (e) => e.seconds == null ? "–" : e.seconds >= 90 ? `${Math.round(e.seconds / 60)} min` : `${e.seconds} s`
+			},
+			{
+				key: "struggle_rate",
+				label: "Struggled",
+				num: !0,
+				fmt: (e) => t.pct(e.struggle_rate)
+			},
+			{
+				key: "converted_rate",
+				label: "Reached a goal",
+				num: !0,
+				fmt: (e) => t.pct(e.converted_rate)
+			}
+		], i = this.query.trim().toLowerCase(), a = (n?.pages || []).filter((e) => !i || e.path.toLowerCase().includes(i) || (e.name || "").toLowerCase().includes(i) || (e.topic || "").toLowerCase().includes(i)), o = this.desc ? -1 : 1;
+		a.sort((e, t) => {
+			let n = e[this.sort], r = t[this.sort];
+			return n == null ? 1 : r == null ? -1 : (typeof n == "string" ? n.localeCompare(r) : n - r) * o;
+		});
+		let s = this.all ? a : a.slice(0, ko), c = n?.options || {}, l = Oo.map((e) => (c[e.key] || []).length > 1 || this.segment[e.key] ? h`<uxa-select-chip label=${e.label} icon=${e.icon}
+        .value=${this.segment[e.key] || "all"}
+        .options=${(c[e.key] || []).map((n) => ({
+			value: n.value,
+			label: e.name ? e.name(n.value) : e.key === "channel" ? t.cap(n.value.replace(/_/g, " ")) : e.key === "device" ? t.cap(n.value) : n.value,
+			count: n.visitors
+		}))}
+        @change=${(t) => this.setSegment(e.key, t.detail)}></uxa-select-chip>` : _), u = Object.entries(this.segment).map(([e, t]) => {
+			let n = Oo.find((t) => t.key === e);
+			return n?.name ? n.name(t) : t;
+		}).join(", ");
+		return h`
+      ${U("Pages", `${e.period.label}${u ? `, ${u}` : ""}. How each page does: who arrives, how long they stay, whether they struggle and whether they reach a goal afterwards.`, void 0, W(this, "pages", l))}
+      ${this.error ? h`<section class="m3-card m3-banner error">${V("circle-alert")}<p>${this.error}</p>
+        <md-text-button @click=${() => this.load()}>Try again</md-text-button></section>` : _}
+      ${n ? h`
+      ${K([
+			{
+				icon: "users",
+				label: "Visitors",
+				value: n.visitors == null ? "–" : t.num(n.visitors)
+			},
+			{
+				icon: "repeat",
+				label: "Visits",
+				value: n.visits == null ? "–" : t.num(n.visits)
+			},
+			{
+				icon: "web",
+				label: "Pages with enough visitors",
+				value: t.num(n.total_pages)
+			}
+		])}
+      <section class="m3-card">${G("web", "All pages", h`<label class="m3-field bare m3-page-search"><span class="sr-only">Find a page</span>
+          <input type="search" placeholder="Find a page or topic" .value=${this.query} @input=${(e) => {
+			this.query = Y(e);
+		}}></label>`)}
+        ${n.visitors == null ? h`<p class="m3-supporting">Fewer than ${n.k_anonymity} visitors match this segment, so nothing is shown. Choose a wider segment.</p>` : a.length ? h`<div class="m3-table-wrap"><table class="m3-table m3-pages-table">
+            <thead><tr><th scope="col" aria-sort=${this.sortState("path")}>${this.head("path", "Page")}</th>${r.map((e) => h`<th scope="col" class="num" aria-sort=${this.sortState(e.key)}>${this.head(e.key, e.label)}</th>`)}</tr></thead>
+            <tbody>${s.map((e) => h`<tr>
+              <th scope="row"><span class="m3-page-name">${e.name || e.path}</span><span class="m3-hint m3-page-path">${e.path}</span>${e.topic || e.stage ? h`<span class="m3-hint">${[e.topic ? t.cap(e.topic) : "", e.stage ? `${t.cap(e.stage)} stage` : ""].filter(Boolean).join(", ")}</span>` : _}</th>
+              ${r.map((t) => h`<td class="num">${t.fmt(e)}${t.key === "struggle_rate" && e.top_signal_label ? h`<span class="m3-hint">${e.top_signal_label}</span>` : _}</td>`)}
+            </tr>`)}</tbody></table></div>
+            ${a.length > ko ? h`<md-text-button @click=${() => {
+			this.all = !this.all;
+		}}><span slot="icon">${V(this.all ? "chevron-up" : "chevron-down")}</span>
+              ${this.all ? "Show fewer" : `Show all ${a.length}`}</md-text-button>` : _}` : h`<p class="m3-supporting">No page matches “${this.query}”.</p>`}
+        <p class="m3-note">Struggled: visitors with a frustration signal on the page (the most common one is named). Reached a goal: visitors who reached a goal later in the same visit.
+          Time on page is the median until the next page. Pages with fewer than ${n.k_anonymity} visitors are left out.</p>
+      </section>` : h`<p class="m3-supporting">Loading…</p>`}`;
+	}
+	sortState(e) {
+		return this.sort === e ? this.desc ? "descending" : "ascending" : "none";
+	}
+	head(e, t) {
+		let n = this.sort === e;
+		return h`<button class="m3-sort ${n ? "on" : ""}" @click=${() => this.sortBy(e)} aria-label=${`Sort by ${t.toLowerCase()}`}>
+      ${t}${n ? V(this.desc ? "arrow-drop-down" : "arrow-drop-up", "sm") : _}</button>`;
+	}
+};
+customElements.define("uxa-pages", jo);
+// node_modules/@material/web/switch/internal/switch.js
+var Mo = Ht(na(tn(Qt(v)))), No = class extends Mo {
+	constructor() {
+		super(), this.selected = !1, this.icons = !1, this.showOnlySelectedIcon = !1, this.required = !1, this.value = "on", this.addEventListener("click", (e) => {
+			sr(e) && this.input && (this.focus(), or(this.input));
+		}), Xt(this, "keydown"), this.addEventListener("keydown", (e) => {
+			Jt(e, () => {
+				e.defaultPrevented || e.key !== "Enter" || this.disabled || !this.input || this.input.click();
+			});
+		});
+	}
+	render() {
+		return h`
+      <div class="switch ${E(this.getRenderClasses())}">
+        <input
+          id="switch"
+          class="touch"
+          type="checkbox"
+          role="switch"
+          aria-label=${this.ariaLabel || _}
+          ?checked=${this.selected}
+          ?disabled=${this.disabled}
+          ?required=${this.required}
+          @input=${this.handleInput}
+          @change=${this.handleChange} />
+
+        <md-focus-ring part="focus-ring" for="switch"></md-focus-ring>
+        <span class="track"> ${this.renderHandle()} </span>
+      </div>
+    `;
+	}
+	getRenderClasses() {
+		return {
+			selected: this.selected,
+			unselected: !this.selected,
+			disabled: this.disabled
+		};
+	}
+	renderHandle() {
+		let e = { "with-icon": this.showOnlySelectedIcon ? this.selected : this.icons };
+		return h`
+      ${this.renderTouchTarget()}
+      <span class="handle-container">
+        <md-ripple for="switch" ?disabled="${this.disabled}"></md-ripple>
+        <span class="handle ${E(e)}">
+          ${this.shouldShowIcons() ? this.renderIcons() : h``}
+        </span>
+      </span>
+    `;
+	}
+	renderIcons() {
+		return h`
+      <div class="icons">
+        ${this.renderOnIcon()}
+        ${this.showOnlySelectedIcon ? h`` : this.renderOffIcon()}
+      </div>
+    `;
+	}
+	renderOnIcon() {
+		return h`
+      <slot class="icon icon--on" name="on-icon">
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M9.55 18.2 3.65 12.3 5.275 10.675 9.55 14.95 18.725 5.775 20.35 7.4Z" />
+        </svg>
+      </slot>
+    `;
+	}
+	renderOffIcon() {
+		return h`
+      <slot class="icon icon--off" name="off-icon">
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M6.4 19.2 4.8 17.6 10.4 12 4.8 6.4 6.4 4.8 12 10.4 17.6 4.8 19.2 6.4 13.6 12 19.2 17.6 17.6 19.2 12 13.6Z" />
+        </svg>
+      </slot>
+    `;
+	}
+	renderTouchTarget() {
+		return h`<span class="touch"></span>`;
+	}
+	shouldShowIcons() {
+		return this.icons || this.showOnlySelectedIcon;
+	}
+	handleInput(e) {
+		let t = e.target;
+		this.selected = t.checked;
+	}
+	handleChange(e) {
+		Qn(this, e);
+	}
+	[$t]() {
+		return this.selected ? this.value : null;
+	}
+	[en]() {
+		return String(this.selected);
+	}
+	formResetCallback() {
+		this.selected = this.hasAttribute("selected");
+	}
+	formStateRestoreCallback(e) {
+		this.selected = e === "true";
+	}
+	[Zi]() {
+		return new co(() => ({
+			checked: this.selected,
+			required: this.required
+		}));
+	}
+	[Qi]() {
+		return this.input;
+	}
+};
+No.shadowRootOptions = {
+	mode: "open",
+	delegatesFocus: !0
+}, b([S({ type: Boolean })], No.prototype, "selected", void 0), b([S({ type: Boolean })], No.prototype, "icons", void 0), b([S({
+	type: Boolean,
+	attribute: "show-only-selected-icon"
+})], No.prototype, "showOnlySelectedIcon", void 0), b([S({ type: Boolean })], No.prototype, "required", void 0), b([S()], No.prototype, "value", void 0), b([w("input")], No.prototype, "input", void 0);
+// node_modules/@material/web/switch/internal/switch-styles.cssresult.js
+var Po = d`@layer styles, hcm;@layer styles{:host{display:inline-flex;outline:none;vertical-align:top;-webkit-tap-highlight-color:rgba(0,0,0,0);cursor:pointer}:host([disabled]){cursor:default}:host([touch-target=wrapper]){margin:max(0px,(48px - var(--md-switch-track-height, 32px))/2) 0px}md-focus-ring{--md-focus-ring-shape-start-start: var(--md-switch-track-shape-start-start, var(--md-switch-track-shape, var(--md-sys-shape-corner-full, 9999px)));--md-focus-ring-shape-start-end: var(--md-switch-track-shape-start-end, var(--md-switch-track-shape, var(--md-sys-shape-corner-full, 9999px)));--md-focus-ring-shape-end-end: var(--md-switch-track-shape-end-end, var(--md-switch-track-shape, var(--md-sys-shape-corner-full, 9999px)));--md-focus-ring-shape-end-start: var(--md-switch-track-shape-end-start, var(--md-switch-track-shape, var(--md-sys-shape-corner-full, 9999px)))}.switch{align-items:center;display:inline-flex;flex-shrink:0;position:relative;width:var(--md-switch-track-width, 52px);height:var(--md-switch-track-height, 32px);border-start-start-radius:var(--md-switch-track-shape-start-start, var(--md-switch-track-shape, var(--md-sys-shape-corner-full, 9999px)));border-start-end-radius:var(--md-switch-track-shape-start-end, var(--md-switch-track-shape, var(--md-sys-shape-corner-full, 9999px)));border-end-end-radius:var(--md-switch-track-shape-end-end, var(--md-switch-track-shape, var(--md-sys-shape-corner-full, 9999px)));border-end-start-radius:var(--md-switch-track-shape-end-start, var(--md-switch-track-shape, var(--md-sys-shape-corner-full, 9999px)))}input{appearance:none;background:none;height:max(100%,var(--md-switch-touch-target-size, 48px));outline:none;margin:0;position:absolute;width:max(100%,var(--md-switch-touch-target-size, 48px));z-index:1;cursor:inherit;top:50%;left:50%;transform:translate(-50%, -50%)}:host([touch-target=none]) input{display:none}}@layer styles{.track{position:absolute;width:100%;height:100%;box-sizing:border-box;border-radius:inherit;display:flex;justify-content:center;align-items:center}.track::before{content:"";display:flex;position:absolute;height:100%;width:100%;border-radius:inherit;box-sizing:border-box;transition-property:opacity,background-color;transition-timing-function:linear;transition-duration:67ms}.disabled .track{background-color:rgba(0,0,0,0);border-color:rgba(0,0,0,0)}.disabled .track::before,.disabled .track::after{transition:none;opacity:var(--md-switch-disabled-track-opacity, 0.12)}.disabled .track::before{background-clip:content-box}.selected .track::before{background-color:var(--md-switch-selected-track-color, var(--md-sys-color-primary, #6750a4))}.selected:hover .track::before{background-color:var(--md-switch-selected-hover-track-color, var(--md-sys-color-primary, #6750a4))}.selected:focus-within .track::before{background-color:var(--md-switch-selected-focus-track-color, var(--md-sys-color-primary, #6750a4))}.selected:active .track::before{background-color:var(--md-switch-selected-pressed-track-color, var(--md-sys-color-primary, #6750a4))}.selected.disabled .track{background-clip:border-box}.selected.disabled .track::before{background-color:var(--md-switch-disabled-selected-track-color, var(--md-sys-color-on-surface, #1d1b20))}.unselected .track::before{background-color:var(--md-switch-track-color, var(--md-sys-color-surface-container-highest, #e6e0e9));border-color:var(--md-switch-track-outline-color, var(--md-sys-color-outline, #79747e));border-style:solid;border-width:var(--md-switch-track-outline-width, 2px)}.unselected:hover .track::before{background-color:var(--md-switch-hover-track-color, var(--md-sys-color-surface-container-highest, #e6e0e9));border-color:var(--md-switch-hover-track-outline-color, var(--md-sys-color-outline, #79747e))}.unselected:focus-visible .track::before{background-color:var(--md-switch-focus-track-color, var(--md-sys-color-surface-container-highest, #e6e0e9));border-color:var(--md-switch-focus-track-outline-color, var(--md-sys-color-outline, #79747e))}.unselected:active .track::before{background-color:var(--md-switch-pressed-track-color, var(--md-sys-color-surface-container-highest, #e6e0e9));border-color:var(--md-switch-pressed-track-outline-color, var(--md-sys-color-outline, #79747e))}.unselected.disabled .track::before{background-color:var(--md-switch-disabled-track-color, var(--md-sys-color-surface-container-highest, #e6e0e9));border-color:var(--md-switch-disabled-track-outline-color, var(--md-sys-color-on-surface, #1d1b20))}}@layer hcm{@media(forced-colors: active){.selected .track::before{background:ButtonText;border-color:ButtonText}.disabled .track::before{border-color:GrayText;opacity:1}.disabled.selected .track::before{background:GrayText}}}@layer styles{.handle-container{display:flex;place-content:center;place-items:center;position:relative;transition:margin 300ms cubic-bezier(0.175, 0.885, 0.32, 1.275)}.selected .handle-container{margin-inline-start:calc(var(--md-switch-track-width, 52px) - var(--md-switch-track-height, 32px))}.unselected .handle-container{margin-inline-end:calc(var(--md-switch-track-width, 52px) - var(--md-switch-track-height, 32px))}.disabled .handle-container{transition:none}.handle{border-start-start-radius:var(--md-switch-handle-shape-start-start, var(--md-switch-handle-shape, var(--md-sys-shape-corner-full, 9999px)));border-start-end-radius:var(--md-switch-handle-shape-start-end, var(--md-switch-handle-shape, var(--md-sys-shape-corner-full, 9999px)));border-end-end-radius:var(--md-switch-handle-shape-end-end, var(--md-switch-handle-shape, var(--md-sys-shape-corner-full, 9999px)));border-end-start-radius:var(--md-switch-handle-shape-end-start, var(--md-switch-handle-shape, var(--md-sys-shape-corner-full, 9999px)));height:var(--md-switch-handle-height, 16px);width:var(--md-switch-handle-width, 16px);transform-origin:center;transition-property:height,width;transition-duration:250ms,250ms;transition-timing-function:cubic-bezier(0.2, 0, 0, 1),cubic-bezier(0.2, 0, 0, 1);z-index:0}.handle::before{content:"";display:flex;inset:0;position:absolute;border-radius:inherit;box-sizing:border-box;transition:background-color 67ms linear}.disabled .handle,.disabled .handle::before{transition:none}.selected .handle{height:var(--md-switch-selected-handle-height, 24px);width:var(--md-switch-selected-handle-width, 24px)}.handle.with-icon{height:var(--md-switch-with-icon-handle-height, 24px);width:var(--md-switch-with-icon-handle-width, 24px)}.selected:not(.disabled):active .handle,.unselected:not(.disabled):active .handle{height:var(--md-switch-pressed-handle-height, 28px);width:var(--md-switch-pressed-handle-width, 28px);transition-timing-function:linear;transition-duration:100ms}.selected .handle::before{background-color:var(--md-switch-selected-handle-color, var(--md-sys-color-on-primary, #fff))}.selected:hover .handle::before{background-color:var(--md-switch-selected-hover-handle-color, var(--md-sys-color-primary-container, #eaddff))}.selected:focus-within .handle::before{background-color:var(--md-switch-selected-focus-handle-color, var(--md-sys-color-primary-container, #eaddff))}.selected:active .handle::before{background-color:var(--md-switch-selected-pressed-handle-color, var(--md-sys-color-primary-container, #eaddff))}.selected.disabled .handle::before{background-color:var(--md-switch-disabled-selected-handle-color, var(--md-sys-color-surface, #fef7ff));opacity:var(--md-switch-disabled-selected-handle-opacity, 1)}.unselected .handle::before{background-color:var(--md-switch-handle-color, var(--md-sys-color-outline, #79747e))}.unselected:hover .handle::before{background-color:var(--md-switch-hover-handle-color, var(--md-sys-color-on-surface-variant, #49454f))}.unselected:focus-within .handle::before{background-color:var(--md-switch-focus-handle-color, var(--md-sys-color-on-surface-variant, #49454f))}.unselected:active .handle::before{background-color:var(--md-switch-pressed-handle-color, var(--md-sys-color-on-surface-variant, #49454f))}.unselected.disabled .handle::before{background-color:var(--md-switch-disabled-handle-color, var(--md-sys-color-on-surface, #1d1b20));opacity:var(--md-switch-disabled-handle-opacity, 0.38)}md-ripple{border-radius:var(--md-switch-state-layer-shape, var(--md-sys-shape-corner-full, 9999px));height:var(--md-switch-state-layer-size, 40px);inset:unset;width:var(--md-switch-state-layer-size, 40px)}.selected md-ripple{--md-ripple-hover-color: var(--md-switch-selected-hover-state-layer-color, var(--md-sys-color-primary, #6750a4));--md-ripple-pressed-color: var(--md-switch-selected-pressed-state-layer-color, var(--md-sys-color-primary, #6750a4));--md-ripple-hover-opacity: var(--md-switch-selected-hover-state-layer-opacity, 0.08);--md-ripple-pressed-opacity: var(--md-switch-selected-pressed-state-layer-opacity, 0.12)}.unselected md-ripple{--md-ripple-hover-color: var(--md-switch-hover-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--md-ripple-pressed-color: var(--md-switch-pressed-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--md-ripple-hover-opacity: var(--md-switch-hover-state-layer-opacity, 0.08);--md-ripple-pressed-opacity: var(--md-switch-pressed-state-layer-opacity, 0.12)}}@layer hcm{@media(forced-colors: active){.unselected .handle::before{background:ButtonText}.disabled .handle::before{opacity:1}.disabled.unselected .handle::before{background:GrayText}}}@layer styles{.icons{position:relative;height:100%;width:100%}.icon{position:absolute;inset:0;margin:auto;display:flex;align-items:center;justify-content:center;fill:currentColor;transition:fill 67ms linear,opacity 33ms linear,transform 167ms cubic-bezier(0.2, 0, 0, 1);opacity:0}.disabled .icon{transition:none}.selected .icon--on,.unselected .icon--off{opacity:1}.unselected .handle:not(.with-icon) .icon--on{transform:rotate(-45deg)}.icon--off{width:var(--md-switch-icon-size, 16px);height:var(--md-switch-icon-size, 16px);color:var(--md-switch-icon-color, var(--md-sys-color-surface-container-highest, #e6e0e9))}.unselected:hover .icon--off{color:var(--md-switch-hover-icon-color, var(--md-sys-color-surface-container-highest, #e6e0e9))}.unselected:focus-within .icon--off{color:var(--md-switch-focus-icon-color, var(--md-sys-color-surface-container-highest, #e6e0e9))}.unselected:active .icon--off{color:var(--md-switch-pressed-icon-color, var(--md-sys-color-surface-container-highest, #e6e0e9))}.unselected.disabled .icon--off{color:var(--md-switch-disabled-icon-color, var(--md-sys-color-surface-container-highest, #e6e0e9));opacity:var(--md-switch-disabled-icon-opacity, 0.38)}.icon--on{width:var(--md-switch-selected-icon-size, 16px);height:var(--md-switch-selected-icon-size, 16px);color:var(--md-switch-selected-icon-color, var(--md-sys-color-on-primary-container, #21005d))}.selected:hover .icon--on{color:var(--md-switch-selected-hover-icon-color, var(--md-sys-color-on-primary-container, #21005d))}.selected:focus-within .icon--on{color:var(--md-switch-selected-focus-icon-color, var(--md-sys-color-on-primary-container, #21005d))}.selected:active .icon--on{color:var(--md-switch-selected-pressed-icon-color, var(--md-sys-color-on-primary-container, #21005d))}.selected.disabled .icon--on{color:var(--md-switch-disabled-selected-icon-color, var(--md-sys-color-on-surface, #1d1b20));opacity:var(--md-switch-disabled-selected-icon-opacity, 0.38)}}@layer hcm{@media(forced-colors: active){.icon--off{fill:Canvas}.icon--on{fill:ButtonText}.disabled.unselected .icon--off,.disabled.selected .icon--on{opacity:1}.disabled .icon--on{fill:GrayText}}}
+`;
+Po.styleSheet;
+// node_modules/@material/web/switch/switch.js
+var Fo = class extends No {};
+Fo.styles = [Po], Fo = b([x("md-switch")], Fo);
+// src/views/alerts.ts
+async function Io(e, t, n) {
+	let r = await fetch(t, {
+		method: e,
+		headers: { "Content-Type": "application/json" },
+		body: n ? JSON.stringify(n) : void 0
+	}), i = await r.json().catch(() => ({}));
+	if (!r.ok) throw Error(i.detail || `Something went wrong on the server (${r.status}). Try again`);
+	return i;
+}
+var Lo = {
+	new_pain: "A pain with at least 5 visitors in the last 7 days that wasn't there the week before.",
+	task_drop: "A task's success falls by at least the points below, with at least 20 visitors starting it.",
+	broken_page: "Pages not found (404) or errors appear on a page, or at least double."
+}, Ro = class extends H {
+	constructor(...e) {
+		super(...e), this.view = null, this.draft = null, this.busy = "", this.error = "";
+	}
+	static {
+		this.properties = {
+			...H.properties,
+			view: { state: !0 },
+			draft: { state: !0 },
+			busy: { state: !0 },
+			error: { state: !0 }
+		};
+	}
+	connectedCallback() {
+		super.connectedCallback(), this.load();
+	}
+	async load() {
+		try {
+			this.take(await q("/api/alerts")), this.error = "";
+		} catch (e) {
+			this.error = e instanceof Error ? e.message : String(e);
+		}
+	}
+	take(e) {
+		this.view = e, this.draft = {
+			...e.settings,
+			rules: { ...e.settings.rules },
+			recipients: (e.settings.recipients || []).join(", ")
+		};
+	}
+	set(e) {
+		this.draft = {
+			...this.draft,
+			...e
+		};
+	}
+	get dirty() {
+		let e = this.view.settings;
+		return JSON.stringify({
+			...this.draft,
+			recipients: void 0
+		}) !== JSON.stringify({
+			...e,
+			recipients: void 0
+		}) || this.draft.recipients !== (e.recipients || []).join(", ");
+	}
+	async run(e, t) {
+		this.busy = e;
+		try {
+			await t();
+		} catch (t) {
+			J(`Could not ${e}`, t);
+		} finally {
+			this.busy = "";
+		}
+	}
+	save() {
+		return this.run("save the alerts", async () => {
+			this.take(await Io("PUT", "/api/alerts", this.draft)), window.uxaUI?.snackbar(this.draft.enabled ? "Alerts saved. They run after every daily sync." : "Saved. Alerts are off.");
+		});
+	}
+	test() {
+		return this.run("send a test", async () => {
+			let e = await Io("POST", "/api/alerts/test"), t = Object.entries(e.delivery).map(([e, t]) => `${e === "email" ? "E-mail" : "Teams"}: ${t === "sent" ? "sent" : t}`);
+			window.uxaUI?.snackbar(t.join(". ") || "No channel to send to");
+		});
+	}
+	check() {
+		return this.run("check now", async () => {
+			let e = await Io("POST", "/api/alerts/check");
+			this.take(e);
+			let t = e.new.length;
+			window.uxaUI?.snackbar(t ? e.delivery && Object.keys(e.delivery).length ? `${t} found and sent` : `${t} found${e.enabled ? "" : ". Alerts are off, so nothing was sent"}` : "Nothing new to report");
+		});
+	}
+	render() {
+		let e = U("Alerts", "The app checks the last 7 days against the 7 days before after every daily sync, and tells your team when something needs a look.");
+		if (this.error) return h`${e}<section class="m3-card m3-banner error">${V("circle-alert")}<p>${this.error}</p>
+      <md-text-button @click=${() => this.load()}>Try again</md-text-button></section>`;
+		if (!this.view) return h`${e}<p class="m3-supporting">Loading…</p>`;
+		let t = this.view, n = this.draft, r = t.channels, i = z();
+		return h`${e}
+      ${!r.email && !r.teams ? h`<section class="m3-card m3-banner">${V("info")}<p><strong>No channel is set up yet.</strong>
+        Set the variables below on the server (in Railway: the service's Variables), then come back to send a test.</p></section>` : _}
+      <section class="m3-card">${G("bell", "What to alert on", h`<label class="m3-switch-row"><span>${n.enabled ? "On" : "Off"}</span>
+          <md-switch ?selected=${n.enabled} aria-label="Alerts on" @change=${(e) => this.set({ enabled: e.target.selected })}></md-switch></label>`)}
+        <ul class="m3-list dense m3-check-list">${Object.entries(t.rules).map(([e, t]) => h`<li class="m3-list-item">
+          <label class="m3-check-row"><md-checkbox touch-target="wrapper" ?checked=${n.rules[e]}
+            @change=${(t) => this.set({ rules: {
+			...n.rules,
+			[e]: t.target.checked
+		} })}></md-checkbox>
+          <span class="m3-list-text"><span class="m3-list-headline">${t}</span><span class="m3-list-supporting">${Lo[e]}</span></span></label></li>`)}</ul>
+        <div class="m3-inline-form">
+          <label class="m3-field"><span>Task drop, in percentage points</span><input type="number" min="1" max="50" step="1" .value=${String(n.task_drop_points)}
+            @input=${(e) => this.set({ task_drop_points: Number(Y(e)) })}></label>
+        </div>
+      </section>
+      <section class="m3-card">${G("send", "Who gets them")}
+        <div class="m3-channel ${r.email ? "on" : ""}">
+          <div class="m3-live-head"><h3 class="m3-live-title">E-mail</h3>${r.email ? h`<span class="m3-status connected">${V("circle-check", "sm")}Set up</span>` : h`<span class="m3-status">${V("circle", "sm")}Not set up</span>`}</div>
+          <label class="m3-field grow"><span>E-mail addresses, separated by commas</span><input type="text" autocomplete="off" spellcheck="false"
+            placeholder="ux-team@example.com, marketing@example.com" .value=${n.recipients} @input=${(e) => this.set({ recipients: Y(e) })}></label>
+          ${r.email ? _ : h`<p class="m3-note">Set <code>UXA_SMTP_HOST</code>, <code>UXA_SMTP_FROM</code> and, if your mail server needs them,
+            <code>UXA_SMTP_USER</code>, <code>UXA_SMTP_PASSWORD</code> and <code>UXA_SMTP_PORT</code> (587 by default) on the server.</p>`}
+        </div>
+        <div class="m3-channel ${r.teams ? "on" : ""}">
+          <div class="m3-live-head"><h3 class="m3-live-title">Microsoft Teams</h3>${r.teams ? h`<span class="m3-status connected">${V("circle-check", "sm")}Set up</span>` : h`<span class="m3-status">${V("circle", "sm")}Not set up</span>`}</div>
+          <label class="m3-check-row"><md-checkbox touch-target="wrapper" ?checked=${n.teams} ?disabled=${!r.teams}
+            @change=${(e) => this.set({ teams: e.target.checked })}></md-checkbox><span>Post alerts to the Teams channel</span></label>
+          ${r.teams ? _ : h`<p class="m3-note">In Teams, open the channel's <strong>Workflows</strong>, choose
+            <strong>Post to a channel when a webhook request is received</strong>, and copy the address it shows. Set it as <code>UXA_TEAMS_WEBHOOK</code> on the server.</p>`}
+        </div>
+        <div class="m3-actions">
+          <md-outlined-button ?disabled=${!!this.busy || !r.email && !r.teams} @click=${() => this.test()}><span slot="icon">${V("send")}</span>Send a test</md-outlined-button>
+          <md-outlined-button ?disabled=${!!this.busy} @click=${() => this.check()}><span slot="icon">${V("refresh")}</span>Check now</md-outlined-button>
+          <md-filled-button ?disabled=${!!this.busy || !this.dirty} @click=${() => this.save()}>Save</md-filled-button>
+        </div>
+        <p class="m3-note">Alerts run after the daily sync at ${t.schedule}. Each finding is sent once; the same one isn't repeated within 7 days.
+          They carry the same cohort numbers as the app, never anything about one person.</p>
+      </section>
+      <section class="m3-card">${G("history", "Recent findings")}
+        ${t.log.length ? h`<ul class="m3-list divided">${t.log.map((e) => h`<li class="m3-list-item">
+            <span class="m3-lead">${V(e.rule === "task_drop" ? "target" : e.rule === "broken_page" ? "ban" : "triangle-alert")}</span>
+            <div class="m3-list-text"><div class="m3-list-headline wrap">${e.tab ? h`<a href=${"/" + e.tab} data-tab-link=${e.tab.split("/")[0]} data-item=${e.tab.split("/")[1] || ""}>${e.title}</a>` : e.title}</div>
+              <div class="m3-list-supporting">${e.text}</div>
+              <div class="m3-list-supporting">${i.fmtDate(e.day)}, ${e.sent ? "sent" : "not sent"}${e.sent ? "" : e.delivery && Object.keys(e.delivery).length ? ` (${Object.values(e.delivery).join("; ")})` : " (alerts were off or no channel was set up)"}</div></div></li>`)}</ul>` : h`<p class="m3-supporting">Nothing found yet. Use Check now to run the rules on the last 7 days.</p>`}
+      </section>`;
+	}
+};
+customElements.define("uxa-alerts", Ro);
+// src/views/releases.ts
+var zo = {
+	campaign: "Campaign",
+	release: "Release",
+	other: "Other",
+	season: "Season",
+	event: "Event"
+}, Bo = {
+	better: {
+		label: "Better",
+		icon: "trending-up",
+		tone: "positive"
+	},
+	worse: {
+		label: "Worse",
+		icon: "trending-down",
+		tone: "negative"
+	},
+	mixed: {
+		label: "Mixed",
+		icon: "activity",
+		tone: "neutral"
+	},
+	no_clear_change: {
+		label: "No clear change",
+		icon: "minus",
+		tone: "neutral"
+	},
+	too_few: {
+		label: "Too few visitors",
+		icon: "users",
+		tone: "neutral"
+	},
+	too_early: {
+		label: "Too early to judge",
+		icon: "clock",
+		tone: "neutral"
+	},
+	no_history: {
+		label: "No data before it",
+		icon: "clock",
+		tone: "neutral"
+	}
+};
+async function Vo(e, t, n) {
+	let r = await fetch(t, {
+		method: e,
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(n)
+	}), i = await r.json().catch(() => ({}));
+	if (!r.ok) throw Error(i.detail || `Something went wrong on the server (${r.status}). Try again`);
+	return i;
+}
+var Ho = class extends H {
+	constructor(...e) {
+		super(...e), this.view = null, this.events = [], this.draft = null, this.targeting = null, this.saving = !1, this.error = "";
+	}
+	static {
+		this.properties = {
+			...H.properties,
+			view: { state: !0 },
+			events: { state: !0 },
+			draft: { state: !0 },
+			targeting: { state: !0 },
+			saving: { state: !0 },
+			error: { state: !0 }
+		};
+	}
+	connectedCallback() {
+		super.connectedCallback(), this.load(), location.hash === "#new" && R()?.can("editor") && this.newDraft();
+	}
+	async load() {
+		try {
+			let [e, t] = await Promise.all([q("/api/releases"), q("/api/events")]);
+			this.view = e, this.events = t.events, this.error = "";
+		} catch (e) {
+			this.error = e instanceof Error ? e.message : String(e);
+		}
+	}
+	newDraft() {
+		let e = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+		this.draft = {
+			label: "",
+			kind: "release",
+			start: e,
+			end: null
+		};
+	}
+	async put(e, t) {
+		this.saving = !0;
+		try {
+			let n = await Vo("PUT", "/api/events", { events: e.filter((e) => e.editable !== !1).map(({ editable: e, ...t }) => t) });
+			this.events = n.events, this.draft = null, await R()?.refresh("Updating the trends with the logged events…"), await this.load(), window.uxaUI?.snackbar(t);
+		} catch (e) {
+			J("Could not save the event", e);
+		} finally {
+			this.saving = !1;
+		}
+	}
+	saveDraft() {
+		let e = this.draft, t = this.events.filter((e) => e.editable), n = e.id ? t.map((t) => t.id === e.id ? {
+			...e,
+			editable: !0
+		} : t) : [...t, {
+			...e,
+			editable: !0
+		}];
+		this.put(n, e.id ? "Event changed" : "Event logged. Now say what it is meant to change.");
+	}
+	async removeEvent(e) {
+		await window.uxaUI?.confirm({
+			icon: "delete",
+			title: `Remove “${e.label}”?`,
+			text: "It disappears from the charts. Its data stays.",
+			confirm: "Remove"
+		}) && this.put(this.events.filter((t) => t.editable && t.id !== e.id), "Event removed");
+	}
+	draftForm() {
+		let e = this.draft;
+		if (!e) return _;
+		let t = (e) => {
+			this.draft = {
+				...this.draft,
+				...e
+			};
+		};
+		return h`<section class="m3-card">${G("event-note", e.id ? "Change the event" : "Log a release or campaign")}
+      <form class="m3-event-form" @submit=${(e) => {
+			e.preventDefault(), this.saveDraft();
+		}}>
+        <label class="m3-field grow"><span>Name</span><input required .value=${e.label} placeholder="Checkout with saved addresses" @input=${(e) => t({ label: Y(e) })}></label>
+        <label class="m3-field"><span>Kind</span><select .value=${e.kind} @change=${(e) => t({ kind: Y(e) })}>
+          ${[
+			"release",
+			"campaign",
+			"other"
+		].map((t) => h`<option value=${t} ?selected=${e.kind === t}>${zo[t]}</option>`)}</select></label>
+        <label class="m3-field"><span>Start</span><input type="date" required .value=${e.start} @input=${(e) => t({ start: Y(e) })}></label>
+        <label class="m3-field"><span>End (optional)</span><input type="date" .value=${e.end || ""} @input=${(e) => t({ end: Y(e) || null })}></label>
+        <div class="m3-actions"><md-text-button type="button" @click=${() => {
+			this.draft = null;
+		}}>Cancel</md-text-button>
+          <md-filled-tonal-button type="submit" ?disabled=${this.saving}>Save</md-filled-tonal-button></div>
+      </form></section>`;
+	}
+	editTargets(e) {
+		this.targeting = {
+			id: e.id,
+			tasks: [...e.targets.tasks],
+			pages: e.targets.pages.join(", ")
+		};
+	}
+	async saveTargets() {
+		let e = this.targeting;
+		this.saving = !0;
+		try {
+			await Vo("PUT", `/api/events/${encodeURIComponent(e.id)}/targets`, {
+				tasks: e.tasks,
+				pages: e.pages.split(/[,\s]+/).map((e) => e.trim()).filter(Boolean)
+			}), this.targeting = null, await this.load(), window.uxaUI?.snackbar("Saved. The comparison now shows what it targets.");
+		} catch (e) {
+			J("Could not save what it targets", e);
+		} finally {
+			this.saving = !1;
+		}
+	}
+	targetsForm() {
+		let e = this.targeting, t = this.view.tasks, n = (t, n) => {
+			this.targeting = {
+				...e,
+				tasks: n ? [...e.tasks, t] : e.tasks.filter((e) => e !== t)
+			};
+		};
+		return h`<form class="m3-targets-form" @submit=${(e) => {
+			e.preventDefault(), this.saveTargets();
+		}}>
+      <fieldset><legend>Tasks it should make easier</legend>
+        <div class="m3-check-grid">${t.map((t) => h`<label class="m3-check"><md-checkbox touch-target="wrapper" ?checked=${e.tasks.includes(t.id)}
+          @change=${(e) => n(t.id, e.target.checked)}></md-checkbox>${t.label}</label>`)}</div></fieldset>
+      <label class="m3-field grow"><span>Pages it changed (addresses, separated by commas)</span>
+        <input .value=${e.pages} placeholder="/shop/cart, /resources/tools/spectra-viewer" @input=${(t) => {
+			this.targeting = {
+				...e,
+				pages: Y(t)
+			};
+		}}></label>
+      <p class="m3-note">An address covers the pages under it: /shop/cart also covers /shop/cart/edit. Leave out the country part (/DE-en).</p>
+      <div class="m3-actions"><md-text-button type="button" @click=${() => {
+			this.targeting = null;
+		}}>Cancel</md-text-button>
+        <md-filled-tonal-button type="submit" ?disabled=${this.saving}>Save</md-filled-tonal-button></div>
+    </form>`;
+	}
+	verdictChip(e) {
+		let t = Bo[e] || Bo.no_clear_change;
+		return h`<span class="m3-verdict tone-${t.tone}">${V(t.icon, "sm")}${t.label}</span>`;
+	}
+	metricRow(e) {
+		let t = z(), n = (e) => e.rate == null ? `fewer than ${this.view.k_anonymity}` : t.pct(e.rate, 1), r = e.change_points == null ? "–" : `${e.change_points > 0 ? "+" : e.change_points < 0 ? "−" : "±"}${Math.abs(e.change_points * 100).toFixed(1)} pts`;
+		return h`<tr>
+      <th scope="row">${e.label}<span class="m3-hint">${t.num(e.before.n)} → ${t.num(e.after.n)} ${e.unit}</span></th>
+      <td class="num">${n(e.before)}</td><td class="num">${n(e.after)}</td><td class="num">${r}</td>
+      <td>${this.verdictChip(e.verdict)}</td></tr>`;
+	}
+	card(e) {
+		let t = z(), n = R()?.can("editor"), r = this.events.find((t) => t.id === e.id), i = (e) => this.view.tasks.find((t) => t.id === e)?.label || e, a = [...e.targets.tasks.map((e) => h`<span class="m3-assist plain">${V("circle-check", "sm")}${i(e)}</span>`), ...e.targets.pages.map((e) => h`<span class="m3-assist plain">${V("web", "sm")}${e}</span>`)], o = this.targeting?.id === e.id;
+		return h`<section class="m3-card m3-release" id=${`release-${e.id}`}>
+      ${G(t.KIND_ICON[e.kind] || "flag", e.label, e.status === "ok" ? this.verdictChip(e.overall) : this.verdictChip(e.status))}
+      <p class="m3-supporting">${zo[e.kind] || e.kind}, ${t.fmtDate(e.start)}${e.end ? ` to ${t.fmtDate(e.end)}` : " onward"}${r && !r.editable ? ", from the data source" : ""}.
+        ${e.status === "ok" ? h`Compares ${t.fmtDate(e.windows.before[0])} to ${t.fmtDate(e.windows.before[1])} with ${t.fmtDate(e.windows.after[0])} to ${t.fmtDate(e.windows.after[1])} (${e.days} days each).` : e.status === "too_early" ? h`It needs at least 7 days of data after its start; ${e.days > 0 ? `there are ${e.days} so far` : "there are none yet"}.` : h`There isn't a week of data before it to compare with.`}</p>
+      ${o ? this.targetsForm() : h`<div class="m3-targets">
+        <span class="m3-targets-label">Meant to change</span>
+        ${a.length ? h`<div class="m3-chips-inline">${a}</div>` : h`<span class="m3-supporting">Nothing chosen yet, so only the site-wide numbers are compared.</span>`}
+        ${n ? h`<md-text-button @click=${() => this.editTargets(e)}><span slot="icon">${V("pencil")}</span>${a.length ? "Change" : "Choose tasks and pages"}</md-text-button>` : _}
+      </div>`}
+      ${e.status === "ok" ? h`<div class="m3-table-wrap"><table class="m3-table m3-impact-table">
+        <thead><tr><th scope="col">Measure</th><th scope="col" class="num">Before</th><th scope="col" class="num">After</th><th scope="col" class="num">Change</th><th scope="col">Verdict</th></tr></thead>
+        <tbody>${e.metrics.map((e) => this.metricRow(e))}</tbody></table></div>` : _}
+      ${n && r?.editable ? h`<div class="m3-actions start">
+        <md-text-button @click=${() => {
+			this.draft = { ...r }, window.scrollTo(0, 0);
+		}}><span slot="icon">${V("pencil")}</span>Change name or dates</md-text-button>
+        <md-text-button @click=${() => this.removeEvent(r)}><span slot="icon">${V("delete")}</span>Remove</md-text-button></div>` : _}
+    </section>`;
+	}
+	render() {
+		if (!this.data) return _;
+		let e = R()?.can("editor"), t = this.view, n = t?.releases || [], r = n.filter((e) => e.status === "ok"), i = (e) => r.filter((t) => t.overall === e).length;
+		return h`
+      ${U("Releases and campaigns", "Did it change what it was meant to change? Each release and campaign compares the same number of days before and after its start.", e && !this.draft ? h`<md-filled-tonal-button @click=${() => this.newDraft()}><span slot="icon">${V("add")}</span>Log an event</md-filled-tonal-button>` : void 0)}
+      ${this.error ? h`<section class="m3-card m3-banner error">${V("circle-alert")}<p>${this.error}</p>
+        <md-text-button @click=${() => this.load()}>Try again</md-text-button></section>` : _}
+      ${this.draftForm()}
+      ${t ? h`
+        ${K([
+			{
+				icon: "rocket",
+				label: "Logged",
+				value: n.length
+			},
+			{
+				icon: "trending-up",
+				label: "Better",
+				value: i("better")
+			},
+			{
+				icon: "trending-down",
+				label: "Worse",
+				value: i("worse")
+			},
+			{
+				icon: "minus",
+				label: "No clear change",
+				value: i("no_clear_change") + i("mixed") + i("too_few")
+			}
+		])}
+        <section class="m3-card m3-banner">${V("info")}<p><strong>How to read it.</strong> “Better” or “Worse” means the difference is
+          unlikely to be chance (a two-proportion test, |z| ≥ 2, at least 30 visitors on each side). It happened at the same time as the event;
+          other things may have changed too, so check the pages and recordings before calling it the cause.</p></section>
+        ${n.length ? n.map((e) => this.card(e)) : h`<section class="m3-card"><p class="m3-supporting">No release or campaign logged yet.
+          ${e ? "Log one to see what it changed." : "Editors and admins can log them."}</p></section>`}` : h`<p class="m3-supporting">Comparing before and after…</p>`}`;
+	}
+};
+customElements.define("uxa-releases", Ho);
+// node_modules/@material/web/textfield/internal/outlined-styles.cssresult.js
+var Uo = d`:host{--_caret-color: var(--md-outlined-text-field-caret-color, var(--md-sys-color-primary, #6750a4));--_disabled-input-text-color: var(--md-outlined-text-field-disabled-input-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-input-text-opacity: var(--md-outlined-text-field-disabled-input-text-opacity, 0.38);--_disabled-label-text-color: var(--md-outlined-text-field-disabled-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-label-text-opacity: var(--md-outlined-text-field-disabled-label-text-opacity, 0.38);--_disabled-leading-icon-color: var(--md-outlined-text-field-disabled-leading-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-leading-icon-opacity: var(--md-outlined-text-field-disabled-leading-icon-opacity, 0.38);--_disabled-outline-color: var(--md-outlined-text-field-disabled-outline-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-outline-opacity: var(--md-outlined-text-field-disabled-outline-opacity, 0.12);--_disabled-outline-width: var(--md-outlined-text-field-disabled-outline-width, 1px);--_disabled-supporting-text-color: var(--md-outlined-text-field-disabled-supporting-text-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-supporting-text-opacity: var(--md-outlined-text-field-disabled-supporting-text-opacity, 0.38);--_disabled-trailing-icon-color: var(--md-outlined-text-field-disabled-trailing-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_disabled-trailing-icon-opacity: var(--md-outlined-text-field-disabled-trailing-icon-opacity, 0.38);--_error-focus-caret-color: var(--md-outlined-text-field-error-focus-caret-color, var(--md-sys-color-error, #b3261e));--_error-focus-input-text-color: var(--md-outlined-text-field-error-focus-input-text-color, var(--md-sys-color-on-surface, #1d1b20));--_error-focus-label-text-color: var(--md-outlined-text-field-error-focus-label-text-color, var(--md-sys-color-error, #b3261e));--_error-focus-leading-icon-color: var(--md-outlined-text-field-error-focus-leading-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_error-focus-outline-color: var(--md-outlined-text-field-error-focus-outline-color, var(--md-sys-color-error, #b3261e));--_error-focus-supporting-text-color: var(--md-outlined-text-field-error-focus-supporting-text-color, var(--md-sys-color-error, #b3261e));--_error-focus-trailing-icon-color: var(--md-outlined-text-field-error-focus-trailing-icon-color, var(--md-sys-color-error, #b3261e));--_error-hover-input-text-color: var(--md-outlined-text-field-error-hover-input-text-color, var(--md-sys-color-on-surface, #1d1b20));--_error-hover-label-text-color: var(--md-outlined-text-field-error-hover-label-text-color, var(--md-sys-color-on-error-container, #410e0b));--_error-hover-leading-icon-color: var(--md-outlined-text-field-error-hover-leading-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_error-hover-outline-color: var(--md-outlined-text-field-error-hover-outline-color, var(--md-sys-color-on-error-container, #410e0b));--_error-hover-supporting-text-color: var(--md-outlined-text-field-error-hover-supporting-text-color, var(--md-sys-color-error, #b3261e));--_error-hover-trailing-icon-color: var(--md-outlined-text-field-error-hover-trailing-icon-color, var(--md-sys-color-on-error-container, #410e0b));--_error-input-text-color: var(--md-outlined-text-field-error-input-text-color, var(--md-sys-color-on-surface, #1d1b20));--_error-label-text-color: var(--md-outlined-text-field-error-label-text-color, var(--md-sys-color-error, #b3261e));--_error-leading-icon-color: var(--md-outlined-text-field-error-leading-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_error-outline-color: var(--md-outlined-text-field-error-outline-color, var(--md-sys-color-error, #b3261e));--_error-supporting-text-color: var(--md-outlined-text-field-error-supporting-text-color, var(--md-sys-color-error, #b3261e));--_error-trailing-icon-color: var(--md-outlined-text-field-error-trailing-icon-color, var(--md-sys-color-error, #b3261e));--_focus-input-text-color: var(--md-outlined-text-field-focus-input-text-color, var(--md-sys-color-on-surface, #1d1b20));--_focus-label-text-color: var(--md-outlined-text-field-focus-label-text-color, var(--md-sys-color-primary, #6750a4));--_focus-leading-icon-color: var(--md-outlined-text-field-focus-leading-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_focus-outline-color: var(--md-outlined-text-field-focus-outline-color, var(--md-sys-color-primary, #6750a4));--_focus-outline-width: var(--md-outlined-text-field-focus-outline-width, 3px);--_focus-supporting-text-color: var(--md-outlined-text-field-focus-supporting-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_focus-trailing-icon-color: var(--md-outlined-text-field-focus-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-input-text-color: var(--md-outlined-text-field-hover-input-text-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-label-text-color: var(--md-outlined-text-field-hover-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-leading-icon-color: var(--md-outlined-text-field-hover-leading-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-outline-color: var(--md-outlined-text-field-hover-outline-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-outline-width: var(--md-outlined-text-field-hover-outline-width, 1px);--_hover-supporting-text-color: var(--md-outlined-text-field-hover-supporting-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_hover-trailing-icon-color: var(--md-outlined-text-field-hover-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_input-text-color: var(--md-outlined-text-field-input-text-color, var(--md-sys-color-on-surface, #1d1b20));--_input-text-font: var(--md-outlined-text-field-input-text-font, var(--md-sys-typescale-body-large-font, var(--md-ref-typeface-plain, Roboto)));--_input-text-line-height: var(--md-outlined-text-field-input-text-line-height, var(--md-sys-typescale-body-large-line-height, 1.5rem));--_input-text-placeholder-color: var(--md-outlined-text-field-input-text-placeholder-color, var(--md-sys-color-on-surface-variant, #49454f));--_input-text-prefix-color: var(--md-outlined-text-field-input-text-prefix-color, var(--md-sys-color-on-surface-variant, #49454f));--_input-text-size: var(--md-outlined-text-field-input-text-size, var(--md-sys-typescale-body-large-size, 1rem));--_input-text-suffix-color: var(--md-outlined-text-field-input-text-suffix-color, var(--md-sys-color-on-surface-variant, #49454f));--_input-text-weight: var(--md-outlined-text-field-input-text-weight, var(--md-sys-typescale-body-large-weight, var(--md-ref-typeface-weight-regular, 400)));--_label-text-color: var(--md-outlined-text-field-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_label-text-font: var(--md-outlined-text-field-label-text-font, var(--md-sys-typescale-body-large-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-outlined-text-field-label-text-line-height, var(--md-sys-typescale-body-large-line-height, 1.5rem));--_label-text-populated-line-height: var(--md-outlined-text-field-label-text-populated-line-height, var(--md-sys-typescale-body-small-line-height, 1rem));--_label-text-populated-size: var(--md-outlined-text-field-label-text-populated-size, var(--md-sys-typescale-body-small-size, 0.75rem));--_label-text-size: var(--md-outlined-text-field-label-text-size, var(--md-sys-typescale-body-large-size, 1rem));--_label-text-weight: var(--md-outlined-text-field-label-text-weight, var(--md-sys-typescale-body-large-weight, var(--md-ref-typeface-weight-regular, 400)));--_leading-icon-color: var(--md-outlined-text-field-leading-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_leading-icon-size: var(--md-outlined-text-field-leading-icon-size, 24px);--_outline-color: var(--md-outlined-text-field-outline-color, var(--md-sys-color-outline, #79747e));--_outline-width: var(--md-outlined-text-field-outline-width, 1px);--_supporting-text-color: var(--md-outlined-text-field-supporting-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_supporting-text-font: var(--md-outlined-text-field-supporting-text-font, var(--md-sys-typescale-body-small-font, var(--md-ref-typeface-plain, Roboto)));--_supporting-text-line-height: var(--md-outlined-text-field-supporting-text-line-height, var(--md-sys-typescale-body-small-line-height, 1rem));--_supporting-text-size: var(--md-outlined-text-field-supporting-text-size, var(--md-sys-typescale-body-small-size, 0.75rem));--_supporting-text-weight: var(--md-outlined-text-field-supporting-text-weight, var(--md-sys-typescale-body-small-weight, var(--md-ref-typeface-weight-regular, 400)));--_trailing-icon-color: var(--md-outlined-text-field-trailing-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_trailing-icon-size: var(--md-outlined-text-field-trailing-icon-size, 24px);--_container-shape-start-start: var(--md-outlined-text-field-container-shape-start-start, var(--md-outlined-text-field-container-shape, var(--md-sys-shape-corner-extra-small, 4px)));--_container-shape-start-end: var(--md-outlined-text-field-container-shape-start-end, var(--md-outlined-text-field-container-shape, var(--md-sys-shape-corner-extra-small, 4px)));--_container-shape-end-end: var(--md-outlined-text-field-container-shape-end-end, var(--md-outlined-text-field-container-shape, var(--md-sys-shape-corner-extra-small, 4px)));--_container-shape-end-start: var(--md-outlined-text-field-container-shape-end-start, var(--md-outlined-text-field-container-shape, var(--md-sys-shape-corner-extra-small, 4px)));--_icon-input-space: var(--md-outlined-text-field-icon-input-space, 16px);--_leading-space: var(--md-outlined-text-field-leading-space, 16px);--_trailing-space: var(--md-outlined-text-field-trailing-space, 16px);--_top-space: var(--md-outlined-text-field-top-space, 16px);--_bottom-space: var(--md-outlined-text-field-bottom-space, 16px);--_input-text-prefix-trailing-space: var(--md-outlined-text-field-input-text-prefix-trailing-space, 2px);--_input-text-suffix-leading-space: var(--md-outlined-text-field-input-text-suffix-leading-space, 2px);--_focus-caret-color: var(--md-outlined-text-field-focus-caret-color, var(--md-sys-color-primary, #6750a4));--_with-leading-icon-leading-space: var(--md-outlined-text-field-with-leading-icon-leading-space, 12px);--_with-trailing-icon-trailing-space: var(--md-outlined-text-field-with-trailing-icon-trailing-space, 12px);--md-outlined-field-bottom-space: var(--_bottom-space);--md-outlined-field-container-shape-end-end: var(--_container-shape-end-end);--md-outlined-field-container-shape-end-start: var(--_container-shape-end-start);--md-outlined-field-container-shape-start-end: var(--_container-shape-start-end);--md-outlined-field-container-shape-start-start: var(--_container-shape-start-start);--md-outlined-field-content-color: var(--_input-text-color);--md-outlined-field-content-font: var(--_input-text-font);--md-outlined-field-content-line-height: var(--_input-text-line-height);--md-outlined-field-content-size: var(--_input-text-size);--md-outlined-field-content-space: var(--_icon-input-space);--md-outlined-field-content-weight: var(--_input-text-weight);--md-outlined-field-disabled-content-color: var(--_disabled-input-text-color);--md-outlined-field-disabled-content-opacity: var(--_disabled-input-text-opacity);--md-outlined-field-disabled-label-text-color: var(--_disabled-label-text-color);--md-outlined-field-disabled-label-text-opacity: var(--_disabled-label-text-opacity);--md-outlined-field-disabled-leading-content-color: var(--_disabled-leading-icon-color);--md-outlined-field-disabled-leading-content-opacity: var(--_disabled-leading-icon-opacity);--md-outlined-field-disabled-outline-color: var(--_disabled-outline-color);--md-outlined-field-disabled-outline-opacity: var(--_disabled-outline-opacity);--md-outlined-field-disabled-outline-width: var(--_disabled-outline-width);--md-outlined-field-disabled-supporting-text-color: var(--_disabled-supporting-text-color);--md-outlined-field-disabled-supporting-text-opacity: var(--_disabled-supporting-text-opacity);--md-outlined-field-disabled-trailing-content-color: var(--_disabled-trailing-icon-color);--md-outlined-field-disabled-trailing-content-opacity: var(--_disabled-trailing-icon-opacity);--md-outlined-field-error-content-color: var(--_error-input-text-color);--md-outlined-field-error-focus-content-color: var(--_error-focus-input-text-color);--md-outlined-field-error-focus-label-text-color: var(--_error-focus-label-text-color);--md-outlined-field-error-focus-leading-content-color: var(--_error-focus-leading-icon-color);--md-outlined-field-error-focus-outline-color: var(--_error-focus-outline-color);--md-outlined-field-error-focus-supporting-text-color: var(--_error-focus-supporting-text-color);--md-outlined-field-error-focus-trailing-content-color: var(--_error-focus-trailing-icon-color);--md-outlined-field-error-hover-content-color: var(--_error-hover-input-text-color);--md-outlined-field-error-hover-label-text-color: var(--_error-hover-label-text-color);--md-outlined-field-error-hover-leading-content-color: var(--_error-hover-leading-icon-color);--md-outlined-field-error-hover-outline-color: var(--_error-hover-outline-color);--md-outlined-field-error-hover-supporting-text-color: var(--_error-hover-supporting-text-color);--md-outlined-field-error-hover-trailing-content-color: var(--_error-hover-trailing-icon-color);--md-outlined-field-error-label-text-color: var(--_error-label-text-color);--md-outlined-field-error-leading-content-color: var(--_error-leading-icon-color);--md-outlined-field-error-outline-color: var(--_error-outline-color);--md-outlined-field-error-supporting-text-color: var(--_error-supporting-text-color);--md-outlined-field-error-trailing-content-color: var(--_error-trailing-icon-color);--md-outlined-field-focus-content-color: var(--_focus-input-text-color);--md-outlined-field-focus-label-text-color: var(--_focus-label-text-color);--md-outlined-field-focus-leading-content-color: var(--_focus-leading-icon-color);--md-outlined-field-focus-outline-color: var(--_focus-outline-color);--md-outlined-field-focus-outline-width: var(--_focus-outline-width);--md-outlined-field-focus-supporting-text-color: var(--_focus-supporting-text-color);--md-outlined-field-focus-trailing-content-color: var(--_focus-trailing-icon-color);--md-outlined-field-hover-content-color: var(--_hover-input-text-color);--md-outlined-field-hover-label-text-color: var(--_hover-label-text-color);--md-outlined-field-hover-leading-content-color: var(--_hover-leading-icon-color);--md-outlined-field-hover-outline-color: var(--_hover-outline-color);--md-outlined-field-hover-outline-width: var(--_hover-outline-width);--md-outlined-field-hover-supporting-text-color: var(--_hover-supporting-text-color);--md-outlined-field-hover-trailing-content-color: var(--_hover-trailing-icon-color);--md-outlined-field-label-text-color: var(--_label-text-color);--md-outlined-field-label-text-font: var(--_label-text-font);--md-outlined-field-label-text-line-height: var(--_label-text-line-height);--md-outlined-field-label-text-populated-line-height: var(--_label-text-populated-line-height);--md-outlined-field-label-text-populated-size: var(--_label-text-populated-size);--md-outlined-field-label-text-size: var(--_label-text-size);--md-outlined-field-label-text-weight: var(--_label-text-weight);--md-outlined-field-leading-content-color: var(--_leading-icon-color);--md-outlined-field-leading-space: var(--_leading-space);--md-outlined-field-outline-color: var(--_outline-color);--md-outlined-field-outline-width: var(--_outline-width);--md-outlined-field-supporting-text-color: var(--_supporting-text-color);--md-outlined-field-supporting-text-font: var(--_supporting-text-font);--md-outlined-field-supporting-text-line-height: var(--_supporting-text-line-height);--md-outlined-field-supporting-text-size: var(--_supporting-text-size);--md-outlined-field-supporting-text-weight: var(--_supporting-text-weight);--md-outlined-field-top-space: var(--_top-space);--md-outlined-field-trailing-content-color: var(--_trailing-icon-color);--md-outlined-field-trailing-space: var(--_trailing-space);--md-outlined-field-with-leading-content-leading-space: var(--_with-leading-icon-leading-space);--md-outlined-field-with-trailing-content-trailing-space: var(--_with-trailing-icon-trailing-space)}
+`;
+Uo.styleSheet;
+// node_modules/lit-html/directive-helpers.js
+var { I: Wo } = Xe, Go = (e) => e.strings === void 0, Ko = {}, qo = (e, t = Ko) => e._$AH = t, Jo = et(class extends tt {
+	constructor(e) {
+		if (super(e), e.type !== $e.PROPERTY && e.type !== $e.ATTRIBUTE && e.type !== $e.BOOLEAN_ATTRIBUTE) throw Error("The `live` directive is not allowed on child or event bindings");
+		if (!Go(e)) throw Error("`live` bindings can only contain a single expression");
+	}
+	render(e) {
+		return e;
+	}
+	update(e, [t]) {
+		if (t === g || t === _) return t;
+		let n = e.element, r = e.name;
+		if (e.type === $e.PROPERTY) {
+			if (t === n[r]) return g;
+		} else if (e.type === $e.BOOLEAN_ATTRIBUTE) {
+			if (!!t === n.hasAttribute(r)) return g;
+		} else if (e.type === $e.ATTRIBUTE && n.getAttribute(r) === t + "") return g;
+		return qo(e), t;
+	}
+}), Yo = {
+	fromAttribute(e) {
+		return e ?? "";
+	},
+	toAttribute(e) {
+		return e || null;
+	}
+}, Xo = class extends pa {
+	computeValidity({ state: e, renderedControl: t }) {
+		let n = t;
+		Zo(e) && !n ? (n = this.inputControl || document.createElement("input"), this.inputControl = n) : n || (n = this.textAreaControl || document.createElement("textarea"), this.textAreaControl = n);
+		let r = Zo(e) ? n : null;
+		if (r && (r.type = e.type), n.value !== e.value && (n.value = e.value), n.required = e.required, r) {
+			let t = e;
+			t.pattern ? r.pattern = t.pattern : r.removeAttribute("pattern"), t.min ? r.min = t.min : r.removeAttribute("min"), t.max ? r.max = t.max : r.removeAttribute("max"), t.step ? r.step = t.step : r.removeAttribute("step");
+		}
+		return (e.minLength ?? -1) > -1 ? n.setAttribute("minlength", String(e.minLength)) : n.removeAttribute("minlength"), (e.maxLength ?? -1) > -1 ? n.setAttribute("maxlength", String(e.maxLength)) : n.removeAttribute("maxlength"), {
+			validity: n.validity,
+			validationMessage: n.validationMessage
+		};
+	}
+	equals({ state: e }, { state: t }) {
+		let n = e.type === t.type && e.value === t.value && e.required === t.required && e.minLength === t.minLength && e.maxLength === t.maxLength;
+		return !Zo(e) || !Zo(t) ? n : n && e.pattern === t.pattern && e.min === t.min && e.max === t.max && e.step === t.step;
+	}
+	copy({ state: e }) {
+		return {
+			state: Zo(e) ? this.copyInput(e) : this.copyTextArea(e),
+			renderedControl: null
+		};
+	}
+	copyInput(e) {
+		let { type: t, pattern: n, min: r, max: i, step: a } = e;
+		return {
+			...this.copySharedState(e),
+			type: t,
+			pattern: n,
+			min: r,
+			max: i,
+			step: a
+		};
+	}
+	copyTextArea(e) {
+		return {
+			...this.copySharedState(e),
+			type: e.type
+		};
+	}
+	copySharedState({ value: e, required: t, minLength: n, maxLength: r }) {
+		return {
+			value: e,
+			required: t,
+			minLength: n,
+			maxLength: r
+		};
+	}
+};
+function Zo(e) {
+	return e.type !== "textarea";
+}
+// node_modules/@material/web/textfield/internal/text-field.js
+var Qo = Ht(ca(na(tn(Qt(v))))), $ = class extends Qo {
+	constructor() {
+		super(...arguments), this.error = !1, this.errorText = "", this.label = "", this.noAsterisk = !1, this.required = !1, this.value = "", this.prefixText = "", this.suffixText = "", this.hasLeadingIcon = !1, this.hasTrailingIcon = !1, this.supportingText = "", this.textDirection = "", this.rows = 2, this.cols = 20, this.inputMode = "", this.max = "", this.maxLength = -1, this.min = "", this.minLength = -1, this.noSpinner = !1, this.pattern = "", this.placeholder = "", this.readOnly = !1, this.multiple = !1, this.step = "", this.type = "text", this.autocomplete = "", this.dirty = !1, this.focused = !1, this.nativeError = !1, this.nativeErrorText = "";
+	}
+	get selectionDirection() {
+		return this.getInputOrTextarea().selectionDirection;
+	}
+	set selectionDirection(e) {
+		this.getInputOrTextarea().selectionDirection = e;
+	}
+	get selectionEnd() {
+		return this.getInputOrTextarea().selectionEnd;
+	}
+	set selectionEnd(e) {
+		this.getInputOrTextarea().selectionEnd = e;
+	}
+	get selectionStart() {
+		return this.getInputOrTextarea().selectionStart;
+	}
+	set selectionStart(e) {
+		this.getInputOrTextarea().selectionStart = e;
+	}
+	get valueAsNumber() {
+		let e = this.getInput();
+		return e ? e.valueAsNumber : NaN;
+	}
+	set valueAsNumber(e) {
+		let t = this.getInput();
+		t && (t.valueAsNumber = e, this.value = t.value);
+	}
+	get valueAsDate() {
+		let e = this.getInput();
+		return e ? e.valueAsDate : null;
+	}
+	set valueAsDate(e) {
+		let t = this.getInput();
+		t && (t.valueAsDate = e, this.value = t.value);
+	}
+	get hasError() {
+		return this.error || this.nativeError;
+	}
+	select() {
+		this.getInputOrTextarea().select();
+	}
+	setRangeText(...e) {
+		this.getInputOrTextarea().setRangeText(...e), this.value = this.getInputOrTextarea().value;
+	}
+	setSelectionRange(e, t, n) {
+		this.getInputOrTextarea().setSelectionRange(e, t, n);
+	}
+	showPicker() {
+		let e = this.getInput();
+		e && e.showPicker();
+	}
+	stepDown(e) {
+		let t = this.getInput();
+		t && (t.stepDown(e), this.value = t.value);
+	}
+	stepUp(e) {
+		let t = this.getInput();
+		t && (t.stepUp(e), this.value = t.value);
+	}
+	reset() {
+		this.dirty = !1, this.value = this.getAttribute("value") ?? "", this.nativeError = !1, this.nativeErrorText = "";
+	}
+	attributeChangedCallback(e, t, n) {
+		e === "value" && this.dirty || super.attributeChangedCallback(e, t, n);
+	}
+	render() {
+		return h`
+      <span class="text-field ${E({
+			disabled: this.disabled,
+			error: !this.disabled && this.hasError,
+			textarea: this.type === "textarea",
+			"no-spinner": this.noSpinner
+		})}">
+        ${this.renderField()}
+      </span>
+    `;
+	}
+	updated(e) {
+		let t = this.getInputOrTextarea().value;
+		this.value !== t && (this.value = t);
+	}
+	renderField() {
+		return It`<${this.fieldTag}
+      class="field"
+      count=${this.value.length}
+      ?disabled=${this.disabled}
+      ?error=${this.hasError}
+      error-text=${this.getErrorText()}
+      ?focused=${this.focused}
+      ?has-end=${this.hasTrailingIcon}
+      ?has-start=${this.hasLeadingIcon}
+      label=${this.label}
+      ?no-asterisk=${this.noAsterisk}
+      max=${this.maxLength}
+      ?populated=${!!this.value}
+      ?required=${this.required}
+      ?resizable=${this.type === "textarea"}
+      supporting-text=${this.supportingText}
+    >
+      ${this.renderLeadingIcon()}
+      ${this.renderInputOrTextarea()}
+      ${this.renderTrailingIcon()}
+      <div id="description" slot="aria-describedby"></div>
+      <slot name="container" slot="container"></slot>
+    </${this.fieldTag}>`;
+	}
+	renderLeadingIcon() {
+		return h`
+      <span class="icon leading" slot="start">
+        <slot name="leading-icon" @slotchange=${this.handleIconChange}></slot>
+      </span>
+    `;
+	}
+	renderTrailingIcon() {
+		return h`
+      <span class="icon trailing" slot="end">
+        <slot name="trailing-icon" @slotchange=${this.handleIconChange}></slot>
+      </span>
+    `;
+	}
+	renderInputOrTextarea() {
+		let e = { direction: this.textDirection }, t = this.ariaLabel || this.label || _, n = this.autocomplete, r = (this.maxLength ?? -1) > -1, i = (this.minLength ?? -1) > -1;
+		if (this.type === "textarea") return h`
+        <textarea
+          class="input"
+          style=${pn(e)}
+          aria-describedby="description"
+          aria-invalid=${this.hasError}
+          aria-label=${t}
+          autocomplete=${n || _}
+          name=${this.name || _}
+          ?disabled=${this.disabled}
+          maxlength=${r ? this.maxLength : _}
+          minlength=${i ? this.minLength : _}
+          placeholder=${this.placeholder || _}
+          ?readonly=${this.readOnly}
+          ?required=${this.required}
+          rows=${this.rows}
+          cols=${this.cols}
+          .value=${Jo(this.value)}
+          @change=${this.redispatchEvent}
+          @focus=${this.handleFocusChange}
+          @blur=${this.handleFocusChange}
+          @input=${this.handleInput}
+          @select=${this.redispatchEvent}></textarea>
+      `;
+		let a = this.renderPrefix(), o = this.renderSuffix(), s = this.inputMode;
+		return h`
+      <div class="input-wrapper">
+        ${a}
+        <input
+          class="input"
+          style=${pn(e)}
+          aria-describedby="description"
+          aria-invalid=${this.hasError}
+          aria-label=${t}
+          autocomplete=${n || _}
+          name=${this.name || _}
+          ?disabled=${this.disabled}
+          inputmode=${s || _}
+          max=${this.max || _}
+          maxlength=${r ? this.maxLength : _}
+          min=${this.min || _}
+          minlength=${i ? this.minLength : _}
+          pattern=${this.pattern || _}
+          placeholder=${this.placeholder || _}
+          ?readonly=${this.readOnly}
+          ?required=${this.required}
+          ?multiple=${this.multiple}
+          step=${this.step || _}
+          type=${this.type}
+          .value=${Jo(this.value)}
+          @change=${this.redispatchEvent}
+          @focus=${this.handleFocusChange}
+          @blur=${this.handleFocusChange}
+          @input=${this.handleInput}
+          @select=${this.redispatchEvent} />
+        ${o}
+      </div>
+    `;
+	}
+	renderPrefix() {
+		return this.renderAffix(this.prefixText, !1);
+	}
+	renderSuffix() {
+		return this.renderAffix(this.suffixText, !0);
+	}
+	renderAffix(e, t) {
+		return e ? h`<span class="${E({
+			suffix: t,
+			prefix: !t
+		})}">${e}</span>` : _;
+	}
+	getErrorText() {
+		return this.error ? this.errorText : this.nativeErrorText;
+	}
+	handleFocusChange() {
+		this.focused = this.inputOrTextarea?.matches(":focus") ?? !1;
+	}
+	handleInput(e) {
+		this.dirty = !0, this.value = e.target.value;
+	}
+	redispatchEvent(e) {
+		Qn(this, e);
+	}
+	getInputOrTextarea() {
+		return this.inputOrTextarea || (this.connectedCallback(), this.scheduleUpdate()), this.isUpdatePending && this.scheduleUpdate(), this.inputOrTextarea;
+	}
+	getInput() {
+		return this.type === "textarea" ? null : this.getInputOrTextarea();
+	}
+	handleIconChange() {
+		this.hasLeadingIcon = this.leadingIcons.length > 0, this.hasTrailingIcon = this.trailingIcons.length > 0;
+	}
+	[$t]() {
+		return this.value;
+	}
+	formResetCallback() {
+		this.reset();
+	}
+	formStateRestoreCallback(e) {
+		this.value = e;
+	}
+	focus() {
+		this.getInputOrTextarea().focus();
+	}
+	[Zi]() {
+		return new Xo(() => ({
+			state: this,
+			renderedControl: this.inputOrTextarea
+		}));
+	}
+	[Qi]() {
+		return this.inputOrTextarea;
+	}
+	[ra](e) {
+		e?.preventDefault();
+		let t = this.getErrorText();
+		this.nativeError = !!e, this.nativeErrorText = this.validationMessage, t === this.getErrorText() && this.field?.reannounceError();
+	}
+};
+$.shadowRootOptions = {
+	...v.shadowRootOptions,
+	delegatesFocus: !0
+}, b([S({
+	type: Boolean,
+	reflect: !0
+})], $.prototype, "error", void 0), b([S({ attribute: "error-text" })], $.prototype, "errorText", void 0), b([S()], $.prototype, "label", void 0), b([S({
+	type: Boolean,
+	attribute: "no-asterisk"
+})], $.prototype, "noAsterisk", void 0), b([S({
+	type: Boolean,
+	reflect: !0
+})], $.prototype, "required", void 0), b([S()], $.prototype, "value", void 0), b([S({ attribute: "prefix-text" })], $.prototype, "prefixText", void 0), b([S({ attribute: "suffix-text" })], $.prototype, "suffixText", void 0), b([S({
+	type: Boolean,
+	attribute: "has-leading-icon"
+})], $.prototype, "hasLeadingIcon", void 0), b([S({
+	type: Boolean,
+	attribute: "has-trailing-icon"
+})], $.prototype, "hasTrailingIcon", void 0), b([S({ attribute: "supporting-text" })], $.prototype, "supportingText", void 0), b([S({ attribute: "text-direction" })], $.prototype, "textDirection", void 0), b([S({ type: Number })], $.prototype, "rows", void 0), b([S({ type: Number })], $.prototype, "cols", void 0), b([S({ reflect: !0 })], $.prototype, "inputMode", void 0), b([S()], $.prototype, "max", void 0), b([S({ type: Number })], $.prototype, "maxLength", void 0), b([S()], $.prototype, "min", void 0), b([S({ type: Number })], $.prototype, "minLength", void 0), b([S({
+	type: Boolean,
+	attribute: "no-spinner"
+})], $.prototype, "noSpinner", void 0), b([S()], $.prototype, "pattern", void 0), b([S({
+	reflect: !0,
+	converter: Yo
+})], $.prototype, "placeholder", void 0), b([S({
+	type: Boolean,
+	reflect: !0
+})], $.prototype, "readOnly", void 0), b([S({
+	type: Boolean,
+	reflect: !0
+})], $.prototype, "multiple", void 0), b([S()], $.prototype, "step", void 0), b([S({ reflect: !0 })], $.prototype, "type", void 0), b([S({ reflect: !0 })], $.prototype, "autocomplete", void 0), b([C()], $.prototype, "dirty", void 0), b([C()], $.prototype, "focused", void 0), b([C()], $.prototype, "nativeError", void 0), b([C()], $.prototype, "nativeErrorText", void 0), b([w(".input")], $.prototype, "inputOrTextarea", void 0), b([w(".field")], $.prototype, "field", void 0), b([T({ slot: "leading-icon" })], $.prototype, "leadingIcons", void 0), b([T({ slot: "trailing-icon" })], $.prototype, "trailingIcons", void 0);
+// node_modules/@material/web/textfield/internal/outlined-text-field.js
+var $o = class extends $ {
+	constructor() {
+		super(...arguments), this.fieldTag = Pt`md-outlined-field`;
+	}
+}, es = d`:host{display:inline-flex;outline:none;resize:both;text-align:start;-webkit-tap-highlight-color:rgba(0,0,0,0)}.text-field,.field{width:100%}.text-field{display:inline-flex}.field{cursor:text}.disabled .field{cursor:default}.text-field,.textarea .field{resize:inherit}slot[name=container]{border-radius:inherit}.icon{color:currentColor;display:flex;align-items:center;justify-content:center;fill:currentColor;position:relative}.icon ::slotted(*){display:flex;position:absolute}[has-start] .icon.leading{font-size:var(--_leading-icon-size);height:var(--_leading-icon-size);width:var(--_leading-icon-size)}[has-end] .icon.trailing{font-size:var(--_trailing-icon-size);height:var(--_trailing-icon-size);width:var(--_trailing-icon-size)}.input-wrapper{display:flex}.input-wrapper>*{all:inherit;padding:0}.input{caret-color:var(--_caret-color);overflow-x:hidden;text-align:inherit}.input::placeholder{color:currentColor;opacity:1}.input::-webkit-calendar-picker-indicator{display:none}.input::-webkit-search-decoration,.input::-webkit-search-cancel-button{display:none}@media(forced-colors: active){.input{background:none}}.no-spinner .input::-webkit-inner-spin-button,.no-spinner .input::-webkit-outer-spin-button{display:none}.no-spinner .input[type=number]{-moz-appearance:textfield}:focus-within .input{caret-color:var(--_focus-caret-color)}.error:focus-within .input{caret-color:var(--_error-focus-caret-color)}.text-field:not(.disabled) .prefix{color:var(--_input-text-prefix-color)}.text-field:not(.disabled) .suffix{color:var(--_input-text-suffix-color)}.text-field:not(.disabled) .input::placeholder{color:var(--_input-text-placeholder-color)}.prefix,.suffix{text-wrap:nowrap;width:min-content}.prefix{padding-inline-end:var(--_input-text-prefix-trailing-space)}.suffix{padding-inline-start:var(--_input-text-suffix-leading-space)}
+`;
+es.styleSheet;
+// node_modules/@material/web/textfield/outlined-text-field.js
+var ts = class extends $o {
+	constructor() {
+		super(...arguments), this.fieldTag = Pt`md-outlined-field`;
+	}
+};
+ts.styles = [es, Uo], ts = b([x("md-outlined-text-field")], ts);
+// src/views/backlog.ts
+var ns = "all", rs = {
+	S: "Small (days)",
+	M: "Medium (1–2 weeks)",
+	L: "Large (more)"
+};
+function is(e) {
+	return [...e].sort((e, t) => (t.impact?.lost_conversions || 0) - (e.impact?.lost_conversions || 0) || t.severity - e.severity);
+}
+function as(e, t, n) {
+	let r = e.impact?.lost_conversions, i = [
+		e.statement,
+		"",
+		`Who: ${n.num(e.visitors)} visitors (${n.pct(e.share, 1)} of all) in ${t.period.label}.`,
+		`Signal: ${e.signal_label}${e.basis === "derived" ? " (derived from behaviour)" : ""}.`,
+		e.path ? `Page: ${e.path}` : "",
+		r ? `Estimated cost: about ${r} key conversion${r === 1 ? "" : "s"} in this period (those with the pain converted at ${n.pct(e.impact.rate_with)}, those without at ${n.pct(e.impact.rate_without)}; an estimate, not proof).` : e.impact ? "Estimated cost: no conversion loss seen." : "",
+		`Severity: ${e.severity} (share of visitors × signal weight).`,
+		"",
+		`Evidence in UX Analytics: ${location.origin}/backlog`
+	].filter((e, t, n) => e !== "" || n[t - 1] !== "" && t > 0);
+	return {
+		title: e.statement.length > 110 ? `${e.statement.slice(0, 107).trimEnd()}…` : e.statement,
+		body: i.join("\n")
+	};
+}
+function os(e, t, n) {
+	if (!e || !e.tool || !e.url) return null;
+	let r = encodeURIComponent;
+	return e.tool === "jira" ? `${e.url}/secure/CreateIssueDetails!init.jspa?pid=${r(e.project)}&issuetype=${r(e.issue_type)}&summary=${r(t)}&description=${r(n)}` : e.tool === "azure" ? `${e.url}/${r(e.project)}/_workitems/create/${r(e.issue_type)}?[System.Title]=${r(t)}&[System.Description]=${r(n.replace(/\n/g, "<br>"))}` : null;
+}
+var ss = class extends H {
+	constructor(...e) {
+		super(...e), this.statuses = null, this.editing = null, this.tracker = null, this.status = ns, this.saving = !1;
+	}
+	static {
+		this.properties = {
+			...H.properties,
+			statuses: { state: !0 },
+			editing: { state: !0 },
+			tracker: { state: !0 },
+			status: { state: !0 },
+			saving: { state: !0 }
+		};
+	}
+	connectedCallback() {
+		super.connectedCallback(), q("/api/settings/tracker").then((e) => {
+			this.tracker = e;
+		}).catch(() => {
+			this.tracker = { tool: "" };
+		});
+	}
+	entry(e) {
+		return (this.statuses || this.data.pain_status || {})[e] || { status: "open" };
+	}
+	async save() {
+		let e = this.editing;
+		this.saving = !0;
+		try {
+			let t = await fetch(`/api/pains/${e.id}/status`, {
+				method: "PUT",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({
+					status: e.status,
+					owner: e.owner,
+					effort: e.effort,
+					ticket: e.ticket
+				})
+			}), n = await t.json().catch(() => ({}));
+			if (!t.ok) throw Error(n.detail || `Something went wrong on the server (${t.status}). Try again`);
+			this.statuses = n.pain_status, this.data.pain_status = n.pain_status, this.editing = null, window.uxaUI?.snackbar("Saved");
+		} catch (e) {
+			J("Could not save", e);
+		} finally {
+			this.saving = !1;
+		}
+	}
+	async copy(e) {
+		let t = as(e, this.data, z());
+		try {
+			await navigator.clipboard.writeText(`${t.title}\n\n${t.body}`), window.uxaUI?.snackbar("Copied. Paste it into a new issue.");
+		} catch {
+			window.uxaUI?.alert("Could not copy", "Your browser didn't allow copying. Select the text of the pain and copy it by hand.");
+		}
+	}
+	editor(e) {
+		let t = this.editing, n = (e) => {
+			this.editing = {
+				...t,
+				...e
+			};
+		}, r = (e) => e.target.value;
+		return h`<form class="m3-backlog-edit" @submit=${(e) => {
+			e.preventDefault(), this.save();
+		}}>
+      <md-outlined-select label="Status" .value=${t.status} @change=${(e) => n({ status: r(e) })}>
+        ${Object.entries(Aa).map(([e, n]) => h`<md-select-option value=${e} ?selected=${t.status === e}><div slot="headline">${n.label}</div></md-select-option>`)}
+      </md-outlined-select>
+      <md-outlined-select label="Effort" .value=${t.effort} @change=${(e) => n({ effort: r(e) })}>
+        <md-select-option value="" ?selected=${!t.effort}><div slot="headline">Not estimated</div></md-select-option>
+        ${Object.entries(rs).map(([e, n]) => h`<md-select-option value=${e} ?selected=${t.effort === e}><div slot="headline">${n}</div></md-select-option>`)}
+      </md-outlined-select>
+      <md-outlined-text-field label="Owner" .value=${t.owner} maxlength="60" @input=${(e) => n({ owner: r(e) })}></md-outlined-text-field>
+      <md-outlined-text-field class="grow" label="Ticket link" type="url" placeholder="https://…" .value=${t.ticket} @input=${(e) => n({ ticket: r(e) })}></md-outlined-text-field>
+      <div class="m3-actions"><md-text-button type="button" @click=${() => {
+			this.editing = null;
+		}}>Cancel</md-text-button>
+        <md-filled-tonal-button type="submit" ?disabled=${this.saving}>Save</md-filled-tonal-button></div>
+    </form>`;
+	}
+	row(e, t) {
+		let n = z(), r = this.entry(e.id), i = R()?.can("editor"), a = e.impact, o = Aa[r.status] || Aa.open, s = as(e, this.data, n), c = os(this.tracker, s.title, s.body), l = this.tracker?.tool === "jira" ? "Jira" : this.tracker?.tool === "azure" ? "Azure DevOps" : "";
+		return h`<li class="m3-list-item m3-backlog-row">
+      <span class="m3-backlog-rank" aria-label=${`Rank ${t}`}>${t}</span>
+      <div class="m3-list-text">
+        <div class="m3-list-headline wrap">${e.statement}</div>
+        <div class="m3-list-supporting">${V(n.SIGNAL_ICON[e.signal] || "triangle-alert", "sm")} ${n.short(e.signal_label)}, ${n.num(e.visitors)} visitors (${n.pct(e.share, 1)}), severity ${e.severity}</div>
+        <div class="m3-chips-inline m3-backlog-meta">
+          <span class="m3-pain-status ${r.status}">${V(o.icon, "sm")}${o.label}</span>
+          ${r.owner ? h`<span class="m3-assist plain">${V("user", "sm")}${r.owner}</span>` : _}
+          ${r.effort ? h`<span class="m3-assist plain" title=${rs[r.effort]}>Effort ${r.effort}</span>` : _}
+          ${r.ticket ? h`<a class="m3-assist m3-link" href=${r.ticket} target="_blank" rel="noopener">${V("open-in-new", "sm")}Ticket</a>` : _}
+        </div>
+        ${this.editing?.id === e.id ? this.editor(e) : h`<div class="m3-actions start">
+          ${i ? h`<md-text-button @click=${() => {
+			this.editing = {
+				id: e.id,
+				status: r.status,
+				owner: r.owner || "",
+				effort: r.effort || "",
+				ticket: r.ticket || ""
+			};
+		}}>
+            <span slot="icon">${V("pencil")}</span>Edit</md-text-button>` : _}
+          ${c && !r.ticket ? h`<md-text-button href=${c} target="_blank" rel="noopener"><span slot="icon">${V("bug")}</span>Create ${l} issue</md-text-button>` : _}
+          <md-text-button @click=${() => this.copy(e)}><span slot="icon">${V("content-copy")}</span>Copy as issue text</md-text-button>
+        </div>`}
+      </div>
+      <span class="m3-metric m3-backlog-impact">${a && a.lost_conversions > 0 ? h`<strong>≈ ${n.num(a.lost_conversions)}</strong><span class="m3-hint">conversions lost</span>` : h`<span class="m3-hint">${a ? "No conversion loss seen" : "Too few visitors to estimate"}</span>`}</span>
+    </li>`;
+	}
+	render() {
+		let e = this.data;
+		if (!e) return _;
+		let t = z(), n = is(e.pains), r = n.filter((e) => this.status === "all" || this.entry(e.id).status === this.status), i = {};
+		n.forEach((e) => {
+			let t = this.entry(e.id).status;
+			i[t] = (i[t] || 0) + 1;
+		});
+		let a = n.filter((e) => ["open", "in_progress"].includes(this.entry(e.id).status)).reduce((e, t) => e + (t.impact?.lost_conversions || 0), 0), o = R()?.can("admin");
+		return h`
+      ${U("Backlog", `${zr(e, !1)}. Every pain, ranked by the key conversions it likely costs, then by severity. Give each an owner and an effort, and open it as an issue in your tracker.`, Br(this, "pains"), W(this, "backlog", h`<uxa-select-chip label="Status" icon="task-alt" .value=${this.status}
+          .options=${Object.entries(Aa).map(([e, t]) => ({
+			value: e,
+			label: t.label,
+			count: i[e] || 0,
+			icon: t.icon
+		}))}
+          @change=${(e) => {
+			this.status = ns = e.detail;
+		}}></uxa-select-chip>`))}
+      ${K([
+			{
+				icon: "circle",
+				label: "Open",
+				value: i.open || 0
+			},
+			{
+				icon: "construction",
+				label: "In progress",
+				value: i.in_progress || 0
+			},
+			{
+				icon: "build",
+				label: "Fixed, to verify",
+				value: i.fixed || 0
+			},
+			{
+				icon: "target",
+				label: "Conversions at stake",
+				value: `≈ ${t.num(a)}`,
+				hint: "Open and in progress"
+			}
+		])}
+      ${this.tracker && !this.tracker.tool ? h`<section class="m3-card m3-banner">${V("info")}<p>
+        ${o ? "Connect Jira or Azure DevOps to open each pain as a pre-filled issue." : "An admin can connect Jira or Azure DevOps so each pain opens as a pre-filled issue."}
+        Until then, “Copy as issue text” gives you the evidence to paste.</p>
+        ${o ? h`<md-text-button @click=${() => this.go("tracker")}>Set up the issue tracker</md-text-button>` : _}</section>` : _}
+      <section class="m3-card">${G("list-checks", "Ranked by impact", h`<span class="m3-hint">${r.length} of ${n.length}</span>`)}
+        ${r.length ? h`<ol class="m3-list divided m3-backlog">${r.map((e) => this.row(e, n.indexOf(e) + 1))}</ol>` : h`<p class="m3-supporting">No pain has this status.</p>`}
+        <p class="m3-note">Conversions lost: of the visitors who were there, those with the pain reached a key conversion less often than those without;
+          the difference times the visitors affected. An estimate for this period, not proof that a fix wins them back.</p>
+      </section>`;
+	}
+};
+customElements.define("uxa-backlog", ss);
+// node_modules/@material/web/labs/behaviors/validators/radio-validator.js
+var cs = class extends pa {
+	computeValidity(e) {
+		this.radioElement || (this.radioElement = document.createElement("input"), this.radioElement.type = "radio", this.radioElement.name = "group");
+		let t = !1, n = !1;
+		for (let { checked: r, required: i } of e) i && (t = !0), r && (n = !0);
+		return this.radioElement.checked = n, this.radioElement.required = t, {
+			validity: { valueMissing: t && !n },
+			validationMessage: this.radioElement.validationMessage
+		};
+	}
+	equals(e, t) {
+		if (e.length !== t.length) return !1;
+		for (let n = 0; n < e.length; n++) {
+			let r = e[n], i = t[n];
+			if (r.checked !== i.checked || r.required !== i.required) return !1;
+		}
+		return !0;
+	}
+	copy(e) {
+		return e.map(({ checked: e, required: t }) => ({
+			checked: e,
+			required: t
+		}));
+	}
+}, ls = class {
+	get controls() {
+		let e = this.host.getAttribute("name");
+		return !e || !this.root || !this.host.isConnected ? [this.host] : Array.from(this.root.querySelectorAll(`[name="${e}"]`));
+	}
+	constructor(e) {
+		this.host = e, this.focused = !1, this.root = null, this.handleFocusIn = () => {
+			this.focused = !0, this.updateTabIndices();
+		}, this.handleFocusOut = () => {
+			this.focused = !1, this.updateTabIndices();
+		}, this.handleKeyDown = (e) => {
+			let t = e.key === "ArrowDown", n = e.key === "ArrowUp", r = e.key === "ArrowLeft", i = e.key === "ArrowRight";
+			if (!r && !i && !t && !n) return;
+			let a = this.controls;
+			if (!a.length) return;
+			e.preventDefault();
+			let o = getComputedStyle(this.host).direction === "rtl" ? r || t : i || t, s = a.indexOf(this.host), c = o ? s + 1 : s - 1;
+			for (; c !== s;) {
+				c >= a.length ? c = 0 : c < 0 && (c = a.length - 1);
+				let e = a[c];
+				if (e.hasAttribute("disabled")) o ? c++ : c--;
+				else {
+					for (let t of a) t !== e && (t.checked = !1, t.tabIndex = -1, t.blur());
+					e.checked = !0, e.tabIndex = 0, e.focus(), e.dispatchEvent(new Event("change", { bubbles: !0 }));
+					break;
+				}
+			}
+		};
+	}
+	hostConnected() {
+		this.host.addEventListener("keydown", this.handleKeyDown), this.host.addEventListener("focusin", this.handleFocusIn), this.host.addEventListener("focusout", this.handleFocusOut), queueMicrotask(() => {
+			this.root = this.host.getRootNode(), this.host.checked && this.uncheckSiblings(), this.updateTabIndices();
+		});
+	}
+	hostDisconnected() {
+		this.host.removeEventListener("keydown", this.handleKeyDown), this.host.removeEventListener("focusin", this.handleFocusIn), this.host.removeEventListener("focusout", this.handleFocusOut), queueMicrotask(() => {
+			this.updateTabIndices(), this.root = null;
+		});
+	}
+	handleCheckedChange() {
+		this.host.checked && (this.uncheckSiblings(), this.updateTabIndices());
+	}
+	uncheckSiblings() {
+		for (let e of this.controls) e !== this.host && (e.checked = !1);
+	}
+	updateTabIndices() {
+		let e = this.controls, t = e.find((e) => e.checked);
+		if (t || this.focused) {
+			let n = t || this.host;
+			n.tabIndex = 0;
+			for (let t of e) t !== n && (t.tabIndex = -1);
+		} else for (let t of e) t.tabIndex = 0;
+	}
+}, us, ds = Symbol("checked"), fs = 0, ps = na(tn(Qt(Yr(v)))), ms = class extends ps {
+	get checked() {
+		return this[ds];
+	}
+	set checked(e) {
+		let t = this.checked;
+		t !== e && (this[ds] = e, this.requestUpdate("checked", t), this.selectionController.handleCheckedChange());
+	}
+	constructor() {
+		super(), this.maskId = `cutout${++fs}`, this[us] = !1, this.required = !1, this.value = "on", this.selectionController = new ls(this), this.addController(this.selectionController), this[k].role = "radio", this.addEventListener("click", this.handleClick.bind(this)), this.addEventListener("keydown", this.handleKeydown.bind(this));
+	}
+	render() {
+		return h`
+      <div class="container ${E({ checked: this.checked })}" aria-hidden="true">
+        <md-ripple
+          part="ripple"
+          .control=${this}
+          ?disabled=${this.disabled}></md-ripple>
+        <md-focus-ring part="focus-ring" .control=${this}></md-focus-ring>
+        <svg class="icon" viewBox="0 0 20 20">
+          <mask id="${this.maskId}">
+            <rect width="100%" height="100%" fill="white" />
+            <circle cx="10" cy="10" r="8" fill="black" />
+          </mask>
+          <circle
+            class="outer circle"
+            cx="10"
+            cy="10"
+            r="10"
+            mask="url(#${this.maskId})" />
+          <circle class="inner circle" cx="10" cy="10" r="5" />
+        </svg>
+
+        <div class="touch-target"></div>
+      </div>
+    `;
+	}
+	updated() {
+		this[k].ariaChecked = String(this.checked);
+	}
+	async handleClick(e) {
+		this.disabled || (await 0, e.defaultPrevented || (sr(e) && this.focus(), this.checked = !0, this.dispatchEvent(new Event("change", { bubbles: !0 })), this.dispatchEvent(new InputEvent("input", {
+			bubbles: !0,
+			composed: !0
+		}))));
+	}
+	async handleKeydown(e) {
+		await 0, e.key !== " " || e.defaultPrevented || this.click();
+	}
+	[(us = ds, $t)]() {
+		return this.checked ? this.value : null;
+	}
+	[en]() {
+		return String(this.checked);
+	}
+	formResetCallback() {
+		this.checked = this.hasAttribute("checked");
+	}
+	formStateRestoreCallback(e) {
+		this.checked = e === "true";
+	}
+	[Zi]() {
+		return new cs(() => this.selectionController ? this.selectionController.controls : [this]);
+	}
+	[Qi]() {
+		return this.container;
+	}
+};
+b([S({ type: Boolean })], ms.prototype, "checked", null), b([S({ type: Boolean })], ms.prototype, "required", void 0), b([S()], ms.prototype, "value", void 0), b([w(".container")], ms.prototype, "container", void 0);
+// node_modules/@material/web/radio/internal/radio-styles.cssresult.js
+var hs = d`@layer{:host{display:inline-flex;height:var(--md-radio-icon-size, 20px);outline:none;position:relative;vertical-align:top;width:var(--md-radio-icon-size, 20px);-webkit-tap-highlight-color:rgba(0,0,0,0);cursor:pointer;--md-ripple-hover-color: var(--md-radio-hover-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--md-ripple-hover-opacity: var(--md-radio-hover-state-layer-opacity, 0.08);--md-ripple-pressed-color: var(--md-radio-pressed-state-layer-color, var(--md-sys-color-primary, #6750a4));--md-ripple-pressed-opacity: var(--md-radio-pressed-state-layer-opacity, 0.12)}:host([disabled]){cursor:default}:host([touch-target=wrapper]){margin:max(0px,(48px - var(--md-radio-icon-size, 20px))/2)}.container{display:flex;height:100%;place-content:center;place-items:center;width:100%}md-focus-ring{height:44px;inset:unset;width:44px}.checked{--md-ripple-hover-color: var(--md-radio-selected-hover-state-layer-color, var(--md-sys-color-primary, #6750a4));--md-ripple-hover-opacity: var(--md-radio-selected-hover-state-layer-opacity, 0.08);--md-ripple-pressed-color: var(--md-radio-selected-pressed-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--md-ripple-pressed-opacity: var(--md-radio-selected-pressed-state-layer-opacity, 0.12)}.touch-target{height:48px;position:absolute;width:48px}:host([touch-target=none]) .touch-target{display:none}md-ripple{border-radius:50%;height:var(--md-radio-state-layer-size, 40px);inset:unset;width:var(--md-radio-state-layer-size, 40px)}.icon{fill:var(--md-radio-icon-color, var(--md-sys-color-on-surface-variant, #49454f));inset:0;position:absolute}.outer.circle{transition:fill 50ms linear}.inner.circle{opacity:0;transform-origin:center;transition:opacity 50ms linear}.checked .icon{fill:var(--md-radio-selected-icon-color, var(--md-sys-color-primary, #6750a4))}.checked .inner.circle{animation:inner-circle-grow 300ms cubic-bezier(0.05, 0.7, 0.1, 1);opacity:1}@keyframes inner-circle-grow{from{transform:scale(0)}to{transform:scale(1)}}:host([disabled]) .circle{animation-duration:0s;transition-duration:0s}:host(:hover) .icon{fill:var(--md-radio-hover-icon-color, var(--md-sys-color-on-surface, #1d1b20))}:host(:focus-within) .icon{fill:var(--md-radio-focus-icon-color, var(--md-sys-color-on-surface, #1d1b20))}:host(:active) .icon{fill:var(--md-radio-pressed-icon-color, var(--md-sys-color-on-surface, #1d1b20))}:host([disabled]) .icon{fill:var(--md-radio-disabled-unselected-icon-color, var(--md-sys-color-on-surface, #1d1b20));opacity:var(--md-radio-disabled-unselected-icon-opacity, 0.38)}:host(:hover) .checked .icon{fill:var(--md-radio-selected-hover-icon-color, var(--md-sys-color-primary, #6750a4))}:host(:focus-within) .checked .icon{fill:var(--md-radio-selected-focus-icon-color, var(--md-sys-color-primary, #6750a4))}:host(:active) .checked .icon{fill:var(--md-radio-selected-pressed-icon-color, var(--md-sys-color-primary, #6750a4))}:host([disabled]) .checked .icon{fill:var(--md-radio-disabled-selected-icon-color, var(--md-sys-color-on-surface, #1d1b20));opacity:var(--md-radio-disabled-selected-icon-opacity, 0.38)}}@layer hcm{@media(forced-colors: active){.icon{fill:CanvasText}:host([disabled]) .icon{fill:GrayText;opacity:1}}}
+`;
+hs.styleSheet;
+// node_modules/@material/web/radio/radio.js
+var gs = class extends ms {};
+gs.styles = [hs], gs = b([x("md-radio")], gs);
+// src/views/tracker.ts
+var _s = [
+	{
+		id: "",
+		label: "None"
+	},
+	{
+		id: "jira",
+		label: "Jira"
+	},
+	{
+		id: "azure",
+		label: "Azure DevOps"
+	}
+], vs = class extends H {
+	constructor(...e) {
+		super(...e), this.saved = null, this.draft = null, this.saving = !1;
+	}
+	static {
+		this.properties = {
+			...H.properties,
+			saved: { state: !0 },
+			draft: { state: !0 },
+			saving: { state: !0 }
+		};
+	}
+	connectedCallback() {
+		super.connectedCallback(), q("/api/settings/tracker").then((e) => {
+			this.saved = e, this.draft = {
+				tool: "",
+				url: "",
+				project: "",
+				issue_type: "",
+				...e
+			};
+		}).catch((e) => J("Could not load the issue tracker", e));
+	}
+	async save() {
+		this.saving = !0;
+		try {
+			let e = await fetch("/api/settings/tracker", {
+				method: "PUT",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify(this.draft)
+			}), t = await e.json().catch(() => ({}));
+			if (!e.ok) throw Error(t.detail || `Something went wrong on the server (${e.status}). Try again`);
+			this.saved = t, this.draft = {
+				tool: "",
+				url: "",
+				project: "",
+				issue_type: "",
+				...t
+			}, window.uxaUI?.snackbar(t.tool ? "Saved. “Create issue” on the Backlog now opens your tracker." : "Saved. No tracker connected.");
+		} catch (e) {
+			J("Could not save the issue tracker", e);
+		} finally {
+			this.saving = !1;
+		}
+	}
+	render() {
+		let e = this.draft, t = (e) => {
+			this.draft = {
+				...this.draft,
+				...e
+			};
+		}, n = (e) => e.target.value;
+		return h`
+      ${U("Issue tracker", "Where “Create issue” on the Backlog opens a pre-filled issue with the evidence. Nothing is sent from the server and no password or token is stored: the issue opens in the browser, signed in as whoever clicks.")}
+      ${e ? h`<section class="m3-card">${G("bug", "Tracker")}
+        <form class="m3-tracker-form" @submit=${(e) => {
+			e.preventDefault(), this.save();
+		}}>
+          <div role="radiogroup" aria-label="Tracker" class="m3-radio-row">${_s.map((n) => h`<label class="m3-check">
+            <md-radio name="tool" value=${n.id} ?checked=${e.tool === n.id} @change=${() => t({ tool: n.id })}></md-radio>${n.label}</label>`)}</div>
+          ${e.tool === "jira" ? h`
+            <md-outlined-text-field label="Jira address" placeholder="https://yourcompany.atlassian.net" .value=${e.url} @input=${(e) => t({ url: n(e) })}></md-outlined-text-field>
+            <md-outlined-text-field label="Project ID" .value=${e.project} @input=${(e) => t({ project: n(e) })}
+              supporting-text="A number. In Jira: Project settings › Details, the number after pid= in the address."></md-outlined-text-field>
+            <md-outlined-text-field label="Issue type ID" .value=${e.issue_type} @input=${(e) => t({ issue_type: n(e) })}
+              supporting-text="A number, such as the ID of Bug or Story. In Jira: Settings › Issues › Issue types, open one and read the id in the address."></md-outlined-text-field>` : e.tool === "azure" ? h`
+            <md-outlined-text-field label="Azure DevOps address" placeholder="https://dev.azure.com/yourorg" .value=${e.url} @input=${(e) => t({ url: n(e) })}></md-outlined-text-field>
+            <md-outlined-text-field label="Project" .value=${e.project} @input=${(e) => t({ project: n(e) })} supporting-text="The project's name as it appears in the address."></md-outlined-text-field>
+            <md-outlined-text-field label="Work item type" .value=${e.issue_type} placeholder="Bug" @input=${(e) => t({ issue_type: n(e) })}
+              supporting-text="Bug, User Story, Product Backlog Item or Task, as your process names it."></md-outlined-text-field>` : h`<p class="m3-supporting">${V("info", "sm")} Without a tracker, the Backlog offers “Copy as issue text” to paste into any tool.</p>`}
+          <div class="m3-actions start"><md-filled-button type="submit" ?disabled=${this.saving}>Save</md-filled-button></div>
+        </form></section>` : h`<p class="m3-supporting">Loading…</p>`}
+      ${this.saved?.tool ? h`<p class="m3-note">Connected: ${this.saved.tool === "jira" ? "Jira" : "Azure DevOps"} at ${this.saved.url}.</p>` : _}`;
+	}
+};
+customElements.define("uxa-tracker", vs);
+// src/views/sites.ts
+function ys(e, t = "overview") {
+	document.cookie = `uxa_site=${encodeURIComponent(e)}; path=/; max-age=34560000; samesite=lax`, location.assign(`/${t === "overview" ? "" : t}`);
+}
+var bs = class extends H {
+	constructor(...e) {
+		super(...e), this.live = null, this.draft = null, this.error = "";
+	}
+	static {
+		this.properties = {
+			...H.properties,
+			live: { state: !0 },
+			draft: { state: !0 },
+			error: { state: !0 }
+		};
+	}
+	connectedCallback() {
+		super.connectedCallback(), this.load();
+	}
+	async load() {
+		try {
+			this.live = await q("/api/sites/live"), this.draft = { ...this.live.ids }, this.error = "";
+		} catch (e) {
+			this.error = e instanceof Error ? e.message : String(e);
+		}
+	}
+	get sites() {
+		return R()?.me()?.sites || [];
+	}
+	siteRow(e) {
+		let t = e.status === "active" ? e.demo ? "demo data" : "own data" : "setup not finished";
+		return h`<li class="m3-list-item">
+      <span class="m3-lead">${V("web")}</span>
+      <div class="m3-list-text"><div class="m3-list-headline">${e.name}${e.current ? ", shown now" : ""}</div>
+        <div class="m3-list-supporting">${[
+			e.domain,
+			t,
+			e.builtin ? "ships with the app" : ""
+		].filter(Boolean).join(" · ")}</div></div>
+      <span class="m3-row-actions">${this.rowActions(e)}</span>
+    </li>`;
+	}
+	rowActions(e) {
+		return e.current || e.status !== "active" ? _ : h`<md-text-button @click=${() => ys(e.id, "sites")}>Open</md-text-button>`;
+	}
+	listCard() {
+		return h`<section class="m3-card">${G("web", "Sites")}
+      <ul class="m3-list divided">${this.sites.map((e) => this.siteRow(e))}</ul>
+      <p class="m3-note">Each site keeps its own visits, goals, page mapping, tasks, personas and audit log. Accounts are shared:
+        under Users you can limit an account to some sites, with a role per site.</p></section>`;
+	}
+	liveCard() {
+		let e = this.sites.find((e) => e.current);
+		if (this.error) return h`<section class="m3-card m3-banner error">${V("circle-alert")}<p>${this.error}</p>
+      <md-text-button @click=${() => this.load()}>Try again</md-text-button></section>`;
+		let t = this.live, n = this.draft;
+		if (!t || !n) return h`<p class="m3-supporting">Loading…</p>`;
+		let r = JSON.stringify(n) !== JSON.stringify(t.ids), i = (e, t, r, i) => h`<label class="m3-field"><span>${t}</span>
+      <input .value=${n[e] || ""} placeholder=${r || ""} spellcheck="false" autocomplete="off" @input=${(t) => {
+			this.draft = {
+				...this.draft,
+				[e]: Y(t)
+			};
+		}}>
+      <span class="m3-field-hint">${r && !n[e] ? `From the server variables: ${r}` : i}</span></label>`, a = t.mouseflow, o = t.ga4;
+		return h`<section class="m3-card">${G("link", `Live sources for ${e?.name || "this site"}`)}
+      <p class="m3-body">Which Mouseflow website and which GA4 BigQuery export belong to this site. The accounts behind them (the Mouseflow e-mail
+        and API key, the Google credentials) stay in the server variables and are shared by all sites.</p>
+      <div class="m3-grid-3 m3-live-ids">
+        ${i("mouseflow_website", "Mouseflow website (id or domain)", a.from_server ? a.website : "", "As listed in Mouseflow, such as www.example.com")}
+        ${i("ga4_project", "GA4 BigQuery project", o.project && !t.ids.ga4_project ? o.project : "", "Leave empty to use GA4_BQ_PROJECT")}
+        ${i("ga4_dataset", "GA4 BigQuery dataset", o.from_server ? o.dataset : "", "Such as analytics_123456789")}
+      </div>
+      <ul class="m3-list dense">
+        <li class="m3-list-item"><span class="m3-lead ${a.configured ? "tone-positive" : ""}">${V(a.configured ? "circle-check" : "info")}</span>
+          <div class="m3-list-text"><div class="m3-list-headline">Mouseflow ${a.configured ? "is set up for this site" : "is not set up for this site"}</div>
+          ${a.credentials ? _ : h`<div class="m3-list-supporting">The server has no MOUSEFLOW_EMAIL and MOUSEFLOW_API_KEY yet.</div>`}</div></li>
+        <li class="m3-list-item"><span class="m3-lead ${o.configured ? "tone-positive" : ""}">${V(o.configured ? "circle-check" : "info")}</span>
+          <div class="m3-list-text"><div class="m3-list-headline">GA4 BigQuery ${o.configured ? "is set up for this site" : "is not set up for this site"}</div></div></li>
+      </ul>
+      ${r ? h`<div class="m3-actions"><md-text-button @click=${() => {
+			this.draft = { ...t.ids };
+		}}>Discard</md-text-button>
+        <md-filled-button @click=${() => this.saveLive()}>Save</md-filled-button></div>` : _}
+    </section>`;
+	}
+	async saveLive() {
+		try {
+			let e = await fetch("/api/sites/live", {
+				method: "PUT",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify(this.draft)
+			}), t = await e.json().catch(() => ({}));
+			if (!e.ok) throw Error(t.detail || `Something went wrong on the server (${e.status}). Try again`);
+			this.live = t, this.draft = { ...t.ids }, window.uxaUI?.snackbar("Saved. The next sync uses these sources.");
+		} catch (e) {
+			J("Could not save the live sources", e);
+		}
+	}
+	extra() {
+		return _;
+	}
+	headerAction() {
+		return _;
+	}
+	render() {
+		return h`${U("Sites", "Every website this app analyses. Switch between them with the site name in the top bar.", this.headerAction())}
+      ${this.extra()}
+      ${this.listCard()}
+      ${this.liveCard()}`;
+	}
+};
 // src/views/index.ts
-customElements.define("uxa-task-setup", ka), window.uxaViews = {
+customElements.define("uxa-sites", bs), window.uxaViews = {
 	overview: "uxa-overview",
 	personas: "uxa-personas",
 	journeys: "uxa-journeys",
@@ -6091,12 +9335,20 @@ customElements.define("uxa-task-setup", ka), window.uxaViews = {
 	goals: "uxa-goals",
 	"page-mapping": "uxa-page-mapping",
 	"tasks-setup": "uxa-task-setup",
-	conversions: "uxa-conversions"
+	conversions: "uxa-conversions",
+	marketing: "uxa-marketing",
+	users: "uxa-users",
+	pages: "uxa-pages",
+	alerts: "uxa-alerts",
+	releases: "uxa-releases",
+	backlog: "uxa-backlog",
+	tracker: "uxa-tracker",
+	sites: "uxa-sites"
 };
-var Aa = window.uxa;
-if (Aa && Aa.data()) {
-	let e = Aa.state();
-	Aa.navigate(e.tab, e.scope);
+var xs = window.uxa;
+if (xs && xs.data()) {
+	let e = xs.state();
+	xs.navigate(e.tab, e.scope);
 }
 // src/main.ts
 i();

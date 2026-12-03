@@ -166,7 +166,7 @@ def test_failed_pull_keeps_the_app_running(eng):
 
 def test_daily_sync_pulls_mouseflow_when_configured(eng, monkeypatch):
     fake = FakeMouseflow()
-    monkeypatch.setattr(MouseflowConnector, "configured", staticmethod(lambda: True))
+    monkeypatch.setattr(Engine, "mf_configured", lambda self: True)
     monkeypatch.setattr(MouseflowConnector, "from_env", classmethod(lambda cls, **kw: fake.connector()))
     entry = eng.run_sync("test")
     assert entry["ok"] and entry["mouseflow"]["ok"] and entry["mouseflow"]["recordings"] == 2

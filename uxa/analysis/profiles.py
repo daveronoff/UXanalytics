@@ -36,6 +36,9 @@ class TaskAttempt:
     path: list[str] = field(default_factory=list)       # page paths from start to the end of the attempt
     friction_at: list[tuple[str, str]] = field(default_factory=list)   # (page path, signal) inside the attempt
     step: int = 0                  # how many of the task's steps were reached, in order (all of them on success)
+    # The goal reached instead, when the attempt did not succeed but the visit reached another goal
+    # (an order, a form): such a visit did not give up, so it is no drop-off and no pain.
+    other_goal: str | None = None
 
 
 @dataclass
@@ -140,6 +143,9 @@ def detect_tasks(s: Session, tax: Taxonomy) -> list[TaskAttempt]:
             if e.type == "pageview" and (r := tax.page(e.url)):
                 topics.add(r.topic)
         last_pv = next((e.url for e in reversed(window) if e.type == "pageview"), None)
+        other_goal = None
+        if success_i is None:
+            other_goal = next((g for e in window if (g := tax.goal(e))), None)
         path, friction_at, here = [], [], None
         for e in window:
             if e.type == "pageview":
@@ -158,10 +164,10 @@ def detect_tasks(s: Session, tax: Taxonomy) -> list[TaskAttempt]:
             steps=sum(e.type == "pageview" for e in window),
             seconds=(window[-1].ts - window[0].ts).total_seconds(),
             friction=sum(e.type in FRICTION_TYPES for e in window),
-            exit_url=None if success_i is not None else last_pv,
+            exit_url=None if success_i is not None or other_goal else last_pv,
             topics_before=topics, channel=s.channel,
             path=path[:MAX_PATH], friction_at=friction_at[:MAX_PATH],
-            step=len(t.steps) if success_i is not None else step))
+            step=len(t.steps) if success_i is not None else step, other_goal=other_goal))
     return attempts
 
 

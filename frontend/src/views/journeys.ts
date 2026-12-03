@@ -2,7 +2,7 @@
 // scrolls sideways; the conversion numbers and the common stage sequences sit above and below it.
 import { html, nothing } from "lit";
 import { journeyMap } from "./journey-map";
-import { LightView, cardHead, filterRow, h, icon, pageHeader, raw, statRow, type Data } from "./ui";
+import { LightView, cardHead, exportMenu, filterRow, h, icon, pageHeader, periodLine, raw, statRow, type Data } from "./ui";
 
 export class UxaJourneys extends LightView {
   render() {
@@ -11,9 +11,9 @@ export class UxaJourneys extends LightView {
     const H = h(), jr = d.journeys;
     const top = (jr.top_paths || [])[0];
     return html`
-      ${pageHeader("Journeys", "Each column is a stage, from first contact to using the product and getting support", undefined, filterRow(this, "journeys"))}
+      ${pageHeader("Journeys", `${periodLine(d, false)}. Each column is a stage, from first contact to using the product and getting support.`, exportMenu(this, "journeys"), filterRow(this, "journeys"))}
       ${statRow([
-        { icon: "target", label: "Visitors converting", value: H.pct(jr.conversion_rate, 1) },
+        { icon: "target", label: "Key conversion rate", value: H.pct(jr.conversion_rate, 1), open: () => this.go("conversions"), hint: "See which goals it counts and how it is defined" },
         { icon: "repeat", label: "Median visits to convert", value: jr.median_sessions_to_convert || "–" },
         { icon: "clock", label: "Median days to convert", value: jr.median_days_to_convert || "–" },
       ])}

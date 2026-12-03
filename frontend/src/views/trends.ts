@@ -3,7 +3,7 @@
 import { html, nothing } from "lit";
 import "@material/web/button/text-button.js";
 import { legacy } from "../legacy";
-import { LightView, cardHead, filterRow, h, icon, pageHeader, raw, type Data } from "./ui";
+import { LightView, cardHead, exportMenu, filterRow, h, icon, pageHeader, periodLine, raw, type Data } from "./ui";
 import { periodStats } from "./overview";
 
 export class UxaTrends extends LightView {
@@ -18,7 +18,7 @@ export class UxaTrends extends LightView {
     const friction = { basis: d.available.click_signals ? "measured" : "derived", confidence: "medium",
       why: d.available.click_signals ? "Click-level friction from session analytics plus GA4 behaviour." : "Derived from GA4 behaviour only." };
     return html`
-      ${pageHeader("Trends", `Weekly, last ${w.length} weeks; a dashed line is the week in progress`, undefined, filterRow(this, "trends"))}
+      ${pageHeader("Trends", `${periodLine(d)}. The weekly charts show all ${w.length} stored weeks; a dashed line is the week in progress.`, exportMenu(this, "trends"), filterRow(this, "trends"))}
       ${periodStats(d, (tab) => this.go(tab))}
       ${ann.length ? html`<section class="m3-card">${cardHead("flag", "Logged events", html`<span class="m3-hint">Marked on every chart</span>`)}
         <div class="m3-chips-inline">${ann.map((a: Data) => html`<span class="m3-assist">${icon(H.KIND_ICON[a.kind] || "flag", "sm")}
@@ -27,14 +27,16 @@ export class UxaTrends extends LightView {
         <section class="m3-card">${cardHead("users", "Visitors per week")}${chart("Visitors per week",
           [{ name: "Active visitors", values: s("visitors"), color: "var(--series-1)" }, { name: "New visitors", values: s("new_visitors"), color: "var(--series-2)" }])}</section>
         <section class="m3-card">${cardHead("target", "Key conversion rate", html`<md-text-button class="m3-head-action" @click=${() => this.go("conversions")}>How it's counted</md-text-button>`)}${chart("Conversion rate per week",
-          [{ name: "Conversion rate", values: s("conversion_rate"), color: "var(--series-1)" }], (v) => H.pct(v))}</section>
+          [{ name: "Conversion rate", values: s("conversion_rate"), color: "var(--series-1)" }], (v) => H.pct(v))}
+          <p class="m3-note">Each point counts one week's visitors and visits, so it sits below the ${t.periods.days}-day rate of ${H.pct(d.metrics.conversion_rate, 1)}:
+            over a longer period people have more visits in which to convert.</p></section>
         <section class="m3-card">${cardHead("circle-check", "Task success rate", d.tasks[0] ? raw(H.ev(d.tasks[0].claims.success)) : nothing)}${chart("Task success per week",
           [{ name: "Task success", values: s("task_success_rate"), color: "var(--series-1)" }], (v) => H.pct(v))}</section>
         <section class="m3-card">${cardHead("triangle-alert", "Friction signals per visit", raw(H.ev(friction)))}${chart("Friction per visit per week",
           [{ name: "Friction per visit", values: s("friction_per_session"), color: "var(--series-1)" }], (v) => v.toFixed(2))}</section>
       </div>
       <div class="m3-grid-2">
-        ${!d._persona ? html`<section class="m3-card">${cardHead("users", "How each persona develops", html`<span class="m3-hint">Active visitors, last ${t.periods.days} days against the ${t.periods.days} before</span>`)}
+        ${!d._persona ? html`<section class="m3-card">${cardHead("users", "How each persona develops", html`<span class="m3-hint">Active visitors in this period against the ${t.periods.days} days before</span>`)}
           <ul class="m3-list sparks">${d.personas.map((p: Data) => { const r = t.personas.find((x: Data) => x.id === p.id) || {}; return html`<li>
             <button class="m3-list-item interactive" data-scope=${p.id} style="--gc:${H.gc(p.group)}">
               <span class="m3-lead">${raw(legacy()!.avatar(p, 40))}</span>
@@ -58,15 +60,15 @@ export class UxaTrends extends LightView {
       <div class="m3-grid-3">
         <section class="m3-card">${cardHead("search", "Searches gaining ground")}
           ${raw(H.bars(H.dedupeTerms(t.searches).slice(0, 8).map((x: Data) => ({ ...x, label: x.term })), { value: "current", icon: () => "search",
-            tip: (r: Data) => `${r.term}: ${r.current} visitors in the last 30 days (was ${r.previous})` }))}
-          <p class="m3-note">Visitors who searched for it in the last 30 days, sorted by growth.</p></section>
+            tip: (r: Data) => `${r.term}: ${r.current} visitors in this period (was ${r.previous})` }))}
+          <p class="m3-note">Visitors who searched for it in this period, sorted by growth.</p></section>
         <section class="m3-card">${cardHead("share-2", "Channel mix")}
           <ul class="m3-list dense">${t.channels.map((c: Data) => html`<li class="m3-list-item">
             <span class="m3-lead">${icon(H.CHANNEL_ICON[c.channel] || "link")}</span>
             <div class="m3-list-text"><div class="m3-list-headline">${H.cap(c.channel)}</div></div>
             <span class="m3-trailing m3-num-stack"><strong>${H.pct(c.current_share)}</strong>${raw(H.delta(c.change, null))}</span></li>`)}</ul>
-          <p class="m3-note">Share of visitors arriving through each channel at least once.</p></section>
-        <section class="m3-card">${cardHead("list-checks", "Task success change")}
+          <p class="m3-note">Share of visitors arriving through each channel at least once in this period, so the shares add up to more than 100%.</p></section>
+        <section class="m3-card">${cardHead("list-checks", "Task success change", html`<span class="m3-hint">Against the ${t.periods.days} days before</span>`)}
           <ul class="m3-list dense no-lead">${t.tasks.map((x: Data) => html`<li class="m3-list-item">
             <div class="m3-list-text"><div class="m3-list-headline wrap">${x.label}</div></div>
             <span class="m3-trailing m3-num-stack"><strong>${H.pct(x.current)}</strong>${raw(H.delta(x.change_points, true, { points: true }))}</span></li>`)}</ul></section>

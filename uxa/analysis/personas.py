@@ -180,6 +180,8 @@ def build_personas(profiles: dict[str, Profile], tax: Taxonomy, k_anon: int, log
                                improve_with=["search_console", "survey"]),
             },
             "_members": [m.visitor_id for m in members],   # internal: removed before the API responds
+            "_role_key": role_key,
+            "_role_tasks": tax.role_tasks.get(role_key or "", set()) | set((h or {}).get("tasks") or []),
             "_sig": sig,
         }
         personas.append(persona)
@@ -269,7 +271,7 @@ def _narrative(alias, role, buying, arch, tasks, needs, pains, journey, metrics,
              + (f" acting as {buying} in the buying process" if buying and buying != "unknown" else "") + "."]
     if own_tasks := core(tasks):
         t = own_tasks[0]
-        parts.append(f"Their main job: {t['job']['motivation']} (task success {_pct(t['success_rate'])}).")
+        parts.append(f"Their main job: {t['job']['motivation']} ({_pct(t['success_rate'])} of those who try it succeed).")
     if own_needs := core(needs["content_needs"]):
         parts.append("What they look for: " + "; ".join(n["label"] for n in own_needs[:3]) + ".")
     if pains:

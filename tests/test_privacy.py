@@ -81,3 +81,22 @@ def test_retention():
     old = raw(started_at=NOW - timedelta(days=40))
     assert pipe.process(old, now=NOW) is None
     assert pipe.stats.dropped_retention == 1
+
+
+def test_catalog_numbers_are_not_masked_as_phone_numbers():
+    # Miltenyi catalog numbers (130-123-154) look like phone numbers but name a product.
+    assert scrub_url("/DE-en/search/130-123-154") == "/DE-en/search/130-123-154"
+    assert scrub_search_query("130-097-866") == "130-097-866"
+    assert scrub_text("order 130-123-154 or call +49 170 1234567") == "order 130-123-154 or call [phone]"
+    # real phone numbers stay masked, also in a path
+    assert scrub_url("/search/0221-123-4567") == "/search/[phone]"
+    assert scrub_text("call 555-123-4567") == "call [phone]"
+
+
+def test_catalog_number_pages_get_a_readable_name():
+    from pathlib import Path
+    from uxa.taxonomy import Taxonomy
+    tax = Taxonomy.load(Path(__file__).parent.parent / "config/sites/miltenyi/taxonomy.yaml")
+    assert tax.page_name("/search/130-123-154") == "Catalog number search: 130-123-154"
+    assert tax.page_name("/search/[phone]") == "Catalog number search (number hidden)"
+    assert tax.page_name("/products/cd4-microbeads-human.html") == "CD4 microbeads human"

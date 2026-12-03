@@ -9,7 +9,9 @@ import { h, icon, pageHeader, type Data } from "./ui";
 import { SettingsView, failed, saveSettings, val } from "./settings-ui";
 
 interface Step { label: string; pattern: string }
-interface Task { id: string; label: string; start: string[]; success_goals: string[]; success_events: string[]; success_pages: string[]; steps: Step[]; in_file: boolean }
+interface Job { situation?: string; motivation?: string; outcome?: string; dimension?: string }
+interface Task { id: string; label: string; start: string[]; success_goals: string[]; success_events: string[]; success_pages: string[]; steps: Step[]; in_file: boolean;
+  importance: number | null; job: Job }
 
 const keepLines = (e: Event) => val(e).split("\n");   // while typing: keep empty lines, trim on save
 
@@ -19,7 +21,8 @@ export class UxaTaskSetup extends SettingsView {
 
   protected toDraft(s: Data): Task[] {
     return (s.tasks as Data[]).map((t) => ({ id: t.id, label: t.label, start: [...t.start], success_goals: [...t.success_goals],
-      success_events: [...t.success_events], success_pages: [...t.success_pages], steps: t.steps.map((x: Step) => ({ ...x })), in_file: t.in_file }));
+      success_events: [...t.success_events], success_pages: [...t.success_pages], steps: t.steps.map((x: Step) => ({ ...x })), in_file: t.in_file,
+      importance: t.importance ?? null, job: { ...(t.job || {}) } }));
   }
   protected set(patch: Data) { this.draft = patch; }
 
@@ -39,7 +42,7 @@ export class UxaTaskSetup extends SettingsView {
       <section class="m3-card m3-banner">${icon("info")}<p>A task starts on the first page of a visit that matches a start pattern. It succeeds when the
         <strong>same visit</strong> reaches one of its goals, events or success pages. Goals come from <a href="/goals" data-tab-link="goals">Setup › Goals</a>,
         so a page goal such as an order confirmation also works with Mouseflow alone.</p></section>
-      ${rows.map((t, i) => this.task(t, i, s))}
+      <div class="m3-stack">${rows.map((t, i) => this.task(t, i, s))}</div>
       <div class="m3-actions"><md-text-button @click=${() => this.add()}><span slot="icon">${icon("add")}</span>Add a task</md-text-button></div>
       ${s.customised ? html`<section class="m3-card m3-banner">${icon("info")}<p>Tasks were changed in the app. The site file (<code>taxonomy.yaml</code>) still holds the originals.</p>
         <md-text-button @click=${() => this.reset()}>Reset to the site file</md-text-button></section>` : nothing}
@@ -89,6 +92,21 @@ export class UxaTaskSetup extends SettingsView {
             <div class="m3-actions"><md-text-button @click=${() => edit({ steps: [...t.steps, { label: "", pattern: "" }] })}><span slot="icon">${icon("add")}</span>Add a step</md-text-button></div>
           </fieldset>
 
+          <fieldset class="m3-fieldset"><legend>The job behind it</legend>
+            <label class="m3-field"><span>How much it matters to the people who do it, 1 to 10</span>
+              <input type="number" min="1" max="10" step="1" inputmode="numeric" .value=${t.importance == null ? "" : String(t.importance)} placeholder="Not rated (counts as 5)"
+                @input=${(e: Event) => edit({ importance: val(e) === "" ? null : Number(val(e)) })}>
+              <small>Your team's rating, an assumption until people confirm it. It sets the job's importance in the opportunity landscape; how many people try it does not.</small></label>
+            <div class="m3-job-fields">
+              <label class="m3-field"><span>When …</span><input .value=${t.job.situation || ""} placeholder="a lab has asked me to buy products"
+                @input=${(e: Event) => edit({ job: { ...t.job, situation: val(e) } })}></label>
+              <label class="m3-field"><span>I want to …</span><input .value=${t.job.motivation || ""} placeholder="place orders through our purchasing system"
+                @input=${(e: Event) => edit({ job: { ...t.job, motivation: val(e) } })}></label>
+              <label class="m3-field"><span>so I can …</span><input .value=${t.job.outcome || ""} placeholder="stay compliant with our procurement rules"
+                @input=${(e: Event) => edit({ job: { ...t.job, outcome: val(e) } })}></label>
+            </div>
+          </fieldset>
+
           <div class="m3-actions">
             ${t.id && seen ? html`<md-text-button @click=${() => this.go("jobs", "all", null, t.id)}>Open the task page</md-text-button>` : nothing}
             ${t.in_file ? nothing : html`<md-text-button @click=${() => this.set(rows.filter((_, j) => j !== i))}>Remove this task</md-text-button>`}
@@ -100,7 +118,7 @@ export class UxaTaskSetup extends SettingsView {
   }
 
   private add() {
-    this.set([...this.draft, { id: "", label: "", start: [], success_goals: [], success_events: [], success_pages: [], steps: [], in_file: false }]);
+    this.set([...this.draft, { id: "", label: "", start: [], success_goals: [], success_events: [], success_pages: [], steps: [], in_file: false, importance: null, job: {} }]);
     this.updateComplete.then(() => {
       const cards = this.querySelectorAll(".m3-task-card");
       const last = cards[cards.length - 1];
@@ -112,7 +130,8 @@ export class UxaTaskSetup extends SettingsView {
   private async save() {
     const clean = (xs: string[]) => xs.map((x) => x.trim()).filter(Boolean);
     const tasks = (this.draft as Task[]).map((t) => ({ id: t.id, label: t.label.trim(), start: clean(t.start), success_goals: t.success_goals,
-      success_events: clean(t.success_events), success_pages: clean(t.success_pages), steps: t.steps.filter((x) => x.pattern.trim()) }));
+      success_events: clean(t.success_events), success_pages: clean(t.success_pages), steps: t.steps.filter((x) => x.pattern.trim()),
+      importance: t.importance, job: t.job }));
     try {
       this.loaded = await saveSettings(this.url, { tasks }, "Saving the tasks and rebuilding the analysis…", "Tasks saved");
       this.draft = this.toDraft(this.loaded);

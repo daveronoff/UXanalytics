@@ -1,0 +1,103 @@
+"""Page explorer: every page with its visitors, how people get on there and where they go next, for a
+segment chosen in the app (device, country, channel, new or returning visitors).
+
+Same rules as everywhere else: a page or a segment value with fewer than k visitors is left out, so
+a narrow segment can never point at a single person.
+"""
+from __future__ import annotations
+
+from collections import Counter, defaultdict
+from typing import Iterable, Optional
+
+from ..privacy.policy import SuppressionLog
+from ..taxonomy import Taxonomy
+from .aggregate import FRICTION_LABELS
+from .profiles import FRICTION_TYPES, Profile
+
+SEGMENT_DIMS = ("device", "country", "channel", "visitor")
+STRUGGLE = set(FRICTION_TYPES) | {"zero_results"}
+
+
+def _session_values(p: Profile, s, first_day_seen: dict[str, object]) -> dict[str, str]:
+    return {"device": s.device or "unknown", "country": s.country or "unknown", "channel": s.channel or "unknown",
+            "visitor": "returning" if s.started_at.date() > first_day_seen[p.visitor_id] else "new"}
+
+
+def segment_options(profiles: Iterable[Profile], k: int) -> dict[str, list[dict]]:
+    """The values each segment dimension can take in this period, with at least k visitors each."""
+    plist = list(profiles)
+    first = {p.visitor_id: p.first.started_at.date() for p in plist if p.sessions}
+    seen: dict[str, dict[str, set]] = {d: defaultdict(set) for d in SEGMENT_DIMS}
+    for p in plist:
+        for s in p.sessions:
+            for d, v in _session_values(p, s, first).items():
+                seen[d][v].add(p.visitor_id)
+    return {d: sorted(({"value": v, "visitors": len(ids)} for v, ids in vals.items() if len(ids) >= k and v != "unknown"),
+                      key=lambda x: -x["visitors"]) for d, vals in seen.items()}
+
+
+def page_stats(profiles: Iterable[Profile], tax: Taxonomy, k: int, segment: Optional[dict[str, str]] = None,
+               log: Optional[SuppressionLog] = None, limit: int = 200) -> dict:
+    """One row per page (normalised path) for the visits that match `segment`."""
+    plist = list(profiles)
+    segment = {d: v for d, v in (segment or {}).items() if d in SEGMENT_DIMS and v and v != "all"}
+    first = {p.visitor_id: p.first.started_at.date() for p in plist if p.sessions}
+    visitors: dict[str, set] = defaultdict(set)
+    views: Counter = Counter()
+    entries: Counter = Counter()
+    exits: Counter = Counter()
+    struggled: dict[str, set] = defaultdict(set)
+    converted_after: dict[str, set] = defaultdict(set)
+    signals: dict[str, Counter] = defaultdict(Counter)
+    seconds: dict[str, list] = defaultdict(list)
+    in_segment: set = set()
+    visits = 0
+    for p in plist:
+        for s in p.sessions:
+            vals = _session_values(p, s, first)
+            if any(vals[d] != v for d, v in segment.items()):
+                continue
+            in_segment.add(p.visitor_id)
+            visits += 1
+            pvs = [e for e in s.events if e.type == "pageview"]
+            if not pvs:
+                continue
+            paths = [tax.normalize(e.url) for e in pvs]
+            entries[paths[0]] += 1
+            exits[paths[-1]] += 1
+            goal_at = next((e.ts for e in s.events if tax.goal(e)), None)
+            for i, (e, path) in enumerate(zip(pvs, paths)):
+                visitors[path].add(p.visitor_id)
+                views[path] += 1
+                if i + 1 < len(pvs):
+                    seconds[path].append(min(1800.0, (pvs[i + 1].ts - e.ts).total_seconds()))
+                if goal_at and goal_at >= e.ts:
+                    converted_after[path].add(p.visitor_id)
+            for e in s.events:
+                if e.type in STRUGGLE or (e.type == "search" and e.props.get("results") == 0):
+                    path = tax.normalize(e.url) if e.url else None
+                    if path in visitors:
+                        struggled[path].add(p.visitor_id)
+                        signals[path]["zero_results" if e.type == "search" else e.type] += 1
+    rows = []
+    for path, vis in visitors.items():
+        if len(vis) < k:
+            if log:
+                log.add("page", len(vis))
+            continue
+        rule = tax.page(path)
+        secs = sorted(seconds[path])
+        rows.append({
+            "path": path, "name": tax.page_name(path), "topic": rule.topic if rule else None, "stage": rule.stage if rule else None,
+            "visitors": len(vis), "views": views[path],
+            "entries": entries[path], "exit_rate": round(exits[path] / views[path], 3) if views[path] else None,
+            "seconds": round(secs[len(secs) // 2]) if len(secs) >= k else None,
+            "struggle_rate": round(len(struggled[path]) / len(vis), 3),
+            "top_signal": signals[path].most_common(1)[0][0] if signals[path] else None,
+            "top_signal_label": FRICTION_LABELS.get(signals[path].most_common(1)[0][0], "").split(" (")[0] if signals[path] else None,
+            "converted_rate": round(len(converted_after[path]) / len(vis), 3),
+        })
+    rows.sort(key=lambda r: -r["visitors"])
+    n = len(in_segment)
+    return {"segment": segment, "visitors": n if n >= k else None, "visits": visits if n >= k else None,
+            "pages": rows[:limit] if n >= k else [], "total_pages": len(rows) if n >= k else 0}

@@ -14,6 +14,9 @@ from .privacy.policy import validate_taxonomy_tags
 STAGES = ["awareness", "consideration", "decision", "onboarding", "adoption", "support", "retention"]
 
 
+_CATALOG_NO = re.compile(r"\d{3}-\d{3}-\d{3}")  # e.g. 130-123-154, see uxa.privacy.core
+
+
 @dataclass
 class PageRule:
     pattern: re.Pattern
@@ -43,6 +46,22 @@ class TaskDef:
     # Optional pages between start and success, in order: the steps of the task's funnel.
     steps: list[TaskStep] = field(default_factory=list)
     source: str = "site"      # "site" (taxonomy.yaml), "edited" or "custom" (changed or added in Setup > Tasks)
+    # How much the job matters to the people who do it, 1 to 10: the team's rating (None: not rated yet).
+    importance: float | None = None
+
+
+DEFAULT_WORDS = {w.lower(): w for w in (
+    "FAQ", "FAQs", "SDS", "PDF", "GMP", "GLP", "FDA", "EMA", "ISO", "CFR", "PBMC", "PBMCs", "NK", "MSC", "MSCs", "DNA", "RNA",
+    "CAR", "TCR", "CDMO", "SOP", "SOPs", "CoA", "QC", "QA", "iPSC", "iPSCs", "ELISA", "PCR", "qPCR", "UK", "US", "USA", "EU", "AI", "API", "CRM", "B2B", "PO", "HR", "IT")}
+
+
+def _word(w: str, words: dict[str, str]) -> str:
+    lw = w.lower()
+    if lw in words:
+        return words[lw]
+    if re.fullmatch(r"[a-z]{1,4}\d+[a-z]?", lw):    # cd4, cd34, il2: marker names are upper case
+        return lw.upper()
+    return w
 
 
 class Taxonomy:
@@ -76,6 +95,9 @@ class Taxonomy:
         groups = data.get("topic_groups", {})
         self.topic_groups: dict[str, set[str]] = {g: set(groups.get(g, [])) for g in
                                                   ("decision", "gatekeeper", "user", "expertise", "intent")}
+        # How words in page addresses and search terms are written (brand names, acronyms): the defaults
+        # below plus the site's own `site.words` map in taxonomy.yaml.
+        self.words: dict[str, str] = {**DEFAULT_WORDS, **{str(k).lower(): str(v) for k, v in (self.site.get("words") or {}).items()}}
         prefix = self.site.get("locale_prefix")
         self._prefix_re = re.compile(prefix) if prefix else None
         self.referrer_roles: dict[str, dict[str, float]] = data.get("referrer_role_signals", {})
@@ -98,7 +120,8 @@ class Taxonomy:
                               list(t.get("success_events", []) or []), dict(t.get("job", {}) or {}),
                               list(t.get("success_goals", []) or []),
                               [TaskStep(st["label"], re.compile(st["pattern"])) for st in t.get("steps", []) or []],
-                              t.get("source", "site"))
+                              t.get("source", "site"),
+                              float(t["importance"]) if t.get("importance") is not None else None)
                       for t in data.get("tasks", [])]
         self._validate()
 
@@ -107,7 +130,7 @@ class Taxonomy:
         for p in self.pages:
             tags += [p.topic, *p.roles, *p.needs]
         for t in self.tasks:
-            tags += [t.id, t.label, *t.job.values(), *(st.label for st in t.steps)]
+            tags += [t.id, t.label, *(str(v) for v in t.job.values()), *(st.label for st in t.steps)]
         for sits in self.role_situations.values():
             tags += list(sits.values())
         validate_taxonomy_tags(tags)
@@ -140,12 +163,47 @@ class Taxonomy:
         """Needs on pages that count as evidence for this role (page rules with a weight for it)."""
         return {n for p in self.pages if p.roles.get(role or "", 0) > 0 for n in p.needs}
 
+    def display_words(self, text: str) -> str:
+        """Write known acronyms and brand names the way they are spelled: "cd4 microbeads" -> "CD4 microbeads"."""
+        return re.sub(r"[A-Za-z][A-Za-z0-9]*", lambda m: _word(m.group(0), self.words), text)
+
+    def page_name(self, path: str) -> str:
+        """A readable name for a page address: its last part without the file ending, in words.
+        /products/cd4-microbeads-human.html -> "CD4 microbeads human"; /shop/cart -> "Cart"; / -> "Home page"."""
+        parts = [x for x in re.split(r"[/?#]", path or "") if x]
+        if not parts:
+            return "Home page"
+        last = re.sub(r"\.(html?|php|aspx?)$", "", parts[-1])
+        if _CATALOG_NO.fullmatch(last):
+            # /search/130-123-154: a product catalog number typed into search (or a redirect link)
+            return f"Catalog number search: {last}" if "search" in parts[:-1] else f"Catalog number {last}"
+        if last == "[phone]" and "search" in parts[:-1]:
+            # Older data: before catalog numbers were kept, privacy masking replaced them with [phone]
+            return "Catalog number search (number hidden)"
+        if last in ("index", "default", "overview") and len(parts) > 1:
+            last = parts[-2]
+        words = re.sub(r"[-_]+", " ", last).strip() or path
+        named = self.display_words(words)
+        return named[:1].upper() + named[1:]
+
+    def where_label(self, where: str) -> str:
+        """A pain's place in words: "/shop/cart (shop cart and checkout)" -> '“Cart” (shop cart and checkout)'."""
+        m = re.match(r"^(/\S*)(?: \((.+)\))?$", where or "")
+        if not m:
+            return self.display_words(where) if where.startswith("search: ") else where
+        name = self.page_name(m.group(1))
+        return f"“{name}” ({m.group(2)})" if m.group(2) else f"“{name}”"
+
     def normalize(self, url: str) -> str:
         """Path without query string and without the locale prefix (e.g. /DE-en)."""
-        path = url.split("?")[0] or "/"
-        if self._prefix_re:
-            path = self._prefix_re.sub("", path, count=1) or "/"
-        return path
+        memo = self.__dict__.setdefault("_norm_memo", {})
+        hit = memo.get(url)
+        if hit is None:
+            path = url.split("?")[0] or "/"
+            if self._prefix_re:
+                path = self._prefix_re.sub("", path, count=1) or "/"
+            hit = memo[url] = path
+        return hit
 
     def goal(self, e) -> str | None:
         """The goal an event reaches, or None: a key event (GA4 conversion) or a visit to a goal page."""
@@ -161,11 +219,14 @@ class Taxonomy:
         return next((t for t in self.tasks if t.id == task_id), None)
 
     def page(self, url: str) -> PageRule | None:
+        # Memoised per taxonomy object: the analysis looks up the same few thousand addresses
+        # hundreds of thousands of times. A changed rule set builds a new Taxonomy, so no stale hits.
+        memo = self.__dict__.setdefault("_page_memo", {})
+        if url in memo:
+            return memo[url]
         path = self.normalize(url)
-        for rule in self.pages:
-            if rule.pattern.search(path):
-                return rule
-        return None
+        memo[url] = next((rule for rule in self.pages if rule.pattern.search(path)), None)
+        return memo[url]
 
     def role_evidence(self, s: Session) -> dict[str, float]:
         scores: dict[str, float] = defaultdict(float)

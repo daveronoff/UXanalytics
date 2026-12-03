@@ -50,12 +50,12 @@ def headline_insights(r: dict) -> dict:
     if ch.get("visitors") is not None:
         add("trends", "positive" if ch["visitors"] >= 0 else "negative", "users",
             f"Visitors {_signed(ch['visitors'])}",
-            f"{per['current']['visitors']:,} visitors in the last {days} days vs {per['previous']['visitors']:,} before.", "measured", 0.9)
+            f"{per['current']['visitors']:,} visitors in this period vs {per['previous']['visitors']:,} in the {days} days before.", "measured", 0.9)
     if per and per["current"]["conversion_rate"] is not None and per["previous"]["conversion_rate"] is not None:
         c, pv = per["current"]["conversion_rate"], per["previous"]["conversion_rate"]
         add("trends", "positive" if c >= pv else "negative", "target",
             f"Conversion {_pct(c)} ({'+' if c >= pv else '−'}{abs(round(100 * (c - pv), 1))} pts)",
-            f"Share of visitors reaching a key conversion, last {days} days vs the {days} days before.", "measured", 0.9)
+            f"Share of visitors who reached a goal in this period, vs {_pct(pv)} in the {days} days before.", "measured", 0.9)
     for pain in t.get("pains", []):
         ev = pain.get("linked_event")
         if pain["direction"] in ("rising", "new") and ev and ev["effect"] == "up" and _solid(pain):
@@ -76,7 +76,8 @@ def headline_insights(r: dict) -> dict:
         c = max(growing, key=lambda c: c["change"])
         add("trends", "neutral", "bot" if c["channel"] == "ai_assistant" else "share-2",
             f"{c['channel'].replace('_', ' ').capitalize().replace('Ai ', 'AI ')} traffic {_signed(c['change'])}",
-            f"Now {_pct(c['current_share'])} of visitors (was {_pct(c['previous_share'])}).", "measured", 0.9)
+            f"{_pct(c['current_share'])} of visitors came this way at least once in this period "
+            f"(was {_pct(c['previous_share'])}). First-touch shares on the Overview count only how people first arrived.", "measured", 0.9)
 
     # ---------------------------------------------------------------- audience
     personas = r.get("personas", [])
@@ -114,7 +115,7 @@ def headline_insights(r: dict) -> dict:
     if changed and changed[0]["change_points"] < -0.05:
         x = changed[0]
         add("jobs", "negative", "trending-down", f"Getting harder: {x['label']}",
-            f"Success fell from {_pct(x['previous'])} to {_pct(x['current'])} in the last {days} days.")
+            f"Success fell from {_pct(x['previous'])} in the {days} days before to {_pct(x['current'])} in this period.")
 
     # ---------------------------------------------------------------- pains
     if r.get("pains"):

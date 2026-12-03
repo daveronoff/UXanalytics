@@ -5,6 +5,7 @@ import { html, nothing } from "lit";
 import "@material/web/button/text-button.js";
 import "@material/web/button/outlined-button.js";
 import { LightView, cardHead, filterRow, h, icon, pageHeader, raw, statRow, type Data } from "./ui";
+import { legacy } from "../legacy";
 import { getJson } from "./settings-ui";
 
 const secs = (s: number | null | undefined) => (s == null ? "–" : s < 90 ? `${Math.round(s)} s` : `${(s / 60).toFixed(1)} min`);
@@ -16,12 +17,14 @@ export class UxaTaskDetail extends LightView {
   private loadedFor = "";
 
   updated() {
-    const key = `${this.item}|${this.scope}`;
+    const key = `${this.item}|${this.scope}|${(window.uxa as Data)?.periodQuery?.() || ""}`;
     if (key !== this.loadedFor) { this.loadedFor = key; this.load(); }
   }
 
   private async load() {
-    const q = this.scope && this.scope !== "all" ? `?persona=${encodeURIComponent(this.scope)}` : "";
+    const qs = [this.scope && this.scope !== "all" ? `persona=${encodeURIComponent(this.scope)}` : "",
+      (window.uxa as Data)?.periodQuery?.() || ""].filter(Boolean).join("&");
+    const q = qs ? `?${qs}` : "";
     try { this.detail = await getJson(`/api/tasks/${encodeURIComponent(this.item)}${q}`); this.error = ""; }
     catch (e) { this.detail = null; this.error = e instanceof Error ? e.message : String(e); }
   }
@@ -60,13 +63,16 @@ export class UxaTaskDetail extends LightView {
     return html`<section class="m3-card">
       ${cardHead("target", "How it's measured", def.source !== "site" ? html`<span class="m3-hint">Changed in Setup</span>` : nothing)}
       <ol class="m3-rules-explained">
-        <li><strong>Start.</strong> A visit starts the task on its first page matching:
-          <div class="m3-code-list">${(def.start as string[]).map((p) => html`<code>${p}</code>`)}</div></li>
+        <li><strong>Start.</strong> ${def.text.start}</li>
         ${def.steps.length ? html`<li><strong>Steps.</strong> The pages in between, in this order:
-          <div class="m3-code-list">${(def.steps as Data[]).map((s, i) => html`<span>${i + 1}. ${s.label} <code>${s.pattern}</code></span>`)}</div></li>` : nothing}
+          ${(def.steps as Data[]).map((s, i) => html`<span class="m3-step-words">${i + 1}. ${s.label}: ${s.words}</span>`)}</li>` : nothing}
         <li><strong>Success.</strong> ${def.text.success}</li>
         <li><strong>Counting.</strong> ${def.text.count}</li>
       </ol>
+      ${legacy()?.can("editor") ? html`<details class="m3-exact-rules"><summary>Exact rules (page patterns)</summary>
+        <div class="m3-code-list">${(def.start as string[]).map((p) => html`<span>Start <code>${p}</code></span>`)}
+          ${(def.steps as Data[]).map((s, i) => html`<span>${i + 1}. ${s.label} <code>${s.pattern}</code></span>`)}
+          ${(def.success_pages as string[]).map((p) => html`<span>Success <code>${p}</code></span>`)}</div></details>` : nothing}
       ${goalsMissing.length ? html`<p class="m3-note">${icon("info", "sm")} No such goal in Setup > Goals: ${goalsMissing.map((g) => `“${g}”`).join(", ")}. Add it there or change the task.</p>` : nothing}
       <div class="m3-actions">
         <md-outlined-button @click=${() => this.go("tasks-setup", undefined, null, d.id)}><span slot="icon">${icon("settings")}</span>Change how this task is measured</md-outlined-button>
@@ -93,7 +99,6 @@ export class UxaTaskDetail extends LightView {
             <span class="m3-funnel-name">${s.step}</span>
             <span class="m3-trailing">${s.visitors == null ? `fewer than ${d.k}` : `${H.num(s.visitors)} visitors`}, ${H.pct(s.share)}</span></div>
           <div class="m3-funnel-bar" role="img" aria-label=${`${s.step}: ${H.pct(s.share)} of the visitors who started`}><span style="width:${Math.max(1, s.share * 100)}%"></span></div>
-          ${s.pattern ? html`<code class="m3-path-code">${s.pattern}</code>` : nothing}
           ${s.struggled != null || s.signals.length ? html`<div class="m3-chips-inline">
             ${s.struggled != null ? html`<span class="m3-assist plain">${icon("triangle-alert", "sm")}${H.pct(s.struggled)} had friction here</span>` : nothing}
             ${(s.signals as Data[]).map((x) => html`<span class="m3-assist plain" data-tip=${x.label}>${icon(H.SIGNAL_ICON[x.signal] || "triangle-alert", "sm")}${H.short ? H.short(x.label) : x.label} (${x.count})</span>`)}

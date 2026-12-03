@@ -2,14 +2,22 @@
 // It exposes a small bridge on window.uxa; the shell talks to the views only through it.
 
 export interface Persona { id: string; alias: string; title: string; share: number; group: { color: number; label: string } }
-export interface AnalysisData { personas: Persona[]; site: { name?: string }; available: { organizations?: boolean } }
-export interface ViewState { tab: string; scope: string; item?: string }
+export interface SiteRef { id: string; name: string; domain: string; role: "viewer" | "editor" | "admin"; current: boolean; status: string; builtin: boolean; demo: boolean }
+export interface Me { enabled: boolean; user: { id?: string; name?: string; email?: string; role: "viewer" | "editor" | "admin"; account_role?: string } | null;
+  persistent?: boolean; site?: string; sites?: SiteRef[] }
+export interface AnalysisData { personas: Persona[]; site: { name?: string }; available: { organizations?: boolean }; me?: Me }
+export interface ViewState { tab: string; scope: string; item?: string; period?: string }
 
 export interface LegacyBridge {
   data(): AnalysisData | null;
+  me(): Me;
+  /** may the signed-in account do what this role may do (viewer < editor < admin)? */
+  can(role: "viewer" | "editor" | "admin"): boolean;
+  /** the API query for the chosen period, such as "period=90d" ("" for the default) */
+  periodQuery(): string;
   state(): ViewState;
   /** go to a section; `item` opens something inside it, such as one task on /jobs/<task id> */
-  navigate(tab: string, scope?: string, item?: string): void;
+  navigate(tab: string, scope?: string, item?: string, period?: string): void;
   scoped(tab: string): boolean;
   avatar(p: Persona, size: number): string;
   /** the URL name of a persona (its alias), from its id */

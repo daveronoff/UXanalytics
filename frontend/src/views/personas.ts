@@ -7,7 +7,7 @@ import "@material/web/tabs/secondary-tab.js";
 import "@material/web/button/filled-button.js";
 import "@material/web/button/text-button.js";
 import "@material/web/iconbutton/icon-button.js";
-import { LightView, cardHead, h, icon, pageHeader, raw, statRow, type Data } from "./ui";
+import { LightView, cardHead, exportMenu, h, icon, pageHeader, periodLine, periodRow, raw, statRow, type Data } from "./ui";
 import { fitExplainer, fitParts, fitPct, fitStrength } from "./fit";
 
 const TABS = ["Profile", "Jobs and pains", "Journey", "Evidence"] as const;
@@ -103,7 +103,7 @@ export class UxaPersonas extends LightView {
             : html`<p class="m3-supporting">No pain clears the threshold.</p>`}</section>
         <section class="m3-card">${cardHead("book-open", "Needs", raw(H.ev(p.claims.needs)))}${raw(H.bars(p.needs.content_needs.filter((n: Data) => n.core !== false).slice(0, 6), { value: "share", fmt: (v: number) => H.pct(v), max: 1, color: col }))}
           ${alsoSeen(p.needs.content_needs.filter((n: Data) => n.core === false).slice(0, 3), H)}
-          ${p.needs.content_gaps.length ? html`<p class="m3-note">${icon("search-x", "sm")} Searches that don't find anything: ${p.needs.content_gaps.slice(0, 4).map((g: Data) => `“${g.query}”`).join(", ")}</p>` : nothing}</section>
+          ${p.needs.content_gaps.length ? html`<p class="m3-note">${icon("search-x", "sm")} ${p.needs.content_gaps_basis === "measured" ? "Searches that find nothing" : "Searches they struggle with"}: ${p.needs.content_gaps.slice(0, 4).map((g: Data) => `“${g.label || g.query}”`).join(", ")}</p>` : nothing}</section>
       </div>`;
       case 2: return html`<section class="m3-card">${cardHead("route", "Journey at a glance")}
         <ol class="m3-stage-chain">${p.journey_map.stages.map((s: Data) => html`<li class="m3-stage">
@@ -135,10 +135,12 @@ export class UxaPersonas extends LightView {
   render() {
     const d = this.data;
     if (!d) return nothing;
-    if (!d.personas.length) return html`${pageHeader("Personas")}<p class="m3-supporting">Not enough data to form personas yet.</p>`;
+    if (!d.personas.length) return html`${pageHeader("Personas", periodLine(d, false), undefined, periodRow(this, "personas"))}<p class="m3-supporting">Not enough active personas in this period.</p>`;
     const p = d._persona;
     return html`
-      ${pageHeader("Personas", `${d.personas.length} personas in ${d.groups.length} groups, from behaviour tested against our hypotheses`)}
+      ${pageHeader("Personas", `${periodLine(d, false)}. ${d.personas.length} personas in ${d.groups.length} groups, from behaviour tested against our hypotheses.`
+        + (d.inactive_personas?.length ? ` Not active in this period: ${d.inactive_personas.map((x: Data) => x.alias).join(", ")}.` : ""),
+        exportMenu(this, "personas", p ? `Print ${p.alias}'s brief or save it as PDF` : "Print or save as PDF"), periodRow(this, "personas"))}
       <div class="m3-list-detail ${p ? "has-detail" : ""}">
         ${this.list(d)}
         <div class="m3-detail-pane">${p ? this.detail(d, p) : this.empty(d)}</div>

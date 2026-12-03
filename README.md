@@ -131,7 +131,21 @@ as if the source were connected.
 ## What you get
 
 Tabs: **Overview**, **Personas**, **Journeys**, **Jobs to be done**, **Pains and needs**, **Trends**,
-**Assumptions**, **Organisations** (once company lookup is connected), **Connectors**, **Privacy**.
+**Marketing**, **Assumptions**, **Organisations** (once company lookup is connected). Connectors,
+Privacy, Goals, Page mapping, Tasks and Users live in the Setup area behind the settings button.
+
+- **One period for every number.** The period chip under each page headline picks the last 7, 30
+  or 90 days, this month, a past month or a custom range (default: the last 30 days). Every number
+  on the page is for that period and is compared with the same number of days right before it.
+  Each metric has one definition everywhere: the *key conversion rate* is the share of visitors
+  who reached a key conversion; *task success* is the share of (visitor, task) pairs where the
+  visitor succeeded at least once.
+- **Download and print.** Every insight page has a download menu: the tables behind the page as
+  CSV (semicolons for German spreadsheets) for the chosen period and persona, or a print view.
+- **Marketing**: channels, campaigns (`utm_campaign`), landing pages and referring sites with
+  visitors, the share that reached a goal in the same visit, single-page visits, pages per visit
+  and which personas they bring. Editors log campaigns and releases there; they are marked on
+  every trend chart.
 
 - **One persona focus for the whole app.** Pick a persona in the bar under the tabs and every tab
   shows that persona's data: KPIs, insights, journey map, jobs, pains, needs and trends.
@@ -140,10 +154,99 @@ Tabs: **Overview**, **Personas**, **Journeys**, **Jobs to be done**, **Pains and
   saw the page. An event is linked to a change only if splitting the series at the event gives a
   significant (two-proportion z-test, |z| >= 3) and large (1.5x) step.
 - **Journey map**: one column per stage with reach, activities, feeling, main problem, next step.
+- **Pains**: each pain shows the key conversions it likely costs (visitors with the pain who were on
+  the page, in the search or in the task converted less often than those without; affected ×
+  the difference, when both groups have at least k visitors: a correlation, not proof). Editors set
+  a status per pain (open, in progress, fixed, verified); it stays across periods and goes into the
+  CSV. **Why? See recordings** looks up Mouseflow recordings of that pain live (same page, and the
+  Mouseflow tag for click signals) and links to them in Mouseflow; nothing is stored.
+- **Pages**: every page with visitors, entries, exit rate, median time on page, the share who
+  struggled there (and how) and the share who reached a goal later in the visit. Chips narrow it to
+  a device, country, channel, or first or return visits, and the persona chip works as everywhere.
+  Pages and segment values under k visitors are left out.
 - **Jobs to be done**: job statements, opportunity scores, success drivers, drop-off pages.
+  Opportunity follows Ulwick: importance + max(importance − satisfaction, 0), where satisfaction
+  is 10 × task success and importance is the team's 1–10 rating per task (Setup › Tasks, or
+  `importance:` in `taxonomy.yaml`; unrated tasks count as 5). Traffic does not change the score.
+  An attempt that ends in another goal (for example a quote request while looking for a reagent)
+  is not counted as a drop-off.
 
 API: everything in the UI is JSON at `/api/analysis` and per section (`/api/personas`,
-`/api/assumptions`, `/api/connectors`, `/api/trends`, ...); OpenAPI docs at `/docs`.
+`/api/assumptions`, `/api/connectors`, `/api/trends`, `/api/marketing`, ...); OpenAPI docs at `/docs`.
+Add `?period=7d|30d|90d|month|month:2026-11` or `?from=2026-11-01&to=2026-11-30` for another
+period. CSV: `/api/export/<section>.csv?period=…&persona=…&sep=;`.
+
+## Alerts
+
+Setup › Alerts (admins): after the daily sync the app compares the last 7 days with the 7 days before
+and reports a new pain, a task whose success fell by at least N points (default 10, with 20+ visitors
+starting it), and pages with new or doubled 404s or errors. Each finding is sent once (not repeated
+within 7 days), by e-mail and/or to a Microsoft Teams channel, with cohort numbers only. "Check now"
+runs the rules on demand, "Send a test" checks the channels.
+
+| Variable | |
+|---|---|
+| `UXA_TEAMS_WEBHOOK` | In Teams: the channel's Workflows → "Post to a channel when a webhook request is received"; the address it shows |
+| `UXA_SMTP_HOST`, `UXA_SMTP_FROM` | Mail server and sender; `UXA_SMTP_PORT` (587, STARTTLS; 465 for SSL), `UXA_SMTP_USER`, `UXA_SMTP_PASSWORD` if needed |
+| `UXA_PUBLIC_URL` | The app's address for links in alerts (on Railway, `RAILWAY_PUBLIC_DOMAIN` is used by default) |
+
+Some hosts block outgoing mail ports on small plans; Teams works over HTTPS everywhere.
+
+## Linking Mouseflow with GA4
+
+Mouseflow recordings join their GA4 visit through the GA client id. Set it as the Mouseflow variable
+`ga_client_id` on the site: Setup › Connectors › Mouseflow › Link with Google Analytics has the code
+(a Google Tag Manager Custom HTML tag, fired with the same consent condition as Mouseflow) and shows,
+after each pull, how many recordings carried the id and how many were joined to a GA4 visit. Joining
+needs GA4 visits in the app (BigQuery export or an uploaded GA4 export).
+
+## Several sites
+
+One app can analyse several websites. Each site has its own data (a separate database,
+`uxa-<site>.sqlite`, next to the others), its own setup (connectors, goals, page mapping, tasks,
+personas) and its own audit log. The site name in the top bar switches between them; admins manage
+them in **Setup › Sites**.
+
+- **Where sites come from.** `config/sites/<id>/` ships with the app (Miltenyi Biotec, the default
+  site, set by `UXA_SITE`). Sites added in the app live in `<data folder>/sites/<id>/`, so on Railway
+  they sit on the same volume as the databases (`UXA_DATA_DIR` overrides the folder).
+- **Existing data stays where it is.** The default site keeps `uxa-miltenyi.sqlite`, and the accounts
+  stay in it too: they are shared by all sites. Nothing is migrated or copied.
+- **Live sources per site.** The Mouseflow e-mail and API key and the Google credentials are server
+  variables shared by all sites. Which Mouseflow website and which GA4 BigQuery dataset belong to a
+  site is set per site in Setup › Sites. The default site also takes `MOUSEFLOW_WEBSITE_ID` and
+  `GA4_BQ_DATASET` from the server, as before. Sites without demo data start empty until you upload an
+  export or a live source syncs.
+- **Access per site.** Under Setup › Users an account can be limited to some sites, with a role per
+  site (never more than its own role). It doesn't see the other sites at all. Admins always have
+  every site.
+- **API.** Every route works on the site the request is about: the `X-UXA-Site` header, the `site`
+  query parameter or the `uxa_site` cookie, in that order (default: the default site). A link with
+  `?site=<id>` opens that site and keeps it chosen.
+
+## Accounts and roles
+
+Sign-in is on as soon as there is one account. Three roles, each including the one before:
+
+- **Viewer** reads every insight.
+- **Editor** also changes goals, page mapping and tasks, logs campaigns and releases, and
+  accepts drafted personas.
+- **Admin** also manages connectors, uploads, privacy requests and the users (Setup › Users).
+
+Create the first admin with `UXA_ADMIN_EMAIL` and `UXA_ADMIN_PASSWORD` (checked at every start,
+so this account always gets in), or with `python -m uxa user add --email you@example.com --role admin`.
+Admins add everyone else in the app and pass on the first password themselves; people change it in
+the account menu. Passwords are stored as scrypt hashes; the session cookie is HttpOnly, SameSite=Lax
+and signed. Changing a password or turning an account off signs it out everywhere. After 5 wrong
+passwords for one address or one client, sign-in pauses for 15 minutes. Sign-ins, changes and
+downloads are written to the audit log with the account that did them.
+
+Accounts are stored in the app's database. If the database is rebuilt on every deploy (Railway
+without a volume), keep them in a variable instead: Setup › Users › **Copy accounts** copies all
+accounts (with scrypt hashes, never passwords) as one line; paste it as `UXA_USERS` in the host's
+variables and copy again after each change. At start the app adds the accounts from `UXA_USERS`
+that its database doesn't have. With a Railway volume attached, the database goes there
+automatically and nothing needs copying.
 
 ## GDPR by design
 
@@ -228,7 +331,11 @@ Never commit API keys.
 | `UXA_PSEUDONYM_ROTATION` | `quarterly` | `monthly` / `quarterly` / `yearly` / `none` |
 | `UXA_K_ANON` | `5` | Minimum cohort size for any reported cell |
 | `UXA_RETENTION_DAYS` | `395` | |
-| `UXA_ADMIN_TOKEN` | unset (open, dev only) | Bearer token for sync, DSAR and audit endpoints |
+| `UXA_ADMIN_TOKEN` | unset (open, dev only) | Bearer token for sync, DSAR and audit endpoints (acts as admin) |
+| `UXA_ADMIN_EMAIL`, `UXA_ADMIN_PASSWORD` | unset | First admin account; turns sign-in on |
+| `UXA_USERS` | unset | Accounts copied from Setup › Users, for hosts without a volume |
+| `UXA_SESSION_SECRET` | derived from the pseudonym secret | Key that signs the session cookie |
+| `UXA_SESSION_DAYS` | `7` | How long a sign-in lasts |
 | `UXA_DEMO` | `1` | Load synthetic data when the store is empty |
 | `UXA_TRUST_PROXY` | `0` | Read the client IP from `X-Forwarded-For`; enable only behind your own proxy |
 | `IPINFO_TOKEN` | unset | Company lookup (plan must include company data) |
@@ -346,12 +453,13 @@ Company lookup has no upload: it needs the IP address at the moment of the visit
 The repo includes `railway.json` (start command and health check) and a `Procfile`.
 
 1. In Railway: New Project → Deploy from GitHub repo → this repo (branch `main`).
-2. Under **Variables**, add `UXA_SITE_PASSWORD` with the password testers should use.
-   The browser then asks for a password; any username works. Without this variable the app is open.
+2. Under **Variables**, add `UXA_ADMIN_EMAIL` and `UXA_ADMIN_PASSWORD` for the first admin. Without a
+   volume, also add `UXA_USERS` once you have added accounts (Setup › Users › Copy accounts). (The older `UXA_SITE_PASSWORD`, one
+   shared password asked by the browser, still works and is skipped once accounts exist.)
 3. Under **Settings → Networking**, click **Generate Domain**.
 
 The first start builds the demo data (about 30 s). Don't set `UXA_ADMIN_TOKEN` together with the
 site password: both use the same login header. `/api/collect` and `/healthz` stay reachable without
 the password. Data lives in SQLite inside the container and is rebuilt on each deploy, so uploaded
-files are lost on redeploy. To keep them, add a Railway volume (for example at `/data`) and set
-`UXA_DB=/data/uxa.sqlite`.
+files are lost on redeploy. To keep them, add a Railway volume (for example at `/data`); the app
+then stores its database there automatically (or set `UXA_DB=/data/uxa.sqlite`).

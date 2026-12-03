@@ -51,11 +51,24 @@ STOPWORDS = set("""a an the and or of to in on for with how what is are can i my
 vs versus from by at be it this that your you me de der die das und mit für wie""".split())
 
 
+def task_success_rate(attempts) -> float | None:
+    """The one definition of task success used everywhere: of the (visitor, task) pairs where a
+    visitor started a task, the share where that visitor succeeded at least once. Counting a
+    visitor once per task keeps a person who retries five times from weighing five times."""
+    started = {(a.visitor_id, a.task_id) for a in attempts}
+    if not started:
+        return None
+    done = {(a.visitor_id, a.task_id) for a in attempts if a.success}
+    return round(len(done) / len(started), 4)
+
+
 def visitors(profiles: list[Profile]) -> int:
     return len(profiles)
 
 
 # ------------------------------------------------------------------ tasks & JTBD
+
+DEFAULT_IMPORTANCE = 5.0   # a task nobody has rated yet sits in the middle of the scale
 
 def task_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionLog | None = None,
                role: str | None = None) -> list[dict]:
@@ -77,9 +90,12 @@ def task_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionL
             continue
         succ_vis = {a.visitor_id for a in atts if a.success}
         success_rate = len(succ_vis) / len(vis)
-        importance = len(vis) / n_total
-        # Ulwick opportunity score on a 0-10 scale: importance + max(importance - satisfaction, 0)
-        imp10 = min(10.0, 10 * importance / max(0.0001, _max_importance(per_task, n_total)))
+        # Opportunity after Ulwick, on a 0-10 scale: importance + max(importance - satisfaction, 0).
+        # Importance is how much the job matters to the people who do it (the team's rating in
+        # Setup > Tasks, an assumption until a survey asks); satisfaction is the observed success.
+        # How many people try a job is deliberately not part of it: a rare job can matter a lot to the
+        # few who have it. Reach shows as the bubble size and as the number of visitors who fail.
+        imp10 = t.importance if t.importance is not None else DEFAULT_IMPORTANCE
         sat10 = 10 * success_rate
         failed = [a for a in atts if not a.success]
         exit_pages = k_anonymize(dict(Counter(a.exit_url for a in failed if a.exit_url)), k, "task_exit", log)
@@ -92,22 +108,21 @@ def task_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionL
         out.append({
             "id": t.id, "label": t.label,
             "visitors": len(vis), "share": round(len(vis) / n_total, 3), "attempts": len(atts),
-            "importance": round(imp10, 1), "satisfaction": round(sat10, 1),
+            "importance": round(imp10, 1), "importance_source": "team" if t.importance is not None else "default",
+            "satisfaction": round(sat10, 1),
+            "failing_visitors": len(vis) - len(succ_vis),
+            "other_goal_visitors": len({a.visitor_id for a in atts if a.other_goal} - succ_vis),
             "opportunity": round(imp10 + max(imp10 - sat10, 0), 1),
             "success_rate": round(success_rate, 3),
             "median_steps": med([a.steps for a in atts]),
             "median_seconds": med([a.seconds for a in atts]),
             "friction_per_attempt": round(mean(a.friction for a in atts), 2),
-            "top_exit_pages": [{"url": u, "visitors": n} for u, n in list(exit_pages.items())[:5]],
+            "top_exit_pages": [{"url": u, "visitors": n, "name": _exit_name(u, tax)} for u, n in list(exit_pages.items())[:5]],
             "success_drivers": [{"topic": tp, "lift": round(l, 2)} for tp, l in drivers[:4] if l > 0.05],
-            "job": jtbd_statement(t.job, tax.situation(situation_channel, role)),
+            "job": jtbd_statement(t.job, t.job.get("situation") or tax.situation(situation_channel, role)),
             "job_dimension": t.job.get("dimension", "functional"),
         })
     return sorted(out, key=lambda x: -x["opportunity"])
-
-
-def _max_importance(per_task: dict, n_total: int) -> float:
-    return max((len({a.visitor_id for a in v}) / n_total for v in per_task.values()), default=1)
 
 
 def jtbd_statement(job: dict[str, str], situation: str) -> dict[str, str]:
@@ -122,34 +137,72 @@ def jtbd_statement(job: dict[str, str], situation: str) -> dict[str, str]:
 
 # ------------------------------------------------------------------ pains
 
+def pain_id(sig: str, where: str) -> str:
+    """A short, stable id for a (signal, where) pair, so a status set in the app sticks to it."""
+    import hashlib
+    return sig + "-" + hashlib.sha1(where.encode()).hexdigest()[:10]
+
+
 def pain_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionLog | None = None,
                limit: int = 15) -> list[dict]:
-    """Rank (signal, page) pairs by share of affected visitors x signal weight."""
+    """Rank (signal, page) pairs by share of affected visitors x signal weight.
+
+    Each pain also gets an estimate of the conversions it costs: of the visitors who were exposed
+    (saw the page, ran the search, started the task), those with the pain reached a key conversion
+    less often than those without. lost = affected x (rate without - rate with), when both groups
+    have at least k visitors. It is a correlation, not proof that fixing it wins them back."""
     affected: dict[tuple[str, str], set] = defaultdict(set)
     count: Counter = Counter()
     rules: dict[tuple[str, str], str] = {}
     measured: set = set()
+    paths: dict[tuple[str, str], str] = {}
+    exposed_page: dict[str, set] = defaultdict(set)      # page key -> visitors who saw it
+    exposed_task: dict[str, set] = defaultdict(set)      # task label -> visitors who started it
+    converted = {p.visitor_id for p in profiles if p.converted}
     for p in profiles:
         for s in p.sessions:
             for e in s.events:
+                if e.type == "pageview":
+                    exposed_page[_page_key(e.url, tax)].add(p.visitor_id)
                 key = pain_key(e, tax)
                 if key:
                     affected[key].add(p.visitor_id)
                     count[key] += 1
+                    if not key[1].startswith("search: "):
+                        paths.setdefault(key, tax.normalize(e.url))
                     if e.props.get("derived"):
                         rules[key] = e.props.get("rule", "")
                     else:
                         measured.add(key)
         for a in p.tasks:
+            exposed_task[_task_label(a.task_id, tax)].add(p.visitor_id)
             if not a.success and a.exit_url:
                 key = ("task_fail", f"{_task_label(a.task_id, tax)} → left at {_page_key(a.exit_url, tax)}")
                 affected[key].add(p.visitor_id)
                 count[key] += 1
+                paths.setdefault(key, tax.normalize(a.exit_url))
     searchers: dict[str, set] = defaultdict(set)
     for p in profiles:
         for q, _ in p.searches:
             searchers[f"search: “{q}”"].add(p.visitor_id)
     n = len(profiles) or 1
+
+    def impact(sig: str, where: str, vis: set) -> dict | None:
+        if where.startswith("search: "):
+            exposed = searchers.get(where, set()) | vis
+        elif sig == "task_fail":
+            exposed = exposed_task.get(where.split(" → ")[0], set()) | vis
+        else:
+            exposed = exposed_page.get(where, set()) | vis
+        rest = exposed - vis
+        if len(vis) < k or len(rest) < k:
+            return None
+        with_rate = len(vis & converted) / len(vis)
+        without_rate = len(rest & converted) / len(rest)
+        lost = len(vis) * max(0.0, without_rate - with_rate)
+        return {"exposed": len(exposed), "rate_with": round(with_rate, 3), "rate_without": round(without_rate, 3),
+                "lost_conversions": round(lost) if lost >= 1 else 0}
+
     rows = []
     for (sig, where), vis in affected.items():
         if sig in ("search_refine", "search_exit") and len(vis) / max(1, len(searchers.get(where, ()))) < 0.5:
@@ -160,10 +213,13 @@ def pain_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionL
             continue
         share = len(vis) / n
         rows.append({
+            "id": pain_id(sig, where),
             "signal": sig, "signal_label": FRICTION_LABELS[sig], "where": where,
+            "path": paths.get((sig, where)),
             "visitors": len(vis), "share": round(share, 3), "events": count[(sig, where)],
             "severity": round(100 * share * FRICTION_WEIGHT[sig], 1),
-            "statement": pain_statement(sig, where),
+            "statement": pain_statement(sig, where, tax),
+            "impact": impact(sig, where, vis),
             # how we know: measured by a tool, or derived from GA4 behaviour by a rule
             "basis": "measured" if (sig, where) in measured else "derived",
             "source": NEEDS_SOURCE.get(sig, "ga4"),
@@ -187,11 +243,25 @@ def _page_key(url: str, tax: Taxonomy) -> str:
     return f"{path} ({r.topic})" if r else path
 
 
+def _exit_name(url: str, tax: Taxonomy) -> str:
+    """An exit page in words; the k-anonymity bucket keeps its own label."""
+    if not url or not url.startswith("/") and "://" not in url:
+        return url
+    return tax.page_name(tax.normalize(url))
+
+
 def _task_label(task_id: str, tax: Taxonomy) -> str:
     return next((t.label for t in tax.tasks if t.id == task_id), task_id)
 
 
-def pain_statement(sig: str, where: str) -> str:
+def pain_statement(sig: str, where: str, tax: Taxonomy | None = None) -> str:
+    """The pain in one sentence. With the taxonomy, pages are named in words instead of addresses."""
+    if tax is not None:
+        if sig == "task_fail":
+            task, _, page = where.partition(" → left at ")
+            where = f"{task} → left at {tax.where_label(page)}"
+        else:
+            where = tax.where_label(where)
     return {
         "rage_click": f"Something on {where} doesn't respond the way people expect, so they click repeatedly.",
         "dead_click": f"People on {where} expect elements to be clickable that aren't.",
@@ -212,7 +282,7 @@ def pain_statement(sig: str, where: str) -> str:
 # ------------------------------------------------------------------ needs
 
 def need_stats(profiles: list[Profile], k: int, log: SuppressionLog | None = None,
-               min_coverage: float = DECLARED_MIN_COVERAGE) -> dict:
+               min_coverage: float = DECLARED_MIN_COVERAGE, tax: Taxonomy | None = None) -> dict:
     need_vis: dict[str, set] = defaultdict(set)
     term_vis: dict[str, set] = defaultdict(set)
     gap_vis: dict[str, set] = defaultdict(set)
@@ -240,13 +310,24 @@ def need_stats(profiles: list[Profile], k: int, log: SuppressionLog | None = Non
         safe.pop("", None)
         return [{key: kk, "visitors": vv, "share": round(vv / n, 3)} for kk, vv in safe.items()]
 
+    # A single word that almost only appears inside one longer phrase ("cd4" in "cd4 microbeads") is the
+    # same search counted twice: keep the phrase.
+    terms = sorted(table(term_vis, "search_term", "term"), key=lambda r: -r["visitors"])
+    phrases = [r for r in terms if " " in r["term"]]
+    terms = [r for r in terms if " " in r["term"] or not any(
+        r["term"] in ph["term"].split() and ph["visitors"] >= 0.8 * r["visitors"] for ph in phrases)]
+    say = tax.display_words if tax is not None else (lambda x: x)
+    for r in terms:
+        r["label"] = say(r["term"])
+    gaps = table(zero_vis, "content_gap", "query")[:10] if zero_vis else _search_gaps(gap_vis, searched_vis, k, n, log)
+    for r in gaps:
+        r["label"] = say(r["query"])
     return {
         "content_needs": table(need_vis, "need")[:12],
-        "search_terms": table(term_vis, "search_term", "term")[:15],
+        "search_terms": terms[:15],
         # with a result count (site search tracking) we know a search found nothing; with plain
         # GA4 we only see people rewording the search or leaving after it
-        "content_gaps": table(zero_vis, "content_gap", "query")[:10] if zero_vis
-        else _search_gaps(gap_vis, searched_vis, k, n, log),
+        "content_gaps": sorted(gaps, key=lambda r: -r["visitors"]),
         "content_gaps_basis": "measured" if zero_vis else "derived",
         "declared_goals": table(goal_vis, "declared_goal")[:10]
         if len({v for vs in goal_vis.values() for v in vs}) >= min_coverage * n else [],
@@ -359,7 +440,7 @@ def metric_stats(profiles: list[Profile], k: int, min_coverage: float = DECLARED
         "sessions": sess,
         "conversion_rate": round(sum(p.converted for p in profiles) / n, 3),
         "avg_intent": round(mean(p.intent for p in profiles), 1) if profiles else 0,
-        "task_success_rate": round(sum(a.success for a in atts) / len(atts), 3) if atts else None,
+        "task_success_rate": task_success_rate(atts),
         "friction_per_session": round(sum(sum(p.friction.values()) for p in profiles) / sess, 2),
         "pages_per_session": round(sum(p.pageviews for p in profiles) / sess, 1),
         "nps": None, "csat": None,
@@ -509,7 +590,7 @@ def journey_map(profiles: list[Profile], tax: Taxonomy, k: int, log: Suppression
             "emotion": max(0.5, emotion_score(ratio, fs["band"])) if share < fs["floor"] else emotion_score(ratio, fs["band"]),
             "median_seconds_per_page": round(sorted(dwell[st])[len(dwell[st]) // 2]) if dwell[st] else None,
             "pain": {"signal": pains[0][0], "signal_label": FRICTION_LABELS[pains[0][0]], "where": pains[0][1],
-                     "visitors": pains[0][2], "statement": pain_statement(pains[0][0], pains[0][1])} if pains else None,
+                     "visitors": pains[0][2], "statement": pain_statement(pains[0][0], pains[0][1], tax)} if pains else None,
             "next": [{"to": b, "visitors": c, "share": round(c / nxt_total, 3)} for b, c in nxt[:3]],
             "converted_later": round(len(converted_after[st]) / len(vis), 3),
         })

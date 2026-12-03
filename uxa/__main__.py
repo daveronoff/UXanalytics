@@ -1,4 +1,4 @@
-"""CLI:  python -m uxa [--site miltenyi] serve | sync --source demo|file --path x.jsonl | analyze | ropa"""
+"""CLI:  python -m uxa [--site miltenyi] serve | sync --source demo|file --path x.jsonl | analyze | ropa | user add|list"""
 from __future__ import annotations
 
 import argparse
@@ -24,6 +24,11 @@ def main() -> None:
     y.add_argument("--days", type=int, default=90)
     sub.add_parser("analyze")
     sub.add_parser("ropa")
+    u = sub.add_parser("user", help="accounts for signing in (the first one turns sign-in on)")
+    u.add_argument("action", choices=["add", "list"])
+    u.add_argument("--email")
+    u.add_argument("--name", default="")
+    u.add_argument("--role", choices=["viewer", "editor", "admin"], default="admin")
     args = ap.parse_args()
     if args.site:
         import os
@@ -37,6 +42,21 @@ def main() -> None:
 
     from .engine import Engine
     eng = Engine()
+    if args.cmd == "user":
+        from getpass import getpass
+        from .auth import Accounts, AuthError, public, session_secret
+        acc = Accounts(eng.store, session_secret(eng.settings.secret))
+        if args.action == "list":
+            print(json.dumps([public(x) for x in acc.all()], indent=2))
+            return
+        email = args.email or input("E-mail address: ")
+        pw = getpass("Password (at least 10 characters): ")
+        try:
+            made = acc.create(email, args.name, args.role, pw)
+        except AuthError as e:
+            raise SystemExit(str(e))
+        print(f"Added {made['email']} as {made['role']}. Sign-in is now on for this database ({eng.settings.db_path}).")
+        return
     if args.cmd == "sync":
         import os
         if args.source == "demo":

@@ -6,6 +6,14 @@ let DATA = null;
 let scope = "all";          // "all" or a persona id; applies to every tab
 let currentTab = "overview";
 let currentItem = "";       // an item inside the section, e.g. the task on /jobs/procurement_order
+let period = "";           // the reporting period: "" (last 30 days), "7d", "90d", "month", "month:2026-11" or "<from>_<to>"
+
+/** The API query for a period token (see the period chooser). */
+function periodQuery(p = period) {
+  if (!p) return "";
+  const m = p.match(/^(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})$/);
+  return m ? `from=${m[1]}&to=${m[2]}` : `period=${encodeURIComponent(p)}`;
+}
 
 // ---------------------------------------------------------------- helpers
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -46,10 +54,12 @@ function S() {
   const p = persona(scope);
   if (!p) { scope = "all"; return DATA; }
   return { ...DATA, metrics: p.metrics, who: p.who, tasks: p.tasks, pains: p.pains, needs: p.needs,
-    journeys: p.journey, journey_map: p.journey_map, trends: p.trends, insights: p.insights, _persona: p };
+    journeys: p.journey, journey_map: p.journey_map, trends: p.trends, insights: p.insights, marketing: p.marketing, _persona: p };
 }
 // Tabs whose content doesn't change with the persona: the scope bar is hidden there.
-const UNSCOPED_TABS = new Set(["orgs", "connectors", "privacy", "goals", "page-mapping", "tasks-setup"]);
+// Setup sections only the roles that may change them can open (the server checks every change too).
+const TAB_ROLE = { sites: "admin", connectors: "admin", privacy: "admin", users: "admin", alerts: "admin", tracker: "admin", goals: "editor", "page-mapping": "editor", "tasks-setup": "editor" };
+const UNSCOPED_TABS = new Set(["orgs", "connectors", "privacy", "goals", "page-mapping", "tasks-setup", "users", "alerts", "releases", "tracker"]);
 const scoped = () => !UNSCOPED_TABS.has(currentTab);
 function scopeName() { const p = scope !== "all" && persona(scope); return p ? `${p.alias}, ${p.title}` : "All visitors"; }
 
@@ -247,18 +257,18 @@ function whoCards(d, p) {
   const roleNote = "Inferred from which pages people read and where they come from.";
   const demo = p ? p.demographics_estimate : null;
   return `<div class="grid g3">
-    <section class="card">${cardHead("id-card", "Job role", "", ev(p ? p.claims.identity : { basis: "assumption", confidence: "medium", why: roleNote, validate: "Ask in an optional survey or compare with CRM job titles.", improve_with: ["survey", "crm"] }))}
-      ${dist(d.who.role, "Share of visitors", { icon: (r) => roleIcon(r.label), color: col })}</section>
-    <section class="card">${cardHead("users", "Role in the purchase", "", ev(p ? p.claims.buying_role : { basis: "assumption", confidence: "low", why: "Deciding, gatekeeping or using is inferred from the content mix.", improve_with: ["crm"] }))}
-      ${dist(d.who.buying_role, "Share of visitors", { color: col, icon: (r) => ({ "decision maker": "award", gatekeeper: "shield-check", "end user": "user", influencer: "message-circle-question" }[r.label] || "user") })}</section>
+    <section class="card">${cardHead("id-card", "Job role")}
+      ${dist(d.who.role, "Share of visitors", { icon: (r) => roleIcon(r.label), color: col, claim: p ? p.claims.identity : { basis: "assumption", confidence: "medium", why: roleNote, validate: "Ask in an optional survey or compare with CRM job titles.", improve_with: ["survey", "crm"] } })}</section>
+    <section class="card">${cardHead("users", "Role in the purchase")}
+      ${dist(d.who.buying_role, "Share of visitors", { claim: p ? p.claims.buying_role : { basis: "assumption", confidence: "low", why: "Deciding, gatekeeping or using is inferred from the content mix.", improve_with: ["crm"] }, color: col, icon: (r) => ({ "decision maker": "award", gatekeeper: "shield-check", "end user": "user", influencer: "message-circle-question" }[r.label] || "user") })}</section>
     <section class="card">${cardHead("share-2", "How they arrive")}${dist(d.who.channel, "First-touch channel", { icon: (r) => CHANNEL_ICON[r.label] || "link", color: col })}</section>
     <section class="card">${cardHead("monitor", "Device and timing")}${dist(d.who.device, "Primary device", { icon: (r) => DEVICE_ICON[r.label] || "monitor", color: col })}
       <div style="margin-top:14px">${dist(d.who.work_context, "When they visit", { icon: () => "calendar", color: col })}</div></section>
-    ${p && demo ? `<section class="card">${cardHead("users", "Age and gender", "", ev(demo.claim))}
-        ${demo.age ? `<div><h3>Age</h3>${bars(demo.age, { value: "share", fmt: (v) => pct(v), max: 1, color: col })}</div>` : ""}
+    ${p && demo ? `<section class="card">${cardHead("users", "Age and gender")}
+        ${demo.age ? `<div><h3>Age ${ev(demo.claim)}</h3>${bars(demo.age, { value: "share", fmt: (v) => pct(v), max: 1, color: col })}</div>` : ""}
         ${demo.gender ? `<div style="margin-top:14px"><h3>Gender</h3>${bars(demo.gender, { value: "share", fmt: (v) => pct(v), max: 1, color: col })}</div>` : ""}</section>`
-      : !p && d.who.gender && d.who.gender.basis === "google" ? `<section class="card">${cardHead("users", "Age and gender", "", ev({ basis: "google", confidence: "medium", why: "From Google Signals: only users signed in to Google with personalised ads enabled, modelled and thresholded by Google." }))}
-        ${dist(d.who.age_band, "Age")}<div style="margin-top:14px">${dist(d.who.gender, "Gender")}</div></section>` : ""}
+      : !p && d.who.gender && d.who.gender.basis === "google" ? `<section class="card">${cardHead("users", "Age and gender")}
+        ${dist(d.who.age_band, "Age", { claim: { basis: "google", confidence: "medium", why: "From Google Signals: only users signed in to Google with personalised ads enabled, modelled and thresholded by Google." } })}<div style="margin-top:14px">${dist(d.who.gender, "Gender")}</div></section>` : ""}
     ${d.available.organizations && d.who.industry && d.who.industry.values.length ? `<section class="card">${cardHead("building-2", "Organisations")}${dist(d.who.industry, "Industry", { icon: () => "building-2", color: col, limit: 5, noun: "industries" })}</section>` : ""}
     <section class="card">${cardHead("globe", "Where they are")}${dist(d.who.country, "Country", { icon: () => "globe", color: col, limit: 5, noun: "countries" })}</section>
   </div>`;
@@ -528,7 +538,10 @@ let drawnTab = null;   // the section on screen, to tell a change of section fro
 function render(tab = currentTab) {
   currentTab = tab;
   if (!window.uxaViews) return;
-  if (!window.uxaViews[tab] || (tab === "orgs" && !DATA.available.organizations)) tab = "overview";
+  // a section that doesn't exist here, or that this account's role can't open: say so, then show the Overview
+  const why = !window.uxaViews[tab] ? "" : tab === "orgs" && !DATA.available.organizations ? "There are no organisations in this data yet, so the Overview is shown instead."
+    : TAB_ROLE[tab] && !window.uxa.can(TAB_ROLE[tab]) ? `Only ${TAB_ROLE[tab]}s can open that page, so the Overview is shown instead.` : null;
+  if (why !== null) { if (why) setTimeout(() => window.uxaUI?.snackbar(why), 300); tab = "overview"; }
   currentTab = tab;
   renderShell();
   const el = document.createElement(window.uxaViews[tab]); el.data = S(); el.scope = scope; el.item = currentItem;
@@ -559,9 +572,21 @@ function busy(text) {
 }
 
 async function load() {
-  const r = await fetch("/api/analysis");
-  if (!r.ok) throw new Error(`The server answered ${r.status}`);
+  const q = periodQuery();
+  // A busy server or a dropped connection gets two quiet retries before anyone sees an error.
+  let r, m;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      [r, m] = await Promise.all([fetch(`/api/analysis${q ? `?${q}` : ""}`), fetch("/api/auth/me")]);
+      if (r.status < 500 || attempt >= 2) break;
+    } catch (err) { if (attempt >= 2) throw new Error("The app can't reach its server. Check your connection and try again"); }
+    await new Promise((ok) => setTimeout(ok, 600 * (attempt + 1)));
+  }
+  if (r.status === 401) { location.assign(`/login?next=${encodeURIComponent(location.pathname + location.search)}`); return new Promise(() => {}); }
+  if (!r.ok) throw new Error(r.status === 400 ? (await r.json().catch(() => ({}))).detail || "That period isn't available"
+    : "The server couldn't calculate the numbers just now. Try again in a moment; if it keeps happening, tell your admin");
   DATA = await r.json();
+  DATA.me = m.ok ? await m.json() : { enabled: false, user: { role: "viewer" } };
   const mf = (DATA.connectors || []).find((x) => x.id === "mouseflow");
   if (mf && mf.live && mf.live.running && !mfPolling) setTimeout(() => watchMouseflow(mf.live), 0);   // e.g. after a reload
   window.dispatchEvent(new CustomEvent("uxa:data", { detail: DATA }));
@@ -607,7 +632,7 @@ async function uploadExport(id, file, input) {
   try {
     const r = await fetch(`/api/connectors/${encodeURIComponent(id)}/upload?filename=${encodeURIComponent(file.name)}`,
       { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: file });
-    if (!r.ok) { let msg = `The server answered ${r.status}`; try { msg = (await r.json()).detail || msg; } catch (_) { /* not JSON */ } throw new Error(msg); }
+    if (!r.ok) { let msg = `Something went wrong on the server (${r.status}). Try again`; try { msg = (await r.json()).detail || msg; } catch (_) { /* not JSON */ } throw new Error(msg); }
     await load();
     render("connectors");
     afterRender(() => { const card = document.getElementById(`conn-${id}`); if (card) { card.scrollIntoView({ block: "center" }); card.classList.add("fresh"); } });
@@ -699,8 +724,21 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") $tip.hidde
 // Bridge for the app shell: it navigates through here and learns about every render from "uxa:render".
 window.uxa = {
   data: () => DATA,
-  state: () => ({ tab: currentTab, scope, item: currentItem }),
-  navigate(tab, id = scope, item = "") { scope = resolvePersona(id); currentItem = item || ""; render(tab); },
+  /** the signed-in account ({enabled, user: {name, email, role}}); without accounts the app is open */
+  me: () => (DATA && DATA.me) || { enabled: false, user: { role: "admin" } },
+  can: (role) => { const r = ((DATA && DATA.me && DATA.me.user) || { role: "admin" }).role; const rank = { viewer: 0, editor: 1, admin: 2 }; return (rank[r] ?? 0) >= rank[role]; },
+  state: () => ({ tab: currentTab, scope, item: currentItem, period }),
+  periodQuery: () => periodQuery(),
+  async navigate(tab, id = scope, item = "", p = period) {
+    if ((p || "") !== period) {
+      const before = period;
+      period = p || "";
+      busy("Calculating the numbers for this period");
+      try { await load(); } catch (err) { period = before; ui.snackbar(`Could not load that period: ${err.message}`); }
+      finally { busy(null); }
+    }
+    scope = resolvePersona(id); currentItem = item || ""; render(tab);
+  },
   slug: (id) => { const p = persona(id); return p ? personaSlug(p) : id; },
   scoped: (tab) => !UNSCOPED_TABS.has(tab),
   avatar: (p, size) => avatar(p, size),
@@ -718,7 +756,15 @@ window.uxa = {
   currentTab = tab || "overview";
   scope = (tab === "personas" && item) || new URLSearchParams(location.search).get("persona") || "all";
   currentItem = tab !== "personas" ? item : "";
+  period = new URLSearchParams(location.search).get("period") || "";
 }
-load().then(() => render(currentTab)).catch((err) => {
-  $app.innerHTML = `<p class="warnbox"><strong>Could not load the analysis.</strong> ${esc(err.message)}. Check the terminal where the server runs.</p>`;
-});
+function start() {
+  load().then(() => render(currentTab)).catch((err) => {
+    $app.innerHTML = `<div class="warnbox" role="alert"><p><strong>The analysis didn't load.</strong> ${esc(err.message)}.</p>
+      <p><button type="button" class="btn" id="retry-load">Try again</button></p></div>`;
+    document.getElementById("retry-load")?.addEventListener("click", () => {
+      $app.innerHTML = `<p class="muted">Loading the analysis…</p>`; start();
+    });
+  });
+}
+start();

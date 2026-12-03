@@ -18,6 +18,22 @@ const SECTIONS: [string, string, string][] = [
   ["planned", "Planned", "Described, not implemented yet"],
 ];
 
+/** sets Google Analytics' client id as a Mouseflow variable, so recordings join their GA4 visit */
+const GA_SNIPPET = `<script>
+(function () {
+  var tries = 0;
+  (function setGaClientId() {
+    var m = document.cookie.match(/(?:^|; )_ga=([^;]+)/);
+    if (m) {
+      window._mfq = window._mfq || [];
+      window._mfq.push(["setVariable", "ga_client_id", decodeURIComponent(m[1])]);
+    } else if (tries++ < 20) {
+      setTimeout(setGaClientId, 500);   // GA may set the cookie a moment later
+    }
+  })();
+})();
+</script>`;
+
 /** a button that opens the file input next to it */
 const pick = (e: Event) => ((e.currentTarget as HTMLElement).parentElement!.querySelector("input[type=file]") as HTMLInputElement).click();
 
@@ -29,7 +45,11 @@ export class UxaConnectors extends LightView {
     const connected = cs.filter((c) => c.status === "connected").length;
     return html`
       ${pageHeader("Connectors", `${connected} of ${cs.length} connected. Google Analytics is the base; each further source makes specific assumptions more certain.`)}
-      ${own ? html`<section class="m3-card m3-banner tonal">${icon("database")}<p><strong>You're looking at your uploaded data.</strong>
+      ${d.has_demo === false ? html`<section class="m3-card m3-banner tonal">${icon("database")}<p>${d.metrics?.visitors
+          ? html`<strong>You're looking at this site's own data.</strong> Upload more files below, or set up a live source under Setup › Sites.`
+          : html`<strong>This site has no data yet.</strong> Upload an export from Google Analytics or Mouseflow below, or set up a live source
+            under Setup › Sites. The first day with data fills every page.`}</p></section>`
+      : own ? html`<section class="m3-card m3-banner tonal">${icon("database")}<p><strong>You're looking at your uploaded data.</strong>
           The demo data is switched off. Upload more files below, or go back to the demo data, which removes everything you uploaded.</p>
           <md-text-button data-reset-demo>Back to demo data</md-text-button></section>`
         : html`<section class="m3-card m3-banner">${icon("info")}<p>You're looking at demo data. Connectors that are implemented can be tried with demo data first:
@@ -77,7 +97,7 @@ export class UxaConnectors extends LightView {
 
   private card(c: Data, own: boolean) {
     const H = h(), uploads: Data[] = c.uploads || [], last = uploads[0];
-    const demo = c.demo_source && !c.required && !own && !uploads.length;
+    const demo = c.demo_source && !c.required && !own && !uploads.length && this.data?.has_demo !== false;
     const upload = c.export ? html`<span class="m3-file">
         ${uploads.length ? html`<md-outlined-button @click=${pick}><span slot="icon">${icon("upload")}</span>Upload another file</md-outlined-button>`
           : html`<md-filled-button @click=${pick}><span slot="icon">${icon("upload")}</span>Upload export</md-filled-button>`}
@@ -119,7 +139,8 @@ export class UxaConnectors extends LightView {
     const H = h(), last = lv.last;
     if (!lv.configured) return html`<section class="m3-live">
       <div class="m3-live-head"><h4 class="m3-live-title">Live API</h4><span class="m3-status">${icon("circle", "sm")}Not set up</span></div>
-      <p class="m3-supporting">Add the Mouseflow credentials on the server to pull recordings every night. See Setup and privacy below.</p></section>`;
+      <p class="m3-supporting">Add the Mouseflow credentials on the server to pull recordings every night. See Setup and privacy below.</p>
+      ${this.gaLink(null)}</section>`;
     const failed = !lv.running && last && !last.ok;
     const state = lv.running ? html`<span class="m3-status available">${icon("cloud-sync", "sm")}Pulling…</span>`
       : failed ? html`<span class="m3-status error">${icon("circle-alert", "sm")}Needs attention</span>`
@@ -135,6 +156,7 @@ export class UxaConnectors extends LightView {
         <div><dt>API calls this month</dt><dd>${H.num(lv.calls_this_month)} <span class="m3-hint">of ${H.num(lv.monthly_quota)}</span>
           <div class="m3-progress thin" role="progressbar" aria-label="API calls used this month" aria-valuenow=${Math.round(used)} aria-valuemin="0" aria-valuemax="100"><span style="width:${used}%"></span></div></dd></div>
       </dl>
+      ${this.gaLink(last)}
       ${lv.running ? this.pulling(lv.progress) : nothing}
       ${failed ? html`<div class="m3-live-error">${icon("circle-alert", "sm")}<div><p>${last.error}</p>
         ${last.detail ? html`<details class="m3-live-detail"><summary>Details</summary><pre>${last.detail}</pre></details>` : nothing}</div></div>` : nothing}
@@ -142,6 +164,36 @@ export class UxaConnectors extends LightView {
         <md-outlined-button data-mf-test>Test connection</md-outlined-button>
         <md-filled-tonal-button data-mf-sync ?disabled=${lv.running}><span slot="icon">${icon("cloud-sync", "", false)}</span>Pull now</md-filled-tonal-button>
       </div></section>`;
+  }
+
+  /** Linking Mouseflow recordings to GA4 visits: how many recordings of the last pull carry the GA client
+   *  id, how many found their GA4 visit, and the snippet that sets the Mouseflow variable on the site. */
+  private gaLink(last: Data) {
+    const H = h();
+    const n = last?.ok ? last.recordings || 0 : 0, withId = last?.with_ga_client_id || 0, joined = last?.joined_to_ga4_visits || 0;
+    const state = !n ? "unknown" : withId === 0 ? "missing" : joined === 0 ? "nomatch" : "ok";
+    return html`<div class="m3-ga-link">
+      <div class="m3-live-head"><h4 class="m3-live-title">Link with Google Analytics</h4>
+        ${state === "ok" ? html`<span class="m3-status connected">${icon("circle-check", "sm")}Linked</span>`
+          : state === "unknown" ? html`<span class="m3-status">${icon("circle", "sm")}Shows after the next pull</span>`
+          : html`<span class="m3-status error">${icon("circle-alert", "sm")}Not linked yet</span>`}</div>
+      <p class="m3-supporting">${n ? html`In the last pull, <strong>${H.num(withId)} of ${H.num(n)}</strong> recordings carried the GA client id
+          and <strong>${H.num(joined)}</strong> were joined to their Google Analytics visit.` : nothing}
+        ${state === "nomatch" ? " The ids arrive, but no matching Google Analytics visit is in the app yet: connect the GA4 BigQuery export or upload a GA4 export." : ""}
+        Linked, a recording's rage clicks and errors count for the same visit, persona and task as its Google Analytics data, instead of as a separate visit.</p>
+      ${state === "ok" ? nothing : html`<details class="m3-expand"><summary>${icon("code", "sm")}<span>How to link them</span>${icon("arrow-drop-down", "m3-chevron")}</summary>
+        <ol class="m3-bullets">
+          <li>In Google Tag Manager, add a tag of type <strong>Custom HTML</strong> with the code below, fired on <strong>All Pages</strong>
+            with the same consent condition as Mouseflow. Or paste it into the site template after the Mouseflow script.</li>
+          <li>It reads Google Analytics' <code>_ga</code> cookie and sets it as the Mouseflow variable <code>ga_client_id</code>.</li>
+          <li>New recordings carry it from then on. After the next pull, this box shows how many were linked.</li>
+        </ol>
+        <pre class="m3-code">${GA_SNIPPET}</pre>
+        <div class="m3-actions"><md-outlined-button @click=${() => navigator.clipboard.writeText(GA_SNIPPET).then(() => window.uxaUI?.snackbar("Code copied"))}>
+          <span slot="icon">${icon("content-copy")}</span>Copy the code</md-outlined-button></div>
+        <p class="m3-note">The client id is a random number Google Analytics stores in the browser, not a name or e-mail address. The app turns it into the same
+          keyed pseudonym as the visit and never stores it as it is.</p></details>`}
+    </div>`;
   }
 
   /** determinate progress while a pull runs: days fetched, then the analysis step */

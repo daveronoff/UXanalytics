@@ -2,6 +2,8 @@
 off, and which personas do it. Everything is counted in visitors and cells under k are hidden."""
 from __future__ import annotations
 
+import re
+
 from collections import Counter, defaultdict
 from statistics import mean
 from typing import Iterable, Optional
@@ -14,20 +16,50 @@ MAX_PAGES = 12
 MAX_PATHS = 5
 
 
-def describe(t: TaskDef) -> dict:
+def pattern_words(rx: str, tax: Optional[Taxonomy] = None) -> str:
+    """A page pattern in words, for people who don't read regular expressions:
+    "^/support/ordering/(eprocurement|...)" -> 'a page under “Ordering” (ordering and webshop help)'."""
+    if not tax:
+        return f"a page matching {rx}"
+    simple = re.sub(r"\(\?[!=<][^)]*\)", "", rx)                 # look-aheads say what is excluded
+    simple = re.sub(r"\([^()]*\)\?", "", simple)                   # optional parts
+    simple = re.sub(r"\(([^()|]*)\|[^()]*\)", r"\1", simple)       # first of several alternatives
+    lit = re.match(r"\^?((?:[^()\[\]|?*+.$\\{}]|\\.)*)", simple).group(1).replace("\\", "")
+    if not lit.startswith("/"):
+        bits = [re.sub(r"[^a-z0-9]+", " ", b.lower()).strip() for b in re.split(r"\|", re.sub(r"\[[^\]]*\][*+]?", "", rx))]
+        bits = [b for b in dict.fromkeys(bits) if b][:3]
+        return ("a page with " + " or ".join(f"“{b}”" for b in bits) + " in its address") if bits else f"a page matching {rx}"
+    whole = "|" not in rx and simple.rstrip("$") in ("^" + lit, lit)    # one address, nothing after it
+    exact = whole and rx.endswith("$") and not lit.endswith("/")
+    prefix = whole and not rx.endswith("$") and not lit.endswith("/")      # "^/shop/cart" also covers /shop/cart/edit
+    base = lit.rstrip("/")
+    if not base:
+        return "any page"
+    r = tax.page(base) or tax.page(lit)
+    topic = f" ({r.topic})" if r else ""
+    name = tax.page_name(base)
+    if exact:
+        return f"the page “{name}”{topic}"
+    if prefix:
+        return f"the page “{name}”{topic} or one under it"
+    return f"a page under “{name}”{topic}"
+
+
+def describe(t: TaskDef, tax: Optional[Taxonomy] = None) -> dict:
     """The task's rules, in words and as the raw patterns."""
     success = [f"the goal “{g}”" for g in t.success_goals]
     success += [f"the event “{e.split(':', 1)[-1]}”" if e.startswith("conversion:") else f"a “{e}” event" for e in t.success_events]
-    success += [f"a page matching {p.pattern}" for p in t.success_pages]
+    success += [pattern_words(p.pattern, tax) for p in t.success_pages]
     return {
         "start": [p.pattern for p in t.start],
         "success_goals": list(t.success_goals),
         "success_events": list(t.success_events),
         "success_pages": [p.pattern for p in t.success_pages],
-        "steps": [{"label": st.label, "pattern": st.pattern.pattern} for st in t.steps],
+        "steps": [{"label": st.label, "pattern": st.pattern.pattern, "words": pattern_words(st.pattern.pattern, tax)} for st in t.steps],
+        "start_words": [pattern_words(p.pattern, tax) for p in t.start],
         "source": t.source,
         "text": {
-            "start": "A visit starts the task on its first page matching " + " or ".join(p.pattern for p in t.start) + ".",
+            "start": "A visit starts the task on " + " or ".join(dict.fromkeys(pattern_words(p.pattern, tax) for p in t.start)) + ".",
             "success": ("It succeeds when the same visit reaches " + " or ".join(success) + "."
                         if success else "No success rule is set, so the task can never succeed."),
             "count": "Each visit counts at most once. Success rate = visitors with a successful visit ÷ visitors who started.",
@@ -44,7 +76,7 @@ def task_detail(t: TaskDef, scope: list[Profile], personas: list[dict], members:
     atts = [a for p in scope for a in p.tasks if a.task_id == t.id]
     vis = _visitors(atts)
     n = len(vis)
-    out = {"id": t.id, "label": t.label, "definition": describe(t), "k": k,
+    out = {"id": t.id, "label": t.label, "definition": describe(t, tax), "k": k,
            "visitors": n if n >= k else None, "enough": n >= k,
            "mouseflow": f"https://app.mouseflow.com/websites/{mouseflow_site}/recordings" if mouseflow_site else None}
     if n < k:

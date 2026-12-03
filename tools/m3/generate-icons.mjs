@@ -90,6 +90,19 @@ const ICONS = {
   "dna": "genetics",
   "hospital": "local_hospital",
   "code": "code",
+  "content-copy": "content_copy",
+  "bell": "notifications",
+  "play": "play_circle",
+  "send": "send",
+  "construction": "construction",
+  "task-alt": "task_alt",
+  "build": "build",
+  "monitor-smartphone": "devices",
+  "user-check": "how_to_reg",
+  "arrow-drop-up": "arrow_drop_up",
+  "open-in-new": "open_in_new",
+  "refresh": "refresh",
+  "history": "history",
   "palette": "palette",
   "chart-line": "show_chart",
   "chart-column": "bar_chart",
@@ -127,7 +140,10 @@ const ICONS = {
   // app shell
   "menu": "menu", "menu-open": "menu_open", "check": "check", "theme-auto": "brightness_auto",
   "light-mode": "light_mode", "dark-mode": "dark_mode", "contrast": "contrast", "arrow-drop-down": "arrow_drop_down",
-  "settings": "settings", "arrow-back": "arrow_back", "chevron-down": "keyboard_arrow_down", "chevron-up": "keyboard_arrow_up", "add": "add"
+  "settings": "settings", "arrow-back": "arrow_back",
+  // reporting, marketing and accounts
+  "star": "star", "printer": "print", "account": "account_circle", "user-plus": "person_add", "user-cog": "manage_accounts",
+  "key": "key", "login": "login", "web": "web", "table": "table_view", "pencil": "edit", "delete": "delete", "event-note": "event_note", "chevron-down": "keyboard_arrow_down", "chevron-up": "keyboard_arrow_up", "add": "add"
 };
 
 // Filled variants, for icons that can show a selected state (the section tabs).

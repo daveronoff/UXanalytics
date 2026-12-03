@@ -42,6 +42,10 @@ TAG_MAP = {
     "error-js": "error",
 }
 
+TAGS_OF: dict[str, list[str]] = {}
+for _tag, _sig in TAG_MAP.items():
+    TAGS_OF.setdefault(_sig, []).append(_tag)
+
 
 # Fields Mouseflow returns that identify a person or link to the replay. They are dropped the moment a
 # recording arrives, before anything is stored: the analysis only needs country, device and behaviour.
@@ -117,11 +121,14 @@ class MouseflowConnector:
         return all(os.environ.get(k) for k in ("MOUSEFLOW_EMAIL", "MOUSEFLOW_API_KEY", "MOUSEFLOW_WEBSITE_ID"))
 
     @classmethod
-    def from_env(cls, **kw) -> "MouseflowConnector":
-        if not cls.configured():
+    def from_env(cls, website: str = "", **kw) -> "MouseflowConnector":
+        """Credentials from the server variables; `website` (a site's own Mouseflow website) replaces
+        MOUSEFLOW_WEBSITE_ID, which belongs to the default site."""
+        website = website or os.environ.get("MOUSEFLOW_WEBSITE_ID", "")
+        if not (os.environ.get("MOUSEFLOW_EMAIL") and os.environ.get("MOUSEFLOW_API_KEY") and website):
             raise MouseflowError("Set MOUSEFLOW_EMAIL, MOUSEFLOW_API_KEY and MOUSEFLOW_WEBSITE_ID "
                                  "(and MOUSEFLOW_REGION=eu for EU accounts).")
-        return cls(os.environ["MOUSEFLOW_EMAIL"], os.environ["MOUSEFLOW_API_KEY"], os.environ["MOUSEFLOW_WEBSITE_ID"],
+        return cls(os.environ["MOUSEFLOW_EMAIL"], os.environ["MOUSEFLOW_API_KEY"], website,
                    region=os.environ.get("MOUSEFLOW_REGION", "eu"),
                    per_day=int(os.environ.get("MOUSEFLOW_PER_DAY", DEFAULT_PER_DAY)),
                    max_calls=int(os.environ.get("MOUSEFLOW_MAX_CALLS_PER_RUN", DEFAULT_MAX_CALLS_PER_RUN)), **kw)
@@ -216,6 +223,39 @@ class MouseflowConnector:
             done += 1
             if progress:
                 progress(done, total, len(out))
+        return out
+
+    def find_recordings(self, matches: Callable[[str], bool], tags: Iterable[str], until: date, days: int = 7,
+                        want: int = 5, per_call: int = 100) -> list[dict]:
+        """Recordings from the last `days` days with a page view on a page that `matches`, and, when
+        `tags` are given, one of those Mouseflow tags on that page. Asked for when someone opens a
+        pain's "Why" in the app; nothing found here is stored. Returns playback links, day and
+        duration only (one API call per day, newest day first, stops once `want` are found)."""
+        if not self.site:
+            self.resolve_website()
+        tags = set(tags)
+        out: list[dict] = []
+        for i in range(days):
+            day = until - timedelta(days=i)
+            recs = _list(self._get(f"/websites/{self.website_id}/recordings", fromdate=day.isoformat(),
+                                   todate=(day + timedelta(days=1)).isoformat(), limit=per_call), "recordings", "items")
+            for rec in recs:
+                hit = None
+                for pv in rec.get("pageViews") or rec.get("pages") or []:
+                    if isinstance(pv, dict) and matches(pv.get("url") or pv.get("uri") or ""):
+                        if not tags or tags & set(pv.get("tags") or []):
+                            hit = pv
+                            break
+                if hit is None and tags and matches(rec.get("entryUrl") or rec.get("entryPage") or ""):
+                    hit = {} if tags & set(rec.get("tags") or []) else None
+                url = rec.get("playbackUrl") or (f"https://app.mouseflow.com/websites/{self.website_id}/recordings/{rec.get('id')}/play"
+                                                 if rec.get("id") else None)
+                if hit is not None and url:
+                    out.append({"url": url, "day": day.isoformat(), "seconds": rec.get("duration") and round(float(rec["duration"]) / 1000),
+                                "pages": rec.get("pages") if isinstance(rec.get("pages"), int) else len(rec.get("pageViews") or []),
+                                "device": rec.get("device")})
+                    if len(out) >= want:
+                        return out
         return out
 
     def fetch(self, since: datetime, until: datetime) -> Iterable[RawSession]:

@@ -14,6 +14,11 @@ site:
   name: Miltenyi Biotec DE-en (synthetic demo data)
   domain: miltenyibiotec.com
   locale_prefix: "^/[A-Z]{2}-[a-z]{2}(?=/|$)"
+  # how brand names and acronyms are written when the app turns addresses and search terms into words
+  words: {macs: MACS, clinimacs: CliniMACS, macsquant: MACSQuant, macsima: MACSima, stemmacs: StemMACS,
+          macsprep: MACSprep, macsxpress: MACSxpress, gentlemacs: gentleMACS, autmacs: autoMACS, automacs: autoMACS,
+          prodigy: Prodigy, tyto: Tyto, transact: TransAct, treg: Treg, tregs: Tregs, lrs: LRS, miltenyi: Miltenyi, t: T, nk: NK, b: B,
+          eprocurement: e-procurement}
 
 # evidence_cap: the highest confidence a role can reach from behaviour alone (default 0.7).
 # Only unambiguous content (careers, purchase-order upload) justifies more.
@@ -238,23 +243,28 @@ pages:
 # A task starts on the first page matching `start` and succeeds, in the same visit, on one of its
 # `success_goals` (names from goal_pages or key_conversions), `success_events` or `success_pages`.
 # Optional `steps` are the pages in between, in order: the task page shows them as a funnel.
+# `importance` (1 to 10) is how much the job matters to the people who do it: our team's rating, an
+# assumption until a survey asks them. The job's `situation` is the "When ..." part of its statement.
 # All of this can also be changed in the app under Setup > Tasks.
 tasks:
   - id: find_reagent
     label: Find the right reagent for an experiment
     start: ["^/products/(macs-cell-separation|macs-antibodies|macs-sample-preparation|macs-cell-culture|by-cell-type|by-research-area|all-product-categories)", "^/applications/by-cell-type", "^/search"]
     success_pages: ["^/products/[^/]+\\.html$"]
-    job: {motivation: "find a reagent that isolates or detects exactly the cells I need", outcome: "get clean, reproducible results without wasting precious samples", dimension: functional}
+    importance: 9
+    job: {situation: "I'm planning an experiment and need to isolate or detect a specific cell type", motivation: "find a reagent that isolates or detects exactly the cells I need", outcome: "get clean, reproducible results without wasting precious samples", dimension: functional}
   - id: follow_protocol
     label: Find and follow a protocol
     start: ["^/applications/all-protocols", "^/support/macs-handbook"]
     success_events: ["download"]
-    job: {motivation: "follow a proven, step-by-step protocol", outcome: "run the experiment right the first time", dimension: functional}
+    importance: 8
+    job: {situation: "I'm about to run a method I haven't done before, or not in a while", motivation: "follow a proven, step-by-step protocol", outcome: "run the experiment right the first time", dimension: functional}
   - id: design_panel
     label: Design a multicolor flow cytometry panel
     start: ["^/resources/tools", "^/products/macs-antibodies"]
     success_pages: ["^/products/[^/]*-antibody-[^/]*\\.html$"]
-    job: {motivation: "combine antibodies and fluorophores into a panel that works", outcome: "get clean data without endless compensation", dimension: functional}
+    importance: 7
+    job: {situation: "I'm setting up a flow cytometry experiment with several markers", motivation: "combine antibodies and fluorophores into a panel that works", outcome: "get clean data without endless compensation", dimension: functional}
   - id: order_online
     label: Order products in the webshop
     start: ["^/(shop/)?cart", "^/(shop/)?checkout/(?!confirmation)"]
@@ -264,29 +274,34 @@ tasks:
       - {label: Cart, pattern: "^/(shop/)?cart"}
       - {label: Contact and addresses, pattern: "^/(shop/)?checkout/(contact-details|quote-info|shipping-address|billing-address)"}
       - {label: Review and payment, pattern: "^/(shop/)?checkout/(review|payment)"}
-    job: {motivation: "reorder consumables quickly", outcome: "keep my experiments on schedule", dimension: functional}
+    importance: 8
+    job: {situation: "I'm running low on reagents we already use", motivation: "reorder consumables quickly", outcome: "keep my experiments on schedule", dimension: functional}
   - id: request_quote_demo
     label: Request a quote or demo for an instrument
     start: ["request-a-quote|request-further-information|contact-local-[a-z-]*specialist|contact-your-local|contact-info-demo"]
     success_pages: ["thank-you"]
     success_events: ["conversion:generate_lead"]
-    job: {motivation: "get a quote and a demo tailored to my lab", outcome: "make a convincing case for a capital purchase", dimension: social}
+    importance: 8
+    job: {situation: "our lab is considering a new instrument", motivation: "get a quote and a demo tailored to my lab", outcome: "make a convincing case for a capital purchase", dimension: social}
   - id: evaluate_gmp_platform
     label: Evaluate a GMP cell manufacturing solution
     start: ["^/products/cell-manufacturing-platform", "^/products/cell-therapy", "^/services/cdmo-services", "^/applications/(by-research-area/)?cell-and-gene-therapy"]
     success_pages: ["thank-you"]
     success_events: ["conversion:generate_lead"]
-    job: {motivation: "find a closed, automated process that scales from research to the clinic", outcome: "bring a cell therapy to patients with a compliant, reproducible process", dimension: functional}
+    importance: 9
+    job: {situation: "our cell therapy is moving from research towards the clinic", motivation: "find a closed, automated process that scales from research to the clinic", outcome: "bring a cell therapy to patients with a compliant, reproducible process", dimension: functional}
   - id: troubleshoot
     label: Troubleshoot an experiment
     start: ["^/support/technical-support"]
     success_events: ["conversion:support_request", "conversion:faq_helpful"]
-    job: {motivation: "find out why my separation or staining did not work", outcome: "rescue the experiment and my timeline", dimension: emotional}
+    importance: 9
+    job: {situation: "a separation or staining gave me results I didn't expect", motivation: "find out why my separation or staining did not work", outcome: "rescue the experiment and my timeline", dimension: emotional}
   - id: get_compliance_documents
     label: Get certificates, SDS, and manuals
     start: ["^/resources/technical-documents", "^/quality-management", "^/regulatory-notes"]
     success_events: ["download"]
-    job: {motivation: "collect certificates of analysis, SDS, and manuals", outcome: "pass audits with complete documentation", dimension: functional}
+    importance: 8
+    job: {situation: "an audit, a release or a new SOP needs documents for products we use", motivation: "collect certificates of analysis, SDS, and manuals", outcome: "pass audits with complete documentation", dimension: functional}
   - id: procurement_order
     label: Order through procurement
     start: ["^/support/ordering/(eprocurement|purchase-order-upload|b2b-webshop)"]
@@ -294,17 +309,20 @@ tasks:
     success_events: ["conversion:po_upload"]
     steps:
       - {label: Purchase order upload form, pattern: "^/support/ordering/purchase-order-upload"}
-    job: {motivation: "place orders through our purchasing system and terms", outcome: "stay compliant with our procurement rules", dimension: functional}
+    importance: 7
+    job: {situation: "a lab has asked me to buy Miltenyi Biotec products", motivation: "place orders through our purchasing system and terms", outcome: "stay compliant with our procurement rules", dimension: functional}
   - id: book_training
     label: Register for training or an event
     start: ["^/resources/miltenyi-university", "/registration"]
     success_events: ["conversion:training_registration", "conversion:event_registration"]
-    job: {motivation: "learn from experts and peers", outcome: "use the technology confidently and grow my skills", dimension: emotional}
+    importance: 6
+    job: {situation: "I want to get more out of the technology we use", motivation: "learn from experts and peers", outcome: "use the technology confidently and grow my skills", dimension: emotional}
   - id: find_job
     label: Find and apply for a job
     start: ["^/about-us/careers", "^/job_detail_page"]
     success_events: ["conversion:job_application"]
-    job: {motivation: "see whether Miltenyi Biotec is a place I want to work", outcome: "take the next step in my career", dimension: emotional}
+    importance: 5
+    job: {situation: "I'm considering my next career step", motivation: "see whether Miltenyi Biotec is a place I want to work", outcome: "take the next step in my career", dimension: emotional}
 
 situations:
   organic: "I'm searching for a method or reagent for my next experiment"

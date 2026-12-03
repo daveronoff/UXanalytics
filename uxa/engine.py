@@ -1,7 +1,9 @@
 """Wires connectors -> privacy pipeline -> store -> analysis."""
 from __future__ import annotations
 
+import copy
 import os
+import re
 import threading
 import time
 from collections import Counter
@@ -16,10 +18,11 @@ from .analysis.continuity import faded, fingerprint, update_registry
 from .analysis.drafting import ai_enabled, draft
 from .analysis.hypotheses import compare_card, group_signature, load_hypotheses
 from .analysis.insights import headline_insights
+from .analysis.marketing import marketing_stats
 from .analysis.organizations import org_stats
-from .analysis.personas import build_personas, core as core_rows, summarize
+from .analysis.personas import _voice as persona_voice, build_personas, core, core as core_rows, mark_core, summarize
 from .analysis.profiles import Profile, build_profiles
-from .analysis.trends import trend_stats
+from .analysis.trends import period_bounds, period_info, trend_stats
 from .connectors.base import Connector
 from .connectors.registry import connector_status
 from .enrichment.firmographics import IPinfoResolver, NullResolver, OrgResolver
@@ -34,6 +37,8 @@ from .taxonomy import Taxonomy
 
 ROOT = Path(__file__).resolve().parent.parent
 DEV_SECRET = "dev-only-secret-change-me-0000"
+DEFAULT_PERIOD_DAYS = 30   # the reporting period when none is chosen
+PERIOD_CACHE = 6           # analysed periods kept in memory
 
 
 def utc_now() -> datetime:
@@ -49,15 +54,23 @@ class Settings:
     site: str = field(default_factory=lambda: os.environ.get("UXA_SITE", "miltenyi"))
     db_path: str = ""          # default: data/uxa-<site>.sqlite
     taxonomy_path: str = ""    # default: config/sites/<site>/taxonomy.yaml
+    # Whether the live connectors set in server variables (GA4_BQ_*, MOUSEFLOW_WEBSITE_ID) belong to this
+    # site. True for the default site; other sites set their own ids in Setup › Connectors.
+    env_connectors: bool = True
 
     def __post_init__(self) -> None:
-        self.db_path = self.db_path or os.environ.get("UXA_DB") or str(ROOT / "data" / f"uxa-{self.site}.sqlite")
+        from .sites import data_dir    # UXA_DATA_DIR, the Railway volume, or ./data
+        self.db_path = self.db_path or os.environ.get("UXA_DB") or str(data_dir() / f"uxa-{self.site}.sqlite")
         self.taxonomy_path = (self.taxonomy_path or os.environ.get("UXA_TAXONOMY")
                               or str(ROOT / "config" / "sites" / self.site / "taxonomy.yaml"))
 
     @property
     def site_dir(self) -> Path:
         return Path(self.taxonomy_path).parent
+
+    @property
+    def has_demo(self) -> bool:
+        return (self.site_dir / "demo.yaml").exists()
 
     @property
     def using_dev_secret(self) -> bool:
@@ -87,8 +100,6 @@ class Engine:
                                         own_domain=self.taxonomy.site.get("domain"))
         self._cache: dict[str, Any] | None = None
         self._lock = threading.Lock()
-        self._profiles: dict = {}
-        self._members: dict[str, set] = {}
         self._mf_thread: threading.Thread | None = None
         self._mf_progress: dict | None = None
 
@@ -148,7 +159,8 @@ class Engine:
     @property
     def data_mode(self) -> str:
         """"demo" (synthetic visitors) or "uploaded" (visits from files the user uploaded)."""
-        return self.store.get_kv("data_mode", "demo") or "demo"
+        default = "demo" if self.settings.has_demo else "uploaded"   # a site without demo data starts empty
+        return self.store.get_kv("data_mode", default) or default
 
     def uploads(self) -> dict[str, list[dict]]:
         return self.store.get_kv("uploads", {}) or {}
@@ -251,12 +263,13 @@ class Engine:
         from .connectors import uploads as up
         from .enrichment.derived import derive_signals
         self._start_own_data()
-        joined, standalone = 0, []
+        joined, with_id, standalone = 0, 0, []
         for rec in recs:
             s = up.mouseflow_session(rec)
             if not s:
                 continue
             cid = up.client_id_of(rec)
+            with_id += bool(cid)
             friction = [self.pipeline._scrub_event(e) for e in s.events if e.props.get("source") == "mouseflow"]
 
             def add(t, friction=[e for e in friction if e], score=s.vendor_scores):
@@ -272,16 +285,72 @@ class Engine:
         before = {k: v for k, v in vars(self.pipeline.stats).items() if isinstance(v, int)}
         after = self.ingest(standalone)
         stats = {k: after.get(k, 0) - before.get(k, 0) for k in before}
-        return {"recordings": len(recs), "joined_to_ga4_visits": joined,
+        return {"recordings": len(recs), "with_ga_client_id": with_id, "joined_to_ga4_visits": joined,
                 "own_visits": stats.get("stored", 0), "dropped_retention": stats.get("dropped_retention", 0)}
 
     # ------------------------------------------------------------------ Mouseflow live API
 
+    # Live connectors: the account credentials are server variables, shared by all sites; which Mouseflow
+    # website and which GA4 BigQuery dataset belong to this site is set per site (Setup › Connectors).
+    # The default site also takes MOUSEFLOW_WEBSITE_ID and GA4_BQ_DATASET from the server, as before.
+    LIVE_IDS = ("mouseflow_website", "ga4_project", "ga4_dataset")
+
+    def live_ids(self) -> dict:
+        """This site's own live connector ids, as set in the app."""
+        ids = self.store.get_kv("live_ids", {}) or {}
+        return {k: ids.get(k) or "" for k in self.LIVE_IDS}
+
+    def set_live_ids(self, changes: dict) -> dict:
+        ids = self.live_ids()
+        for k, v in changes.items():
+            if k not in self.LIVE_IDS:
+                raise ValueError(f"Unknown setting: {k}")
+            v = str(v or "").strip()
+            if len(v) > 200 or (v and not re.fullmatch(r"[A-Za-z0-9._:/-]+", v)):
+                raise ValueError(f"“{v[:40]}” doesn't look like an id. Use letters, digits, dots, hyphens and underscores.")
+            ids[k] = v
+        self.store.set_kv("live_ids", ids)
+        self.store.audit("live_ids", ids)
+        return self.live_connections()
+
+    def _env(self, key: str) -> str:
+        return os.environ.get(key, "") if self.settings.env_connectors else ""
+
+    def _mf_website(self) -> str:
+        return self.live_ids()["mouseflow_website"] or self._env("MOUSEFLOW_WEBSITE_ID")
+
+    def mf_configured(self) -> bool:
+        return bool(os.environ.get("MOUSEFLOW_EMAIL") and os.environ.get("MOUSEFLOW_API_KEY") and self._mf_website())
+
+    def mf_connector(self):
+        from .connectors.mouseflow import MouseflowConnector, MouseflowError
+        if not self.mf_configured():
+            raise MouseflowError("Mouseflow isn't set up for this site. The server needs MOUSEFLOW_EMAIL and MOUSEFLOW_API_KEY, "
+                                 "and the site needs its Mouseflow website (Setup › Connectors).")
+        return MouseflowConnector.from_env(website=self._mf_website())
+
+    def ga4_dataset(self) -> Optional[tuple[str, str]]:
+        """(project, dataset) of this site's GA4 BigQuery export, when it has one."""
+        ids = self.live_ids()
+        project = ids["ga4_project"] or os.environ.get("GA4_BQ_PROJECT", "")
+        dataset = ids["ga4_dataset"] or self._env("GA4_BQ_DATASET")
+        return (project, dataset) if project and dataset else None
+
+    def live_connections(self) -> dict:
+        ids = self.live_ids()
+        return {"ids": ids, "mouseflow": {"configured": self.mf_configured(), "website": self._mf_website(),
+                                          "from_server": not ids["mouseflow_website"] and bool(self._env("MOUSEFLOW_WEBSITE_ID")),
+                                          "credentials": bool(os.environ.get("MOUSEFLOW_EMAIL") and os.environ.get("MOUSEFLOW_API_KEY"))},
+                "ga4": {"configured": self.ga4_dataset() is not None,
+                        "project": ids["ga4_project"] or os.environ.get("GA4_BQ_PROJECT", ""),
+                        "dataset": ids["ga4_dataset"] or self._env("GA4_BQ_DATASET"),
+                        "from_server": not ids["ga4_dataset"] and bool(self._env("GA4_BQ_DATASET"))}}
+
     def mouseflow_status(self) -> dict:
-        from .connectors.mouseflow import MONTHLY_QUOTA, MouseflowConnector
+        from .connectors.mouseflow import MONTHLY_QUOTA
         st = self.store.get_kv("mouseflow_sync", {}) or {}
         month = self.clock().strftime("%Y-%m")
-        return {"configured": MouseflowConnector.configured(), "region": os.environ.get("MOUSEFLOW_REGION", "eu"),
+        return {"configured": self.mf_configured(), "region": os.environ.get("MOUSEFLOW_REGION", "eu"),
                 "running": self._mf_thread is not None and self._mf_thread.is_alive(),
                 "progress": self._mf_progress,
                 "website": st.get("website"), "last": st.get("last"), "backfilled": bool(st.get("backfilled")),
@@ -299,7 +368,7 @@ class Engine:
         from .connectors.mouseflow import MouseflowConnector, MouseflowError
         st = self.store.get_kv("mouseflow_sync", {}) or {}
         try:
-            conn = connector or MouseflowConnector.from_env()
+            conn = connector or self.mf_connector()
             out = conn.test()
             st["website"] = out["website"]
         except MouseflowError as e:
@@ -328,7 +397,7 @@ class Engine:
         conn = None
         first_own = self.data_mode != "uploaded"
         try:
-            conn = connector or MouseflowConnector.from_env()
+            conn = connector or self.mf_connector()
             today = self.clock().date()
             self._mf_progress = {"step": "fetching", "days_done": 0, "days": days, "recordings": 0}
 
@@ -362,6 +431,8 @@ class Engine:
     def reset_to_demo(self) -> dict:
         """Drop all uploaded data and rebuild the demo data."""
         from .connectors.demo import DEFAULT_SOURCES
+        if not self.settings.has_demo:
+            raise ValueError("This site has no demo data.")
         self.store.set_kv("data_mode", "demo")
         self.store.set_kv("uploads", {})
         self.store.set_kv("persona_registry", None)
@@ -370,6 +441,8 @@ class Engine:
 
     def set_source(self, source: str, enabled: bool) -> dict:
         from .connectors.demo import ALL_SOURCES
+        if not self.settings.has_demo:
+            raise ValueError("This site has no demo data: upload an export or connect a live source.")
         if self.data_mode == "uploaded":
             raise ValueError("You are looking at your uploaded data. Switch back to demo data to try connectors.")
         if source not in ALL_SOURCES or source == "ga4":
@@ -457,14 +530,14 @@ class Engine:
         from .connectors.mouseflow import MouseflowConnector
         started = datetime.now(timezone.utc)
         status = self.store.get_kv("sync_status", {}) or {}
-        live_mf = MouseflowConnector.configured()
+        live_mf = self.mf_configured()
+        ga4 = self.ga4_dataset()
         try:
-            if os.environ.get("GA4_BQ_PROJECT") and os.environ.get("GA4_BQ_DATASET"):
+            if ga4:
                 from .connectors.ga4 import GA4BigQueryConnector
-                conn = GA4BigQueryConnector(os.environ["GA4_BQ_PROJECT"], os.environ["GA4_BQ_DATASET"],
-                                            key_events=self.taxonomy.key_conversions or ())
+                conn = GA4BigQueryConnector(*ga4, key_events=self.taxonomy.key_conversions or ())
                 stats, mode = self.sync(conn, days=3), "GA4 BigQuery export, last 3 days"
-            elif self.data_mode == "uploaded" or live_mf:
+            elif self.data_mode == "uploaded" or live_mf or not self.settings.has_demo:
                 stats, mode = {"stored": 0}, "your own data is kept (no live GA4 connection to sync from)"
             else:
                 stats, mode = self.load_demo(self.sources | {"ga4"}), "demo data refreshed to today"
@@ -474,12 +547,18 @@ class Engine:
             entry = {"at": started.isoformat(), "trigger": trigger, "ok": False, "error": str(e)[:300]}
         if live_mf:                                  # after GA4, so friction can join the new visits
             mf = self.sync_mouseflow(trigger)
-            entry["mouseflow"] = {k: mf.get(k) for k in ("ok", "recordings", "joined_to_ga4_visits", "own_visits", "error") if k in mf}
+            entry["mouseflow"] = {k: mf.get(k) for k in ("ok", "recordings", "with_ga_client_id", "joined_to_ga4_visits", "own_visits", "error") if k in mf}
+        self._cache = None
+        if self.alert_settings().get("enabled"):
+            try:
+                a = self.check_alerts(trigger)
+                entry["alerts"] = {"new": len(a["new"]), "delivery": a["delivery"]}
+            except Exception as e:                   # alerts must never break the sync
+                entry["alerts"] = {"error": f"{type(e).__name__}: {str(e)[:200]}"}
         status["last"] = entry
         status["history"] = ([entry] + status.get("history", []))[:14]
         self.store.set_kv("sync_status", status)
         self.store.audit("sync", entry)
-        self._cache = None
         return entry
 
     def sync_status(self) -> dict:
@@ -543,22 +622,295 @@ class Engine:
         return site_settings.tasks_view(self.taxonomy, self.base_taxonomy, self.site_overrides(),
                                         self.analyze()["tasks"], self.settings.k_anon)
 
-    def task_detail(self, task_id: str, persona: Optional[str] = None) -> Optional[dict]:
-        """One task in depth, for all visitors or one persona's members. None if the task is unknown."""
+    def task_detail(self, task_id: str, persona: Optional[str] = None, start: Optional[date] = None,
+                    end: Optional[date] = None) -> Optional[dict]:
+        """One task in depth, for all visitors or one persona's members, in the chosen period.
+        None if the task is unknown."""
         from .analysis.task_detail import task_detail
-        r = self.analyze()
+        r = self.analyze(start, end)
         t = self.taxonomy.task(task_id)
         if t is None:
             return None
-        with self._lock:
-            profiles, members = self._profiles, self._members
+        internals = self._period_internals(start, end)
+        profiles, members = internals["profiles"], internals["members"]
         scope = list(profiles.values())
         if persona and persona != "all":
             if persona not in members:
                 return None
             scope = [profiles[v] for v in members[persona] if v in profiles]
         site = ((self.store.get_kv("mouseflow_sync", {}) or {}).get("website") or {}).get("id")
-        return task_detail(t, scope, r["personas"], members, self.taxonomy, self.settings.k_anon, site)
+        out = task_detail(t, scope, r["personas"], members, self.taxonomy, self.settings.k_anon, site)
+        out["period"] = r["period"]
+        return out
+
+    # ------------------------------------------------------------------ logged events (campaigns, releases)
+
+    EVENT_KINDS = ("campaign", "release", "other")
+
+    def logged_events(self) -> list[dict]:
+        """Every logged event; the ones logged in the app carry editable=True. What an event is meant
+        to change (its targets: tasks and pages) can be set for any event, also one from a data source."""
+        app_ids = {a["id"] for a in self.store.get_kv("app_events", []) or []}
+        return [{**a, "editable": a["id"] in app_ids} for a in self._annotations()]
+
+    def _annotations(self) -> list[dict]:
+        """Logged events with the targets the team set in the app laid over the ones they came with."""
+        own = self.store.get_kv("event_targets", {}) or {}
+        return [{**a, "targets": own[a["id"]]} if a["id"] in own else a for a in self.store.annotations()]
+
+    def set_event_targets(self, event_id: str, tasks: list, pages: list) -> dict:
+        """What a release or campaign is meant to change: tasks by id, pages by path (or the start of one)."""
+        if event_id not in {a["id"] for a in self.store.annotations()}:
+            raise ValueError("No such event.")
+        known = {t.id for t in self.taxonomy.tasks}
+        bad = [t for t in tasks or [] if t not in known]
+        if bad:
+            raise ValueError(f"Unknown task: {bad[0]}.")
+        clean_pages = []
+        for raw in pages or []:
+            pth = str(raw or "").strip()
+            if not pth:
+                continue
+            if not pth.startswith("/"):
+                raise ValueError(f"“{pth[:60]}”: a page starts with /, such as /shop/cart.")
+            clean_pages.append((self.taxonomy.normalize(pth).rstrip("/") or "/")[:200])
+        own = self.store.get_kv("event_targets", {}) or {}
+        own[event_id] = {"tasks": list(dict.fromkeys(tasks or []))[:10], "pages": list(dict.fromkeys(clean_pages))[:10]}
+        self.store.set_kv("event_targets", own)
+        self.store.audit("event_targets", {"event": event_id, **own[event_id]})
+        self._cache = None
+        return own[event_id]
+
+    def release_impacts(self) -> list[dict]:
+        """Before/after numbers for every logged event, newest first (cached with the analysis)."""
+        from .analysis.impact import event_impact
+        self.analyze()
+        with self._lock:
+            cache = self._cache
+            if "impact" not in cache:
+                base = cache["base"]
+                cache["impact"] = sorted((event_impact(a, base["sessions"], self.taxonomy, self.settings.k_anon,
+                                                       base["first_day"], base["last_day"]) for a in base["annotations"]),
+                                         key=lambda r: r["start"], reverse=True)
+            return cache["impact"]
+
+    def save_events(self, items: list[dict]) -> list[dict]:
+        """Replace the events logged in the app (events from a data source are left alone)."""
+        clean = []
+        for i, a in enumerate(items or []):
+            label = str(a.get("label") or "").strip()[:120]
+            if not label:
+                raise ValueError(f"Event {i + 1}: give it a name, such as “Spring promotion”.")
+            kind = a.get("kind") if a.get("kind") in self.EVENT_KINDS else "other"
+            try:
+                start = date.fromisoformat(str(a.get("start")))
+                end = date.fromisoformat(str(a["end"])) if a.get("end") else None
+            except ValueError:
+                raise ValueError(f"“{label}”: dates must look like 2026-11-30.")
+            if end and end < start:
+                raise ValueError(f"“{label}”: the end comes before the start.")
+            eid = str(a.get("id") or "").strip() or f"app_{start.isoformat()}_{i}_{abs(hash(label)) % 10_000}"
+            clean.append({"id": eid[:80], "label": label, "kind": kind, "start": start.isoformat(),
+                          "end": end.isoformat() if end else None})
+        if len(clean) > 200:
+            raise ValueError("At most 200 events.")
+        self.store.set_annotations("app", clean)
+        self.store.set_kv("app_events", clean)
+        self.store.audit("events_saved", {"count": len(clean)})
+        self._cache = None
+        return self.logged_events()
+
+    # ------------------------------------------------------------------ pains: status and "why"
+
+    PAIN_STATUSES = ("open", "in_progress", "fixed", "verified")
+
+    def pain_statuses(self) -> dict:
+        return self.store.get_kv("pain_status", {}) or {}
+
+    def set_pain_status(self, pain_id: str, status: str, note: str = "") -> dict:
+        """The team's status for a pain: open, in progress, fixed or verified (fixed and confirmed by
+        the data). Kept apart from the analysis, so it stays when the period changes."""
+        if status not in self.PAIN_STATUSES:
+            raise ValueError("Choose open, in progress, fixed or verified.")
+        if not re.match(r"^[a-z_]+-[0-9a-f]{10}$", pain_id or ""):
+            raise ValueError("No such pain.")
+        return self.update_pain(pain_id, {"status": status, "note": note})
+
+    EFFORTS = ("", "S", "M", "L")
+
+    def update_pain(self, pain_id: str, patch: dict) -> dict:
+        """The team's backlog fields for a pain: status, note, owner, effort (S, M, L) and the link to its
+        ticket. Kept apart from the analysis, so they stay when the period changes. Only fields in `patch` change."""
+        if not re.match(r"^[a-z_]+-[0-9a-f]{10}$", pain_id or ""):
+            raise ValueError("No such pain.")
+        from . import auth
+        who = (auth.current_user.get() or {}).get("name")
+        all_ = self.pain_statuses()
+        cur = dict(all_.get(pain_id) or {"status": "open"})
+        if "status" in patch:
+            if patch["status"] not in self.PAIN_STATUSES:
+                raise ValueError("Choose open, in progress, fixed or verified.")
+            if patch["status"] != cur.get("status"):
+                cur.update(status=patch["status"], since=self.clock().date().isoformat(), by=who)
+        if "note" in patch:
+            cur["note"] = str(patch.get("note") or "")[:300]
+        if "owner" in patch:
+            cur["owner"] = str(patch.get("owner") or "").strip()[:60]
+        if "effort" in patch:
+            if (patch.get("effort") or "") not in self.EFFORTS:
+                raise ValueError("Effort is S, M or L.")
+            cur["effort"] = patch.get("effort") or ""
+        if "ticket" in patch:
+            t = str(patch.get("ticket") or "").strip()
+            if t and not re.match(r"^https://\S+$", t):
+                raise ValueError("The ticket link must start with https://")
+            cur["ticket"] = t[:300]
+        if cur.get("status", "open") == "open" and not any(cur.get(f) for f in ("note", "owner", "effort", "ticket")):
+            all_.pop(pain_id, None)
+        else:
+            all_[pain_id] = cur
+        self.store.set_kv("pain_status", all_)
+        self.store.audit("pain_updated", {"pain": pain_id, **{f: patch[f] for f in ("status", "owner", "effort", "ticket") if f in patch}})
+        return all_
+
+    # ------------------------------------------------------------------ issue tracker (backlog links)
+
+    TRACKERS = ("", "jira", "azure")
+
+    def tracker(self) -> dict:
+        return self.store.get_kv("issue_tracker", {}) or {"tool": ""}
+
+    def set_tracker(self, body: dict) -> dict:
+        """Where "Create issue" opens a pre-filled ticket. No token is stored: the browser opens the
+        tracker's own create form, signed in as the person who clicked."""
+        tool = body.get("tool") or ""
+        if tool not in self.TRACKERS:
+            raise ValueError("Choose Jira or Azure DevOps.")
+        if not tool:
+            self.store.set_kv("issue_tracker", {"tool": ""})
+            return self.tracker()
+        url = str(body.get("url") or "").strip().rstrip("/")
+        if not re.match(r"^https://[\w.-]+(:\d+)?(/[\w.~%-]+)*$", url):
+            raise ValueError("Give the address as https://…, such as https://yourcompany.atlassian.net or https://dev.azure.com/yourorg.")
+        project, itype = str(body.get("project") or "").strip()[:80], str(body.get("issue_type") or "").strip()[:60]
+        if tool == "jira" and not (project.isdigit() and itype.isdigit()):
+            raise ValueError("For Jira, enter the project's ID and the issue type's ID (numbers, see the help below).")
+        if tool == "azure" and not (project and itype):
+            raise ValueError("For Azure DevOps, enter the project name and the work item type, such as Bug.")
+        cfg = {"tool": tool, "url": url, "project": project, "issue_type": itype}
+        self.store.set_kv("issue_tracker", cfg)
+        self.store.audit("tracker_saved", {"tool": tool})
+        return cfg
+
+    def pain_recordings(self, pain_id: str, start: Optional[date] = None, end: Optional[date] = None,
+                        connector=None) -> dict:
+        """Mouseflow recordings that show a pain, fetched live when someone asks "why" in the app.
+        Nothing is stored: the links go straight to the browser."""
+        from .connectors.mouseflow import TAGS_OF, MouseflowConnector, MouseflowError
+        r = self.analyze(start, end)
+        pain = next((p for p in r["pains"] if p.get("id") == pain_id), None)
+        if pain is None:
+            for p in r["personas"]:
+                pain = next((x for x in p.get("pains", []) if x.get("id") == pain_id), None)
+                if pain:
+                    break
+        if pain is None:
+            raise KeyError(pain_id)
+        site = ((self.store.get_kv("mouseflow_sync", {}) or {}).get("website") or {}).get("id")
+        out = {"pain": pain_id, "configured": self.mf_configured() or connector is not None,
+               "list": f"https://app.mouseflow.com/websites/{site}/recordings" if site else None,
+               "path": pain.get("path"), "recordings": []}
+        if not out["configured"]:
+            return out
+        if not pain.get("path"):
+            out["note"] = "This pain is about a search, not a page, so there are no recordings to point to."
+            return out
+        tags = TAGS_OF.get(pain["signal"], []) if pain["signal"] != "task_fail" else []
+        tax, path = self.taxonomy, pain["path"]
+        _, end_day = self.period(start, end)
+        try:
+            conn = connector or self.mf_connector()
+            out["recordings"] = conn.find_recordings(lambda u: bool(u) and tax.normalize(u) == path, tags, end_day,
+                                                     days=int(os.environ.get("MOUSEFLOW_WHY_DAYS", 7)))
+            out["tags"] = tags
+            if getattr(conn, "website_id", None):
+                out["list"] = f"https://app.mouseflow.com/websites/{conn.website_id}/recordings"
+            st = self.store.get_kv("mouseflow_sync", {}) or {}
+            self._count_calls(st, conn.calls)
+            self.store.set_kv("mouseflow_sync", st)
+        except MouseflowError as e:
+            out["error"] = str(e)
+        return out
+
+    # ------------------------------------------------------------------ page explorer
+
+    def pages(self, start: Optional[date] = None, end: Optional[date] = None, persona: Optional[str] = None,
+              segment: Optional[dict] = None) -> dict:
+        from .analysis.pages import page_stats, segment_options
+        r = self.analyze(start, end)
+        internals = self._period_internals(start, end)
+        profiles, members = internals["profiles"], internals["members"]
+        scope = list(profiles.values())
+        if persona and persona != "all":
+            if persona not in members:
+                raise KeyError(persona)
+            scope = [profiles[v] for v in members[persona] if v in profiles]
+        k = self.settings.k_anon
+        return {**page_stats(scope, self.taxonomy, k, segment), "options": segment_options(scope, k),
+                "period": r["period"], "k_anonymity": k}
+
+    # ------------------------------------------------------------------ alerts
+
+    def alert_settings(self) -> dict:
+        from . import alerts
+        return {**alerts.DEFAULTS, **(self.store.get_kv(alerts.KV_SETTINGS, {}) or {})}
+
+    def save_alert_settings(self, body: dict) -> dict:
+        from . import alerts
+        clean = alerts.clean_settings(body)
+        self.store.set_kv(alerts.KV_SETTINGS, clean)
+        self.store.audit("alert_settings", {"enabled": clean["enabled"], "recipients": len(clean["recipients"])})
+        return clean
+
+    def alerts_view(self) -> dict:
+        from . import alerts
+        return {"settings": self.alert_settings(), "channels": alerts.channels(), "rules": alerts.RULES,
+                "log": (self.store.get_kv(alerts.KV_LOG, []) or [])[:30], "schedule": os.environ.get("UXA_SYNC_TIME", "06:30")}
+
+    def check_alerts(self, trigger: str = "manual", send: bool = True, post=None, send_mail=None) -> dict:
+        """Compare the last 7 days with the 7 days before; send what is new. Runs after the daily sync."""
+        from . import alerts
+        settings = self.alert_settings()
+        start, end, _ = self.parse_period("7d")
+        r = self.analyze(start, end)
+        today = self.clock().date()
+        log = self.store.get_kv(alerts.KV_LOG, []) or []
+        found = alerts.find(r, settings)
+        new = alerts.fresh(found, log, today)
+        result: dict = {}
+        if new and send and settings["enabled"]:
+            result = alerts.deliver(new, settings, r["site"].get("name", ""), _public_url(), post=post, send_mail=send_mail)
+        sent = any(v == "sent" for v in result.values())
+        entries = [{"day": today.isoformat(), "at": alerts.now_iso(), "trigger": trigger, "rule": a["rule"], "key": a["key"],
+                    "title": a["title"], "text": a["text"], "tab": a.get("tab"), "sent": sent, "delivery": result} for a in new]
+        if entries:                                   # one line per finding and day, however often it is checked
+            done = {(a["key"], a["day"]) for a in entries}
+            self.store.set_kv(alerts.KV_LOG, (entries + [a for a in log if (a["key"], a["day"]) not in done])[:100])
+        self.store.audit("alerts_checked", {"found": len(found), "new": len(new), "sent": sent})
+        return {"found": len(found), "new": entries, "delivery": result, "enabled": settings["enabled"]}
+
+    def test_alert(self, post=None, send_mail=None) -> dict:
+        from . import alerts
+        settings = {**self.alert_settings(), "teams": True}
+        ch = alerts.channels()
+        if not ch["email"] and not ch["teams"]:
+            raise ValueError("No channel is set up on the server yet: set UXA_TEAMS_WEBHOOK, or UXA_SMTP_HOST and UXA_SMTP_FROM.")
+        if ch["email"] and not settings["recipients"] and not ch["teams"]:
+            raise ValueError("Add at least one e-mail address first.")
+        item = {"title": "Test alert", "text": "If you can read this, alerts from UX Analytics reach you here."}
+        out = alerts.deliver([item], settings, self.analyze()["site"].get("name", ""), _public_url(), post=post, send_mail=send_mail)
+        self.store.audit("alert_test", out)
+        return out
 
     def set_cards(self, cards: list[dict]) -> None:
         self.store.set_kv("persona_cards", cards)
@@ -567,79 +919,90 @@ class Engine:
 
     # ------------------------------------------------------------------ analysis
 
-    def analyze(self) -> dict[str, Any]:
+    def period(self, start: Optional[date] = None, end: Optional[date] = None) -> tuple[date, date]:
+        """The reporting period: by default the last 30 days up to today. Every number in one
+        response belongs to this period; the comparison period has the same length right before it."""
+        today = self.clock().date()
+        end = min(end or today, today)
+        start = start or end - timedelta(days=DEFAULT_PERIOD_DAYS - 1)
+        if start > end:
+            start, end = end, start
+        start = max(start, today - timedelta(days=self.settings.retention_days))
+        return start, end
+
+    def parse_period(self, token: Optional[str] = None, start: Optional[date] = None,
+                     end: Optional[date] = None) -> tuple[Optional[date], Optional[date], Optional[str]]:
+        """A period from the app's chooser: "7d", "30d", "90d" (the last n days up to today),
+        "month" (this month so far), "month:2026-11" (one calendar month), or explicit dates.
+        Returns (start, end, name); name is how the chooser shows a preset."""
+        today = self.clock().date()
+        if token:
+            if token.endswith("d") and token[:-1].isdigit():
+                n = max(1, min(int(token[:-1]), self.settings.retention_days))
+                return today - timedelta(days=n - 1), today, f"Last {n} days"
+            if token == "month":
+                return today.replace(day=1), today, "This month"
+            if token.startswith("month:"):
+                try:
+                    first = datetime.strptime(token[6:], "%Y-%m").date()
+                except ValueError:
+                    raise ValueError("Give a month as month:YYYY-MM.")
+                nxt = (first.replace(day=28) + timedelta(days=4)).replace(day=1)
+                return first, min(nxt - timedelta(days=1), today), first.strftime("%B %Y")
+            raise ValueError("Unknown period. Use 7d, 30d, 90d, month, month:YYYY-MM or from/to dates.")
+        if start is None and end is None:
+            return None, None, f"Last {DEFAULT_PERIOD_DAYS} days"
+        return start, end, None
+
+    def analyze(self, start: Optional[date] = None, end: Optional[date] = None, name: Optional[str] = None) -> dict[str, Any]:
+        start, end = self.period(start, end)
         with self._lock:
             if self._cache is None:
-                self._cache = self._analyze()
+                self._cache = {"base": self._analyze_base(), "periods": {}}
+            views = self._cache["periods"]
+            key = (start, end)
+            if key in views:
+                views[key] = views.pop(key)          # most recently used last
+            else:
+                while len(views) >= PERIOD_CACHE:
+                    views.pop(next(iter(views)))
+                views[key] = self._analyze_period(self._cache["base"], start, end)
+            result = views[key]["result"]
             # connector state (a running pull, its progress) changes without new data: always fresh
-            return {**self._cache, "connectors": self.connectors()}
+            return {**result, "period": {**result["period"], "name": name or result["period"]["label"]},
+                    "connectors": self.connectors(), "pain_status": self.pain_statuses()}
 
-    def _analyze(self) -> dict[str, Any]:
+    def _period_internals(self, start: Optional[date] = None, end: Optional[date] = None) -> dict:
+        """Profiles and persona members of one period (internal only: nothing exposes them)."""
+        self.analyze(start, end)
+        with self._lock:
+            return self._cache["periods"][self.period(start, end)]
+
+    def _analyze_base(self) -> dict[str, Any]:
+        """Everything that needs all stored data: the behaviour groups (personas), their identity,
+        continuity and drafts. Periods only change the numbers, never who the personas are."""
         k = self.settings.k_anon
         tax = self.taxonomy
         log = SuppressionLog()
-        sessions = self.store.all()
+        sessions = sorted(self.store.all(), key=lambda s: s.started_at)
         profiles = build_profiles(sessions, tax)
         plist = list(profiles.values())
-        annotations = self.store.annotations()
-        demographics = self.store.get_kv("demographics")
-        has_clicks = any(e.props.get("source") == "mouseflow" for s in sessions[:3000] for e in s.events)
-        has_orgs = any(p.org for p in plist)
-        has_survey = any(p.declared for p in plist)
         cards = self.store.get_kv("persona_cards", []) or []
-
         baseline = agg.struggle_baseline(plist, tax)
         built = build_personas(profiles, tax, k, log, self.hypotheses, cards, baseline=baseline)
         now = self.clock()
         registry = self._apply_continuity(built, now.date())
         personas = built["personas"]
-        result: dict[str, Any] = {
-            "generated_at": now.isoformat(),
-            "site": tax.site if self.data_mode == "demo" else
-                    {**tax.site, "name": str(tax.site.get("name", "")).replace(" (synthetic demo data)", "")},
-            "data_mode": self.data_mode,
-            "k_anonymity": k,
-            "available": {"organizations": has_orgs, "click_signals": has_clicks,
-                          "demographics": bool(demographics), "survey": has_survey},
-            **self._view(plist, tax, k, log, annotations, demographics, has_clicks, personas=personas, baseline=baseline),
-            "personas": personas,
-            "unsupported_hypotheses": built["unsupported"],
-            "cards": {**built["cards"], "uploaded": len(cards)},
-            "organizations": org_stats(profiles, tax, k, log) if has_orgs else {"coverage": 0, "organizations": []},
-            "faded_personas": faded(registry, now.date(), {p["id"] for p in personas}),
-            "snapshots": registry["snapshots"],
-            "sync": self.sync_status(),
-            "ai_drafts": ai_enabled(),
-        }
-        change = {r["id"]: r for r in result["trends"]["personas"]}
-        self._profiles = profiles                  # internal only: the task detail reads them, nothing exposes them
-        self._members = {p["id"]: set(p["_members"]) for p in personas}
         for p in personas:
-            members = {vid: profiles[vid] for vid in p.pop("_members")}
+            members = [profiles[vid] for vid in p["_members"]]
             sig = p.pop("_sig", None)
             if sig:   # aggregated content mix, used by drafting and shown nowhere per visitor
                 total = sum(sig["topics"].values()) or 1
                 p["content_mix"] = [{"topic": t, "share": round(v / total, 3)}
                                     for t, v in sorted(sig["topics"].items(), key=lambda kv: -kv[1])[:10]]
-            p["trend"] = {"weekly": change[p["id"]]["weekly"], "change": change[p["id"]]["change"]}
-            view = self._view(list(members.values()), tax, k, log, annotations, demographics, has_clicks,
-                              baseline=baseline)
-            p["trends"] = view["trends"]
-            p["insights"] = view["insights"]
-            p["journey_map"] = view["journey_map"]
-            # keep what only the persona knows: whether a task is its own, and its role's job wording
-            own = {t["id"]: t for t in p["tasks"]}
-            for t in view["tasks"]:
-                if t["id"] in own:
-                    t.update({kk: own[t["id"]][kk] for kk in ("core", "fits_role", "job") if kk in own[t["id"]]})
-            p["tasks"], p["pains"] = view["tasks"], view["pains"]
-            if demographics:
-                p["demographics_estimate"] = _estimate_demographics(members.values(), demographics, k)
             if "_card" in p:
                 card_h, f = p.pop("_card")
-                p["team_card"] = compare_card(card_h, p, group_signature(list(members.values())), f, tax)
-        # descriptions last, so they use each persona's final name and its own view of the data
-        for p in personas:
+                p["team_card"] = compare_card(card_h, p, group_signature(members), f, tax)
             p["summary"] = summarize(p, tax)
         # drafted hypotheses for groups nothing explains (cached: drafted once per persona key)
         drafts = self.store.get_kv("drafts", {}) or {}
@@ -657,14 +1020,98 @@ class Engine:
             if p.get("hypothesis"):
                 h = next((x for x in self.hypotheses if x["id"] == p["hypothesis"]["id"]), {})
                 p["hypothesis"]["origin"] = h.get("origin", "written before looking at the data")
+        engaged = {p.visitor_id for p in plist if p.pageviews >= 2}
+        return {
+            "now": now, "sessions": sessions, "profiles": profiles, "personas": personas, "built": built,
+            "registry": registry, "log": log, "cards": cards, "engaged": engaged,
+            "annotations": self._annotations(),
+            "demographics": self.store.get_kv("demographics"),
+            "has_clicks": any(e.props.get("source") == "mouseflow" for s in sessions[:3000] for e in s.events),
+            "has_survey": any(p.declared for p in plist),
+            "first_day": sessions[0].started_at.date().isoformat() if sessions else None,
+            "last_day": sessions[-1].started_at.date().isoformat() if sessions else None,
+        }
+
+    def _analyze_period(self, base: dict, start: date, end: date) -> dict[str, Any]:
+        k = self.settings.k_anon
+        tax = self.taxonomy
+        log = SuppressionLog()
+        _, cur_start, cur_end = period_bounds(start, end)
+        sessions = [s for s in base["sessions"] if cur_start <= s.started_at < cur_end]
+        profiles = build_profiles(sessions, tax)
+        plist = list(profiles.values())
+        full = base["profiles"]
+        annotations, demographics, has_clicks = base["annotations"], base["demographics"], base["has_clicks"]
+        has_orgs = any(p.org for p in plist)
+        baseline = agg.struggle_baseline(plist, tax)
+        period = {"start": start, "end": end}
+        personas = copy.deepcopy(base["personas"])
+        persona_of = {v: (p["id"], p["alias"]) for p in personas for v in p["_members"]}
+        result: dict[str, Any] = {
+            "generated_at": base["now"].isoformat(),
+            "site": tax.site if self.data_mode == "demo" else
+                    {**tax.site, "name": str(tax.site.get("name", "")).replace(" (synthetic demo data)", "")},
+            "data_mode": self.data_mode,
+            "has_demo": self.settings.has_demo,
+            "k_anonymity": k,
+            "period": period_info(start, end, base["first_day"], base["last_day"], self.clock().date()),
+            "available": {"organizations": has_orgs, "click_signals": has_clicks,
+                          "demographics": bool(demographics), "survey": base["has_survey"]},
+            **self._view(plist, list(full.values()), tax, k, log, annotations, demographics, has_clicks,
+                         personas=personas, baseline=baseline, persona_of=persona_of, **period),
+            "unsupported_hypotheses": base["built"]["unsupported"],
+            "cards": {**base["built"]["cards"], "uploaded": len(base["cards"])},
+            "organizations": org_stats(profiles, tax, k, log) if has_orgs else {"coverage": 0, "organizations": []},
+            "snapshots": base["registry"]["snapshots"],
+            "sync": self.sync_status(),
+            "ai_drafts": ai_enabled(),
+        }
+        change = {r["id"]: r for r in result["trends"]["personas"]}
+        engaged = [v for v in base["engaged"] if v in profiles]
+        members_by_persona: dict[str, set] = {}
+        active, inactive = [], []
+        for p in personas:
+            ids = p.pop("_members")
+            role_key, role_tasks = p.pop("_role_key", None), p.pop("_role_tasks", set())
+            mem = [profiles[v] for v in ids if v in profiles]
+            p["trend"] = {"weekly": change[p["id"]]["weekly"], "change": change[p["id"]]["change"]}
+            p["visitors"] = len(mem)
+            p["share"] = round(len(mem) / len(engaged), 3) if engaged else 0
+            if len(mem) < k:
+                inactive.append({"id": p["id"], "alias": p["alias"], "title": p["title"]})
+                continue
+            members_by_persona[p["id"]] = {m.visitor_id for m in mem}
+            view = self._view(mem, [full[v] for v in ids if v in full], tax, k, log, annotations, demographics,
+                              has_clicks, baseline=baseline, role=role_key, persona_of=persona_of, **period)
+            mark_core(view["tasks"], role_tasks)
+            mark_core(view["needs"]["content_needs"], tax.role_needs(role_key), key="label")
+            p.update({key: view[key] for key in ("who", "tasks", "pains", "needs", "journey_map", "metrics",
+                                                 "trends", "insights", "marketing")})
+            p["journey"] = view["journeys"]
+            p["goals"] = [{"task": t["label"], "visitors": t["visitors"], "success_rate": t["success_rate"]}
+                          for t in sorted(view["tasks"], key=lambda t: -t["visitors"])[:5]]
+            p["jobs"] = [t["job"]["text"] for t in core(view["tasks"])[:3]]
+            p["jobs_also_seen"] = [{"label": t["label"], "share": t["share"]}
+                                   for t in sorted(view["tasks"], key=lambda t: -t["visitors"]) if not t["core"]][:3]
+            p["voice"] = persona_voice(mem, k)
+            if demographics:
+                p["demographics_estimate"] = _estimate_demographics(mem, demographics, k)
+            p["summary"] = summarize(p, tax)
+            active.append(p)
+        personas = active
+        result["personas"] = personas
+        result["inactive_personas"] = inactive
+        result["faded_personas"] = faded(base["registry"], base["now"].date(), {p["id"] for p in base["personas"]})
         result["groups"] = _persona_groups(personas)
         result["insights"] = headline_insights({**result, "personas": personas})
         result["assumptions"] = _assumption_register(result, has_clicks)
         result["connectors"] = self.connectors()
+        blog = base["log"]
+        by_dim = blog.by_dimension + log.by_dimension
         result["privacy"] = {
             "k_anonymity": k,
-            "cells_suppressed": log.cells_suppressed,
-            "suppressed_by_dimension": dict(log.by_dimension),
+            "cells_suppressed": blog.cells_suppressed + log.cells_suppressed,
+            "suppressed_by_dimension": dict(by_dim),
             "pseudonym_rotation": self.settings.rotation,
             "retention_days": self.settings.retention_days,
             "using_dev_secret": self.settings.using_dev_secret,
@@ -672,13 +1119,16 @@ class Engine:
             "declared_coverage": round(sum(1 for p in plist if p.declared) / len(plist), 3) if plist else 0,
             "sources": sorted(self.sources),
         }
-        return result
+        return {"result": result, "profiles": profiles, "members": members_by_persona}
 
-    def _view(self, plist: list[Profile], tax: Taxonomy, k: int, log: SuppressionLog, annotations: list,
-              demographics: Optional[dict], has_clicks: bool, personas: Optional[list] = None,
-              baseline: Optional[float] = None) -> dict:
-        """Everything a tab needs, for any set of visitors (the whole site or one persona)."""
-        profiles = {p.visitor_id: p for p in plist}
+    def _view(self, plist: list[Profile], history: list[Profile], tax: Taxonomy, k: int, log: SuppressionLog,
+              annotations: list, demographics: Optional[dict], has_clicks: bool, personas: Optional[list] = None,
+              baseline: Optional[float] = None, role: Optional[str] = None,
+              start: Optional[date] = None, end: Optional[date] = None,
+              persona_of: Optional[dict] = None) -> dict:
+        """Everything a tab needs, for any set of visitors (the whole site or one persona).
+        `plist` holds the visitors' profiles built from the period's visits only; `history` the same
+        visitors over all stored data, which the trends need for the weekly series and the comparison period."""
         who = agg.who_stats(plist, tax, k, log)
         if demographics and personas is not None:
             for dim, key in (("gender", "gender"), ("age", "age_band")):
@@ -691,12 +1141,14 @@ class Engine:
         view = {
             "metrics": agg.metric_stats(plist, k),
             "who": who,
-            "tasks": agg.task_stats(plist, tax, k, log),
+            "tasks": agg.task_stats(plist, tax, k, log, role=role),
             "pains": agg.pain_stats(plist, tax, k, log),
-            "needs": agg.need_stats(plist, k, log),
+            "needs": agg.need_stats(plist, k, log, tax=tax),
             "journeys": agg.journey_stats(plist, k, log),
             "journey_map": agg.journey_map(plist, tax, k, log, baseline),
-            "trends": trend_stats(profiles, tax, k, personas or [], annotations, now=self.clock()),
+            "trends": trend_stats({p.visitor_id: p for p in history}, tax, k, personas or [], annotations,
+                                  now=self.clock(), start=start, end=end),
+            "marketing": marketing_stats(plist, tax, k, log, persona_of or {}),
         }
         _annotate(view, has_clicks)
         view["insights"] = headline_insights({**view, "personas": personas or [], "organizations": {}})
@@ -739,8 +1191,14 @@ def _annotate(view: dict, has_clicks: bool) -> None:
                                                  "and as successful when its success page or key event follows in the same visit.",
                              validate="Check the task rules in taxonomy.yaml with the product team."),
             "job": claim("assumption", 0.4 + min(0.2, t["visitors"] / 2000),
-                         why="The job statement is a hypothesis written for this task; the situation comes from the "
-                             "most common channel.", validate="Jobs-to-be-done interviews.", improve_with=["survey"]),
+                         why="The job statement, including its situation, is a hypothesis written for this task.",
+                         validate="Jobs-to-be-done interviews.", improve_with=["survey"]),
+            "importance": claim("assumption", 0.4 if t.get("importance_source") == "team" else 0.2,
+                                why=("Rated by your team in Setup › Tasks: how much this job matters to the people who do it."
+                                     if t.get("importance_source") == "team" else
+                                     "Not rated yet, so it sits in the middle of the scale (5 of 10). Rate it in Setup › Tasks."),
+                                validate="Ask people who do the job how important it is to them, in a survey or interviews.",
+                                improve_with=["survey"]),
         }
     for p in view["pains"]:
         rel = SIGNAL_RELIABILITY.get(p["signal"], 0.5)
@@ -813,6 +1271,14 @@ def _next_run(hhmm: str, now: Optional[datetime] = None) -> datetime:
     now = now or datetime.now().astimezone()
     nxt = now.replace(hour=h, minute=m, second=0, microsecond=0)
     return nxt if nxt > now else nxt + timedelta(days=1)
+
+
+def _public_url() -> str:
+    """Where the app is reachable, for links in alerts: UXA_PUBLIC_URL, or Railway's public domain."""
+    url = os.environ.get("UXA_PUBLIC_URL") or ""
+    if not url and os.environ.get("RAILWAY_PUBLIC_DOMAIN"):
+        url = "https://" + os.environ["RAILWAY_PUBLIC_DOMAIN"]
+    return url
 
 
 def start_daily_sync(engine: "Engine") -> Optional[threading.Thread]:
