@@ -6522,6 +6522,7 @@ var no = {
       <dl class="m3-facts">
         <div><dt>Website</dt><dd>${a} <span class="m3-hint">${String(e.region).toUpperCase()}</span></dd></div>
         <div><dt>Last pull</dt><dd>${n ? h`${t.fmtDateTime(n.at)}${n.ok ? h` <span class="m3-hint">${t.num(n.recordings)} recordings</span>` : _}` : "Never"}</dd></div>
+        ${this.coverage(e, n)}
         <div><dt>API calls this month</dt><dd>${t.num(e.calls_this_month)} <span class="m3-hint">of ${t.num(e.monthly_quota)}</span>
           <div class="m3-progress thin" role="progressbar" aria-label="API calls used this month" aria-valuenow=${Math.round(o)} aria-valuemin="0" aria-valuemax="100"><span style="width:${o}%"></span></div></dd></div>
       </dl>
@@ -6533,6 +6534,14 @@ var no = {
         <md-outlined-button data-mf-test>Test connection</md-outlined-button>
         <md-filled-tonal-button data-mf-sync ?disabled=${e.running}><span slot="icon">${V("cloud-sync", "", !1)}</span>Pull now</md-filled-tonal-button>
       </div></section>`;
+	}
+	coverage(e, t) {
+		let n = z(), r = t?.ok ? t.coverage : null, i = e.pending;
+		if (!r && !i) return _;
+		let a = i ? Math.round((Date.parse(i.until) - Date.parse(i.since)) / 864e5) + 1 : 0;
+		return h`<div><dt>Coverage</dt><dd>${r ? h`${n.num(r.pulled)} of ${n.num(r.reported)} recordings
+        <span class="m3-hint">${r.sample ? `a sample of ${n.num(r.sample)} a day` : "every recording Mouseflow has for those days"}</span>` : _}
+      ${i ? h`<p class="m3-hint">${n.num(a)} older ${a === 1 ? "day" : "days"} still to load. The next pull carries on.</p>` : _}</dd></div>`;
 	}
 	gaLink(e) {
 		let t = z(), n = e?.ok && e.recordings || 0, r = e?.with_ga_client_id || 0, i = e?.joined_to_ga4_visits || 0, a = n ? r === 0 ? "missing" : i === 0 ? "nomatch" : "ok" : "unknown";

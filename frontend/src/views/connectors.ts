@@ -153,6 +153,7 @@ export class UxaConnectors extends LightView {
       <dl class="m3-facts">
         <div><dt>Website</dt><dd>${site} <span class="m3-hint">${String(lv.region).toUpperCase()}</span></dd></div>
         <div><dt>Last pull</dt><dd>${last ? html`${H.fmtDateTime(last.at)}${last.ok ? html` <span class="m3-hint">${H.num(last.recordings)} recordings</span>` : nothing}` : "Never"}</dd></div>
+        ${this.coverage(lv, last)}
         <div><dt>API calls this month</dt><dd>${H.num(lv.calls_this_month)} <span class="m3-hint">of ${H.num(lv.monthly_quota)}</span>
           <div class="m3-progress thin" role="progressbar" aria-label="API calls used this month" aria-valuenow=${Math.round(used)} aria-valuemin="0" aria-valuemax="100"><span style="width:${used}%"></span></div></dd></div>
       </dl>
@@ -164,6 +165,17 @@ export class UxaConnectors extends LightView {
         <md-outlined-button data-mf-test>Test connection</md-outlined-button>
         <md-filled-tonal-button data-mf-sync ?disabled=${lv.running}><span slot="icon">${icon("cloud-sync", "", false)}</span>Pull now</md-filled-tonal-button>
       </div></section>`;
+  }
+
+  /** How much of what Mouseflow recorded the last pull read: every recording, or a sample of N a day,
+   *  and the older days still to come when a run ran out of API calls. */
+  private coverage(lv: Data, last: Data) {
+    const H = h(), c = last?.ok ? last.coverage : null, p = lv.pending;
+    if (!c && !p) return nothing;
+    const left = p ? Math.round((Date.parse(p.until) - Date.parse(p.since)) / 864e5) + 1 : 0;
+    return html`<div><dt>Coverage</dt><dd>${c ? html`${H.num(c.pulled)} of ${H.num(c.reported)} recordings
+        <span class="m3-hint">${c.sample ? `a sample of ${H.num(c.sample)} a day` : "every recording Mouseflow has for those days"}</span>` : nothing}
+      ${p ? html`<p class="m3-hint">${H.num(left)} older ${left === 1 ? "day" : "days"} still to load. The next pull carries on.</p>` : nothing}</dd></div>`;
   }
 
   /** Linking Mouseflow recordings to GA4 visits: how many recordings of the last pull carry the GA client

@@ -52,9 +52,11 @@ for _tag, _sig in TAG_MAP.items():
 PERSONAL_FIELDS = ("ip", "lat", "lng", "city", "region", "userAgent", "playbackUrl", "playbackPath", "token",
                    "entry", "visitorName", "email")
 
-DEFAULT_PER_DAY = 200          # recordings sampled per day (one API call per day)
+DEFAULT_PER_DAY = 0            # 0: every recording of the day; a number: a sample of that many (one call per day)
+PAGE = 1000                    # the most recordings the API returns per call
+MAX_PAGES_PER_DAY = 200        # 200,000 recordings a day; a safety stop, not a sample
 DEFAULT_BACKFILL_DAYS = 65     # on the first sync
-DEFAULT_MAX_CALLS_PER_RUN = 300
+DEFAULT_MAX_CALLS_PER_RUN = 1000
 MONTHLY_QUOTA = 75000          # Mouseflow's API quota for this plan, shown in the app
 
 
@@ -65,6 +67,16 @@ class MouseflowError(Exception):
     def __init__(self, message: str, detail: str = ""):
         super().__init__(message)
         self.detail = detail
+
+
+class CallBudgetReached(MouseflowError):
+    """A run used the calls it may use. fetch_records keeps what it has and says where to go on."""
+
+
+def per_day_from_env() -> int:
+    """MOUSEFLOW_PER_DAY: unset, "all" or 0 pulls every recording; a number pulls a sample of that many."""
+    v = (os.environ.get("MOUSEFLOW_PER_DAY") or "").strip().lower()
+    return 0 if v in ("", "all", "0") else max(1, int(v))
 
 
 def strip_personal(rec: dict) -> dict:
@@ -93,9 +105,10 @@ class MouseflowConnector:
     """Pulls recordings from the Mouseflow REST API.
 
     Only the recordings *list* is used: it already carries page views, tags and the friction score,
-    so no per-recording detail call (rate-limited to about 40 per 2 minutes) is needed. Each day is
-    one call that samples `per_day` recordings from a random, reproducible offset within the day, so
-    the sample covers the whole day rather than only its last hours (the API lists newest first).
+    so no per-recording detail call (rate-limited to about 40 per 2 minutes) is needed. By default
+    every recording of a day is read, 1,000 per call. With `per_day` set, each day is one call that
+    samples that many recordings from a random, reproducible offset within the day, so the sample
+    covers the whole day rather than only its last hours (the API lists newest first).
     """
     name = "mouseflow"
 
@@ -111,6 +124,9 @@ class MouseflowConnector:
         self.max_calls = max_calls
         self.calls = 0
         self.site: Optional[dict] = None
+        self.day_totals: dict[str, int] = {}     # recordings Mouseflow reports per day
+        self.day_pulled: dict[str, int] = {}     # recordings read per day
+        self.incomplete_from: Optional[date] = None   # newest day a run had to leave unfinished
         self._client = client
         self._sleep = sleep
 
@@ -130,7 +146,7 @@ class MouseflowConnector:
                                  "(and MOUSEFLOW_REGION=eu for EU accounts).")
         return cls(os.environ["MOUSEFLOW_EMAIL"], os.environ["MOUSEFLOW_API_KEY"], website,
                    region=os.environ.get("MOUSEFLOW_REGION", "eu"),
-                   per_day=int(os.environ.get("MOUSEFLOW_PER_DAY", DEFAULT_PER_DAY)),
+                   per_day=per_day_from_env(),
                    max_calls=int(os.environ.get("MOUSEFLOW_MAX_CALLS_PER_RUN", DEFAULT_MAX_CALLS_PER_RUN)), **kw)
 
     # -------------------------------------------------------------- HTTP
@@ -138,7 +154,7 @@ class MouseflowConnector:
     def _get(self, path: str, **params) -> Any:
         import httpx
         if self.calls >= self.max_calls:
-            raise MouseflowError("Stopped early to protect your API quota.",
+            raise CallBudgetReached("Stopped early to protect your API quota.",
                                  f"A run may use {self.max_calls} calls (MOUSEFLOW_MAX_CALLS_PER_RUN). "
                                  "The next pull continues.")
         client = self._client or httpx.Client(timeout=60)
@@ -195,35 +211,62 @@ class MouseflowConnector:
 
     def fetch_records(self, since: date, until: date,
                       progress: Optional[Callable[[int, int, int], None]] = None) -> list[dict]:
-        """Sampled recordings from `since` to `until` (both dates inclusive), newest day first,
-        with personal fields already removed. `progress(days_done, days_total, recordings)` is
-        called after each day."""
-        if not self.site:                              # also names the site for the app (one call)
-            self.resolve_website()
-        wid = self.website_id
-        stats = self._get(f"/websites/{wid}/stats", fromdate=since.isoformat(),
-                          todate=(until + timedelta(days=1)).isoformat()) or {}
-        per_day_sessions = {str(k)[:10]: int(v or 0) for k, v in (stats.get("sessionChart") or {}).items()}
+        """Recordings from `since` to `until` (both dates inclusive), newest day first, with personal
+        fields already removed: all of them, or a sample of `per_day` per day. `progress(days_done,
+        days_total, recordings)` is called after each day. When the run's call budget runs out, what
+        was read is returned and `incomplete_from` names the newest day that isn't complete."""
+        self.incomplete_from = None
         out, seen = [], set()
+        try:
+            if not self.site:                          # also names the site for the app (one call)
+                self.resolve_website()
+            wid = self.website_id
+            stats = self._get(f"/websites/{wid}/stats", fromdate=since.isoformat(),
+                              todate=(until + timedelta(days=1)).isoformat()) or {}
+        except CallBudgetReached:
+            self.incomplete_from = until
+            return out
+        per_day_sessions = {str(k)[:10]: int(v or 0) for k, v in (stats.get("sessionChart") or {}).items()}
         total, done = (until - since).days + 1, 0
         day = until
         while day >= since:
             a = day.isoformat()
-            params: dict[str, Any] = {"fromdate": a, "todate": (day + timedelta(days=1)).isoformat(),
-                                      "limit": self.per_day}
             n = per_day_sessions.get(a, 0)
-            if n > self.per_day:                       # random block within the day, same for re-runs
-                params["offset"] = random.Random(f"{wid}:{a}").randint(0, max(0, int(n * 0.9) - self.per_day))
-            for rec in _list(self._get(f"/websites/{wid}/recordings", **params), "recordings", "items"):
-                rid = rec.get("id")
-                if rid and rid not in seen:
-                    seen.add(rid)
-                    out.append(strip_personal(rec))
+            self.day_totals[a] = n
+            got = 0
+            try:
+                for rec in self._day(wid, day, n):
+                    rid = rec.get("id")
+                    if rid and rid not in seen:
+                        seen.add(rid)
+                        out.append(strip_personal(rec))
+                        got += 1
+            except CallBudgetReached:
+                self.day_pulled[a] = got
+                self.incomplete_from = day
+                return out
+            self.day_pulled[a] = got
             day -= timedelta(days=1)
             done += 1
             if progress:
                 progress(done, total, len(out))
         return out
+
+    def _day(self, wid: str, day: date, reported: int) -> Iterable[dict]:
+        """One day's recordings: every one, page by page, or a sample of `per_day`."""
+        base: dict[str, Any] = {"fromdate": day.isoformat(), "todate": (day + timedelta(days=1)).isoformat()}
+        if self.per_day:
+            params = {**base, "limit": self.per_day}
+            if reported > self.per_day:                # random block within the day, same for re-runs
+                params["offset"] = random.Random(f"{wid}:{day.isoformat()}").randint(0, max(0, int(reported * 0.9) - self.per_day))
+            yield from _list(self._get(f"/websites/{wid}/recordings", **params), "recordings", "items")
+            return
+        for page in range(MAX_PAGES_PER_DAY):
+            params = {**base, "limit": PAGE, **({"offset": page * PAGE} if page else {})}
+            recs = _list(self._get(f"/websites/{wid}/recordings", **params), "recordings", "items")
+            yield from recs
+            if len(recs) < PAGE:
+                return
 
     def find_recordings(self, matches: Callable[[str], bool], tags: Iterable[str], until: date, days: int = 7,
                         want: int = 5, per_call: int = 100) -> list[dict]:
