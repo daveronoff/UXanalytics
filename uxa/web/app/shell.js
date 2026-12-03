@@ -6483,88 +6483,91 @@ var no = {
     </section>`;
 	}
 	card(e, t) {
-		let n = z(), r = e.uploads || [], i = r[0], a = e.demo_source && !e.required && !t && !r.length && this.data?.has_demo !== !1, o = e.export ? h`<span class="m3-file">
-        ${r.length ? h`<md-outlined-button @click=${ao}><span slot="icon">${V("upload")}</span>Upload another file</md-outlined-button>` : h`<md-filled-button @click=${ao}><span slot="icon">${V("upload")}</span>Upload export</md-filled-button>`}
-        <input type="file" class="sr-only" tabindex="-1" aria-hidden="true" data-upload-connector=${e.id} accept=${e.export.accept}></span>` : _, s = a ? e.status === "connected" ? h`<md-text-button data-demo=${e.demo_source} data-enable="false">Disconnect demo data</md-text-button>` : e.export ? h`<md-filled-tonal-button data-demo=${e.demo_source} data-enable="true"><span slot="icon">${V("sparkles")}</span>Try with demo data</md-filled-tonal-button>` : h`<md-filled-button data-demo=${e.demo_source} data-enable="true"><span slot="icon">${V("sparkles")}</span>Try with demo data</md-filled-button>` : _, c = e.upload ? h`<md-filled-tonal-button data-tab-link="connectors" data-anchor="sedcards"><span slot="icon">${V("id-card")}</span>${e.status === "connected" ? "Review sedcards" : "Upload sedcards"}</md-filled-tonal-button>` : _, l = !!(e.export || a || e.upload);
+		let n = z(), r = e.uploads || [], i = r[0], a = e.demo_source && !e.required && !t && !r.length && this.data?.has_demo !== !1, o = !!e.live?.configured, s = e.export ? h`<span class="m3-file">
+        ${r.length || o ? h`<md-outlined-button @click=${ao}><span slot="icon">${V("upload")}</span>Upload another file</md-outlined-button>` : h`<md-filled-button @click=${ao}><span slot="icon">${V("upload")}</span>Upload export</md-filled-button>`}
+        <input type="file" class="sr-only" tabindex="-1" aria-hidden="true" data-upload-connector=${e.id} accept=${e.export.accept}></span>` : _, c = a ? e.status === "connected" ? h`<md-text-button data-demo=${e.demo_source} data-enable="false">Disconnect demo data</md-text-button>` : e.export ? h`<md-filled-tonal-button data-demo=${e.demo_source} data-enable="true"><span slot="icon">${V("sparkles")}</span>Try with demo data</md-filled-tonal-button>` : h`<md-filled-button data-demo=${e.demo_source} data-enable="true"><span slot="icon">${V("sparkles")}</span>Try with demo data</md-filled-button>` : _, l = e.upload ? h`<md-filled-tonal-button data-tab-link="connectors" data-anchor="sedcards"><span slot="icon">${V("id-card")}</span>${e.status === "connected" ? "Review sedcards" : "Upload sedcards"}</md-filled-tonal-button>` : _, u = h`<div class="m3-conn-cols">
+        <div><h4 class="m3-overline">Adds</h4><ul class="m3-bullets">${e.provides.map((e) => h`<li>${e}</li>`)}</ul></div>
+        <div><h4 class="m3-overline">How it helps</h4><ul class="m3-bullets">${e.helps.map((e) => h`<li>${e}</li>`)}</ul></div>
+      </div>
+      <div><h4 class="m3-overline">Makes more certain</h4><div class="m3-chips-inline tight">${e.improves_labels.map((e) => h`<span class="m3-assist plain">${e}</span>`)}</div></div>`, d = !!(e.export && !o || a || e.upload);
 		return h`<article class="m3-card m3-conn ${e.status}" id=${`conn-${e.id}`}>
       <header class="m3-conn-head"><span class="m3-icon-box">${V(e.icon)}</span>
         <div class="m3-list-text"><h3 class="m3-conn-name">${e.name}</h3><div class="m3-list-supporting">${e.category}</div></div>
         <span class="m3-status ${e.status}">${V(no[e.status], "sm")}${n.cap(e.status)}${e.mode ? `, ${e.mode}` : ""}</span></header>
-      <div class="m3-conn-cols">
-        <div><h4 class="m3-overline">Adds</h4><ul class="m3-bullets">${e.provides.map((e) => h`<li>${e}</li>`)}</ul></div>
-        <div><h4 class="m3-overline">How it helps</h4><ul class="m3-bullets">${e.helps.map((e) => h`<li>${e}</li>`)}</ul></div>
-      </div>
-      <div><h4 class="m3-overline">Makes more certain</h4><div class="m3-chips-inline tight">${e.improves_labels.map((e) => h`<span class="m3-assist plain">${e}</span>`)}</div></div>
+      ${o ? _ : u}
       ${i ? h`<div class="m3-upload-log">${V("file-check")}<div class="m3-list-text"><div class="m3-list-headline">${i.file}<span class="m3-hint">${n.fmtDateTime(i.at)}</span></div>
         <div class="m3-list-supporting">${n.uploadSummary(e.id, i.summary)}${r.length > 1 ? h`<br>${r.length - 1} earlier upload${r.length > 2 ? "s" : ""}` : _}</div></div></div>` : _}
       ${e.sync ? this.sync(e.sync) : _}
       ${e.live ? this.live(e.live) : _}
       ${e.no_export ? h`<p class="m3-note m3-inline-note">${V("ban", "sm")}<span>${e.no_export}</span></p>` : _}
       <div class="m3-expanders">
+        ${e.live ? this.gaLink(e.live) : _}
+        ${o ? h`<details class="m3-expand"><summary>${V("info", "sm")}<span>What ${e.name.replace(/ \(.*\)$/, "")} adds</span>${V("arrow-drop-down", "m3-chevron")}</summary>
+          <div class="m3-expand-body">${u}</div></details>` : _}
         <details class="m3-expand"><summary>${V("shield-check", "sm")}<span>Setup and privacy</span>${V("arrow-drop-down", "m3-chevron")}</summary>
           <ul class="m3-bullets">${e.setup.map((e) => h`<li>${e}</li>`)}</ul><p class="m3-note">${e.privacy}</p></details>
-        ${e.export ? h`<details class="m3-expand"><summary>${V("download", "sm")}<span>How to export</span>${V("arrow-drop-down", "m3-chevron")}</summary>
+        ${e.export ? h`<details class="m3-expand"><summary>${V("download", "sm")}<span>${o ? "Upload an export instead" : "How to export"}</span>${V("arrow-drop-down", "m3-chevron")}</summary>
           <ul class="m3-bullets">${e.export.how.map((e) => h`<li>${e}</li>`)}</ul>
-          <p class="m3-note">Files: ${e.export.accept.replace(/\./g, "").replace(/,/g, ", ").toUpperCase()}. Everything goes through the same consent check and pseudonymisation as a live connection.</p></details>` : _}
+          <p class="m3-note">Files: ${e.export.accept.replace(/\./g, "").replace(/,/g, ", ").toUpperCase()}. Everything goes through the same consent check and pseudonymisation as a live connection.</p>
+          ${o ? h`<div class="m3-actions">${s}</div>` : _}</details>` : _}
       </div>
-      ${l ? h`<div class="m3-actions">${o}${s}${c}</div>` : _}
+      ${d ? h`<div class="m3-actions">${o ? _ : s}${c}${l}</div>` : _}
     </article>`;
 	}
 	live(e) {
 		let t = z(), n = e.last;
 		if (!e.configured) return h`<section class="m3-live">
       <div class="m3-live-head"><h4 class="m3-live-title">Live API</h4><span class="m3-status">${V("circle", "sm")}Not set up</span></div>
-      <p class="m3-supporting">Add the Mouseflow credentials on the server to pull recordings every night. See Setup and privacy below.</p>
-      ${this.gaLink(null)}</section>`;
-		let r = !e.running && n && !n.ok, i = e.running ? h`<span class="m3-status available">${V("cloud-sync", "sm")}Pulling…</span>` : r ? h`<span class="m3-status error">${V("circle-alert", "sm")}Needs attention</span>` : n ? h`<span class="m3-status connected">${V("circle-check", "sm")}Connected</span>` : h`<span class="m3-status">${V("circle", "sm")}Not pulled yet</span>`, a = e.website?.name || e.website?.domain || "Website not checked yet", o = Math.min(100, 100 * (e.calls_this_month || 0) / (e.monthly_quota || 1));
+      <p class="m3-supporting">Add the Mouseflow credentials on the server to pull recordings every night. See Setup and privacy below.</p></section>`;
+		let r = !e.running && n && !n.ok, i = e.running ? h`<span class="m3-status available">${V("cloud-sync", "sm")}Pulling…</span>` : r ? h`<span class="m3-status error">${V("circle-alert", "sm")}Needs attention</span>` : n ? _ : h`<span class="m3-status">${V("circle", "sm")}Not pulled yet</span>`, a = e.website?.name || e.website?.domain || "Website not checked yet", o = e.calls_this_month || 0, s = e.monthly_quota || 1, c = Math.min(100, 100 * o / s);
 		return h`<section class="m3-live" aria-label="Mouseflow live API">
-      <div class="m3-live-head"><h4 class="m3-live-title">Live API</h4>${i}</div>
+      <div class="m3-live-head"><div><h4 class="m3-live-title">Pulled from Mouseflow</h4>
+        <p class="m3-live-source">Live API, ${String(e.region).toUpperCase()} · every night and on demand</p></div>${i}</div>
       <dl class="m3-facts">
-        <div><dt>Website</dt><dd>${a} <span class="m3-hint">${String(e.region).toUpperCase()}</span></dd></div>
-        <div><dt>Last pull</dt><dd>${n ? h`${t.fmtDateTime(n.at)}${n.ok ? h` <span class="m3-hint">${t.num(n.recordings)} recordings</span>` : _}` : "Never"}</dd></div>
+        <div><dt>Website</dt><dd>${a}</dd></div>
+        <div><dt>Last pull</dt><dd>${n ? t.fmtDateTime(n.at) : "Never"}</dd></div>
         ${this.coverage(e, n)}
-        <div><dt>API calls this month</dt><dd>${t.num(e.calls_this_month)} <span class="m3-hint">of ${t.num(e.monthly_quota)}</span>
-          <div class="m3-progress thin" role="progressbar" aria-label="API calls used this month" aria-valuenow=${Math.round(o)} aria-valuemin="0" aria-valuemax="100"><span style="width:${o}%"></span></div></dd></div>
+        <div><dt>API calls this month</dt><dd>${t.num(o)} <span class="m3-hint">of ${t.num(s)}</span>
+          <div class="m3-meter" role="meter" aria-label="API calls used this month" aria-valuenow=${o} aria-valuemin="0" aria-valuemax=${s}
+            aria-valuetext=${`${t.num(o)} of ${t.num(s)}`}><span style="width:${c}%"></span></div></dd></div>
       </dl>
-      ${this.gaLink(n)}
       ${e.running ? this.pulling(e.progress) : _}
       ${r ? h`<div class="m3-live-error">${V("circle-alert", "sm")}<div><p>${n.error}</p>
         ${n.detail ? h`<details class="m3-live-detail"><summary>Details</summary><pre>${n.detail}</pre></details>` : _}</div></div>` : _}
       <div class="m3-actions">
-        <md-outlined-button data-mf-test>Test connection</md-outlined-button>
         <md-filled-tonal-button data-mf-sync ?disabled=${e.running}><span slot="icon">${V("cloud-sync", "", !1)}</span>Pull now</md-filled-tonal-button>
+        <md-outlined-button data-mf-test>Test connection</md-outlined-button>
       </div></section>`;
 	}
 	coverage(e, t) {
 		let n = z(), r = t?.ok ? t.coverage : null, i = e.pending;
 		if (!r && !i) return _;
-		let a = i ? Math.round((Date.parse(i.until) - Date.parse(i.since)) / 864e5) + 1 : 0;
-		return h`<div><dt>Coverage</dt><dd>${r ? h`${n.num(r.pulled)} of ${n.num(r.reported)} recordings
-        <span class="m3-hint">${r.sample ? `a sample of ${n.num(r.sample)} a day` : "every recording Mouseflow has for those days"}</span>` : _}
+		let a = i ? Math.round((Date.parse(i.until) - Date.parse(i.since)) / 864e5) + 1 : 0, o = r && !r.sample && r.pulled >= r.reported;
+		return h`<div><dt>Recordings</dt><dd>${r ? o ? h`${n.num(r.pulled)} <span class="m3-hint">all Mouseflow has</span>` : h`${n.num(r.pulled)} <span class="m3-hint">of ${n.num(r.reported)}${r.sample ? `, ${n.num(r.sample)} a day` : ""}</span>` : _}
       ${i ? h`<p class="m3-hint">${n.num(a)} older ${a === 1 ? "day" : "days"} still to load. The next pull carries on.</p>` : _}</dd></div>`;
 	}
 	gaLink(e) {
-		let t = z(), n = e?.ok && e.recordings || 0, r = e?.with_ga_client_id || 0, i = e?.joined_to_ga4_visits || 0, a = n ? r === 0 ? "missing" : i === 0 ? "nomatch" : "ok" : "unknown";
-		return h`<div class="m3-ga-link">
-      <div class="m3-live-head"><h4 class="m3-live-title">Link with Google Analytics</h4>
-        ${a === "ok" ? h`<span class="m3-status connected">${V("circle-check", "sm")}Linked</span>` : a === "unknown" ? h`<span class="m3-status">${V("circle", "sm")}Shows after the next pull</span>` : h`<span class="m3-status error">${V("circle-alert", "sm")}Not linked yet</span>`}</div>
-      <p class="m3-supporting">${n ? h`In the last pull, <strong>${t.num(r)} of ${t.num(n)}</strong> recordings carried the GA client id
-          and <strong>${t.num(i)}</strong> were joined to their Google Analytics visit.` : _}
-        ${a === "nomatch" ? " The ids arrive, but no matching Google Analytics visit is in the app yet: connect the GA4 BigQuery export or upload a GA4 export." : ""}
-        Linked, a recording's rage clicks and errors count for the same visit, persona and task as its Google Analytics data, instead of as a separate visit.</p>
-      ${a === "ok" ? _ : h`<details class="m3-expand"><summary>${V("code", "sm")}<span>How to link them</span>${V("arrow-drop-down", "m3-chevron")}</summary>
+		let t = z(), n = e.configured ? e.last : null, r = n?.ok && n.recordings || 0, i = n?.with_ga_client_id || 0, a = n?.joined_to_ga4_visits || 0, o = r ? i === 0 ? "missing" : a === 0 ? "nomatch" : "ok" : "unknown", s = o === "ok" ? `${t.num(a)} of ${t.num(r)} recordings linked` : o === "unknown" ? "shows after the next pull" : o === "nomatch" ? "ids arrive, no GA visits to match yet" : "not set up yet";
+		return h`<details class="m3-expand m3-ga-link"><summary>${V(o === "ok" ? "circle-check" : "link", "sm")}
+        <span class="m3-expand-label">Match with Google Analytics visits <span class="m3-hint">Optional, ${s}</span></span>${V("arrow-drop-down", "m3-chevron")}</summary>
+      <p class="m3-supporting">The recordings above come from Mouseflow either way. Matched, a recording's rage clicks and errors count for the same visit,
+        persona and task as its Google Analytics data, instead of as a separate visit.
+        ${r ? h`In the last pull, <strong>${t.num(i)} of ${t.num(r)}</strong> recordings carried the GA client id and <strong>${t.num(a)}</strong>
+          were matched to their Google Analytics visit.` : _}
+        ${o === "nomatch" ? " The ids arrive, but no matching Google Analytics visit is in the app yet: connect the GA4 BigQuery export or upload a GA4 export." : ""}</p>
+      ${o === "ok" ? _ : h`<h5 class="m3-overline">How to set it up</h5>
         <ol class="m3-bullets">
           <li>In Google Tag Manager, add a tag of type <strong>Custom HTML</strong> with the code below, fired on <strong>All Pages</strong>
             with the same consent condition as Mouseflow. Or paste it into the site template after the Mouseflow script.</li>
           <li>It reads Google Analytics' <code>_ga</code> cookie and sets it as the Mouseflow variable <code>ga_client_id</code>.</li>
-          <li>New recordings carry it from then on. After the next pull, this box shows how many were linked.</li>
+          <li>New recordings carry it from then on. After the next pull, this row shows how many were matched.</li>
         </ol>
         <pre class="m3-code">${io}</pre>
         <div class="m3-actions"><md-outlined-button @click=${() => navigator.clipboard.writeText(io).then(() => window.uxaUI?.snackbar("Code copied"))}>
           <span slot="icon">${V("content-copy")}</span>Copy the code</md-outlined-button></div>
         <p class="m3-note">The client id is a random number Google Analytics stores in the browser, not a name or e-mail address. The app turns it into the same
-          keyed pseudonym as the visit and never stores it as it is.</p></details>`}
-    </div>`;
+          keyed pseudonym as the visit and never stores it as it is.</p>`}
+    </details>`;
 	}
 	pulling(e) {
 		let t = z(), n = e && e.days ? Math.round(100 * e.days_done / e.days) : 0, r = e ? e.step === "analysing" ? `Adding ${t.num(e.recordings)} recordings to the analysis…` : `Day ${e.days_done} of ${e.days} · ${t.num(e.recordings)} recordings so far` : "Starting…";
