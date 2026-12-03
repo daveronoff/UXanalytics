@@ -111,7 +111,7 @@ export class UxaTaskSetup extends SettingsView {
             ${t.id && seen ? html`<md-text-button @click=${() => this.go("jobs", "all", null, t.id)}>Open the task page</md-text-button>` : nothing}
             ${t.in_file ? nothing : html`<md-text-button @click=${() => this.set(rows.filter((_, j) => j !== i))}>Remove this task</md-text-button>`}
           </div>
-          <p class="m3-note">Patterns are matched against the page path without the country prefix (/DE-en). Plain text matches anywhere; <code>^</code> matches the start.</p>
+          <p class="m3-note">Patterns are matched against the page path without the country prefix (such as /DE-en or /US-en). Plain text matches anywhere; <code>^</code> matches the start.</p>
         </div>
       </details>
     </section>`;
