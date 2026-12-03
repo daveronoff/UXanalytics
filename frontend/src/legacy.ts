@@ -2,7 +2,9 @@
 // It exposes a small bridge on window.uxa; the shell talks to the views only through it.
 
 export interface Persona { id: string; alias: string; title: string; share: number; group: { color: number; label: string } }
-export interface Me { enabled: boolean; user: { id?: string; name?: string; email?: string; role: "viewer" | "editor" | "admin" } | null; persistent?: boolean }
+export interface SiteRef { id: string; name: string; domain: string; role: "viewer" | "editor" | "admin"; current: boolean; status: string; builtin: boolean; demo: boolean }
+export interface Me { enabled: boolean; user: { id?: string; name?: string; email?: string; role: "viewer" | "editor" | "admin"; account_role?: string } | null;
+  persistent?: boolean; site?: string; sites?: SiteRef[] }
 export interface AnalysisData { personas: Persona[]; site: { name?: string }; available: { organizations?: boolean }; me?: Me }
 export interface ViewState { tab: string; scope: string; item?: string; period?: string }
 

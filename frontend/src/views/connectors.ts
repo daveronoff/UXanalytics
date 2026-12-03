@@ -45,7 +45,11 @@ export class UxaConnectors extends LightView {
     const connected = cs.filter((c) => c.status === "connected").length;
     return html`
       ${pageHeader("Connectors", `${connected} of ${cs.length} connected. Google Analytics is the base; each further source makes specific assumptions more certain.`)}
-      ${own ? html`<section class="m3-card m3-banner tonal">${icon("database")}<p><strong>You're looking at your uploaded data.</strong>
+      ${d.has_demo === false ? html`<section class="m3-card m3-banner tonal">${icon("database")}<p>${d.metrics?.visitors
+          ? html`<strong>You're looking at this site's own data.</strong> Upload more files below, or set up a live source under Setup › Sites.`
+          : html`<strong>This site has no data yet.</strong> Upload an export from Google Analytics or Mouseflow below, or set up a live source
+            under Setup › Sites. The first day with data fills every page.`}</p></section>`
+      : own ? html`<section class="m3-card m3-banner tonal">${icon("database")}<p><strong>You're looking at your uploaded data.</strong>
           The demo data is switched off. Upload more files below, or go back to the demo data, which removes everything you uploaded.</p>
           <md-text-button data-reset-demo>Back to demo data</md-text-button></section>`
         : html`<section class="m3-card m3-banner">${icon("info")}<p>You're looking at demo data. Connectors that are implemented can be tried with demo data first:
@@ -93,7 +97,7 @@ export class UxaConnectors extends LightView {
 
   private card(c: Data, own: boolean) {
     const H = h(), uploads: Data[] = c.uploads || [], last = uploads[0];
-    const demo = c.demo_source && !c.required && !own && !uploads.length;
+    const demo = c.demo_source && !c.required && !own && !uploads.length && this.data?.has_demo !== false;
     const upload = c.export ? html`<span class="m3-file">
         ${uploads.length ? html`<md-outlined-button @click=${pick}><span slot="icon">${icon("upload")}</span>Upload another file</md-outlined-button>`
           : html`<md-filled-button @click=${pick}><span slot="icon">${icon("upload")}</span>Upload export</md-filled-button>`}

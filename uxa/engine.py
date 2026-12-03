@@ -54,18 +54,23 @@ class Settings:
     site: str = field(default_factory=lambda: os.environ.get("UXA_SITE", "miltenyi"))
     db_path: str = ""          # default: data/uxa-<site>.sqlite
     taxonomy_path: str = ""    # default: config/sites/<site>/taxonomy.yaml
+    # Whether the live connectors set in server variables (GA4_BQ_*, MOUSEFLOW_WEBSITE_ID) belong to this
+    # site. True for the default site; other sites set their own ids in Setup › Connectors.
+    env_connectors: bool = True
 
     def __post_init__(self) -> None:
-        volume = os.environ.get("RAILWAY_VOLUME_MOUNT_PATH")   # set by Railway when a volume is attached
-        self.db_path = (self.db_path or os.environ.get("UXA_DB")
-                        or (str(Path(volume) / f"uxa-{self.site}.sqlite") if volume else "")
-                        or str(ROOT / "data" / f"uxa-{self.site}.sqlite"))
+        from .sites import data_dir    # UXA_DATA_DIR, the Railway volume, or ./data
+        self.db_path = self.db_path or os.environ.get("UXA_DB") or str(data_dir() / f"uxa-{self.site}.sqlite")
         self.taxonomy_path = (self.taxonomy_path or os.environ.get("UXA_TAXONOMY")
                               or str(ROOT / "config" / "sites" / self.site / "taxonomy.yaml"))
 
     @property
     def site_dir(self) -> Path:
         return Path(self.taxonomy_path).parent
+
+    @property
+    def has_demo(self) -> bool:
+        return (self.site_dir / "demo.yaml").exists()
 
     @property
     def using_dev_secret(self) -> bool:
@@ -154,7 +159,8 @@ class Engine:
     @property
     def data_mode(self) -> str:
         """"demo" (synthetic visitors) or "uploaded" (visits from files the user uploaded)."""
-        return self.store.get_kv("data_mode", "demo") or "demo"
+        default = "demo" if self.settings.has_demo else "uploaded"   # a site without demo data starts empty
+        return self.store.get_kv("data_mode", default) or default
 
     def uploads(self) -> dict[str, list[dict]]:
         return self.store.get_kv("uploads", {}) or {}
@@ -284,11 +290,67 @@ class Engine:
 
     # ------------------------------------------------------------------ Mouseflow live API
 
+    # Live connectors: the account credentials are server variables, shared by all sites; which Mouseflow
+    # website and which GA4 BigQuery dataset belong to this site is set per site (Setup › Connectors).
+    # The default site also takes MOUSEFLOW_WEBSITE_ID and GA4_BQ_DATASET from the server, as before.
+    LIVE_IDS = ("mouseflow_website", "ga4_project", "ga4_dataset")
+
+    def live_ids(self) -> dict:
+        """This site's own live connector ids, as set in the app."""
+        ids = self.store.get_kv("live_ids", {}) or {}
+        return {k: ids.get(k) or "" for k in self.LIVE_IDS}
+
+    def set_live_ids(self, changes: dict) -> dict:
+        ids = self.live_ids()
+        for k, v in changes.items():
+            if k not in self.LIVE_IDS:
+                raise ValueError(f"Unknown setting: {k}")
+            v = str(v or "").strip()
+            if len(v) > 200 or (v and not re.fullmatch(r"[A-Za-z0-9._:/-]+", v)):
+                raise ValueError(f"“{v[:40]}” doesn't look like an id. Use letters, digits, dots, hyphens and underscores.")
+            ids[k] = v
+        self.store.set_kv("live_ids", ids)
+        self.store.audit("live_ids", ids)
+        return self.live_connections()
+
+    def _env(self, key: str) -> str:
+        return os.environ.get(key, "") if self.settings.env_connectors else ""
+
+    def _mf_website(self) -> str:
+        return self.live_ids()["mouseflow_website"] or self._env("MOUSEFLOW_WEBSITE_ID")
+
+    def mf_configured(self) -> bool:
+        return bool(os.environ.get("MOUSEFLOW_EMAIL") and os.environ.get("MOUSEFLOW_API_KEY") and self._mf_website())
+
+    def mf_connector(self):
+        from .connectors.mouseflow import MouseflowConnector, MouseflowError
+        if not self.mf_configured():
+            raise MouseflowError("Mouseflow isn't set up for this site. The server needs MOUSEFLOW_EMAIL and MOUSEFLOW_API_KEY, "
+                                 "and the site needs its Mouseflow website (Setup › Connectors).")
+        return MouseflowConnector.from_env(website=self._mf_website())
+
+    def ga4_dataset(self) -> Optional[tuple[str, str]]:
+        """(project, dataset) of this site's GA4 BigQuery export, when it has one."""
+        ids = self.live_ids()
+        project = ids["ga4_project"] or os.environ.get("GA4_BQ_PROJECT", "")
+        dataset = ids["ga4_dataset"] or self._env("GA4_BQ_DATASET")
+        return (project, dataset) if project and dataset else None
+
+    def live_connections(self) -> dict:
+        ids = self.live_ids()
+        return {"ids": ids, "mouseflow": {"configured": self.mf_configured(), "website": self._mf_website(),
+                                          "from_server": not ids["mouseflow_website"] and bool(self._env("MOUSEFLOW_WEBSITE_ID")),
+                                          "credentials": bool(os.environ.get("MOUSEFLOW_EMAIL") and os.environ.get("MOUSEFLOW_API_KEY"))},
+                "ga4": {"configured": self.ga4_dataset() is not None,
+                        "project": ids["ga4_project"] or os.environ.get("GA4_BQ_PROJECT", ""),
+                        "dataset": ids["ga4_dataset"] or self._env("GA4_BQ_DATASET"),
+                        "from_server": not ids["ga4_dataset"] and bool(self._env("GA4_BQ_DATASET"))}}
+
     def mouseflow_status(self) -> dict:
-        from .connectors.mouseflow import MONTHLY_QUOTA, MouseflowConnector
+        from .connectors.mouseflow import MONTHLY_QUOTA
         st = self.store.get_kv("mouseflow_sync", {}) or {}
         month = self.clock().strftime("%Y-%m")
-        return {"configured": MouseflowConnector.configured(), "region": os.environ.get("MOUSEFLOW_REGION", "eu"),
+        return {"configured": self.mf_configured(), "region": os.environ.get("MOUSEFLOW_REGION", "eu"),
                 "running": self._mf_thread is not None and self._mf_thread.is_alive(),
                 "progress": self._mf_progress,
                 "website": st.get("website"), "last": st.get("last"), "backfilled": bool(st.get("backfilled")),
@@ -306,7 +368,7 @@ class Engine:
         from .connectors.mouseflow import MouseflowConnector, MouseflowError
         st = self.store.get_kv("mouseflow_sync", {}) or {}
         try:
-            conn = connector or MouseflowConnector.from_env()
+            conn = connector or self.mf_connector()
             out = conn.test()
             st["website"] = out["website"]
         except MouseflowError as e:
@@ -335,7 +397,7 @@ class Engine:
         conn = None
         first_own = self.data_mode != "uploaded"
         try:
-            conn = connector or MouseflowConnector.from_env()
+            conn = connector or self.mf_connector()
             today = self.clock().date()
             self._mf_progress = {"step": "fetching", "days_done": 0, "days": days, "recordings": 0}
 
@@ -369,6 +431,8 @@ class Engine:
     def reset_to_demo(self) -> dict:
         """Drop all uploaded data and rebuild the demo data."""
         from .connectors.demo import DEFAULT_SOURCES
+        if not self.settings.has_demo:
+            raise ValueError("This site has no demo data.")
         self.store.set_kv("data_mode", "demo")
         self.store.set_kv("uploads", {})
         self.store.set_kv("persona_registry", None)
@@ -377,6 +441,8 @@ class Engine:
 
     def set_source(self, source: str, enabled: bool) -> dict:
         from .connectors.demo import ALL_SOURCES
+        if not self.settings.has_demo:
+            raise ValueError("This site has no demo data: upload an export or connect a live source.")
         if self.data_mode == "uploaded":
             raise ValueError("You are looking at your uploaded data. Switch back to demo data to try connectors.")
         if source not in ALL_SOURCES or source == "ga4":
@@ -464,14 +530,14 @@ class Engine:
         from .connectors.mouseflow import MouseflowConnector
         started = datetime.now(timezone.utc)
         status = self.store.get_kv("sync_status", {}) or {}
-        live_mf = MouseflowConnector.configured()
+        live_mf = self.mf_configured()
+        ga4 = self.ga4_dataset()
         try:
-            if os.environ.get("GA4_BQ_PROJECT") and os.environ.get("GA4_BQ_DATASET"):
+            if ga4:
                 from .connectors.ga4 import GA4BigQueryConnector
-                conn = GA4BigQueryConnector(os.environ["GA4_BQ_PROJECT"], os.environ["GA4_BQ_DATASET"],
-                                            key_events=self.taxonomy.key_conversions or ())
+                conn = GA4BigQueryConnector(*ga4, key_events=self.taxonomy.key_conversions or ())
                 stats, mode = self.sync(conn, days=3), "GA4 BigQuery export, last 3 days"
-            elif self.data_mode == "uploaded" or live_mf:
+            elif self.data_mode == "uploaded" or live_mf or not self.settings.has_demo:
                 stats, mode = {"stored": 0}, "your own data is kept (no live GA4 connection to sync from)"
             else:
                 stats, mode = self.load_demo(self.sources | {"ga4"}), "demo data refreshed to today"
@@ -751,7 +817,7 @@ class Engine:
         if pain is None:
             raise KeyError(pain_id)
         site = ((self.store.get_kv("mouseflow_sync", {}) or {}).get("website") or {}).get("id")
-        out = {"pain": pain_id, "configured": MouseflowConnector.configured() or connector is not None,
+        out = {"pain": pain_id, "configured": self.mf_configured() or connector is not None,
                "list": f"https://app.mouseflow.com/websites/{site}/recordings" if site else None,
                "path": pain.get("path"), "recordings": []}
         if not out["configured"]:
@@ -763,7 +829,7 @@ class Engine:
         tax, path = self.taxonomy, pain["path"]
         _, end_day = self.period(start, end)
         try:
-            conn = connector or MouseflowConnector.from_env()
+            conn = connector or self.mf_connector()
             out["recordings"] = conn.find_recordings(lambda u: bool(u) and tax.normalize(u) == path, tags, end_day,
                                                      days=int(os.environ.get("MOUSEFLOW_WHY_DAYS", 7)))
             out["tags"] = tags
@@ -986,6 +1052,7 @@ class Engine:
             "site": tax.site if self.data_mode == "demo" else
                     {**tax.site, "name": str(tax.site.get("name", "")).replace(" (synthetic demo data)", "")},
             "data_mode": self.data_mode,
+            "has_demo": self.settings.has_demo,
             "k_anonymity": k,
             "period": period_info(start, end, base["first_day"], base["last_day"], self.clock().date()),
             "available": {"organizations": has_orgs, "click_signals": has_clicks,

@@ -17,7 +17,7 @@ import type { MdMenu } from "@material/web/menu/menu.js";
 import type { MdDialog } from "@material/web/dialog/dialog.js";
 import "./nav-rail";
 import type { RailMode } from "./nav-rail";
-import { legacy, type AnalysisData, type Persona, type ViewState } from "../legacy";
+import { legacy, type AnalysisData, type Persona, type SiteRef, type ViewState } from "../legacy";
 import { SETUP_TABS, sections, setupSections } from "../nav";
 import { format, parse } from "../router";
 import { theme, THEMES, type Contrast, type ThemeMode } from "../theme";
@@ -111,6 +111,38 @@ export class UxaAppShell extends LitElement {
 
   private get accountRole(): string { return this.data?.me?.user?.role || "admin"; }
 
+  /** The site switcher in the top app bar: every site this account may open, each with its own data and
+   *  setup. Choosing one keeps it in a cookie and reloads the app on the same page. Admins also get a
+   *  way to the Sites page. With one site and no admin rights it is just the site's name. */
+  private siteSwitcher(fallback: string) {
+    const me = this.data?.me, list: SiteRef[] = me?.sites || [];
+    const cur = list.find((s) => s.current) || list[0];
+    const name = cur?.name || fallback;
+    const admin = this.accountRole === "admin";
+    if (!me || (list.length < 2 && !admin)) return html`<div class="title">${name}</div>`;
+    return html`<span class="anchor title-anchor">
+      <button id="site-anchor" class="site-btn" aria-haspopup="menu" aria-label=${`Site: ${name}. Switch site`} @click=${() => this.openMenu("site-menu")}>
+        <md-ripple></md-ripple><md-focus-ring></md-focus-ring>
+        ${unsafeHTML(ICON("web"))}<span class="site-name">${name}</span>${unsafeHTML(ICON("arrow-drop-down"))}</button>
+      <md-menu id="site-menu" anchor="site-anchor" positioning="popover" anchor-corner="end-start" menu-corner="start-start">
+        <div class="menu-label" role="presentation">Sites</div>
+        ${list.map((s) => html`<md-menu-item ?selected=${s.current} ?disabled=${s.status !== "active"} @click=${() => this.switchSite(s)}>
+          <div slot="headline">${s.name}</div><div slot="supporting-text">${s.status !== "active" ? "Setup not finished" : s.domain || s.id}</div>
+          ${s.current ? html`<span slot="end" class="check">${unsafeHTML(ICON("check"))}</span>` : nothing}</md-menu-item>`)}
+        ${admin ? html`<md-divider role="separator" tabindex="-1"></md-divider>
+          <md-menu-item @click=${() => this.navigate("sites", "all")}><span slot="start">${unsafeHTML(ICON("settings"))}</span>
+            <div slot="headline">Manage sites</div></md-menu-item>` : nothing}
+      </md-menu></span>`;
+  }
+
+  private switchSite(s: SiteRef) {
+    if (s.current || s.status !== "active") return;
+    document.cookie = `uxa_site=${encodeURIComponent(s.id)}; path=/; max-age=${400 * 86400}; samesite=lax`;
+    // the same section on the other site, without a persona or task of this one, which doesn't exist there
+    const tab = this.view.tab;
+    location.assign(`/${tab === "overview" ? "" : tab}`);
+  }
+
   /** The signed-in account: who, which role, change the password, sign out. Only with accounts. */
   private accountMenu() {
     const me = this.data?.me;
@@ -203,7 +235,7 @@ export class UxaAppShell extends LitElement {
       <div class="body" data-rail=${mode}>
         <header class="bar ${this.scrolled ? "scrolled" : ""}">
           ${mode === "modal" ? html`<md-icon-button aria-label="Open navigation" @click=${() => { this.navOpen = true; }}>${unsafeHTML(ICON("menu"))}</md-icon-button>` : nothing}
-          <div class="title">${mode === "modal" ? (setup ? "Setup" : "UX Analytics") : site || "UX Analytics"}</div>
+          ${mode === "modal" && setup ? html`<div class="title">Setup</div>` : this.siteSwitcher(site || "UX Analytics")}
           <slot name="legend" class=${this.size === "large" && !setup ? "" : "hide"}></slot>
           ${setupSections(this.accountRole).length ? html`<md-icon-button toggle ?selected=${setup} aria-label=${setup ? "Close setup" : "Setup: data sources, measurement and access"}
             title=${setup ? "Close setup" : "Setup"} @click=${() => (setup ? this.navigate(this.lastInsight, this.lastScope, this.lastItem) : this.navigate(this.firstSetup(), "all"))}>
@@ -235,6 +267,15 @@ export class UxaAppShell extends LitElement {
       font: var(--md-sys-typescale-title-large-weight) var(--md-sys-typescale-title-large-size) / var(--md-sys-typescale-title-large-line-height) var(--md-ref-typeface-brand); }
     .body:not([data-rail="modal"]) .title { font-size: var(--md-sys-typescale-title-medium-size); line-height: var(--md-sys-typescale-title-medium-line-height);
       font-weight: var(--md-sys-typescale-title-medium-weight); letter-spacing: var(--md-sys-typescale-title-medium-tracking); color: var(--md-sys-color-on-surface-variant); }
+    /* the site switcher: the site's name as a text button (clickable, so in the primary color) */
+    .title-anchor { flex: 1; min-width: 0; }
+    .site-btn { position: relative; display: inline-flex; align-items: center; gap: 8px; max-width: 100%; height: 40px; padding: 0 8px 0 12px;
+      margin-left: -12px; border: 0; border-radius: var(--md-sys-shape-corner-full); background: none; cursor: pointer; outline: none;
+      color: var(--md-sys-color-primary); font: var(--md-sys-typescale-title-medium-weight) var(--md-sys-typescale-title-medium-size) / var(--md-sys-typescale-title-medium-line-height) var(--md-ref-typeface-brand);
+      letter-spacing: var(--md-sys-typescale-title-medium-tracking); --md-focus-ring-shape: var(--md-sys-shape-corner-full); }
+    .site-btn .ico { width: 20px; height: 20px; flex: none; }
+    .site-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .body[data-rail="modal"] .site-btn { margin-left: 0; }
     slot.hide { display: none !important; }
     slot[name="legend"] { display: contents; }
     .anchor { position: relative; display: inline-flex; }

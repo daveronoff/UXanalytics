@@ -42,7 +42,7 @@ export function setupSections(role = "admin"): Section[] {
       { id: "page-mapping", label: "Page mapping", icon: "map" },
       { id: "tasks-setup", label: "Tasks", icon: "list-checks" },
     ] }] : []),
-    ...(admin ? [{ label: "Access", items: [{ id: "users", label: "Users", icon: "user-cog" }] }] : []),
+    ...(admin ? [{ label: "Access", items: [{ id: "sites", label: "Sites", icon: "web" }, { id: "users", label: "Users", icon: "user-cog" }] }] : []),
   ];
 }
 
