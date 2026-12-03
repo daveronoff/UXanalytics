@@ -46,7 +46,7 @@ def test_every_demo_page_is_mapped():
     tax = Taxonomy.load(f"config/sites/{SITE}/taxonomy.yaml")
     cfg = load_demo(SITE)
     unmapped = [p for a in cfg["archetypes"].values() for p in [*a["entry"], *(x for x, _ in a["pages"])]
-                if (r := tax.page(cfg["path_prefix"] + p)) is None or r.topic in {"product catalog", "other product page"}]
+                if (r := tax.page(cfg["path_prefix"].format(country="US") + p)) is None or r.topic in {"product catalog", "other product page"}]
     assert not unmapped, unmapped
 
 
