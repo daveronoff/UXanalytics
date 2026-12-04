@@ -6,3 +6,6 @@ data/
 node_modules/
 test-results/
 playwright-report/
+_resources/
+_dataexport/
+_dataexports/

@@ -165,6 +165,19 @@ campaign_role_signals:
   macs-cell-separation-hero-days: {research_scientist: 1.5}
   tissue-storage-promotion: {research_scientist: 1}
 
+# Non-pageview GA4 events that carry strong role, need, or buying-intent evidence
+# (verified against the miltenyibiotec.com BigQuery event schema). Counted once per rule per session.
+event_role_signals:
+  - {type: download, action: "^(COA|SDS|Manuals|User manuals)$", roles: {qa_regulatory: 2.0, cgt_manufacturing: 0.5}, needs: [get certificates and SDS for compliance documentation]}
+  - {type: download, action: "^(Protocols|Data sheets)$", roles: {research_scientist: 1.0}, needs: [follow a proven protocol]}
+  - {type: download, action: "^(App notes/customer reports|Scientific posters)$", roles: {drug_discovery: 0.8, lab_head: 0.5}, needs: [find data that proves the method works]}
+  - {type: copy, kind: "^(sku|product_identifier)$", roles: {research_scientist: 0.8, procurement: 0.8}, needs: [order quickly], intent: 15}
+  - {type: filter, group: "^(Country|Location|Level of experience)$", roles: {job_seeker: 2.0}, needs: [find a job that fits my skills and goals]}
+  - {type: filter, group: "^(Species|Cell type|Cell subtype|Starting material|Cytokine|Reagent type|Research area)$", roles: {research_scientist: 1.0}}
+  - {type: filter, group: "^(Technology|Fluorochrome|Antigen)$", roles: {core_facility: 1.0, research_scientist: 0.5}}
+  - {type: product_finder, roles: {research_scientist: 1.5}, needs: [isolate a specific cell type with high purity], intent: 5}
+  - {type: teaser_cta, label: "(?i)request.*(quote|consultation|demo)|contact us", roles: {lab_head: 0.8, cgt_manufacturing: 0.5}, needs: [get a quote or demo tailored to my lab], intent: 15}
+
 pages:
   # --- conversions and forms (first, so they win over section rules)
   - {pattern: "thank-you",                    topic: form sent (thank-you page), stage: decision}
@@ -251,6 +264,7 @@ tasks:
     label: Find the right reagent for an experiment
     start: ["^/products/(macs-cell-separation|macs-antibodies|macs-sample-preparation|macs-cell-culture|by-cell-type|by-research-area|all-product-categories)", "^/applications/by-cell-type", "^/search"]
     success_pages: ["^/products/[^/]+\\.html$"]
+    success_events: ["copy:sku", "copy:product_identifier", "product_finder:match"]
     importance: 9
     job: {situation: "I'm planning an experiment and need to isolate or detect a specific cell type", motivation: "find a reagent that isolates or detects exactly the cells I need", outcome: "get clean, reproducible results without wasting precious samples", dimension: functional}
   - id: follow_protocol

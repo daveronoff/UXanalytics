@@ -312,6 +312,12 @@ def flatten_ga4_row(r: dict) -> dict:
             "page_location": p.get("page_location", r.get("page_location")),
             "page_title": p.get("page_title", r.get("page_title")),
             "file_name": p.get("file_name"),
+            "action": p.get("action"),
+            "label": p.get("label"),
+            "filter_group": p.get("filter_group"),
+            "product_finder_step": p.get("product_finder_step"),
+            "variant": p.get("variant"),
+            "title": p.get("title"),
             "engagement_time_msec": _int(p.get("engagement_time_msec")),
             "page_referrer": p.get("page_referrer"),
             "search_term": p.get("search_term"),
@@ -377,6 +383,8 @@ def ga4_sessions(source: Union[Path, Iterable[dict]], key_events: Iterable[str] 
         f = flatten_ga4_row(r)
         uid, name = f.get("user_pseudo_id"), f.get("event_name")
         if not uid or not name or not f.get("ts") or name not in wanted:
+            continue
+        if name == "teaser" and f.get("action") != "click_cta":
             continue
         uid = str(uid)
         h = hashes.get(uid)

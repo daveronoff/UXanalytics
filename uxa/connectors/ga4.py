@@ -30,6 +30,11 @@ EVENT_MAP = {
     "click": "click",
     "file_download": "download",
     "download": "download",          # custom download event used by some sites (e.g. Miltenyi)
+    "copy_sku": "copy",              # SKU copied (strong offline/ERP ordering intent)
+    "copy_product_identifier": "copy",  # product name/identifier copied
+    "filter": "filter",              # catalog & career filter interactions
+    "product_finder": "product_finder",  # Product Finder wizard steps & matching results
+    "teaser": "teaser_cta",          # teaser CTA clicks (only action=click_cta kept)
     "javascript_error": "error",     # custom error event (Miltenyi)
     "view_search_results": "search",
     "search": "search",
@@ -51,6 +56,12 @@ SELECT
   (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'page_location') AS page_location,
   (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'page_title') AS page_title,
   (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'file_name') AS file_name,
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'action') AS action,
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'label') AS label,
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'filter_group') AS filter_group,
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'product_finder_step') AS product_finder_step,
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'variant') AS variant,
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'title') AS title,
   (SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'engagement_time_msec') AS engagement_time_msec,
   (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'page_referrer') AS page_referrer,
   (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'search_term') AS search_term,
@@ -81,6 +92,16 @@ def credentials_info() -> dict | None:
     if info.get("type") != "service_account":
         raise ValueError("GA4_BQ_CREDENTIALS_JSON must be a service account key (type service_account).")
     return info
+
+
+_EMPTY_PARAM = {"", "(not set)", "(none)", "null", "none"}
+
+
+def _clean_param(value: object) -> str | None:
+    if value is None:
+        return None
+    s = str(value).strip()
+    return None if s.lower() in _EMPTY_PARAM else s
 
 
 class GA4BigQueryConnector:
@@ -133,7 +154,44 @@ class GA4BigQueryConnector:
                 elif t == "scroll":
                     props = {"depth": r.get("percent_scrolled")}
                 elif t == "download":
-                    props = {"file": r.get("file_name") or ""}
+                    props = {"file": _clean_param(r.get("label")) or _clean_param(r.get("file_name")) or ""}
+                    if act := _clean_param(r.get("action")):
+                        props["action"] = act
+                elif t == "copy":
+                    kind = "sku" if r["event_name"] == "copy_sku" else "product_identifier"
+                    props = {"kind": kind}
+                    if lbl := _clean_param(r.get("label")):
+                        props["label"] = lbl
+                elif t == "filter":
+                    props = {}
+                    if act := _clean_param(r.get("action")):
+                        props["action"] = act
+                    if grp := _clean_param(r.get("filter_group")):
+                        props["group"] = grp
+                    if lbl := _clean_param(r.get("label")):
+                        props["label"] = lbl
+                elif t == "product_finder":
+                    step = _clean_param(r.get("product_finder_step"))
+                    act = _clean_param(r.get("action"))
+                    lbl = _clean_param(r.get("label"))
+                    props = {"kind": "step" if step else ("match" if lbl else "step")}
+                    if act:
+                        props["action"] = act
+                    if step:
+                        props["step"] = step
+                    if lbl:
+                        props["label"] = lbl
+                elif t == "teaser_cta":
+                    act = _clean_param(r.get("action"))
+                    if act != "click_cta":
+                        continue
+                    props = {"action": act}
+                    if var := _clean_param(r.get("variant")):
+                        props["variant"] = var
+                    if lbl := _clean_param(r.get("label")):
+                        props["label"] = lbl
+                    if ttl := _clean_param(r.get("title")):
+                        props["title"] = ttl
                 elif t == "engagement":
                     props = {"seconds": round((r.get("engagement_time_msec") or 0) / 1000)}
                 elif t == "conversion":

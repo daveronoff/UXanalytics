@@ -191,3 +191,77 @@ def test_cross_url_form_submit_does_not_emit_form_abandon():
         Event(t + timedelta(seconds=21), "form_submit", "/contact/thank-you"),
     ], "direct", None, None, "desktop", "DE", "en")
     assert not any(e.type == "form_abandon" for e in derive_signals(s).events)
+
+
+def test_ga4_custom_events_raw_and_slim_export(tmp_path):
+    """Miltenyi GA4 BigQuery events: download action/label, copy_sku, copy_product_identifier,
+    filter, product_finder (step & match), and teaser (click_cta kept, click_box dropped)."""
+    def raw_row(sec, name, **params):
+        ps = [{"key": "ga_session_id", "value": {"int_value": 99}},
+              {"key": "page_location", "value": {"string_value": "https://www.miltenyibiotec.com/US-en/products/ls-columns.html"}}]
+        ps += [{"key": k, "value": {"int_value": v} if isinstance(v, int) else {"string_value": v}} for k, v in params.items()]
+        return {"event_timestamp": int((NOW + timedelta(seconds=sec)).timestamp() * 1e6), "event_name": name,
+                "user_pseudo_id": CID, "event_params": ps, "privacy_info": {"analytics_storage": "Yes"},
+                "device": {"category": "desktop", "language": "en-us"}, "geo": {"country": "United States"},
+                "traffic_source": {"source": "google", "medium": "organic", "name": "(organic)"}}
+
+    rows = [
+        raw_row(0, "page_view", page_title="LS Columns"),
+        raw_row(5, "download", action="COA", label="COA_130-042-401"),
+        raw_row(10, "copy_sku", label="130-042-401"),
+        raw_row(15, "copy_product_identifier", label="LS Columns"),
+        raw_row(20, "filter", action="add_filter", filter_group="Species", label="human"),
+        raw_row(25, "product_finder", action="answer_tile", product_finder_step="Species", label="Human"),
+        raw_row(30, "product_finder", label="Human, Tumor"),
+        raw_row(35, "teaser", action="click_box", variant="teaser_box_media", label="Certificates"),
+        raw_row(40, "teaser", action="click_cta", variant="slash_header", label="Request a quote", title="CliniMACS Prodigy"),
+    ]
+    [s] = up.ga4_sessions(write(tmp_path, "custom.jsonl", rows))
+    assert [e.type for e in s.events] == [
+        "pageview", "download", "copy", "copy", "filter", "product_finder", "product_finder", "teaser_cta"
+    ]
+    assert s.events[1].props == {"file": "COA_130-042-401", "action": "COA"}
+    assert s.events[2].props == {"kind": "sku", "label": "130-042-401"}
+    assert s.events[3].props == {"kind": "product_identifier", "label": "LS Columns"}
+    assert s.events[4].props == {"action": "add_filter", "group": "Species", "label": "human"}
+    assert s.events[5].props == {"kind": "step", "action": "answer_tile", "step": "Species", "label": "Human"}
+    assert s.events[6].props == {"kind": "match", "label": "Human, Tumor"}
+    assert s.events[7].props == {"action": "click_cta", "variant": "slash_header",
+                                 "label": "Request a quote", "title": "CliniMACS Prodigy"}
+
+
+def test_filter_derived_friction_and_event_role_signals():
+    from uxa.analysis.profiles import build_profiles
+    from uxa.enrichment.derived import derive_signals
+    from uxa.model import Event, Session
+    from uxa.taxonomy import Taxonomy
+
+    tax = Taxonomy.load("config/sites/miltenyi/taxonomy.yaml")
+    t = NOW
+    # 1. Filter struggle (repeated remove_filter) + filter_exit (visit ends after filters)
+    s_fric = derive_signals(Session("s1", "v1", "ga4", t, [
+        Event(t, "pageview", "/US-en/search/MDSC"),
+        Event(t + timedelta(seconds=5), "filter", "/US-en/search/MDSC", {"action": "open_filter_group", "group": "Species"}),
+        Event(t + timedelta(seconds=8), "filter", "/US-en/search/MDSC", {"action": "add_filter", "group": "Species", "label": "human"}),
+        Event(t + timedelta(seconds=12), "filter", "/US-en/search/MDSC", {"action": "remove_filter", "group": "Species", "label": "human"}),
+        Event(t + timedelta(seconds=16), "filter", "/US-en/search/MDSC", {"action": "remove_filter", "group": "Cell type", "label": "T cells"}),
+    ], "organic", None, None, "desktop", "US", "en"))
+    derived_types = {e.type for e in s_fric.events if e.props.get("derived")}
+    assert {"filter_struggle", "filter_exit"} <= derived_types
+
+    # 2. Successful reagent find via copy_sku + COA download -> no filter_exit, task succeeds, QA role & intent boosted
+    s_ok = derive_signals(Session("s2", "v2", "ga4", t, [
+        Event(t, "pageview", "/US-en/search"),
+        Event(t + timedelta(seconds=5), "filter", "/US-en/search", {"action": "open_filter_group", "group": "Species"}),
+        Event(t + timedelta(seconds=8), "filter", "/US-en/search", {"action": "add_filter", "group": "Species", "label": "human"}),
+        Event(t + timedelta(seconds=15), "copy", "/US-en/search", {"kind": "sku", "label": "130-042-401"}),
+        Event(t + timedelta(seconds=20), "download", "/US-en/search", {"action": "COA", "file": "COA_130-042-401"}),
+    ], "organic", None, None, "desktop", "US", "en"))
+    assert not any(e.type in ("filter_struggle", "filter_exit") for e in s_ok.events)
+    profs = build_profiles([s_ok], tax)
+    p = profs["v2"]
+    assert p.role_scores.get("qa_regulatory", 0) > 0
+    assert "get certificates and SDS for compliance documentation" in p.needs
+    assert p.intent > 30
+    find_task = next(a for a in p.tasks if a.task_id == "find_reagent")
+    assert find_task.success is True

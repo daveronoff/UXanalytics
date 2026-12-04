@@ -34,6 +34,32 @@ class TaskStep:
 
 
 @dataclass
+class EventSignalRule:
+    type: str
+    action: re.Pattern | None = None
+    kind: re.Pattern | None = None
+    group: re.Pattern | None = None
+    label: re.Pattern | None = None
+    roles: dict[str, float] = field(default_factory=dict)
+    needs: list[str] = field(default_factory=list)
+    intent: float = 0.0
+
+    def matches(self, e) -> bool:
+        if e.type != self.type:
+            return False
+        p = e.props
+        if self.action and not self.action.search(str(p.get("action") or "")):
+            return False
+        if self.kind and not self.kind.search(str(p.get("kind") or "")):
+            return False
+        if self.group and not self.group.search(str(p.get("group") or "")):
+            return False
+        if self.label and not self.label.search(str(p.get("label") or "")):
+            return False
+        return True
+
+
+@dataclass
 class TaskDef:
     id: str
     label: str
@@ -102,6 +128,19 @@ class Taxonomy:
         self._prefix_re = re.compile(prefix) if prefix else None
         self.referrer_roles: dict[str, dict[str, float]] = data.get("referrer_role_signals", {})
         self.campaign_roles: dict[str, dict[str, float]] = data.get("campaign_role_signals", {})
+        self.event_rules: list[EventSignalRule] = [
+            EventSignalRule(
+                type=str(r["type"]),
+                action=re.compile(r["action"]) if r.get("action") else None,
+                kind=re.compile(r["kind"]) if r.get("kind") else None,
+                group=re.compile(r["group"]) if r.get("group") else None,
+                label=re.compile(r["label"]) if r.get("label") else None,
+                roles={k: float(v) for k, v in (r.get("roles") or {}).items()},
+                needs=list(r.get("needs") or []),
+                intent=float(r.get("intent") or 0.0),
+            )
+            for r in (data.get("event_role_signals") or [])
+        ]
         self.situations: dict[str, str] = data.get("situations", {})
         # Per role: the tasks that fit it (shown as its jobs to be done even when few attempt them)
         # and situation sentences that replace the generic per-channel ones above.
@@ -129,6 +168,8 @@ class Taxonomy:
         tags: list[str] = list(self.roles) + list(self.roles.values()) + list(self.role_nouns.values())
         for p in self.pages:
             tags += [p.topic, *p.roles, *p.needs]
+        for r in self.event_rules:
+            tags += [*r.roles, *r.needs]
         for t in self.tasks:
             tags += [t.id, t.label, *(str(v) for v in t.job.values()), *(st.label for st in t.steps)]
         for sits in self.role_situations.values():
@@ -142,6 +183,10 @@ class Taxonomy:
             unknown = set(p.roles) - set(self.roles)
             if unknown:
                 raise ValueError(f"unknown roles {unknown} in {p.pattern.pattern}")
+        for r in self.event_rules:
+            unknown = set(r.roles) - set(self.roles)
+            if unknown:
+                raise ValueError(f"unknown roles {unknown} in event_role_signals ({r.type})")
         task_ids = {t.id for t in self.tasks}
         for r, ts in self.role_tasks.items():
             if ts - task_ids:
@@ -274,6 +319,27 @@ class Taxonomy:
             hit = memo[url] = mask
         return hit
 
+    def event_signals(self, s: Session) -> tuple[dict[str, float], list[str], float]:
+        """Role weights, needs, and intent boost from non-pageview events (counted once per rule per session)."""
+        if not self.event_rules:
+            return {}, [], 0.0
+        roles: dict[str, float] = defaultdict(float)
+        needs: list[str] = []
+        intent = 0.0
+        seen: set[int] = set()
+        for e in s.events:
+            if e.type == "pageview":
+                continue
+            for idx, rule in enumerate(self.event_rules):
+                if idx in seen or not rule.matches(e):
+                    continue
+                seen.add(idx)
+                for r, w in rule.roles.items():
+                    roles[r] += w
+                needs.extend(rule.needs)
+                intent += rule.intent
+        return dict(roles), needs, intent
+
     def role_evidence(self, s: Session) -> dict[str, float]:
         scores: dict[str, float] = defaultdict(float)
         seen = set()
@@ -283,6 +349,9 @@ class Taxonomy:
                 seen.add(rule.pattern.pattern)
                 for r, w in rule.roles.items():
                     scores[r] += w
+        ev_roles, _, _ = self.event_signals(s)
+        for r, w in ev_roles.items():
+            scores[r] += w
         if s.referrer_domain:
             for dom, sig in self.referrer_roles.items():
                 if s.referrer_domain.endswith(dom):

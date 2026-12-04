@@ -39,7 +39,8 @@ const STAGE_ICON = { awareness: "eye", consideration: "compass", decision: "flag
   adoption: "activity", support: "life-buoy", retention: "undo-2" };
 const SIGNAL_ICON = { rage_click: "mouse-pointer-click", dead_click: "ban", u_turn: "undo-2", form_abandon: "file-x",
   form_error: "circle-x", error: "bug", zero_results: "search-x", task_fail: "flag", form_retry: "repeat",
-  search_refine: "search", search_exit: "search-x", not_found: "file-x", quick_exit: "log-out" };
+  search_refine: "search", search_exit: "search-x", filter_struggle: "filter", filter_exit: "filter-x",
+  not_found: "file-x", quick_exit: "log-out" };
 const KIND_ICON = { release: "rocket", campaign: "megaphone", season: "calendar", event: "flag" };
 const TONE_ICON = { positive: "circle-check", negative: "triangle-alert", neutral: "info" };
 const FEEL_ICON = { positive: "smile", neutral: "meh", frustrated: "frown" };

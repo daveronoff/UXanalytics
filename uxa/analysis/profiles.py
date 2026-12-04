@@ -17,7 +17,8 @@ from ..taxonomy import STAGES, Taxonomy
 
 FRICTION_TYPES = ("rage_click", "dead_click", "u_turn", "form_abandon", "form_error", "error",
                   # derived from GA4 behaviour (enrichment/derived.py)
-                  "form_retry", "search_refine", "search_exit", "not_found", "quick_exit")
+                  "form_retry", "search_refine", "search_exit", "filter_struggle", "filter_exit",
+                  "not_found", "quick_exit")
 SEARCH_SIGNALS = ("search_refine", "search_exit")
 
 
@@ -100,8 +101,13 @@ class Profile:
 
 def _event_matches(e: Event, spec: str) -> bool:
     if ":" in spec:
-        t, goal = spec.split(":", 1)
-        return e.type == t and e.props.get("goal") == goal
+        t, sub = spec.split(":", 1)
+        if e.type != t:
+            return False
+        if e.props.get("goal") == sub:
+            return True
+        sub_l = sub.lower()
+        return any(str(e.props.get(k) or "").lower() == sub_l for k in ("kind", "action"))
     return e.type == spec
 
 
@@ -219,9 +225,10 @@ def detect_tasks(s: Session, tax: Taxonomy) -> list[TaskAttempt]:
 def _session_features(s: Session, tax: Taxonomy):
     """Per-session behavioural summary (reused across full and period profile builds)."""
     role_ev = tax.role_evidence(s)
+    _, ev_needs, ev_intent = tax.event_signals(s)
     stages = tax.stages(s)
     topics: Counter = Counter()
-    needs: Counter = Counter()
+    needs: Counter = Counter(ev_needs)
     friction: Counter = Counter()
     searches: list[tuple[str, int]] = []
     search_problems: list[str] = []
@@ -239,7 +246,7 @@ def _session_features(s: Session, tax: Taxonomy):
         if tax.goal(e):
             converted = True
     tasks = detect_tasks(s, tax)
-    return (role_ev, stages, topics, needs, friction, searches, search_problems, converted, tasks)
+    return (role_ev, stages, topics, needs, friction, searches, search_problems, converted, tasks, ev_intent)
 
 
 def build_profiles(sessions: list[Session], tax: Taxonomy,
@@ -254,6 +261,7 @@ def build_profiles(sessions: list[Session], tax: Taxonomy,
         p = Profile(visitor_id=vid, sessions=ss)
         scores: Counter = Counter()
         orgs: Counter = Counter()
+        ev_intent_total = 0.0
         for s in ss:
             if session_cache is not None:
                 feat = session_cache.get(s.session_id)
@@ -261,7 +269,8 @@ def build_profiles(sessions: list[Session], tax: Taxonomy,
                     feat = session_cache[s.session_id] = _session_features(s, tax)
             else:
                 feat = _session_features(s, tax)
-            role_ev, stages, topics, needs, friction, searches, search_problems, converted, tasks = feat
+            role_ev, stages, topics, needs, friction, searches, search_problems, converted, tasks, ev_intent = feat
+            ev_intent_total += ev_intent
             scores.update(role_ev)
             for stg in stages:
                 if not p.stages or p.stages[-1] != stg:
@@ -321,7 +330,7 @@ def build_profiles(sessions: list[Session], tax: Taxonomy,
         stage_pts = {"awareness": 10, "consideration": 30, "decision": 60, "onboarding": 80,
                      "adoption": 85, "support": 70, "retention": 40}.get(fs or "", 0)
         p.intent = min(100.0, stage_pts + 5 * min(len(ss), 4) + 10 * sum(p.topics[t] for t in tg["intent"]) ** 0.5
-                       + (15 if p.converted else 0))
+                       + min(25.0, ev_intent_total) + (15 if p.converted else 0))
         profiles[vid] = p
     return profiles
 

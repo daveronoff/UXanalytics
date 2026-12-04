@@ -22,13 +22,16 @@ FRICTION_LABELS = {
     "form_retry": "Forms started twice (input likely rejected)",
     "search_refine": "Searches reworded within a minute",
     "search_exit": "Visits ending right after a search",
+    "filter_struggle": "Repeated filter changes without finding a match",
+    "filter_exit": "Visits ending right after filtering",
     "not_found": "Pages not found (404)",
     "quick_exit": "One-page visits under 10 seconds",
     "task_fail": "Task given up",
 }
 FRICTION_WEIGHT = {"rage_click": 1.0, "dead_click": 0.6, "u_turn": 0.5, "form_abandon": 1.0,
                    "form_error": 0.7, "error": 1.0, "zero_results": 0.8, "task_fail": 0.7,
-                   "form_retry": 0.7, "search_refine": 0.6, "search_exit": 0.8, "not_found": 1.0, "quick_exit": 0.3}
+                   "form_retry": 0.7, "search_refine": 0.6, "search_exit": 0.8,
+                   "filter_struggle": 0.6, "filter_exit": 0.7, "not_found": 1.0, "quick_exit": 0.3}
 # Which source observes each signal directly. Everything else is derived from GA4 behaviour.
 NEEDS_SOURCE = {"rage_click": "mouseflow", "dead_click": "mouseflow", "error": "mouseflow", "form_error": "mouseflow"}
 
@@ -307,6 +310,8 @@ def pain_statement(sig: str, where: str, tax: Taxonomy | None = None) -> str:
         "form_retry": f"Visitors started the form on {where} more than once before sending it.",
         "search_refine": f"Visitors reworded their search for {where.removeprefix('search: ')} within a minute.",
         "search_exit": f"Visitors left right after searching for {where.removeprefix('search: ')}.",
+        "filter_struggle": f"Visitors struggled with filters on {where} (browsing groups without selecting, or repeatedly removing filters).",
+        "filter_exit": f"Visitors used filters on {where} and then left the site without opening a result.",
         "not_found": f"Visitors landed on a missing page (404): {where}.",
         "quick_exit": f"Visitors landing on {where} left within 10 seconds.",
         "task_fail": f"Visitors started “{where.split(' → ')[0]}” and exited from {where.split('left at ')[-1]}.",

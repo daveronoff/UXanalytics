@@ -1,16 +1,17 @@
 -- Slim GA4 BigQuery export for a one-time import into UX Analytics. No sampling: every consented
 -- visit is kept, only the parts the app reads are exported.
 --
---  * only the events the app uses, named as on miltenyibiotec.com (page views, site search, downloads,
---    JavaScript errors, checkout and orders, plus your key events); session_start, first_visit,
---    user_engagement and click tracking (link, teaser, navigation, cta, ...) are dropped
+--  * only the events the app uses, named as on miltenyibiotec.com (page views, site search, downloads
+--    with document category/label, SKU & product identifier copies, catalog/job filters, Product
+--    Finder steps & matches, teaser CTA clicks, JavaScript errors, checkout and orders, plus your key
+--    events); session_start, first_visit, user_engagement, copy_text, teaser click_box and generic
+--    click tracking (link, navigation, cta, ...) are dropped
 --  * engagement time is summed per visit (session_engagement_msec on the visit's first row), instead
 --    of one user_engagement row per page
 --  * URL path only (no domain, no query string), page title without the " | Miltenyi Biotec ..." suffix,
 --    title only on page views, referrer as host only
 --  * source, medium, campaign, device, language, country and consent on the visit's first row only
 --
--- Measured on a sample of the full export: about 9% of its size (950 MB -> about 85 MB).
 -- Replace PROJECT.analytics_123456789 and the two dates (literal dates keep the scan small), run it,
 -- then "Save results" -> "CSV (Google Drive)" and import the Drive link under Connectors -> GA4.
 
@@ -23,6 +24,12 @@ WITH raw AS (
     (SELECT value.string_value FROM UNNEST(e.event_params) WHERE key = 'page_location') AS page_location,
     (SELECT value.string_value FROM UNNEST(e.event_params) WHERE key = 'page_title') AS page_title,
     (SELECT value.string_value FROM UNNEST(e.event_params) WHERE key = 'file_name') AS file_name,
+    (SELECT value.string_value FROM UNNEST(e.event_params) WHERE key = 'action') AS action,
+    (SELECT value.string_value FROM UNNEST(e.event_params) WHERE key = 'label') AS label,
+    (SELECT value.string_value FROM UNNEST(e.event_params) WHERE key = 'filter_group') AS filter_group,
+    (SELECT value.string_value FROM UNNEST(e.event_params) WHERE key = 'product_finder_step') AS product_finder_step,
+    (SELECT value.string_value FROM UNNEST(e.event_params) WHERE key = 'variant') AS variant,
+    (SELECT value.string_value FROM UNNEST(e.event_params) WHERE key = 'title') AS title,
     (SELECT value.int_value FROM UNNEST(e.event_params) WHERE key = 'engagement_time_msec') AS engagement_time_msec,
     (SELECT value.string_value FROM UNNEST(e.event_params) WHERE key = 'page_referrer') AS page_referrer,
     (SELECT value.string_value FROM UNNEST(e.event_params) WHERE key = 'search_term') AS search_term,
@@ -49,18 +56,25 @@ kept AS (
   SELECT r.*,
          ROW_NUMBER() OVER (PARTITION BY r.user_pseudo_id, r.session_id ORDER BY r.event_timestamp) = 1 AS is_first
   FROM raw AS r
-  WHERE r.event_name IN (
-    -- events seen in the miltenyibiotec.com export (sample of 2026-09-06):
-    'page_view',                 -- pages and titles: journeys, tasks, personas
-    'view_search_results',       -- site search with search_term
-    'download',                  -- your download event
-    'javascript_error',          -- errors: a friction signal
-    'click_begin_checkout',      -- checkout started (shop funnel)
-    'purchase'                   -- order placed (standard GA4 e-commerce event)
-    -- add your own key events (form sent, quote requested, ...) here, e.g. , 'form_submit'
-    -- Not needed: session_start, first_visit, user_engagement (summed above), and click tracking
-    -- such as link, teaser, navigation, cta, Anchors, IconNavi, TopNavi, accordion, filter.
+  WHERE (
+    r.event_name IN (
+      -- events verified in the miltenyibiotec.com BigQuery export:
+      'page_view',                 -- pages and titles: journeys, tasks, personas
+      'view_search_results',       -- site search with search_term
+      'download',                  -- downloads with action (Data sheets, COA, SDS, Protocols, ...) and label
+      'copy_sku',                  -- SKU copied (strong offline/ERP purchasing intent)
+      'copy_product_identifier',   -- product name copied (high reagent/ordering intent)
+      'filter',                    -- catalog & career filters (action, filter_group, label) -> roles & filter friction
+      'product_finder',            -- Product Finder steps & matching results (action, product_finder_step, label)
+      'javascript_error',          -- errors: a friction signal
+      'click_begin_checkout',      -- checkout started (shop funnel)
+      'purchase'                   -- order placed (standard GA4 e-commerce event)
+      -- add your own key events (form sent, quote requested, ...) here, e.g. , 'form_submit'
+    )
+    OR (r.event_name = 'teaser' AND r.action = 'click_cta')  -- teaser CTA clicks only (drops generic click_box)
   )
+  -- Dropped to stay slim and GDPR-clean: session_start, first_visit, user_engagement (summed above),
+  -- copy_text (free text), teaser click_box, and generic click tracking (link, navigation, cta, Anchors, ...).
 )
 
 SELECT
@@ -71,6 +85,12 @@ SELECT
   REGEXP_EXTRACT(k.page_location, r'^(?:https?://[^/]+)?([^?#]*)') AS page_location,
   IF(k.event_name = 'page_view', REGEXP_REPLACE(k.page_title, r'\s*\|.*$', ''), NULL) AS page_title,
   k.file_name,
+  k.action,
+  k.label,
+  k.filter_group,
+  k.product_finder_step,
+  k.variant,
+  IF(k.event_name = 'teaser', k.title, NULL) AS title,
   IF(k.is_first, NULLIF(v.session_engagement_msec, 0), NULL) AS session_engagement_msec,
   IF(k.is_first, REGEXP_EXTRACT(k.page_referrer, r'^https?://([^/?#]+)'), NULL) AS page_referrer,
   k.search_term,

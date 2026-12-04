@@ -26,10 +26,14 @@ EVENT_TYPES = {
     "scroll",          # props: {"depth": 0..100}
     "conversion",      # props: {"goal": str}
     "download",
+    "copy",            # props: {"kind": "sku"|"product_identifier", "label": str}
+    "filter",          # props: {"action": str, "group": str, "label": str}
+    "product_finder",  # props: {"kind": "step"|"match", "action": str, "step": str, "label": str}
+    "teaser_cta",      # props: {"action": "click_cta", "variant": str, "label": str, "title": str}
     "video_play",
     "engagement",      # props: {"seconds": n} (GA4 user_engagement)
     # derived from GA4 behaviour (see enrichment/derived.py)
-    "form_retry", "search_refine", "search_exit", "not_found", "quick_exit",
+    "form_retry", "search_refine", "search_exit", "filter_struggle", "filter_exit", "not_found", "quick_exit",
 }
 
 

@@ -12,6 +12,8 @@ These rules turn that sequence into indirect signals. Each derived event carries
 | form_retry     | the same form started twice before any submit (likely rejected input) |
 | search_refine  | a different search within 60 s of the previous one                    |
 | search_exit    | the visit ends after a search, with no page opened afterwards         |
+| filter_struggle| opened 3+ filter groups without applying one, or removed filters 2+x  |
+| filter_exit    | the visit ends after using filters, with no result or action after    |
 | not_found      | a page whose title says "not found" or "404"                          |
 | quick_exit     | a one-page visit with less than 10 s of engagement                    |
 """
@@ -75,6 +77,29 @@ def derive_signals(s: Session) -> Session:
         if not any(e.type == "pageview" and e.ts > last.ts for e in ev) and not any(
                 e.type == "conversion" and e.ts >= last.ts for e in ev):
             out.append(_ev(last.ts, "search_exit", last.url, "left the site after searching", query=last.props.get("query", "")))
+
+    # catalog / career filters
+    filters = [e for e in ev if e.type == "filter"]
+    if filters:
+        by_page: dict[str, list[Event]] = {}
+        for e in filters:
+            by_page.setdefault(e.url.split("?")[0], []).append(e)
+        for fevs in by_page.values():
+            removes = [e for e in fevs if e.props.get("action") == "remove_filter"]
+            opens = [e for e in fevs if e.props.get("action") == "open_filter_group"]
+            adds = [e for e in fevs if e.props.get("action") == "add_filter"]
+            if len(removes) >= 2:
+                out.append(_ev(removes[1].ts, "filter_struggle", removes[1].url,
+                               "removed filters repeatedly on the same page"))
+            elif len(opens) >= 3 and not adds:
+                out.append(_ev(opens[2].ts, "filter_struggle", opens[2].url,
+                               "opened three or more filter groups without applying one"))
+        if len(filters) >= 2:
+            last_f = filters[-1]
+            url_f = last_f.url or (pvs[-1].url if pvs else "")
+            if not any(e.type == "pageview" and e.ts > last_f.ts for e in ev) and not any(
+                    e.type in ("conversion", "download", "copy", "form_submit") and e.ts >= last_f.ts for e in ev):
+                out.append(_ev(last_f.ts, "filter_exit", url_f, "left the site after using filters"))
 
     # 404s
     for e in pvs:

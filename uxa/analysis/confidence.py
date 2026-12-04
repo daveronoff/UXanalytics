@@ -44,7 +44,8 @@ MEASURED = claim("measured", why="Counted directly in Google Analytics.")
 # ("asks for more effort than people want to give") is our interpretation.
 SIGNAL_RELIABILITY = {
     "not_found": 0.9, "form_abandon": 0.7, "form_retry": 0.55, "u_turn": 0.5, "search_refine": 0.55,
-    "search_exit": 0.55, "quick_exit": 0.4, "task_fail": 0.5, "zero_results": 0.85,
+    "search_exit": 0.55, "filter_struggle": 0.55, "filter_exit": 0.55, "quick_exit": 0.4, "task_fail": 0.5,
+    "zero_results": 0.85,
     "rage_click": 0.8, "dead_click": 0.7, "error": 0.85, "form_error": 0.8,
 }
 CAUSE_CAP = 0.55   # why people struggle is always an interpretation without research
