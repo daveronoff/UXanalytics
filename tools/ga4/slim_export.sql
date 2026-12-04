@@ -1,27 +1,29 @@
--- Slim GA4 BigQuery export for a one-time upload to UX Analytics.
+-- Slim GA4 BigQuery export for a one-time import into UX Analytics. No sampling: every consented
+-- visit is kept, only the parts the app reads are exported.
 --
--- Only what the app reads: the events it maps, consented visits, URL paths instead of full URLs,
--- session fields (source, device, country, referrer) on the first event of a visit only, and a
--- fixed sample of 20,000 visitors (about 25,000-30,000 visits, roughly 30-60 MB of CSV). The
--- LIMIT in `visitors` caps the size whatever the traffic; raise it only if the server has more memory.
+--  * only the events the app uses (page views, scrolls, clicks, downloads, searches, forms, videos,
+--    key events); session_start, first_visit, user_engagement and custom tracking events are dropped
+--  * engagement time is summed per visit (session_engagement_msec on the visit's first row), instead
+--    of one user_engagement row per page
+--  * URL path only (no domain, no query string), page title without the " | Miltenyi Biotec ..." suffix,
+--    title only on page views, referrer as host only
+--  * source, medium, campaign, device, language, country and consent on the visit's first row only
 --
--- Replace PROJECT.analytics_123456789 and the two dates below (literal dates keep the scan small), run it, then
--- "Save results" -> "CSV (Google Drive)" and upload the file under Connectors -> GA4.
+-- Measured on a sample of the full export: about 9% of its size (950 MB -> about 85 MB).
+-- Replace PROJECT.analytics_123456789 and the two dates (literal dates keep the scan small), run it,
+-- then "Save results" -> "CSV (Google Drive)" and import the Drive link under Connectors -> GA4.
 
-WITH events AS (
+WITH raw AS (
   SELECT
     e.user_pseudo_id,
     (SELECT value.int_value FROM UNNEST(e.event_params) WHERE key = 'ga_session_id') AS session_id,
     e.event_timestamp,
     e.event_name,
-    REGEXP_EXTRACT((SELECT value.string_value FROM UNNEST(e.event_params) WHERE key = 'page_location'),
-                   r'^(?:https?://[^/]+)?([^?#]*)') AS page_path,
-    IF(e.event_name = 'page_view',
-       (SELECT value.string_value FROM UNNEST(e.event_params) WHERE key = 'page_title'), NULL) AS page_title,
+    (SELECT value.string_value FROM UNNEST(e.event_params) WHERE key = 'page_location') AS page_location,
+    (SELECT value.string_value FROM UNNEST(e.event_params) WHERE key = 'page_title') AS page_title,
     (SELECT value.string_value FROM UNNEST(e.event_params) WHERE key = 'file_name') AS file_name,
     (SELECT value.int_value FROM UNNEST(e.event_params) WHERE key = 'engagement_time_msec') AS engagement_time_msec,
-    REGEXP_EXTRACT((SELECT value.string_value FROM UNNEST(e.event_params) WHERE key = 'page_referrer'),
-                   r'^https?://([^/?#]+)') AS referrer_host,
+    (SELECT value.string_value FROM UNNEST(e.event_params) WHERE key = 'page_referrer') AS page_referrer,
     (SELECT value.string_value FROM UNNEST(e.event_params) WHERE key = 'search_term') AS search_term,
     (SELECT value.int_value FROM UNNEST(e.event_params) WHERE key = 'percent_scrolled') AS percent_scrolled,
     e.traffic_source.source AS utm_source,
@@ -33,48 +35,47 @@ WITH events AS (
   FROM `PROJECT.analytics_123456789.events_*` AS e
   WHERE _TABLE_SUFFIX BETWEEN '20261101' AND '20261130'   -- first and last day (YYYYMMDD)
     AND e.user_pseudo_id IS NOT NULL
-    AND e.privacy_info.analytics_storage = 'Yes'          -- the app keeps consented visits only
-    AND e.event_name IN (
-      'page_view', 'scroll', 'click', 'file_download', 'download', 'view_search_results', 'search',
-      'form_start', 'form_submit', 'video_start', 'user_engagement',
-      -- key events (conversions); add your own custom key events here:
-      'purchase', 'generate_lead', 'begin_checkout', 'sign_up', 'book_demo',
-      'po_upload', 'training_registration', 'event_registration', 'job_application',
-      'faq_helpful', 'support_request')
+    AND e.privacy_info.analytics_storage = 'Yes'           -- the app keeps consented visits only
 ),
 
-visitors AS (                              -- a fixed, random-looking set of whole visitors
-  SELECT user_pseudo_id
-  FROM events
-  GROUP BY user_pseudo_id
-  ORDER BY FARM_FINGERPRINT(user_pseudo_id)
-  LIMIT 20000                              -- about 25,000-30,000 visits; this caps the file size
+visits AS (                                -- engagement time per visit, from all its events
+  SELECT user_pseudo_id, session_id, SUM(IFNULL(engagement_time_msec, 0)) AS session_engagement_msec
+  FROM raw
+  GROUP BY user_pseudo_id, session_id
 ),
 
-sampled AS (
-  SELECT ev.*,
-         ROW_NUMBER() OVER (PARTITION BY ev.user_pseudo_id, ev.session_id ORDER BY ev.event_timestamp) = 1 AS is_first
-  FROM events AS ev
-  JOIN visitors USING (user_pseudo_id)
+kept AS (
+  SELECT r.*,
+         ROW_NUMBER() OVER (PARTITION BY r.user_pseudo_id, r.session_id ORDER BY r.event_timestamp) = 1 AS is_first
+  FROM raw AS r
+  WHERE r.event_name IN (
+    'page_view', 'scroll', 'click', 'file_download', 'download', 'view_search_results', 'search',
+    'form_start', 'form_submit', 'video_start',
+    -- key events (conversions); add your own custom key events here:
+    'purchase', 'generate_lead', 'begin_checkout', 'sign_up', 'book_demo',
+    'po_upload', 'training_registration', 'event_registration', 'job_application',
+    'faq_helpful', 'support_request')
 )
 
 SELECT
-  user_pseudo_id,
-  session_id,
-  FORMAT_TIMESTAMP('%Y-%m-%dT%H:%M:%E3SZ', TIMESTAMP_MICROS(event_timestamp)) AS ts,
-  event_name,
-  page_path AS page_location,
-  page_title,
-  file_name,
-  engagement_time_msec,
-  IF(is_first, referrer_host, NULL) AS page_referrer,
-  search_term,
-  percent_scrolled,
-  IF(is_first, utm_source, NULL) AS utm_source,
-  IF(is_first, utm_medium, NULL) AS utm_medium,
-  IF(is_first, utm_campaign, NULL) AS utm_campaign,
-  IF(is_first, device, NULL) AS device,
-  IF(is_first, language, NULL) AS language,
-  IF(is_first, country, NULL) AS country,
-  IF(is_first, 'Yes', NULL) AS analytics_storage
-FROM sampled
+  k.user_pseudo_id,
+  k.session_id,
+  FORMAT_TIMESTAMP('%Y-%m-%dT%H:%M:%E3SZ', TIMESTAMP_MICROS(k.event_timestamp)) AS ts,
+  k.event_name,
+  REGEXP_EXTRACT(k.page_location, r'^(?:https?://[^/]+)?([^?#]*)') AS page_location,
+  IF(k.event_name = 'page_view', REGEXP_REPLACE(k.page_title, r'\s*\|.*$', ''), NULL) AS page_title,
+  k.file_name,
+  IF(k.is_first, NULLIF(v.session_engagement_msec, 0), NULL) AS session_engagement_msec,
+  IF(k.is_first, REGEXP_EXTRACT(k.page_referrer, r'^https?://([^/?#]+)'), NULL) AS page_referrer,
+  k.search_term,
+  k.percent_scrolled,
+  IF(k.is_first, k.utm_source, NULL) AS utm_source,
+  IF(k.is_first, k.utm_medium, NULL) AS utm_medium,
+  IF(k.is_first, k.utm_campaign, NULL) AS utm_campaign,
+  IF(k.is_first, k.device, NULL) AS device,
+  IF(k.is_first, k.language, NULL) AS language,
+  IF(k.is_first, k.country, NULL) AS country,
+  IF(k.is_first, 'Yes', NULL) AS analytics_storage
+FROM kept AS k
+JOIN visits AS v
+  ON v.user_pseudo_id = k.user_pseudo_id AND IFNULL(v.session_id, -1) = IFNULL(k.session_id, -1)

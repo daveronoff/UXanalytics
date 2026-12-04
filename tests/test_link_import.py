@@ -113,3 +113,12 @@ def test_line_wrapped_in_quotes_by_a_spreadsheet_app_is_read():
     rows = list(up.records_from_stream(io.BytesIO(text.encode()), "export.csv"))
     assert [r["event_name"] for r in rows] == ["page_view", "download"]
     assert rows[1]["page_location"] == "https://www.example.com/a?x=1,2"
+
+
+def test_engagement_summed_per_visit_becomes_one_engagement_event():
+    text = ('user_pseudo_id,session_id,ts,event_name,page_location,session_engagement_msec,analytics_storage\n'
+            '1.2,5,2026-11-03T10:00:00.000Z,page_view,/a,8400,Yes\n'
+            '1.2,5,2026-11-03T10:00:30.000Z,page_view,/b,,\n')
+    [s] = up.ga4_sessions(list(up.records_from_stream(io.BytesIO(text.encode()), "x.csv")))
+    assert [e.type for e in s.events] == ["pageview", "pageview", "engagement"]
+    assert s.events[-1].props == {"seconds": 8} and s.consent.analytics

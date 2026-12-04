@@ -327,7 +327,7 @@ def flatten_ga4_row(r: dict) -> dict:
     else:
         out = {k: (v if v != "" else None) for k, v in r.items()}
         out["ts"] = parse_time(r.get("ts"))
-        for k in ("engagement_time_msec", "percent_scrolled"):
+        for k in ("engagement_time_msec", "percent_scrolled", "session_engagement_msec"):
             out[k] = _int(out.get(k))
     return out
 
