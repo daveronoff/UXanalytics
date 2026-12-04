@@ -30,6 +30,7 @@ EVENT_MAP = {
     "click": "click",
     "file_download": "download",
     "download": "download",          # custom download event used by some sites (e.g. Miltenyi)
+    "javascript_error": "error",     # custom error event (Miltenyi)
     "view_search_results": "search",
     "search": "search",
     "form_start": "form_start",
@@ -38,7 +39,7 @@ EVENT_MAP = {
     "user_engagement": "engagement",
     # Typical conversion events - extend with your own key events:
     "sign_up": "conversion", "generate_lead": "conversion", "purchase": "conversion",
-    "book_demo": "conversion", "begin_checkout": "conversion",
+    "book_demo": "conversion", "begin_checkout": "conversion", "click_begin_checkout": "conversion",
 }
 
 QUERY = """

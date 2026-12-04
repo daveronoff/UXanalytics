@@ -6516,15 +6516,15 @@ var no = {
     </article>`;
 	}
 	linkImport(e) {
-		let t = this.data?.link_import || {}, n = t.connector === e.id || !t.connector, r = n && t.running, i = z();
+		let t = e.link_import || {}, n = !!t.running, r = z();
 		return h`<form class="m3-link-import" data-link-form=${e.id} @submit=${(e) => e.preventDefault()}>
       <h4 class="m3-overline">Or import from a Google Drive link</h4>
       <div class="m3-link-row">
         <md-outlined-text-field label="Google Drive share link" type="url" inputmode="url" autocomplete="off"
-          placeholder="https://drive.google.com/file/d/…" ?disabled=${r} data-link-input=${e.id}></md-outlined-text-field>
-        <md-outlined-button type="submit" data-import-link=${e.id} ?disabled=${r}><span slot="icon">${V("link")}</span>Import</md-outlined-button>
+          placeholder="https://drive.google.com/file/d/…" ?disabled=${n} data-link-input=${e.id}></md-outlined-text-field>
+        <md-outlined-button type="submit" data-import-link=${e.id} ?disabled=${n}><span slot="icon">${V("link")}</span>Import</md-outlined-button>
       </div>
-      ${r ? h`<p class="m3-note" role="status">${V("refresh", "sm")} Importing${t.file ? ` ${t.file}` : ""}: ${i.num(t.mb || 0)}${t.total_mb ? ` of ${i.num(t.total_mb)}` : ""} MB read. You can keep working.</p>` : n && t.step === "done" && !t.ok ? h`<p class="m3-note m3-inline-note" role="status">${V("triangle-alert", "sm")} ${t.error}</p>` : h`<p class="m3-note">For files too large to upload. Share the file as “Anyone with the link” (Viewer). The server reads it directly, without saving it, keeps a sample of about 30,000 visits, and doesn't store the link. Unshare the file afterwards.</p>`}
+      ${n ? h`<p class="m3-note" role="status">${V("refresh", "sm")} Importing${t.file ? ` ${t.file}` : ""}: ${r.num(t.mb || 0)}${t.total_mb ? ` of ${r.num(t.total_mb)}` : ""} MB read. You can keep working.</p>` : t.step === "done" && !t.ok ? h`<p class="m3-note m3-inline-note" role="status">${V("triangle-alert", "sm")} ${t.error}</p>` : h`<p class="m3-note">For files too large to upload. Share the file as “Anyone with the link” (Viewer). The server reads it directly, without saving it, keeps a sample of about 30,000 visits, and doesn't store the link. Unshare the file afterwards.</p>`}
     </form>`;
 	}
 	live(e) {

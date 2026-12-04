@@ -143,9 +143,8 @@ export class UxaConnectors extends LightView {
 
   /** Import from a Google Drive link: for exports too large to upload. The server streams and samples the file. */
   private linkImport(c: Data) {
-    const st: Data = this.data?.link_import || {};
-    const mine = st.connector === c.id || !st.connector;
-    const running = mine && st.running;
+    const st: Data = c.link_import || {};
+    const running = !!st.running;
     const H = h();
     return html`<form class="m3-link-import" data-link-form=${c.id} @submit=${(e: Event) => e.preventDefault()}>
       <h4 class="m3-overline">Or import from a Google Drive link</h4>
@@ -155,7 +154,7 @@ export class UxaConnectors extends LightView {
         <md-outlined-button type="submit" data-import-link=${c.id} ?disabled=${running}><span slot="icon">${icon("link")}</span>Import</md-outlined-button>
       </div>
       ${running ? html`<p class="m3-note" role="status">${icon("refresh", "sm")} Importing${st.file ? ` ${st.file}` : ""}: ${H.num(st.mb || 0)}${st.total_mb ? ` of ${H.num(st.total_mb)}` : ""} MB read. You can keep working.</p>`
-        : mine && st.step === "done" && !st.ok ? html`<p class="m3-note m3-inline-note" role="status">${icon("triangle-alert", "sm")} ${st.error}</p>`
+        : st.step === "done" && !st.ok ? html`<p class="m3-note m3-inline-note" role="status">${icon("triangle-alert", "sm")} ${st.error}</p>`
         : html`<p class="m3-note">For files too large to upload. Share the file as “Anyone with the link” (Viewer). The server reads it directly, without saving it, keeps a sample of about 30,000 visits, and doesn't store the link. Unshare the file afterwards.</p>`}
     </form>`;
   }

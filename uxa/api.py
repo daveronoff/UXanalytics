@@ -30,6 +30,10 @@ log = logging.getLogger("uxa")
 WEB = Path(__file__).parent / "web"
 
 
+class LinkImport(BaseModel):
+    url: str
+
+
 class SyncRequest(BaseModel):
     source: Literal["demo", "mouseflow", "ga4", "file"]
     days: int = Field(90, ge=1, le=400)
@@ -709,9 +713,6 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
             raise HTTPException(400, str(e))
         finally:
             os.unlink(tmp.name)
-
-    class LinkImport(BaseModel):
-        url: str
 
     @app.post("/api/connectors/{connector_id}/import-link", status_code=202, dependencies=[Depends(need("admin"))])
     def import_link(connector_id: str, req: LinkImport) -> dict:

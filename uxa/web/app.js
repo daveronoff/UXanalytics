@@ -645,6 +645,14 @@ async function uploadExport(id, file, input) {
   } catch (err) { ui.alert(`Could not read “${file.name}”`, err.message); input.value = ""; } finally { busy(null); }
 }
 
+// FastAPI sends `detail` as a string, or as a list of {loc, msg} for a request it couldn't read.
+function detailText(d) {
+  if (!d) return "";
+  if (typeof d === "string") return d;
+  if (Array.isArray(d)) return d.map((x) => (x && x.msg ? `${(x.loc || []).slice(1).join(".") || "request"}: ${x.msg}` : String(x))).join("; ");
+  return d.message || JSON.stringify(d);
+}
+
 // Import from a Google Drive link: the server streams and samples the file in the background; the
 // card shows the progress from the status endpoint and a snackbar the result.
 let linkPolling = false, linkChecked = false;
@@ -656,7 +664,7 @@ async function importLink(id, form) {
       text: "Your data replaces the demo data, so synthetic and real visitors never mix. You can go back to the demo data at any time.", confirm: "Import" }))) return;
   try {
     const r = await fetch(`/api/connectors/${encodeURIComponent(id)}/import-link`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) });
-    if (!r.ok) { let msg = `Something went wrong on the server (${r.status}). Try again`; try { msg = (await r.json()).detail || msg; } catch (_) { /* not JSON */ } throw new Error(msg); }
+    if (!r.ok) { let msg = `Something went wrong on the server (${r.status}). Try again`; try { msg = detailText((await r.json()).detail) || msg; } catch (_) { /* not JSON */ } throw new Error(msg); }
     ui.snackbar("Importing from Google Drive. Progress shows on the card.");
     watchLink({ ...(await r.json()), connector: id });
   } catch (err) { ui.alert("Could not start the import", err.message); }
@@ -664,8 +672,12 @@ async function importLink(id, form) {
 
 function showLink(st) {
   if (!DATA) return;
-  DATA.link_import = st;
-  window.dispatchEvent(new CustomEvent("uxa:data", { detail: { ...DATA } }));
+  const id = st.connector || "ga4";
+  for (const d of [DATA, document.querySelector("uxa-connectors")?.data]) {   // the open page holds its own copy
+    const c = d && (d.connectors || []).find((x) => x.id === id);
+    if (c) c.link_import = st;
+  }
+  document.querySelector("uxa-connectors")?.requestUpdate();
 }
 
 async function watchLink(st) {
@@ -678,7 +690,7 @@ async function watchLink(st) {
       try { st = await (await fetch("/api/connectors/import-link/status")).json(); showLink(st); } catch { /* server busy: keep waiting */ }
     }
     if (st.ok) {
-      await load(); render("connectors"); DATA.link_import = {};
+      await load(); render("connectors");
       const s = st.summary || {};
       ui.snackbar(`${st.file || "Google Drive file"}: ${uploadSummary("ga4", s)}${s.sampled_share ? ` (a ${Math.round(s.sampled_share * 100)} % sample of visitors)` : ""}`);
     } else if (st.error) ui.snackbar(`Import failed: ${st.error}`);

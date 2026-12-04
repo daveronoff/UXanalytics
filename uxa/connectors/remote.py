@@ -101,7 +101,8 @@ def open_link(url: str, progress: Optional[Callable[[int], None]] = None, client
             body = io.BufferedReader(_Body(resp.iter_bytes(1 << 16), cap, progress), buffer_size=1 << 16)
             yield body, _filename(resp.headers.get("content-disposition", "")), int(size) if size and size.isdigit() else None
     except httpx.HTTPError as e:
-        raise UploadError(f"The download failed: {e.__class__.__name__}.") from None
+        raise UploadError(f"Could not download the file from Google Drive ({e.__class__.__name__}). Try again, "
+                          "or check that the server can reach drive.usercontent.google.com.") from None
     finally:
         if own:
             client.close()
