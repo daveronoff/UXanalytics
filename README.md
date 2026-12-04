@@ -446,7 +446,7 @@ with export steps under "How to export"). Parsing is in `uxa/connectors/uploads.
 
 | Connector | File |
 |---|---|
-| GA4 (BigQuery export) | `events_*` rows as JSONL/JSON/CSV, raw (nested `event_params`) or flattened |
+| GA4 (BigQuery export) | `events_*` rows as JSONL/JSON/CSV (optionally `.gz`), raw (nested `event_params`) or flattened; a slim export may fill session fields on the first event only |
 | GA4 demographics | CSV downloaded from the GA4 Demographic details report (one file per dimension) or an exploration with Page path |
 | Mouseflow | Recordings as JSON (API) or CSV with one row per page view |
 | On-site survey | CSV/JSON with `ga_client_id`, `submitted_at` and the answers |

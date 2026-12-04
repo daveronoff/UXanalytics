@@ -118,7 +118,6 @@ class GA4BigQueryConnector:
             groups[(r["user_pseudo_id"], r.get("session_id"))].append(r)
         for (uid, sid), evs in groups.items():
             evs.sort(key=lambda r: r["ts"])
-            first = evs[0]
             events = []
             for r in evs:
                 t = "conversion" if r["event_name"] in key_events else EVENT_MAP.get(r["event_name"])
@@ -141,6 +140,11 @@ class GA4BigQueryConnector:
                 events.append(Event(ts=ts, type=t, url=r.get("page_location") or "", props=props))
             if not events:
                 continue
+            # Session fields from the first event that has them: a slim export fills them on the
+            # first event of a visit only.
+            first = {k: next((r[k] for r in evs if r.get(k) not in (None, "")), None)
+                     for k in ("analytics_storage", "page_referrer", "utm_source", "utm_medium", "utm_campaign",
+                               "device", "country", "language")}
             yield RawSession(
                 source="ga4", raw_session_id=f"{uid}.{sid}", raw_visitor_id=uid,
                 started_at=events[0].ts, events=events,

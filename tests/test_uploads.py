@@ -115,3 +115,42 @@ def test_mouseflow_api_tag_names_map_to_friction(tmp_path):
     recs = up.mouseflow_recordings(write(tmp_path, "recordings.json", [rec]))
     s = up.mouseflow_session(recs[0])
     assert sorted(e.type for e in s.events if e.props.get("source") == "mouseflow") == ["dead_click", "rage_click"]
+
+
+def test_ga4_slim_gzip_csv_with_session_fields_on_first_row_only(tmp_path):
+    """The slim BigQuery export: gzipped CSV, URL paths, session fields only on the first event."""
+    import csv
+    import gzip
+    cols = ["user_pseudo_id", "session_id", "ts", "event_name", "page_location", "page_title",
+            "engagement_time_msec", "page_referrer", "utm_source", "utm_medium", "device", "country",
+            "analytics_storage"]
+    rows = [
+        ["111.222", "17", "2026-11-03T10:00:01.000Z", "scroll", "/products/a", "", "", "", "", "", "", "", ""],
+        ["111.222", "17", "2026-11-03T10:00:00.000Z", "page_view", "/products/a", "A", "", "chatgpt.com",
+         "chatgpt.com", "referral", "mobile", "Germany", "Yes"],
+        ["111.222", "17", "2026-11-03T10:00:40.000Z", "user_engagement", "/products/a", "", "4000", "", "", "", "", "", ""],
+    ]
+    p = tmp_path / "ga4-export.csv.gz"
+    with gzip.open(p, "wt", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(cols)
+        w.writerows(rows)
+    [s] = up.ga4_sessions(p)
+    assert [e.type for e in s.events] == ["pageview", "scroll", "engagement"]
+    assert s.consent.analytics and s.device == "mobile" and s.country == "Germany"
+    assert s.referrer == "chatgpt.com" and s.utm == {"utm_source": "chatgpt.com", "utm_medium": "referral"}
+
+
+def test_gzip_without_inner_suffix_is_sniffed(tmp_path):
+    import gzip
+    p = tmp_path / "export.gz"
+    with gzip.open(p, "wt") as f:
+        f.write('{"a": 1}\n{"a": 2}\n')
+    assert [r["a"] for r in up.read_records(p)] == [1, 2]
+
+
+def test_broken_gzip_is_a_readable_error(tmp_path):
+    p = tmp_path / "x.csv.gz"
+    p.write_bytes(b"not gzip")
+    with pytest.raises(up.UploadError):
+        list(up.read_records(p))
