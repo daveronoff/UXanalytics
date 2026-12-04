@@ -397,6 +397,8 @@ button.m3-assist .avatar, button.m3-assist svg.avatar { flex: none; }
 .m3-expand > :not(summary) { margin-left: 8px; margin-right: 8px; }
 .m3-expand > :last-child { margin-bottom: 12px; }
 .m3-conn > .m3-actions { margin-top: 0; }
+.m3-conn-lead { margin: 0; }
+.m3-live .m3-inline-note { margin: 0; }
 .m3-file { display: contents; }
 md-filled-button [slot="icon"] .ico, md-filled-tonal-button [slot="icon"] .ico, md-outlined-button [slot="icon"] .ico, md-text-button [slot="icon"] .ico { width: 18px; height: 18px; fill: currentColor; }
 md-filled-button [slot="icon"], md-filled-tonal-button [slot="icon"], md-outlined-button [slot="icon"], md-text-button [slot="icon"] { display: inline-flex; }
@@ -876,7 +878,7 @@ button.jm-key:hover { background: color-mix(in srgb, currentColor 8%, transparen
 
 /* Import from a Google Drive link (GA4 card) */
 .m3-link-import { display: grid; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--md-sys-color-outline-variant); }
-.m3-link-import .m3-overline { margin: 0; }
+.m3-expand .m3-link-import { margin-top: 0; padding-top: 0; border-top: 0; }
 .m3-link-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .m3-link-row md-outlined-text-field { flex: 1 1 260px; min-width: 0; }
 .m3-link-import .m3-note { display: flex; gap: 8px; align-items: flex-start; margin: 0; }
