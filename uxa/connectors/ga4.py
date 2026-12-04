@@ -29,6 +29,7 @@ EVENT_MAP = {
     "scroll": "scroll",
     "click": "click",
     "file_download": "download",
+    "download": "download",          # custom download event used by some sites (e.g. Miltenyi)
     "view_search_results": "search",
     "search": "search",
     "form_start": "form_start",

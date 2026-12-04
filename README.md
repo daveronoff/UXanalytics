@@ -459,6 +459,7 @@ Company lookup has no upload: it needs the IP address at the moment of the visit
 - Mouseflow recordings and survey answers are joined to the matching GA4 visit through the GA client
   id (the `_ga` cookie value, GA4's `user_pseudo_id`), using the same keyed pseudonym as the visit.
   Upload the GA4 export first. Mouseflow recordings without a match are added as separate visits.
+- GA4 exports too large to upload (up to several GB) can be imported from a Google Drive link shared as “Anyone with the link”: Connectors → GA4 → Import. The server streams the file without saving it, skips events it doesn't use and keeps a random sample of whole visitors (`UXA_GA4_MAX_SESSIONS`, default 30,000). A 930 MB export took about a minute and 0.6 GB of memory. `tools/ga4/slim_export.sql` makes a small file in BigQuery instead.
 - Uploads go through the same consent check, scrubbing and pseudonymisation as live data. Before
   uploading real data, set `UXA_PSEUDONYM_SECRET`. Files up to `UXA_MAX_UPLOAD_MB` (default 200).
 - The nightly sync leaves uploaded data alone unless a live GA4 BigQuery connection is configured.

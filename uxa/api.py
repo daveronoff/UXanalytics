@@ -710,6 +710,23 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
         finally:
             os.unlink(tmp.name)
 
+    class LinkImport(BaseModel):
+        url: str
+
+    @app.post("/api/connectors/{connector_id}/import-link", status_code=202, dependencies=[Depends(need("admin"))])
+    def import_link(connector_id: str, req: LinkImport) -> dict:
+        """Start importing an export from a Google Drive share link (streamed, sampled on the fly).
+        Poll GET /api/connectors/import-link/status until `running` is false."""
+        from .connectors.uploads import UploadError
+        try:
+            return eng.start_link_import(connector_id, req.url[:2000])
+        except UploadError as e:
+            raise HTTPException(400, str(e))
+
+    @app.get("/api/connectors/import-link/status", dependencies=[Depends(need("admin"))])
+    def import_link_status() -> dict:
+        return eng.link_import_status()
+
     @app.post("/api/connectors/mouseflow/test", dependencies=[Depends(need("admin"))])
     def mouseflow_test() -> dict:
         """Check the Mouseflow credentials and website without pulling data."""

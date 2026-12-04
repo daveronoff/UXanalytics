@@ -101,6 +101,8 @@ class Engine:
         self._cache: dict[str, Any] | None = None
         self._lock = threading.Lock()
         self._mf_thread: threading.Thread | None = None
+        self._link_thread: threading.Thread | None = None
+        self._link_progress: dict = {}
         self._mf_progress: dict | None = None
 
     # ------------------------------------------------------------------ ingest
@@ -192,8 +194,9 @@ class Engine:
         self.store.upsert([target])
         return True
 
-    def upload(self, connector_id: str, path: Path, filename: str) -> dict:
-        """Read one export file for a connector. Raises UploadError with a readable message."""
+    def upload(self, connector_id: str, path: Any, filename: str) -> dict:
+        """Read one export file for a connector. Raises UploadError with a readable message.
+        For GA4, `path` may also be rows streamed from a download (see import_link)."""
         from .connectors import uploads as up
         from .enrichment.derived import derive_signals
         from .privacy.policy import filter_declared
@@ -239,11 +242,14 @@ class Engine:
                        "dropped_no_consent": no_consent}
         else:
             if kind == "visits":
-                raws = (up.ga4_sessions(path, self.taxonomy.key_conversions or ()) if connector_id == "ga4"
+                sample: dict = {}
+                raws = (up.ga4_sessions(path, self.taxonomy.key_conversions or (), stats=sample) if connector_id == "ga4"
                         else up.file_sessions(path))
                 self._start_own_data()
                 stats = ingest_counts(raws)
                 summary = {k: stats.get(k, 0) for k in ("received", "stored", "dropped_no_consent", "dropped_retention")}
+                if sample.get("sampled_share", 1) < 1:
+                    summary["sampled_share"] = sample["sampled_share"]
             else:                                   # mouseflow: friction onto GA4 visits, the rest as own visits
                 summary = self._ingest_mouseflow(up.mouseflow_recordings(path))
             if first_own:
@@ -377,6 +383,50 @@ class Engine:
         self._count_calls(st, getattr(conn, "calls", 0) if conn else 0)
         self.store.set_kv("mouseflow_sync", st)
         return out
+
+    # ------------------------------------------------------------------ import from a link
+
+    LINK_IMPORTS = ("ga4",)
+
+    def start_link_import(self, connector_id: str, url: str) -> dict:
+        """Import an export from a Google Drive link in the background: the download is streamed
+        through the parser and sampled on the fly, so it needs neither disk space nor much memory.
+        The page polls link_import_status()."""
+        from .connectors import remote
+        from .connectors.uploads import UploadError
+        if connector_id not in self.LINK_IMPORTS:
+            raise UploadError("Importing from a link works for the GA4 export only.")
+        remote.download_url(url)                       # readable error now for a wrong link
+        if self._link_thread is not None and self._link_thread.is_alive():
+            return {"started": False, "running": True}
+        self._link_progress = {"step": "downloading", "mb": 0, "connector": connector_id}
+        self._link_thread = threading.Thread(target=self.import_link, args=(connector_id, url),
+                                             name="uxa-link-import", daemon=True)
+        self._link_thread.start()
+        return {"started": True, "running": True}
+
+    def import_link(self, connector_id: str, url: str, client=None) -> dict:
+        from .connectors import remote
+        from .connectors.uploads import UploadError, records_from_stream
+
+        def progress(n: int) -> None:
+            self._link_progress = {**self._link_progress, "step": "downloading", "mb": round(n / 2 ** 20, 1)}
+        started = datetime.now(timezone.utc)
+        try:
+            with remote.open_link(url, progress=progress, client=client) as (body, name, size):
+                self._link_progress = {**self._link_progress, "file": name, "total_mb": round(size / 2 ** 20, 1) if size else None}
+                out = self.upload(connector_id, records_from_stream(body, name), name or "Google Drive file")
+            result = {"ok": True, "at": started.isoformat(), "summary": out["summary"]}
+        except UploadError as e:
+            result = {"ok": False, "at": started.isoformat(), "error": str(e)}
+        except Exception as e:                         # the background thread must not die silently
+            result = {"ok": False, "at": started.isoformat(), "error": f"The import failed: {str(e)[:200]}"}
+        self._link_progress = {"step": "done", **result}
+        self.store.audit("link_import", {"connector": connector_id, "ok": result["ok"]})
+        return result
+
+    def link_import_status(self) -> dict:
+        return {"running": self._link_thread is not None and self._link_thread.is_alive(), **self._link_progress}
 
     def start_mouseflow_pull(self, trigger: str = "manual") -> dict:
         """Run sync_mouseflow in the background. The first pull loads weeks of data and can take
@@ -598,7 +648,8 @@ class Engine:
         out = connector_status(set() if own else self.sources, len(self.store.get_kv("persona_cards", []) or []))
         for c in out:
             if c["id"] in UPLOADS:
-                c["export"] = {"accept": UPLOADS[c["id"]]["accept"], "how": UPLOADS[c["id"]]["how"]}
+                c["export"] = {"accept": UPLOADS[c["id"]]["accept"], "how": UPLOADS[c["id"]]["how"],
+                               "link": bool(UPLOADS[c["id"]].get("link"))}
                 c["uploads"] = log.get(c["id"], [])
                 if c["uploads"]:
                     c["status"], c["mode"] = "connected", "uploaded file"

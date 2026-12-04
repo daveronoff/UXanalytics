@@ -1,0 +1,115 @@
+"""Import a GA4 export from a Google Drive link: link parsing, streamed download, on-the-fly sampling."""
+import csv
+import gzip
+import io
+from datetime import datetime, timedelta, timezone
+
+import httpx
+import pytest
+
+from uxa.connectors import remote
+from uxa.connectors import uploads as up
+from uxa.engine import Engine, Settings
+
+FID = "1AbCdEfGhIjKlMnOpQrStUv"
+
+
+@pytest.mark.parametrize("url", [
+    f"https://drive.google.com/file/d/{FID}/view?usp=sharing",
+    f"https://drive.google.com/open?id={FID}",
+    f"https://drive.google.com/uc?id={FID}&export=download",
+    f"https://docs.google.com/uc?export=download&id={FID}",
+])
+def test_drive_links_go_to_direct_download(url):
+    assert remote.download_url(url) == f"https://drive.usercontent.google.com/download?id={FID}&export=download&confirm=t"
+
+
+@pytest.mark.parametrize("url", ["http://drive.google.com/file/d/x", "https://example.com/file.csv",
+                                 "https://169.254.169.254/latest", "https://drive.google.com/drive/folders/abcdefghijkl",
+                                 "https://drive.google.com/file/view", ""])
+def test_other_links_are_refused(url):
+    with pytest.raises(up.UploadError):
+        remote.download_url(url)
+
+
+def ga4_csv(sessions: int, gz: bool = True) -> bytes:
+    start = datetime.now(timezone.utc) - timedelta(days=5)
+    out = io.StringIO()
+    w = csv.writer(out)
+    w.writerow(["user_pseudo_id", "session_id", "ts", "event_name", "page_location", "page_title", "device", "country", "analytics_storage"])
+    for i in range(sessions):
+        t = start + timedelta(minutes=i)
+        uid = f"{1000 + i}.{2000 + i}"
+        w.writerow([uid, i, t.isoformat(), "page_view", "https://www.example.com/products/a?x=1", "A", "desktop", "Germany", "Yes"])
+        w.writerow([uid, i, (t + timedelta(seconds=20)).isoformat(), "scroll", "https://www.example.com/products/a", "", "", "", ""])
+        w.writerow([uid, i, (t + timedelta(seconds=25)).isoformat(), "session_start", "", "", "", "", ""])
+    data = out.getvalue().encode()
+    return gzip.compress(data) if gz else data
+
+
+def drive(body: bytes, ctype="application/octet-stream", status=200, name="ga4-export.csv.gz"):
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.host == "drive.usercontent.google.com"
+        return httpx.Response(status, content=body, headers={"content-type": ctype,
+                                                             "content-disposition": f'attachment; filename="{name}"'})
+    return httpx.Client(transport=httpx.MockTransport(handler))
+
+
+def test_sampling_keeps_memory_bounded_and_whole_visits():
+    stats: dict = {}
+    rows = up.records_from_stream(io.BytesIO(ga4_csv(5000)), "x.csv.gz")
+    sessions = up.ga4_sessions(rows, max_sessions=1000, stats=stats)
+    assert 500 <= len(sessions) <= 1000 and stats["sampled_share"] < 1
+    assert stats["rows_read"] == 15000
+    assert all([e.type for e in s.events] == ["pageview", "scroll"] for s in sessions)   # session_start skipped
+    assert all(s.events[0].url == "/products/a?x=1" for s in sessions)
+
+
+def test_gzip_is_recognised_without_a_name():
+    rows = list(up.records_from_stream(io.BytesIO(ga4_csv(3)), ""))
+    assert len(rows) == 9 and rows[0]["event_name"] == "page_view"
+
+
+@pytest.fixture
+def eng(tmp_path, monkeypatch):
+    monkeypatch.setenv("UXA_PSEUDONYM_SECRET", "test-secret-test-secret")
+    return Engine(Settings(db_path=str(tmp_path / "t.sqlite")))
+
+
+def test_import_from_drive_link(eng, monkeypatch):
+    monkeypatch.setenv("UXA_GA4_MAX_SESSIONS", "200")
+    r = eng.import_link("ga4", f"https://drive.google.com/file/d/{FID}/view", client=drive(ga4_csv(600)))
+    assert r["ok"], r
+    assert 100 <= r["summary"]["stored"] <= 200 and r["summary"]["sampled_share"] < 1
+    assert eng.data_mode == "uploaded"
+    assert eng.uploads()["ga4"][0]["file"] == "ga4-export.csv.gz"
+    assert eng.link_import_status()["step"] == "done"
+
+
+def test_private_file_gives_a_readable_error(eng):
+    r = eng.import_link("ga4", f"https://drive.google.com/file/d/{FID}/view",
+                        client=drive(b"<html>Sign in</html>", ctype="text/html; charset=utf-8"))
+    assert not r["ok"] and "Anyone with the link" in r["error"]
+    assert eng.data_mode != "uploaded"
+
+
+def test_size_cap(eng, monkeypatch):
+    monkeypatch.setenv("UXA_MAX_IMPORT_MB", "0")
+    r = eng.import_link("ga4", f"https://drive.google.com/file/d/{FID}/view", client=drive(ga4_csv(50)))
+    assert not r["ok"] and "larger than" in r["error"]
+
+
+def test_only_ga4_and_bad_links_fail_at_once(eng):
+    with pytest.raises(up.UploadError):
+        eng.start_link_import("mouseflow", f"https://drive.google.com/file/d/{FID}/view")
+    with pytest.raises(up.UploadError):
+        eng.start_link_import("ga4", "https://example.com/x.csv")
+
+
+def test_line_wrapped_in_quotes_by_a_spreadsheet_app_is_read():
+    text = ('user_pseudo_id,session_id,ts,event_name,page_location,analytics_storage\r\n'
+            '1.2,5,2026-11-03 10:00:00 UTC,page_view,https://www.example.com/a,Yes\r\n'
+            '"1.2,5,2026-11-03 10:00:30 UTC,download,""https://www.example.com/a?x=1,2"",Yes"\r\n')
+    rows = list(up.records_from_stream(io.BytesIO(text.encode()), "export.csv"))
+    assert [r["event_name"] for r in rows] == ["page_view", "download"]
+    assert rows[1]["page_location"] == "https://www.example.com/a?x=1,2"

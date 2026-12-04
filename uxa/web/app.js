@@ -589,6 +589,10 @@ async function load() {
   DATA.me = m.ok ? await m.json() : { enabled: false, user: { role: "viewer" } };
   const mf = (DATA.connectors || []).find((x) => x.id === "mouseflow");
   if (mf && mf.live && mf.live.running && !mfPolling) setTimeout(() => watchMouseflow(mf.live), 0);   // e.g. after a reload
+  if (!linkChecked) {                         // an import from a link keeps running across reloads
+    linkChecked = true;
+    fetch("/api/connectors/import-link/status").then((x) => (x.ok ? x.json() : {})).then((st) => { if (st.running) watchLink(st); }).catch(() => {});
+  }
   window.dispatchEvent(new CustomEvent("uxa:data", { detail: DATA }));
   scope = resolvePersona(scope);
   // the app shell shows the site name in its top app bar
@@ -641,6 +645,46 @@ async function uploadExport(id, file, input) {
   } catch (err) { ui.alert(`Could not read “${file.name}”`, err.message); input.value = ""; } finally { busy(null); }
 }
 
+// Import from a Google Drive link: the server streams and samples the file in the background; the
+// card shows the progress from the status endpoint and a snackbar the result.
+let linkPolling = false, linkChecked = false;
+async function importLink(id, form) {
+  const field = form.querySelector("[data-link-input]");
+  const url = (field && field.value || "").trim();
+  if (!url) { ui.alert("Paste a link first", "Use Share → Copy link in Google Drive, with access set to “Anyone with the link”."); return; }
+  if (DATA.data_mode !== "uploaded" && UPLOAD_REPLACES.has(id) && !(await ui.confirm({ icon: "upload", title: "Replace the demo data with this file?",
+      text: "Your data replaces the demo data, so synthetic and real visitors never mix. You can go back to the demo data at any time.", confirm: "Import" }))) return;
+  try {
+    const r = await fetch(`/api/connectors/${encodeURIComponent(id)}/import-link`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) });
+    if (!r.ok) { let msg = `Something went wrong on the server (${r.status}). Try again`; try { msg = (await r.json()).detail || msg; } catch (_) { /* not JSON */ } throw new Error(msg); }
+    ui.snackbar("Importing from Google Drive. Progress shows on the card.");
+    watchLink({ ...(await r.json()), connector: id });
+  } catch (err) { ui.alert("Could not start the import", err.message); }
+}
+
+function showLink(st) {
+  if (!DATA) return;
+  DATA.link_import = st;
+  window.dispatchEvent(new CustomEvent("uxa:data", { detail: { ...DATA } }));
+}
+
+async function watchLink(st) {
+  if (linkPolling) return;
+  linkPolling = true;
+  try {
+    showLink(st);
+    while (st.running) {
+      await new Promise((res) => setTimeout(res, 3000));
+      try { st = await (await fetch("/api/connectors/import-link/status")).json(); showLink(st); } catch { /* server busy: keep waiting */ }
+    }
+    if (st.ok) {
+      await load(); render("connectors"); DATA.link_import = {};
+      const s = st.summary || {};
+      ui.snackbar(`${st.file || "Google Drive file"}: ${uploadSummary("ga4", s)}${s.sampled_share ? ` (a ${Math.round(s.sampled_share * 100)} % sample of visitors)` : ""}`);
+    } else if (st.error) ui.snackbar(`Import failed: ${st.error}`);
+  } finally { linkPolling = false; }
+}
+
 async function backToDemo() {
   if (!(await ui.confirm({ icon: "database", title: "Go back to the demo data?", text: "Everything you uploaded is removed. This can't be undone.", confirm: "Remove uploads" }))) return;
   busy("Removing your uploads and rebuilding the demo data. This takes about 30 seconds.");
@@ -687,6 +731,11 @@ document.addEventListener("click", (e) => {
   const rh = e.target.closest("[data-remove-hyp]");
   if (rh) { fetch(`/api/hypotheses/${rh.dataset.removeHyp}`, { method: "DELETE" }).then(load).then(() => { render(); ui.snackbar("Hypothesis removed"); }); return; }
   if (e.target.closest("[data-remove-cards]")) removeCards();
+
+});
+document.addEventListener("submit", (e) => {
+  const f = e.target.closest && e.target.closest("[data-link-form]");
+  if (f) { e.preventDefault(); importLink(f.dataset.linkForm, f); }
 });
 document.addEventListener("change", (e) => {
   if (e.target.id === "cards-file" && e.target.files[0]) uploadCards(e.target.files[0]);

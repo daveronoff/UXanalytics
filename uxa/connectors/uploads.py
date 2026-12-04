@@ -21,13 +21,16 @@ from __future__ import annotations
 
 import csv
 import gzip
+import hashlib
 import io
 import json
+import os
 import re
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Iterable, Iterator, Optional
+from urllib.parse import urlsplit
+from typing import IO, Any, Iterable, Iterator, Optional, Union
 
 from ..model import RawSession
 from .file import FileConnector
@@ -37,10 +40,12 @@ from .mouseflow import TAG_MAP, MouseflowConnector
 # What can be uploaded per connector; shown in the Connectors tab.
 UPLOADS: dict[str, dict[str, Any]] = {
     "ga4": {
-        "kind": "visits", "accept": ".jsonl,.ndjson,.json,.csv,.gz",
+        "kind": "visits", "accept": ".jsonl,.ndjson,.json,.csv,.gz", "link": True,
         "how": ["In BigQuery, export the events_* tables you want (or the result of the query in "
                 "uxa/connectors/ga4.py) as newline-delimited JSON or CSV, optionally gzipped (.csv.gz).",
                 "Session fields (source, device, country, referrer) may be filled on the first event only.",
+                "Large exports: save them to Google Drive, share as “Anyone with the link”, and import the link. "
+                "The file is streamed and sampled to about 30,000 visits (UXA_GA4_MAX_SESSIONS); unshare it afterwards.",
                 "Raw export rows with event_params and flattened rows both work.",
                 "Visits older than the retention period are skipped."],
     },
@@ -89,57 +94,79 @@ class UploadError(ValueError):
 
 # ---------------------------------------------------------------------------- reading files
 
-def _open_text(path: Path) -> tuple[io.TextIOBase, str]:
-    """The file as text, and the suffix that says its format. A `.gz` file is decompressed on the
-    fly; its format comes from the inner name (x.csv.gz) or, failing that, from its first character."""
-    suffix = path.suffix.lower()
-    if suffix != ".gz":
-        return open(path, encoding="utf-8-sig", errors="replace", newline=""), suffix
-    inner = Path(path.stem).suffix.lower()
+def text_stream(raw: IO[bytes], name: str = "") -> tuple[Iterator[str], str]:
+    """Lines of a binary stream (a file or a download), and the suffix that says its format.
+    gzip is recognised by its magic bytes, so a download without a name works too. The format
+    comes from the name (x.csv, x.csv.gz) or, failing that, from the first character."""
+    buf = raw if isinstance(raw, io.BufferedReader) else io.BufferedReader(raw)  # type: ignore[arg-type]
+    name = name.lower()
+    gz_name = name.endswith(".gz")
+    if gz_name:
+        name = name[:-3]
+    if buf.peek(2)[:2] != b"\x1f\x8b" and gz_name:
+        raise UploadError("The .gz file could not be unpacked. Is it a gzip file?")
+    if buf.peek(2)[:2] == b"\x1f\x8b":
+        buf = io.BufferedReader(gzip.GzipFile(fileobj=buf))  # type: ignore[arg-type]
+    text = io.TextIOWrapper(buf, encoding="utf-8-sig", errors="replace", newline="")
+    suffix = Path(name).suffix
     try:
-        f = io.TextIOWrapper(gzip.open(path, "rb"), encoding="utf-8-sig", errors="replace", newline="")
-        head = f.read(1)
+        first = text.readline()
+        while first and not first.strip():
+            first = text.readline()
     except (OSError, EOFError):
         raise UploadError("The .gz file could not be unpacked. Is it a gzip file?") from None
-    f.close()
-    if inner not in {".csv", ".tsv", ".jsonl", ".ndjson", ".json"}:
-        inner = ".jsonl" if head == "{" else ".json" if head == "[" else ".csv"
-    return io.TextIOWrapper(gzip.open(path, "rb"), encoding="utf-8-sig", errors="replace", newline=""), inner
+    if suffix not in {".csv", ".tsv", ".txt", ".jsonl", ".ndjson", ".json"}:
+        head = first.lstrip()[:1]
+        suffix = ".jsonl" if head == "{" else ".json" if head == "[" else ".csv"
+
+    def lines() -> Iterator[str]:
+        try:
+            if first:
+                yield first
+            yield from text
+        except (OSError, EOFError):
+            raise UploadError("The file ended early or is not a valid gzip file.") from None
+        finally:
+            text.close()
+    return lines(), suffix
+
+
+def records_from_stream(raw: IO[bytes], name: str = "") -> Iterator[dict]:
+    """Rows from JSONL/NDJSON, JSON (a list, or an object holding one) or CSV (GA4's # comment
+    lines and blank lines before the table are skipped), each optionally gzipped. JSONL and CSV
+    are read line by line, so large exports never have to fit in memory or on disk."""
+    lines, suffix = text_stream(raw, name)
+    if suffix == ".json":
+        text = "".join(lines)
+        if _looks_like_jsonl(text):
+            yield from _jsonl(io.StringIO(text))
+            return
+        try:
+            data = json.loads(text)
+        except json.JSONDecodeError as e:
+            raise UploadError(f"The file is not valid JSON ({e.msg}, line {e.lineno}).") from None
+        if isinstance(data, dict):
+            for key in ("recordings", "rows", "data", "items", "responses", "events"):
+                if isinstance(data.get(key), list):
+                    data = data[key]
+                    break
+        if isinstance(data, dict):
+            data = [data]
+        if not isinstance(data, list):
+            raise UploadError("Expected a list of rows in the JSON file.")
+        yield from (r for r in data if isinstance(r, dict))
+    elif suffix in {".jsonl", ".ndjson"}:
+        yield from _jsonl(lines)
+    elif suffix in {".csv", ".tsv", ".txt"}:
+        yield from _csv_rows(lines, suffix)
+    else:
+        raise UploadError(f"Unsupported file type {suffix or '(none)'}. Use JSON, JSONL or CSV (optionally .gz).")
 
 
 def read_records(path: Path) -> Iterator[dict]:
-    """Rows from JSONL/NDJSON, JSON (a list, or an object holding one) or CSV (GA4's # comment
-    lines and blank lines before the table are skipped), each optionally gzipped (.csv.gz).
-    JSONL and CSV are read line by line, so large exports don't have to fit in memory as text."""
-    f, suffix = _open_text(path)
-    with f:
-        if suffix == ".json":
-            text = f.read()
-            if _looks_like_jsonl(text):
-                yield from _jsonl(io.StringIO(text))
-                return
-            try:
-                data = json.loads(text)
-            except json.JSONDecodeError as e:
-                raise UploadError(f"The file is not valid JSON ({e.msg}, line {e.lineno}).") from None
-            if isinstance(data, dict):
-                for key in ("recordings", "rows", "data", "items", "responses", "events"):
-                    if isinstance(data.get(key), list):
-                        data = data[key]
-                        break
-            if isinstance(data, dict):
-                data = [data]
-            if not isinstance(data, list):
-                raise UploadError("Expected a list of rows in the JSON file.")
-            yield from (r for r in data if isinstance(r, dict))
-            return
-        if suffix in {".jsonl", ".ndjson"}:
-            yield from _jsonl(f)
-            return
-        if suffix in {".csv", ".tsv", ".txt"}:
-            yield from _csv_rows(f, suffix)
-            return
-    raise UploadError(f"Unsupported file type {suffix or '(none)'}. Use JSON, JSONL or CSV (optionally .gz).")
+    """Rows of an export file; see records_from_stream."""
+    with open(path, "rb") as f:
+        yield from records_from_stream(f, path.name)
 
 
 def _jsonl(lines: Iterable[str]) -> Iterator[dict]:
@@ -173,7 +200,17 @@ def _csv_rows(f: Iterable[str], suffix: str) -> Iterator[dict]:
             if not ln.strip():
                 return
             yield ln
-    yield from csv.DictReader(body(), delimiter=delim)
+    reader = csv.DictReader(body(), delimiter=delim)
+    for row in reader:
+        # A spreadsheet app re-saving the file can wrap a whole line in quotes: one filled column that
+        # holds the real row. Read that line again.
+        names = reader.fieldnames or []
+        first = row.get(names[0]) if names else None
+        if first and delim in first and len(names) > 1 and all(row.get(n) in (None, "") for n in names[1:]):
+            values = next(csv.reader([first], delimiter=delim), [])
+            if len(values) == len(names):
+                row = dict(zip(names, values))
+        yield row
 
 
 def _looks_like_jsonl(text: str) -> bool:
@@ -302,18 +339,75 @@ def _int(v: Any) -> Optional[int]:
         return None
 
 
-def ga4_sessions(path: Path, key_events: Iterable[str] = ()) -> list[RawSession]:
-    rows, bad = [], 0
-    for r in read_records(path):
+DEFAULT_GA4_MAX_SESSIONS = 30_000
+
+
+def ga4_max_sessions() -> int:
+    """Most GA4 visits one import keeps (UXA_GA4_MAX_SESSIONS); larger exports are sampled."""
+    try:
+        return max(100, int(os.environ.get("UXA_GA4_MAX_SESSIONS", DEFAULT_GA4_MAX_SESSIONS)))
+    except ValueError:
+        return DEFAULT_GA4_MAX_SESSIONS
+
+
+def _visitor_hash(uid: str) -> float:
+    """A stable number in [0, 1) per visitor, so a sample keeps whole visitors."""
+    return int.from_bytes(hashlib.blake2b(uid.encode(), digest_size=8).digest(), "big") / 2 ** 64
+
+
+def ga4_sessions(source: Union[Path, Iterable[dict]], key_events: Iterable[str] = (),
+                 max_sessions: Optional[int] = None, stats: Optional[dict] = None) -> list[RawSession]:
+    """GA4 export rows (a file, or rows streamed from a download) -> visits.
+
+    Memory stays bounded however large the export is: rows the app can't use are skipped as they
+    arrive (events the app doesn't map), and once more than `max_sessions` visits are
+    held, the visitor sample is halved (visitors whose stable hash is above the new cut are
+    dropped, and later rows of theirs are skipped). The result is a random sample of whole
+    visitors. `stats` receives rows read, visits kept and the share of visitors sampled."""
+    from .ga4 import EVENT_MAP
+    limit = max_sessions or ga4_max_sessions()
+    wanted = set(EVENT_MAP) | set(key_events)
+    rows_in = rows_used = 0
+    cut = 1.0
+    hashes: dict[str, float] = {}
+    groups: dict[tuple, list[dict]] = {}
+    records = read_records(source) if isinstance(source, Path) else source
+    for r in records:
+        rows_in += 1
         f = flatten_ga4_row(r)
-        if not f.get("user_pseudo_id") or not f.get("event_name") or not f.get("ts"):
-            bad += 1
+        uid, name = f.get("user_pseudo_id"), f.get("event_name")
+        if not uid or not name or not f.get("ts") or name not in wanted:
             continue
+        uid = str(uid)
+        h = hashes.get(uid)
+        if h is None:
+            h = hashes[uid] = _visitor_hash(uid)
+        if h >= cut:
+            continue
+        loc = f.get("page_location")
+        if loc:                                 # only path and query are kept later anyway
+            parts = urlsplit(str(loc))
+            f["page_location"] = parts.path + (f"?{parts.query}" if parts.query else "") if parts.netloc else loc
         # keep memory small: drop empty fields, share repeated strings (ids, URLs, titles)
-        rows.append({k: sys.intern(v) if isinstance(v, str) else v for k, v in f.items() if v not in (None, "")})
-    if not rows:
+        row = {k: sys.intern(v) if isinstance(v, str) else v for k, v in f.items() if v not in (None, "")}
+        key = (uid, row.get("session_id"))
+        groups.setdefault(key, []).append(row)
+        rows_used += 1
+        while len(groups) > limit:
+            cut /= 2
+            for k in [k for k in groups if hashes[k[0]] >= cut]:
+                del groups[k]
+            hashes = {u: x for u, x in hashes.items() if x < cut}
+        if len(hashes) > 4 * limit:             # forget visitors without kept rows (they are below the cut)
+            kept = {k[0] for k in groups}
+            hashes = {u: x for u, x in hashes.items() if u in kept}
+    if not groups:
         raise UploadError("No GA4 events found. Each row needs user_pseudo_id, event_name and "
                           "event_timestamp (raw export) or ts (flattened).")
+    if stats is not None:
+        stats.update({"rows_read": rows_in, "rows_used": sum(len(v) for v in groups.values()),
+                      "visits_kept": len(groups), "sampled_share": cut})
+    rows = (row for evs in groups.values() for row in evs)
     return list(GA4BigQueryConnector.rows_to_sessions(rows, key_events=key_events))
 
 
