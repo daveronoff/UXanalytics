@@ -361,6 +361,42 @@ async function post(url, body, busyText, done = "") {
   } catch (err) { ui.alert("That didn't work", err.message); } finally { busy(null); }
 }
 
+let syncPolling = false;
+async function syncNow() {
+  try {
+    const r = await fetch("/api/sync/run?background=true", { method: "POST" });
+    if (!r.ok) throw new Error((await r.json()).detail || r.status);
+    ui.snackbar("Syncing the latest data in the background…");
+    watchSync(await r.json());
+  } catch (err) { ui.alert("That didn't work", err.message); }
+}
+
+function showSync(st) {
+  if (!DATA) return;
+  DATA.sync = { ...(DATA.sync || {}), ...st };
+  window.dispatchEvent(new CustomEvent("uxa:data", { detail: { ...DATA } }));
+  afterRender(() => {
+    const btn = document.querySelector("[data-sync-now]");
+    if (btn) { btn.disabled = !!st.running; btn.textContent = st.running ? "Syncing…" : "Sync now"; }
+  });
+}
+
+async function watchSync(st) {
+  if (syncPolling) return;
+  syncPolling = true;
+  try {
+    showSync(st);
+    while (st.running) {
+      await new Promise((res) => setTimeout(res, 3000));
+      try { st = await (await fetch("/api/sync")).json(); showSync(st); } catch { /* server busy or redeploying: keep waiting */ }
+    }
+    await load(); render();
+    const last = st.last;
+    if (last && !last.ok) ui.snackbar(`Sync failed: ${last.error}`);
+    else if (last) ui.snackbar("Sync finished");
+  } finally { syncPolling = false; }
+}
+
 // The pull runs on the server in the background. Nothing blocks the page: the Mouseflow card shows
 // the progress (it is refreshed from the status endpoint every few seconds) and a snackbar the result.
 let mfPolling = false;
@@ -552,6 +588,10 @@ function render(tab = currentTab) {
   if (newSection) el.classList.add("m3-fade-through");
   $app.replaceChildren(el);
   if (newSection) afterRender(() => { const hd = $app.querySelector(".m3-headline"); if (hd) { hd.tabIndex = -1; hd.focus({ preventScroll: true }); } });
+  if (DATA?.sync?.running) afterRender(() => {
+    const btn = document.querySelector("[data-sync-now]");
+    if (btn) { btn.disabled = true; btn.textContent = "Syncing…"; }
+  });
   drawnTab = drawn;
   window.dispatchEvent(new CustomEvent("uxa:render", { detail: { tab: currentTab, scope, item: currentItem } }));
 }
@@ -589,6 +629,7 @@ async function load() {
   DATA.me = m.ok ? await m.json() : { enabled: false, user: { role: "viewer" } };
   const mf = (DATA.connectors || []).find((x) => x.id === "mouseflow");
   if (mf && mf.live && mf.live.running && !mfPolling) setTimeout(() => watchMouseflow(mf.live), 0);   // e.g. after a reload
+  if (DATA.sync && DATA.sync.running && !syncPolling) setTimeout(() => watchSync(DATA.sync), 0);
   if (!linkChecked) {                         // an import from a link keeps running across reloads
     linkChecked = true;
     fetch("/api/connectors/import-link/status").then((x) => (x.ok ? x.json() : {})).then((st) => { if (st.running) watchLink(st); }).catch(() => {});
@@ -733,7 +774,7 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("[data-download-template]")) { downloadTemplate(); return; }
   if (e.target.closest("[data-mf-test]")) { mouseflowTest(); return; }
   if (e.target.closest("[data-mf-sync]")) { mouseflowPull(); return; }
-  if (e.target.closest("[data-sync-now]")) { post("/api/sync/run", null, "Syncing the latest data and rebuilding the analysis…", "Sync finished"); return; }
+  if (e.target.closest("[data-sync-now]")) { syncNow(); return; }
   const ad = e.target.closest("[data-accept-draft]");
   if (ad) { const k = ad.dataset.acceptDraft; post(`/api/drafts/${k}/accept`, null, "Adding the draft to your hypotheses and testing it against the data…", "Added to your hypotheses").then(() => setScope(k)); return; }
   const rd = e.target.closest("[data-redraft]");

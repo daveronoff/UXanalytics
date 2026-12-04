@@ -125,34 +125,79 @@ MAX_PATH = 40
 
 
 def detect_tasks(s: Session, tax: Taxonomy) -> list[TaskAttempt]:
-    attempts = []
-    for t in tax.tasks:
-        start_i = next((i for i, e in enumerate(s.events)
-                        if e.type == "pageview" and any(p.search(tax.normalize(e.url)) for p in t.start)), None)
-        if start_i is None:
+    tasks = tax.tasks
+    if not tasks:
+        return []
+    events = s.events
+    start_idx: dict[int, int] = {}
+    want_all = (1 << len(tasks)) - 1
+    found_mask = 0
+    for i, e in enumerate(events):
+        if e.type != "pageview" or not e.url:
             continue
+        hits = tax.task_start_hits(e.url) & ~found_mask
+        if hits:
+            m = hits
+            while m:
+                lsb = m & -m
+                idx = lsb.bit_length() - 1
+                start_idx[idx] = i
+                m ^= lsb
+            found_mask |= hits
+            if found_mask == want_all:
+                break
+    if not start_idx:
+        return []
+
+    n_ev = len(events)
+    ev_goals = [tax.goal(e) for e in events]
+    ev_succ_mask = [tax.task_success_page_hits(e.url) if (e.type == "pageview" and e.url) else 0 for e in events]
+    ev_norm = [tax.normalize(e.url) if (e.type == "pageview" and e.url) else "" for e in events]
+    ev_topic = [(r.topic if (r := tax.page(e.url)) else None) if (e.type == "pageview" and e.url) else None for e in events]
+
+    attempts = []
+    for idx, t in enumerate(tasks):
+        si = start_idx.get(idx)
+        if si is None:
+            continue
+        bit = 1 << idx
         success_i = None
-        for j in range(start_i, len(s.events)):
-            if task_success(s.events[j], t, tax, j == start_i):
+        for j in range(si, n_ev):
+            e = events[j]
+            first = j == si
+            if not first and (ev_succ_mask[j] & bit):
                 success_i = j
                 break
-        end_i = success_i if success_i is not None else len(s.events) - 1
-        window = s.events[start_i:end_i + 1]
-        topics = set()
-        for e in s.events[:end_i + 1]:
-            if e.type == "pageview" and (r := tax.page(e.url)):
-                topics.add(r.topic)
-        last_pv = next((e.url for e in reversed(window) if e.type == "pageview"), None)
+            if t.success_events and any(_event_matches(e, spec) for spec in t.success_events):
+                success_i = j
+                break
+            if t.success_goals:
+                if e.type == "conversion" and (e.props.get("goal") or "conversion") in t.success_goals:
+                    success_i = j
+                    break
+                g = ev_goals[j]
+                if g and g in t.success_goals and not (first and e.type == "pageview"):
+                    success_i = j
+                    break
+        end_i = success_i if success_i is not None else n_ev - 1
+        topics = {tp for tp in ev_topic[:end_i + 1] if tp}
+        last_pv = next((events[k].url for k in range(end_i, si - 1, -1) if events[k].type == "pageview"), None)
         other_goal = None
         if success_i is None:
-            other_goal = next((g for e in window if (g := tax.goal(e))), None)
+            other_goal = next((ev_goals[k] for k in range(si, end_i + 1) if ev_goals[k]), None)
         path, friction_at, here = [], [], None
-        for e in window:
+        pv_count = 0
+        fric_count = 0
+        for k in range(si, end_i + 1):
+            e = events[k]
             if e.type == "pageview":
-                here = tax.normalize(e.url)
-                if not path or path[-1] != here:
-                    path.append(here)
+                pv_count += 1
+                p_norm = ev_norm[k]
+                here = p_norm
+                if not path or path[-1] != p_norm:
+                    path.append(p_norm)
             elif e.type in FRICTION_TYPES:
+                fric_count += 1
                 friction_at.append((tax.normalize(e.url) if e.url else (here or ""), e.type))
         step = 0
         for pth in path:
@@ -161,9 +206,9 @@ def detect_tasks(s: Session, tax: Taxonomy) -> list[TaskAttempt]:
         attempts.append(TaskAttempt(
             task_id=t.id, visitor_id=s.visitor_id, session_id=s.session_id,
             success=success_i is not None,
-            steps=sum(e.type == "pageview" for e in window),
-            seconds=(window[-1].ts - window[0].ts).total_seconds(),
-            friction=sum(e.type in FRICTION_TYPES for e in window),
+            steps=pv_count,
+            seconds=(events[end_i].ts - events[si].ts).total_seconds(),
+            friction=fric_count,
             exit_url=None if success_i is not None or other_goal else last_pv,
             topics_before=topics, channel=s.channel,
             path=path[:MAX_PATH], friction_at=friction_at[:MAX_PATH],
@@ -171,7 +216,34 @@ def detect_tasks(s: Session, tax: Taxonomy) -> list[TaskAttempt]:
     return attempts
 
 
-def build_profiles(sessions: list[Session], tax: Taxonomy) -> dict[str, Profile]:
+def _session_features(s: Session, tax: Taxonomy):
+    """Per-session behavioural summary (reused across full and period profile builds)."""
+    role_ev = tax.role_evidence(s)
+    stages = tax.stages(s)
+    topics: Counter = Counter()
+    needs: Counter = Counter()
+    friction: Counter = Counter()
+    searches: list[tuple[str, int]] = []
+    search_problems: list[str] = []
+    converted = False
+    for e in s.events:
+        if e.type == "pageview" and (r := tax.page(e.url)):
+            topics[r.topic] += 1
+            needs.update(r.needs)
+        elif e.type in FRICTION_TYPES:
+            friction[e.type] += 1
+            if e.type in SEARCH_SIGNALS and e.props.get("query"):
+                search_problems.append(e.props["query"])
+        elif e.type == "search" and e.props.get("query"):
+            searches.append((e.props["query"], int(e.props.get("results", -1) or 0)))
+        if tax.goal(e):
+            converted = True
+    tasks = detect_tasks(s, tax)
+    return (role_ev, stages, topics, needs, friction, searches, search_problems, converted, tasks)
+
+
+def build_profiles(sessions: list[Session], tax: Taxonomy,
+                   session_cache: dict[str, tuple] | None = None) -> dict[str, Profile]:
     by_v: dict[str, list[Session]] = defaultdict(list)
     for s in sessions:
         by_v[s.visitor_id].append(s)
@@ -183,23 +255,25 @@ def build_profiles(sessions: list[Session], tax: Taxonomy) -> dict[str, Profile]
         scores: Counter = Counter()
         orgs: Counter = Counter()
         for s in ss:
-            scores.update(tax.role_evidence(s))
-            for stg in tax.stages(s):
+            if session_cache is not None:
+                feat = session_cache.get(s.session_id)
+                if feat is None:
+                    feat = session_cache[s.session_id] = _session_features(s, tax)
+            else:
+                feat = _session_features(s, tax)
+            role_ev, stages, topics, needs, friction, searches, search_problems, converted, tasks = feat
+            scores.update(role_ev)
+            for stg in stages:
                 if not p.stages or p.stages[-1] != stg:
                     p.stages.append(stg)
-            for e in s.events:
-                if e.type == "pageview" and (r := tax.page(e.url)):
-                    p.topics[r.topic] += 1
-                    p.needs.update(r.needs)
-                elif e.type in FRICTION_TYPES:
-                    p.friction[e.type] += 1
-                    if e.type in SEARCH_SIGNALS and e.props.get("query"):
-                        p.search_problems.append(e.props["query"])
-                elif e.type == "search" and e.props.get("query"):
-                    p.searches.append((e.props["query"], int(e.props.get("results", -1) or 0)))
-                if tax.goal(e):
-                    p.converted = True
-            p.tasks.extend(detect_tasks(s, tax))
+            p.topics.update(topics)
+            p.needs.update(needs)
+            p.friction.update(friction)
+            p.search_problems.extend(search_problems)
+            p.searches.extend(searches)
+            if converted:
+                p.converted = True
+            p.tasks.extend(tasks)
             p.declared.update(s.declared)
             if s.org:
                 orgs[(s.org.name, s.org.domain, s.org.industry, s.org.size_band, s.org.country)] += 1

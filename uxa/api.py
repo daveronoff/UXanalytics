@@ -761,7 +761,9 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
         return eng.sync_status()
 
     @app.post("/api/sync/run", dependencies=[Depends(need("admin"))])
-    def sync_now() -> dict:
+    def sync_now(background: bool = False):
+        if background:
+            return JSONResponse(status_code=202, content=eng.start_sync("manual"))
         return eng.run_sync("manual")
 
     @app.post("/api/drafts/{key}/accept", dependencies=[Depends(need("editor"))])
@@ -1031,6 +1033,10 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
     # ------------------------------------------------------------------ UI
 
     app.mount("/static", StaticFiles(directory=WEB), name="static")
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    def favicon() -> Response:
+        return Response(status_code=204)
 
     @app.get("/", include_in_schema=False)
     def index() -> FileResponse:

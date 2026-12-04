@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+import gc
 import os
 import re
 import threading
@@ -38,7 +39,7 @@ from .taxonomy import Taxonomy
 ROOT = Path(__file__).resolve().parent.parent
 DEV_SECRET = "dev-only-secret-change-me-0000"
 DEFAULT_PERIOD_DAYS = 30   # the reporting period when none is chosen
-PERIOD_CACHE = 6           # analysed periods kept in memory
+PERIOD_CACHE = 2           # analysed periods kept in memory
 
 
 def utc_now() -> datetime:
@@ -100,6 +101,8 @@ class Engine:
                                         own_domain=self.taxonomy.site.get("domain"))
         self._cache: dict[str, Any] | None = None
         self._lock = threading.Lock()
+        self._sync_lock = threading.Lock()
+        self._sync_thread: threading.Thread | None = None
         self._mf_thread: threading.Thread | None = None
         self._link_thread: threading.Thread | None = None
         self._link_progress: dict = {}
@@ -109,16 +112,20 @@ class Engine:
 
     def ingest(self, raws: Iterable[RawSession]) -> dict:
         batch = []
+        stored_here = 0
         for raw in raws:
             s = self.pipeline.process(raw, now=self.clock())
             if s:
                 batch.append(s)
+                stored_here += 1
             if len(batch) >= 1000:
                 self.store.upsert(batch)
                 batch = []
         self.store.upsert(batch)
         purged = self.store.purge_older_than(self.settings.retention_days, now=self.clock())
         self._cache = None
+        if stored_here >= 500:
+            gc.collect()
         stats = vars(self.pipeline.stats).copy()
         self.store.audit("ingest", {"stats": stats, "purged_retention": purged})
         return {**stats, "purged_retention": purged}
@@ -416,6 +423,7 @@ class Engine:
             with remote.open_link(url, progress=progress, client=client) as (body, name, size):
                 self._link_progress = {**self._link_progress, "file": name, "total_mb": round(size / 2 ** 20, 1) if size else None}
                 out = self.upload(connector_id, records_from_stream(body, name), name or "Google Drive file")
+            gc.collect()
             result = {"ok": True, "at": started.isoformat(), "summary": out["summary"]}
         except UploadError as e:
             result = {"ok": False, "at": started.isoformat(), "error": str(e)}
@@ -599,46 +607,55 @@ class Engine:
 
     # ------------------------------------------------------------------ daily sync
 
+    def start_sync(self, trigger: str = "manual") -> dict:
+        """Run sync in the background so slow live pulls (e.g. Mouseflow) never time out the HTTP request."""
+        if (self._sync_thread is not None and self._sync_thread.is_alive()) or self._sync_lock.locked():
+            return {"started": False, "running": True}
+        self._sync_thread = threading.Thread(target=self.run_sync, args=(trigger,), name="uxa-sync-now", daemon=True)
+        self._sync_thread.start()
+        return {"started": True, "running": True}
+
     def run_sync(self, trigger: str = "manual") -> dict:
         """Pull the latest data. With GA4 credentials: the last 3 days from the BigQuery export
         (idempotent, visits are upserted). Without: refresh the demo data to today."""
-        from .connectors.mouseflow import MouseflowConnector
-        started = datetime.now(timezone.utc)
-        status = self.store.get_kv("sync_status", {}) or {}
-        live_mf = self.mf_configured()
-        ga4 = self.ga4_dataset()
-        try:
-            if ga4:
-                from .connectors.ga4 import GA4BigQueryConnector
-                conn = GA4BigQueryConnector(*ga4, key_events=self.taxonomy.key_conversions or ())
-                stats, mode = self.sync(conn, days=3), "GA4 BigQuery export, last 3 days"
-            elif self.data_mode == "uploaded" or live_mf or not self.settings.has_demo:
-                stats, mode = {"stored": 0}, "your own data is kept (no live GA4 connection to sync from)"
-            else:
-                stats, mode = self.load_demo(self.sources | {"ga4"}), "demo data refreshed to today"
-            entry = {"at": started.isoformat(), "trigger": trigger, "ok": True, "mode": mode,
-                     "stored": stats.get("stored"), "seconds": round((datetime.now(timezone.utc) - started).total_seconds(), 1)}
-        except Exception as e:                       # a failed sync must not take the app down
-            entry = {"at": started.isoformat(), "trigger": trigger, "ok": False, "error": str(e)[:300]}
-        if live_mf:                                  # after GA4, so friction can join the new visits
-            mf = self.sync_mouseflow(trigger)
-            entry["mouseflow"] = {k: mf.get(k) for k in ("ok", "recordings", "with_ga_client_id", "joined_to_ga4_visits", "own_visits", "error") if k in mf}
-        self._cache = None
-        if self.alert_settings().get("enabled"):
+        with self._sync_lock:
+            started = datetime.now(timezone.utc)
+            status = self.store.get_kv("sync_status", {}) or {}
+            live_mf = self.mf_configured()
+            ga4 = self.ga4_dataset()
             try:
-                a = self.check_alerts(trigger)
-                entry["alerts"] = {"new": len(a["new"]), "delivery": a["delivery"]}
-            except Exception as e:                   # alerts must never break the sync
-                entry["alerts"] = {"error": f"{type(e).__name__}: {str(e)[:200]}"}
-        status["last"] = entry
-        status["history"] = ([entry] + status.get("history", []))[:14]
-        self.store.set_kv("sync_status", status)
-        self.store.audit("sync", entry)
-        return entry
+                if ga4:
+                    from .connectors.ga4 import GA4BigQueryConnector
+                    conn = GA4BigQueryConnector(*ga4, key_events=self.taxonomy.key_conversions or ())
+                    stats, mode = self.sync(conn, days=3), "GA4 BigQuery export, last 3 days"
+                elif self.data_mode == "uploaded" or live_mf or not self.settings.has_demo:
+                    stats, mode = {"stored": 0}, "your own data is kept (no live GA4 connection to sync from)"
+                else:
+                    stats, mode = self.load_demo(self.sources | {"ga4"}), "demo data refreshed to today"
+                entry = {"at": started.isoformat(), "trigger": trigger, "ok": True, "mode": mode,
+                         "stored": stats.get("stored"), "seconds": round((datetime.now(timezone.utc) - started).total_seconds(), 1)}
+            except Exception as e:                       # a failed sync must not take the app down
+                entry = {"at": started.isoformat(), "trigger": trigger, "ok": False, "error": str(e)[:300]}
+            if live_mf:                                  # after GA4, so friction can join the new visits
+                mf = self.sync_mouseflow(trigger)
+                entry["mouseflow"] = {k: mf.get(k) for k in ("ok", "recordings", "with_ga_client_id", "joined_to_ga4_visits", "own_visits", "error") if k in mf}
+            self._cache = None
+            if self.alert_settings().get("enabled"):
+                try:
+                    a = self.check_alerts(trigger)
+                    entry["alerts"] = {"new": len(a["new"]), "delivery": a["delivery"]}
+                except Exception as e:                   # alerts must never break the sync
+                    entry["alerts"] = {"error": f"{type(e).__name__}: {str(e)[:200]}"}
+            status["last"] = entry
+            status["history"] = ([entry] + status.get("history", []))[:14]
+            self.store.set_kv("sync_status", status)
+            self.store.audit("sync", entry)
+            return entry
 
     def sync_status(self) -> dict:
         status = self.store.get_kv("sync_status", {}) or {}
-        return {**status, "schedule": os.environ.get("UXA_SYNC_TIME", "06:30"),
+        running = (self._sync_thread is not None and self._sync_thread.is_alive()) or self._sync_lock.locked()
+        return {**status, "running": running, "schedule": os.environ.get("UXA_SYNC_TIME", "06:30"),
                 "enabled": os.environ.get("UXA_DAILY_SYNC", "1") == "1",
                 "next": _next_run(os.environ.get("UXA_SYNC_TIME", "06:30")).isoformat()}
 
@@ -781,7 +798,8 @@ class Engine:
             cache = self._cache
             if "impact" not in cache:
                 base = cache["base"]
-                cache["impact"] = sorted((event_impact(a, base["sessions"], self.taxonomy, self.settings.k_anon,
+                all_sessions = sorted((s for p in base["profiles"].values() for s in p.sessions), key=lambda s: s.started_at)
+                cache["impact"] = sorted((event_impact(a, all_sessions, self.taxonomy, self.settings.k_anon,
                                                        base["first_day"], base["last_day"]) for a in base["annotations"]),
                                          key=lambda r: r["start"], reverse=True)
             return cache["impact"]
@@ -1077,7 +1095,8 @@ class Engine:
         tax = self.taxonomy
         log = SuppressionLog()
         sessions = sorted(self.store.all(), key=lambda s: s.started_at)
-        profiles = build_profiles(sessions, tax)
+        session_cache: dict[str, tuple] = {}
+        profiles = build_profiles(sessions, tax, session_cache=session_cache)
         plist = list(profiles.values())
         cards = self.store.get_kv("persona_cards", []) or []
         baseline = agg.struggle_baseline(plist, tax)
@@ -1113,15 +1132,18 @@ class Engine:
                 h = next((x for x in self.hypotheses if x["id"] == p["hypothesis"]["id"]), {})
                 p["hypothesis"]["origin"] = h.get("origin", "written before looking at the data")
         engaged = {p.visitor_id for p in plist if p.pageviews >= 2}
+        first_day = sessions[0].started_at.date().isoformat() if sessions else None
+        last_day = sessions[-1].started_at.date().isoformat() if sessions else None
+        has_clicks = any(e.props.get("source") == "mouseflow" for s in sessions[:3000] for e in s.events)
         return {
-            "now": now, "sessions": sessions, "profiles": profiles, "personas": personas, "built": built,
+            "now": now, "profiles": profiles, "session_cache": session_cache, "personas": personas, "built": built,
             "registry": registry, "log": log, "cards": cards, "engaged": engaged,
             "annotations": self._annotations(),
             "demographics": self.store.get_kv("demographics"),
-            "has_clicks": any(e.props.get("source") == "mouseflow" for s in sessions[:3000] for e in s.events),
+            "has_clicks": has_clicks,
             "has_survey": any(p.declared for p in plist),
-            "first_day": sessions[0].started_at.date().isoformat() if sessions else None,
-            "last_day": sessions[-1].started_at.date().isoformat() if sessions else None,
+            "first_day": first_day,
+            "last_day": last_day,
         }
 
     def _analyze_period(self, base: dict, start: date, end: date) -> dict[str, Any]:
@@ -1129,8 +1151,8 @@ class Engine:
         tax = self.taxonomy
         log = SuppressionLog()
         _, cur_start, cur_end = period_bounds(start, end)
-        sessions = [s for s in base["sessions"] if cur_start <= s.started_at < cur_end]
-        profiles = build_profiles(sessions, tax)
+        sessions = [s for p in base["profiles"].values() for s in p.sessions if cur_start <= s.started_at < cur_end]
+        profiles = build_profiles(sessions, tax, session_cache=base.get("session_cache"))
         plist = list(profiles.values())
         full = base["profiles"]
         annotations, demographics, has_clicks = base["annotations"], base["demographics"], base["has_clicks"]

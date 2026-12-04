@@ -114,6 +114,12 @@ def test_sync_and_endpoints(engine, monkeypatch):
     assert client.post(f"/api/drafts/{key}/redraft").json()["ok"]
     assert client.post("/api/drafts/pk999/accept").status_code == 404
     assert any(c["id"] == "ai_drafts" for c in client.get("/api/connectors").json())
+    assert client.get("/favicon.ico").status_code == 204
+    bg = client.post("/api/sync/run?background=true")
+    assert bg.status_code == 202 and "running" in bg.json()
+    if engine._sync_thread:
+        engine._sync_thread.join(timeout=10)
+    assert client.get("/api/sync").json()["running"] is False
 
 
 def test_next_run_is_in_the_future():

@@ -91,8 +91,20 @@ def trend_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, personas: l
         return {"weeks": [], "periods": {}, "personas": [], "pains": [], "searches": [], "channels": [],
                 "tasks": [], "annotations": annotations}
 
-    # ------------------------------------------------ weekly series
-    first_week = _week(min(s.started_at for _, s in sessions))
+    prev_start, cur_start, cur_end = period_bounds(start, end)
+    first_seen = {p.visitor_id: p.sessions[0].started_at for p in plist}
+
+    def _which(t: datetime) -> Optional[str]:
+        if cur_start <= t < cur_end:
+            return "current"
+        if prev_start <= t < cur_start:
+            return "previous"
+        return None
+
+    sess_meta = [(p, s, _week(s.started_at), _which(s.started_at)) for p, s in sessions]
+
+    # ------------------------------------------------ weekly series + period metrics + pains + searches/channels
+    first_week = min(wk for _, _, wk, _ in sess_meta)
     this_week = _week(now)
     weeks: list[date] = []
     w = first_week + timedelta(days=7)          # skip the first (partial) week
@@ -100,26 +112,112 @@ def trend_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, personas: l
         weeks.append(w)
         w += timedelta(days=7)
 
-    first_seen = {p.visitor_id: p.sessions[0].started_at for p in plist}
     active: dict[date, set] = defaultdict(set)
     new: dict[date, set] = defaultdict(set)
     conv: dict[date, set] = defaultdict(set)
     n_sess: Counter = Counter()
     fric: Counter = Counter()
     att: dict[date, list] = defaultdict(list)
-    for p, s in sessions:
-        wk = _week(s.started_at)
-        active[wk].add(p.visitor_id)
+
+    per_vis: dict[str, set] = {"current": set(), "previous": set()}
+    per_sess: Counter = Counter()
+    per_conv: dict[str, set] = {"current": set(), "previous": set()}
+    per_fric: Counter = Counter()
+    per_pvs: Counter = Counter()
+    sess_period: dict[str, Optional[str]] = {}
+    cur_ss = []
+
+    pain_period: dict[tuple, dict[str, set]] = defaultdict(lambda: {"current": set(), "previous": set()})
+    expo_period: dict[str, dict[str, set]] = defaultdict(lambda: {"current": set(), "previous": set()})
+    term_period: dict[str, dict[str, set]] = defaultdict(lambda: {"current": set(), "previous": set()})
+    ch_period: dict[str, dict[str, set]] = defaultdict(lambda: {"current": set(), "previous": set()})
+
+    for p, s, wk, which_p in sess_meta:
+        vid = p.visitor_id
+        sess_period[s.session_id] = which_p
+        active[wk].add(vid)
         n_sess[wk] += 1
-        if s.started_at == first_seen[p.visitor_id]:
-            new[wk].add(p.visitor_id)
-        fric[wk] += sum(e.type in FRICTION_TYPES for e in s.events)
-        if any(tax.goal(e) for e in s.events):
-            conv[wk].add(p.visitor_id)
+        if s.started_at == first_seen[vid]:
+            new[wk].add(vid)
+        if which_p:
+            per_vis[which_p].add(vid)
+            per_sess[which_p] += 1
+            ch_period[s.channel][which_p].add(vid)
+            if which_p == "current":
+                cur_ss.append((p, s))
+        s_fric = 0
+        s_pvs = 0
+        s_goal = False
+        for e in s.events:
+            et = e.type
+            if et == "pageview":
+                s_pvs += 1
+                if which_p:
+                    expo_period[tax.page_key(e.url)][which_p].add(vid)
+            elif et == "search" and which_p:
+                expo_period["__search__"][which_p].add(vid)
+                if e.props.get("query"):
+                    for t in _terms(e.props["query"]):
+                        term_period[t][which_p].add(vid)
+            if et in FRICTION_TYPES:
+                s_fric += 1
+            if not s_goal and tax.goal(e):
+                s_goal = True
+            if which_p:
+                key = pain_key(e, tax)
+                if key:
+                    pain_period[key][which_p].add(vid)
+        fric[wk] += s_fric
+        if s_goal:
+            conv[wk].add(vid)
+            if which_p:
+                per_conv[which_p].add(vid)
+        if which_p:
+            per_fric[which_p] += s_fric
+            per_pvs[which_p] += s_pvs
+
+    # Only collect weekly exposure/pain series for pains that clear the k threshold in current or previous period.
+    cand_pains: list[tuple[tuple, str, int, int, int, int]] = []
+    for key, per in pain_period.items():
+        c, pv = len(per["current"]), len(per["previous"])
+        if max(c, pv) < k:
+            continue
+        ek = "__search__" if key[1].startswith("search: ") else key[1]
+        c_exp, p_exp = len(expo_period[ek]["current"]), len(expo_period[ek]["previous"])
+        if min(c_exp, p_exp) < k:
+            continue
+        cand_pains.append((key, ek, c, pv, c_exp, p_exp))
+
+    pain_week: dict[tuple, dict[date, set]] = defaultdict(lambda: defaultdict(set))
+    expo_week: dict[str, dict[date, set]] = defaultdict(lambda: defaultdict(set))
+    if cand_pains:
+        want_keys = {x[0] for x in cand_pains}
+        want_eks = {x[1] for x in cand_pains}
+        want_search = "__search__" in want_eks
+        for p, s, wk, _ in sess_meta:
+            vid = p.visitor_id
+            for e in s.events:
+                et = e.type
+                if et == "pageview":
+                    ek = tax.page_key(e.url)
+                    if ek in want_eks:
+                        expo_week[ek][wk].add(vid)
+                elif et == "search" and want_search:
+                    expo_week["__search__"][wk].add(vid)
+                key = pain_key(e, tax)
+                if key and key in want_keys:
+                    pain_week[key][wk].add(vid)
+
+    by_task: dict[str, dict[str, list]] = defaultdict(lambda: {"current": [], "previous": []})
+    per_atts: dict[str, list] = {"current": [], "previous": []}
     for p in plist:
         sess_week = {s.session_id: _week(s.started_at) for s in p.sessions}
         for a in p.tasks:
             att[sess_week.get(a.session_id)].append(a)
+            which = sess_period.get(a.session_id)
+            if which:
+                per_atts[which].append(a)
+                by_task[a.task_id][which].append(a)
 
     def cell(v: int) -> Optional[int]:
         return v if v >= k or v == 0 else None
@@ -137,24 +235,16 @@ def trend_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, personas: l
         })
 
     # ------------------------------------------------ period over period
-    prev_start, cur_start, cur_end = period_bounds(start, end)
-
-    def in_period(t: datetime, which: str) -> bool:
-        return cur_start <= t < cur_end if which == "current" else prev_start <= t < cur_start
-
     def period_metrics(which: str) -> dict:
-        ss = [(p, s) for p, s in sessions if in_period(s.started_at, which)]
-        vis = {p.visitor_id for p, _ in ss}
-        conv_v = {p.visitor_id for p, s in ss if any(tax.goal(e) for e in s.events)}
-        sids = {s.session_id for _, s in ss}
-        atts = [a for p in plist for a in p.tasks if a.session_id in sids]
+        nv = len(per_vis[which])
+        ns = per_sess[which]
         return {
-            "visitors": len(vis),
-            "sessions": len(ss),
-            "conversion_rate": _rate(len(conv_v), len(vis)),
-            "task_success_rate": task_success_rate(atts),
-            "friction_per_session": _rate(sum(sum(e.type in FRICTION_TYPES for e in s.events) for _, s in ss), len(ss)),
-            "pages_per_session": _rate(sum(len(s.pageviews) for _, s in ss), len(ss)),
+            "visitors": nv,
+            "sessions": ns,
+            "conversion_rate": _rate(len(per_conv[which]), nv),
+            "task_success_rate": task_success_rate(per_atts[which]),
+            "friction_per_session": _rate(per_fric[which], ns),
+            "pages_per_session": _rate(per_pvs[which], ns),
         }
 
     def safe(m: dict) -> dict:
@@ -169,63 +259,43 @@ def trend_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, personas: l
         "previous": {"from": prev_start.date().isoformat(), "to": (cur_start - timedelta(days=1)).date().isoformat(), **prev},
         "change": {key: (_pct_change(cur[key] or 0, prev[key] or 0) if cur["visitors"] and prev["visitors"] else None) for key in cur},
     }
-    periods["current"]["goals"] = goal_breakdown(
-        [(p, s) for p, s in sessions if in_period(s.started_at, "current")], tax, k) if cur["visitors"] else []
+    periods["current"]["goals"] = goal_breakdown(cur_ss, tax, k) if cur["visitors"] else []
 
     # ------------------------------------------------ personas over time
     persona_rows = []
-    sess_by_v = {p.visitor_id: p.sessions for p in plist}
-    for pr in personas:
-        members = pr.get("_members", [])
-        wk_counts: dict[date, set] = defaultdict(set)
-        cur_n = prev_n = 0
-        for vid in members:
-            ss = sess_by_v.get(vid, [])
-            for s in ss:
-                wk_counts[_week(s.started_at)].add(vid)
-            if any(in_period(s.started_at, "current") for s in ss):
-                cur_n += 1
-            if any(in_period(s.started_at, "previous") for s in ss):
-                prev_n += 1
-        persona_rows.append({
-            "id": pr["id"], "alias": pr["alias"], "name": pr["name"],
-            "weekly": [cell(len(wk_counts[wk])) for wk in weeks],
-            "current": cur_n if cur_n >= k else None,
-            "previous": prev_n if prev_n >= k else None,
-            "change": _pct_change(cur_n, prev_n) if cur_n >= k and prev_n >= k else None,
-        })
+    if personas:
+        sess_by_v = {p.visitor_id: [(wk, which_p) for _, s, wk, which_p in ()] for p in plist}
+        sess_meta_by_v: dict[str, list] = defaultdict(list)
+        for p, _, wk, which_p in sess_meta:
+            sess_meta_by_v[p.visitor_id].append((wk, which_p))
+        for pr in personas:
+            members = pr.get("_members", [])
+            wk_counts: dict[date, set] = defaultdict(set)
+            cur_n = prev_n = 0
+            for vid in members:
+                ms = sess_meta_by_v.get(vid, ())
+                in_c = in_p = False
+                for wk, which_p in ms:
+                    wk_counts[wk].add(vid)
+                    if which_p == "current":
+                        in_c = True
+                    elif which_p == "previous":
+                        in_p = True
+                if in_c:
+                    cur_n += 1
+                if in_p:
+                    prev_n += 1
+            persona_rows.append({
+                "id": pr["id"], "alias": pr["alias"], "name": pr["name"],
+                "weekly": [cell(len(wk_counts[wk])) for wk in weeks],
+                "current": cur_n if cur_n >= k else None,
+                "previous": prev_n if prev_n >= k else None,
+                "change": _pct_change(cur_n, prev_n) if cur_n >= k and prev_n >= k else None,
+            })
 
     # ------------------------------------------------ pains over time
-    # Pains are measured against exposure (visitors who saw that page, or who searched), so a
-    # campaign that brings more visitors to a page does not look like a UX regression.
-    pain_week: dict[tuple, dict[date, set]] = defaultdict(lambda: defaultdict(set))
-    pain_period: dict[tuple, dict[str, set]] = defaultdict(lambda: {"current": set(), "previous": set()})
-    expo_week: dict[str, dict[date, set]] = defaultdict(lambda: defaultdict(set))
-    expo_period: dict[str, dict[str, set]] = defaultdict(lambda: {"current": set(), "previous": set()})
-    for p, s in sessions:
-        wk = _week(s.started_at)
-        which_p = "current" if in_period(s.started_at, "current") else "previous" if in_period(s.started_at, "previous") else None
-        for e in s.events:
-            ek = _page_key(e.url, tax) if e.type == "pageview" else "__search__" if e.type == "search" else None
-            if ek:
-                expo_week[ek][wk].add(p.visitor_id)
-                if which_p:
-                    expo_period[ek][which_p].add(p.visitor_id)
-            key = pain_key(e, tax)
-            if key:
-                pain_week[key][_week(s.started_at)].add(p.visitor_id)
-                for which in ("current", "previous"):
-                    if in_period(s.started_at, which):
-                        pain_period[key][which].add(p.visitor_id)
     pains = []
-    for key, per in pain_period.items():
-        c, pv = len(per["current"]), len(per["previous"])
-        if max(c, pv) < k:
-            continue
-        ek = "__search__" if key[1].startswith("search: ") else key[1]
-        c_exp, p_exp = len(expo_period[ek]["current"]), len(expo_period[ek]["previous"])
-        if min(c_exp, p_exp) < k:
-            continue
+    for key, ek, c, pv, c_exp, p_exp in cand_pains:
         c_rate, p_rate = c / c_exp, pv / p_exp
         change = _pct_change(c_rate, p_rate)
         weekly = [_rate(len(pain_week[key][wk]), len(expo_week[ek][wk])) if len(expo_week[ek][wk]) >= k and
@@ -245,16 +315,6 @@ def trend_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, personas: l
     pains.sort(key=lambda r: -abs((r["current_share"] - r["previous_share"])))
 
     # ------------------------------------------------ searches and channels
-    term_period: dict[str, dict[str, set]] = defaultdict(lambda: {"current": set(), "previous": set()})
-    ch_period: dict[str, dict[str, set]] = defaultdict(lambda: {"current": set(), "previous": set()})
-    for p, s in sessions:
-        for which in ("current", "previous"):
-            if in_period(s.started_at, which):
-                ch_period[s.channel][which].add(p.visitor_id)
-                for e in s.events:
-                    if e.type == "search" and e.props.get("query"):
-                        for t in _terms(e.props["query"]):
-                            term_period[t][which].add(p.visitor_id)
     searches = []
     for t, per in term_period.items():
         c, pv = len(per["current"]), len(per["previous"])
@@ -273,14 +333,6 @@ def trend_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, personas: l
 
     # ------------------------------------------------ tasks
     task_rows = []
-    sess_period = {s.session_id: ("current" if in_period(s.started_at, "current") else
-                                  "previous" if in_period(s.started_at, "previous") else None) for _, s in sessions}
-    by_task: dict[str, dict[str, list]] = defaultdict(lambda: {"current": [], "previous": []})
-    for p in plist:
-        for a in p.tasks:
-            which = sess_period.get(a.session_id)
-            if which:
-                by_task[a.task_id][which].append(a)
     for t in tax.tasks:
         per = by_task.get(t.id)
         if not per or min(len({a.visitor_id for a in per[w]}) for w in ("current", "previous")) < k:

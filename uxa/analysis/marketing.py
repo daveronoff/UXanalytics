@@ -20,7 +20,7 @@ from .profiles import Profile
 
 
 def _row(sessions: list, tax: Taxonomy, k: int, persona_of: dict[str, tuple[str, str]],
-         all_visitors: int) -> Optional[dict]:
+         all_visitors: int, alias_of: dict[str, str] | None = None) -> Optional[dict]:
     vis = {p.visitor_id for p, _ in sessions}
     if len(vis) < k:
         return None
@@ -29,7 +29,8 @@ def _row(sessions: list, tax: Taxonomy, k: int, persona_of: dict[str, tuple[str,
     single = sum(1 for _, s in sessions if len(s.pageviews) <= 1)
     pages = sum(len(s.pageviews) for _, s in sessions)
     personas = Counter(persona_of[v][0] for v in vis if v in persona_of)
-    mix = [{"id": pid, "alias": next(a for i, a in persona_of.values() if i == pid), "visitors": n,
+    aliases = alias_of or {i: a for i, a in persona_of.values()}
+    mix = [{"id": pid, "alias": aliases[pid], "visitors": n,
             "share": round(n / len(vis), 3)} for pid, n in personas.most_common() if n >= k][:3]
     goals = Counter(g for _, s in sessions for g in {tax.goal(e) for e in s.events} if g)
     return {
@@ -46,10 +47,11 @@ def _row(sessions: list, tax: Taxonomy, k: int, persona_of: dict[str, tuple[str,
 
 
 def _table(groups: dict[str, list], tax: Taxonomy, k: int, log: Optional[SuppressionLog], dim: str,
-           persona_of: dict, all_visitors: int, limit: int = 25, extra=None) -> list[dict]:
+           persona_of: dict, all_visitors: int, limit: int = 25, extra=None,
+           alias_of: dict[str, str] | None = None) -> list[dict]:
     rows = []
     for key, ss in groups.items():
-        r = _row(ss, tax, k, persona_of, all_visitors)
+        r = _row(ss, tax, k, persona_of, all_visitors, alias_of=alias_of)
         if r is None:
             if log:
                 log.add(dim, len({p.visitor_id for p, _ in ss}))
@@ -101,13 +103,14 @@ def marketing_stats(profiles: Iterable[Profile], tax: Taxonomy, k: int, log: Opt
         rule = tax.page(key)
         return {"name": tax.page_name(key), "topic": rule.topic if rule else None, "stage": rule.stage if rule else None, **channel_of(key, ss)}
 
+    alias_of = {i: a for i, a in persona_of.values()}
     return {
         "visitors": n,
         "visits": len(sessions),
         "conversion_rate": round(sum(p.converted for p in plist) / n, 3) if n else None,
-        "channels": _table(by_channel, tax, k, log, "channel", persona_of, n),
-        "sources": _table(by_source, tax, k, log, "source", persona_of, n, limit=15),
-        "campaigns": _table(by_campaign, tax, k, log, "campaign", persona_of, n, extra=campaign_extra),
-        "landing_pages": _table(by_landing, tax, k, log, "landing_page", persona_of, n, extra=landing_extra),
+        "channels": _table(by_channel, tax, k, log, "channel", persona_of, n, alias_of=alias_of),
+        "sources": _table(by_source, tax, k, log, "source", persona_of, n, limit=15, alias_of=alias_of),
+        "campaigns": _table(by_campaign, tax, k, log, "campaign", persona_of, n, extra=campaign_extra, alias_of=alias_of),
+        "landing_pages": _table(by_landing, tax, k, log, "landing_page", persona_of, n, extra=landing_extra, alias_of=alias_of),
         "campaign_coverage": round(sum(1 for _, s in sessions if s.campaign) / len(sessions), 3) if sessions else 0,
     }

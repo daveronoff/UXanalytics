@@ -205,14 +205,24 @@ class Taxonomy:
             hit = memo[url] = path
         return hit
 
+    def goal_page(self, url: str) -> str | None:
+        """Goal label for a page URL (memoized per taxonomy)."""
+        if not self.goal_pages or not url:
+            return None
+        memo = self.__dict__.setdefault("_goal_page_memo", {})
+        if url in memo:
+            return memo[url]
+        path = self.normalize(url)
+        memo[url] = next((label for rx, label in self.goal_pages if rx.search(path)), None)
+        return memo[url]
+
     def goal(self, e) -> str | None:
         """The goal an event reaches, or None: a key event (GA4 conversion) or a visit to a goal page."""
         if e.type == "conversion":
             g = e.props.get("goal")
             return (g or "conversion") if self.key_conversions is None or g in self.key_conversions else None
         if e.type == "pageview" and self.goal_pages and e.url:
-            path = self.normalize(e.url)
-            return next((label for rx, label in self.goal_pages if rx.search(path)), None)
+            return self.goal_page(e.url)
         return None
 
     def task(self, task_id: str) -> TaskDef | None:
@@ -227,6 +237,42 @@ class Taxonomy:
         path = self.normalize(url)
         memo[url] = next((rule for rule in self.pages if rule.pattern.search(path)), None)
         return memo[url]
+
+    def page_key(self, url: str) -> str:
+        """Normalized path plus topic label, memoized per taxonomy."""
+        memo = self.__dict__.setdefault("_page_key_memo", {})
+        hit = memo.get(url)
+        if hit is None:
+            path = self.normalize(url)
+            r = self.page(url)
+            hit = memo[url] = f"{path} ({r.topic})" if r else path
+        return hit
+
+    def task_start_hits(self, url: str) -> int:
+        """Bitmask of task indices whose `start` patterns match `url`."""
+        memo = self.__dict__.setdefault("_task_start_memo", {})
+        hit = memo.get(url)
+        if hit is None:
+            path = self.normalize(url)
+            mask = 0
+            for idx, t in enumerate(self.tasks):
+                if any(p.search(path) for p in t.start):
+                    mask |= 1 << idx
+            hit = memo[url] = mask
+        return hit
+
+    def task_success_page_hits(self, url: str) -> int:
+        """Bitmask of task indices whose `success_pages` patterns match `url`."""
+        memo = self.__dict__.setdefault("_task_succ_memo", {})
+        hit = memo.get(url)
+        if hit is None:
+            path = self.normalize(url)
+            mask = 0
+            for idx, t in enumerate(self.tasks):
+                if any(p.search(path) for p in t.success_pages):
+                    mask |= 1 << idx
+            hit = memo[url] = mask
+        return hit
 
     def role_evidence(self, s: Session) -> dict[str, float]:
         scores: dict[str, float] = defaultdict(float)

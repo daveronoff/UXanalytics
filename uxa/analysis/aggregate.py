@@ -238,9 +238,7 @@ def pain_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionL
 
 
 def _page_key(url: str, tax: Taxonomy) -> str:
-    path = tax.normalize(url)
-    r = tax.page(path)
-    return f"{path} ({r.topic})" if r else path
+    return tax.page_key(url)
 
 
 def _exit_name(url: str, tax: Taxonomy) -> str:
@@ -544,8 +542,8 @@ def journey_map(profiles: list[Profile], tax: Taxonomy, k: int, log: Suppression
             current = None
             last_pv = None
             for e in s.events:
-                rule = tax.page(e.url) if e.url else None
                 if e.type == "pageview":
+                    rule = tax.page(e.url) if e.url else None
                     if last_pv is not None and current:
                         dwell[current].append(min(600.0, (e.ts - last_pv).total_seconds()))
                     last_pv = e.ts

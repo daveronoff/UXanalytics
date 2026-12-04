@@ -33,7 +33,7 @@ EVENT_TYPES = {
 }
 
 
-@dataclass
+@dataclass(slots=True)
 class Consent:
     """Consent state as reported by the site's CMP (e.g. via GA4 consent mode)."""
     analytics: bool = False        # required for any processing at all
@@ -41,7 +41,7 @@ class Consent:
     research: bool = False         # use of self-declared survey answers in personas
 
 
-@dataclass
+@dataclass(slots=True)
 class Event:
     ts: datetime
     type: str
@@ -49,7 +49,7 @@ class Event:
     props: dict[str, Any] = field(default_factory=dict)
 
 
-@dataclass
+@dataclass(slots=True)
 class RawSession:
     """What a connector hands over. May still contain personal data (IP, raw ids)."""
     source: str                    # "ga4" | "mouseflow" | "demo" | ...
@@ -69,7 +69,7 @@ class RawSession:
     vendor_scores: dict[str, float] = field(default_factory=dict)  # e.g. mouseflow friction
 
 
-@dataclass
+@dataclass(slots=True)
 class Organization:
     """Company-level (never person-level) firmographics."""
     name: str
@@ -79,7 +79,7 @@ class Organization:
     country: str | None = None
 
 
-@dataclass
+@dataclass(slots=True)
 class Session:
     """A sanitised, pseudonymous session. Safe to store and analyse."""
     session_id: str                # keyed hash
@@ -116,9 +116,22 @@ class Session:
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> "Session":
+        from sys import intern
         d = dict(d)
         d["started_at"] = datetime.fromisoformat(d["started_at"])
-        d["events"] = [Event(ts=datetime.fromisoformat(e["ts"]), type=e["type"], url=e["url"], props=e["props"])
+        d["source"] = intern(d["source"])
+        d["channel"] = intern(d["channel"])
+        d["device"] = intern(d["device"])
+        if d.get("country"):
+            d["country"] = intern(d["country"])
+        if d.get("language"):
+            d["language"] = intern(d["language"])
+        if d.get("referrer_domain"):
+            d["referrer_domain"] = intern(d["referrer_domain"])
+        if d.get("campaign"):
+            d["campaign"] = intern(d["campaign"])
+        d["events"] = [Event(ts=datetime.fromisoformat(e["ts"]), type=intern(e["type"]),
+                             url=intern(e["url"]) if e["url"] else "", props=e["props"])
                        for e in d["events"]]
         d["org"] = Organization(**d["org"]) if d.get("org") else None
         return cls(**d)

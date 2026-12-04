@@ -90,8 +90,9 @@ class Store:
         self.db.commit()
 
     def all(self) -> list[Session]:
-        return [Session.from_dict(json.loads(r[0])) for r in
-                self.db.execute("SELECT data FROM sessions ORDER BY started_at")]
+        with self.db.lock:
+            cur = self.db._conn.execute("SELECT data FROM sessions ORDER BY started_at")
+            return [Session.from_dict(json.loads(r[0])) for r in cur]
 
     def count(self) -> int:
         return self.db.execute("SELECT COUNT(*) FROM sessions").fetchone()[0]
