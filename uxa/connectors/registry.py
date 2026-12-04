@@ -21,7 +21,8 @@ CONNECTORS = [
                   "Indirect frustration signals: going straight back, unsent or restarted forms, reworded searches, 404s"],
         "improves": ["persona", "journey", "job", "pain", "trend"],
         "setup": ["Link BigQuery in GA4 admin (daily export)", "Set GA4_BQ_PROJECT and GA4_BQ_DATASET",
-                  "pip install google-cloud-bigquery"],
+                  "Set GA4_BQ_CREDENTIALS_JSON to the key of a read-only service account "
+                  "(BigQuery Data Viewer on the dataset, BigQuery Job User on the project)"],
         "privacy": "Pseudonymous client ids only, consent-mode state respected; no IP addresses.",
     },
     {

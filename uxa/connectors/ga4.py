@@ -14,6 +14,9 @@ use the first-party collector (`POST /api/collect`) for that.
 """
 from __future__ import annotations
 
+import base64
+import json
+import os
 from collections import defaultdict
 from datetime import datetime, timezone
 from typing import Iterable
@@ -60,6 +63,24 @@ ORDER BY user_pseudo_id, session_id, ts
 """
 
 
+def credentials_info() -> dict | None:
+    """Service account key from `GA4_BQ_CREDENTIALS_JSON` (the key file's JSON, or that JSON
+    base64-encoded), for hosts like Railway that only take variables, not files. None means: use
+    Google's default credentials (`GOOGLE_APPLICATION_CREDENTIALS` or `gcloud auth`)."""
+    raw = (os.environ.get("GA4_BQ_CREDENTIALS_JSON") or "").strip()
+    if not raw:
+        return None
+    if not raw.startswith("{"):
+        try:
+            raw = base64.b64decode(raw).decode("utf-8")
+        except ValueError as e:
+            raise ValueError("GA4_BQ_CREDENTIALS_JSON is neither JSON nor base64-encoded JSON.") from e
+    info = json.loads(raw)
+    if info.get("type") != "service_account":
+        raise ValueError("GA4_BQ_CREDENTIALS_JSON must be a service account key (type service_account).")
+    return info
+
+
 class GA4BigQueryConnector:
     name = "ga4"
 
@@ -70,7 +91,15 @@ class GA4BigQueryConnector:
     def fetch(self, since: datetime, until: datetime) -> Iterable[RawSession]:
         from google.cloud import bigquery  # optional dependency
 
-        client = bigquery.Client(project=self.project)
+        info = credentials_info()
+        if info:
+            from google.oauth2 import service_account
+            creds = service_account.Credentials.from_service_account_info(
+                info, scopes=["https://www.googleapis.com/auth/bigquery"])
+            # Query jobs run (and are billed) in the export project unless GA4_BQ_JOB_PROJECT says otherwise
+            client = bigquery.Client(project=os.environ.get("GA4_BQ_JOB_PROJECT") or self.project, credentials=creds)
+        else:
+            client = bigquery.Client(project=os.environ.get("GA4_BQ_JOB_PROJECT") or self.project)
         job = client.query(
             QUERY.format(project=self.project, dataset=self.dataset),
             job_config=bigquery.QueryJobConfig(query_parameters=[
@@ -89,7 +118,6 @@ class GA4BigQueryConnector:
             groups[(r["user_pseudo_id"], r.get("session_id"))].append(r)
         for (uid, sid), evs in groups.items():
             evs.sort(key=lambda r: r["ts"])
-            first = evs[0]
             events = []
             for r in evs:
                 t = "conversion" if r["event_name"] in key_events else EVENT_MAP.get(r["event_name"])
@@ -112,6 +140,11 @@ class GA4BigQueryConnector:
                 events.append(Event(ts=ts, type=t, url=r.get("page_location") or "", props=props))
             if not events:
                 continue
+            # Session fields from the first event that has them: a slim export fills them on the
+            # first event of a visit only.
+            first = {k: next((r[k] for r in evs if r.get(k) not in (None, "")), None)
+                     for k in ("analytics_storage", "page_referrer", "utm_source", "utm_medium", "utm_campaign",
+                               "device", "country", "language")}
             yield RawSession(
                 source="ga4", raw_session_id=f"{uid}.{sid}", raw_visitor_id=uid,
                 started_at=events[0].ts, events=events,

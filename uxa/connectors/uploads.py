@@ -20,9 +20,11 @@ pseudonym the privacy pipeline gives the GA4 visitor, so no raw id is ever store
 from __future__ import annotations
 
 import csv
+import gzip
 import io
 import json
 import re
+import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable, Iterator, Optional
@@ -35,9 +37,10 @@ from .mouseflow import TAG_MAP, MouseflowConnector
 # What can be uploaded per connector; shown in the Connectors tab.
 UPLOADS: dict[str, dict[str, Any]] = {
     "ga4": {
-        "kind": "visits", "accept": ".jsonl,.ndjson,.json,.csv",
+        "kind": "visits", "accept": ".jsonl,.ndjson,.json,.csv,.gz",
         "how": ["In BigQuery, export the events_* tables you want (or the result of the query in "
-                "uxa/connectors/ga4.py) as newline-delimited JSON or CSV.",
+                "uxa/connectors/ga4.py) as newline-delimited JSON or CSV, optionally gzipped (.csv.gz).",
+                "Session fields (source, device, country, referrer) may be filled on the first event only.",
                 "Raw export rows with event_params and flattened rows both work.",
                 "Visits older than the retention period are skipped."],
     },
@@ -86,53 +89,91 @@ class UploadError(ValueError):
 
 # ---------------------------------------------------------------------------- reading files
 
+def _open_text(path: Path) -> tuple[io.TextIOBase, str]:
+    """The file as text, and the suffix that says its format. A `.gz` file is decompressed on the
+    fly; its format comes from the inner name (x.csv.gz) or, failing that, from its first character."""
+    suffix = path.suffix.lower()
+    if suffix != ".gz":
+        return open(path, encoding="utf-8-sig", errors="replace", newline=""), suffix
+    inner = Path(path.stem).suffix.lower()
+    try:
+        f = io.TextIOWrapper(gzip.open(path, "rb"), encoding="utf-8-sig", errors="replace", newline="")
+        head = f.read(1)
+    except (OSError, EOFError):
+        raise UploadError("The .gz file could not be unpacked. Is it a gzip file?") from None
+    f.close()
+    if inner not in {".csv", ".tsv", ".jsonl", ".ndjson", ".json"}:
+        inner = ".jsonl" if head == "{" else ".json" if head == "[" else ".csv"
+    return io.TextIOWrapper(gzip.open(path, "rb"), encoding="utf-8-sig", errors="replace", newline=""), inner
+
+
 def read_records(path: Path) -> Iterator[dict]:
     """Rows from JSONL/NDJSON, JSON (a list, or an object holding one) or CSV (GA4's # comment
-    lines and blank lines before the table are skipped)."""
-    suffix = path.suffix.lower()
-    text = path.read_text(encoding="utf-8-sig", errors="replace")
-    if suffix in {".jsonl", ".ndjson"} or (suffix == ".json" and _looks_like_jsonl(text)):
-        for n, line in enumerate(text.splitlines(), 1):
-            if line.strip():
-                try:
-                    yield json.loads(line)
-                except json.JSONDecodeError as e:
-                    raise UploadError(f"Line {n} is not valid JSON ({e.msg}).") from None
-        return
-    if suffix == ".json":
-        try:
-            data = json.loads(text)
-        except json.JSONDecodeError as e:
-            raise UploadError(f"The file is not valid JSON ({e.msg}, line {e.lineno}).") from None
-        if isinstance(data, dict):
-            for key in ("recordings", "rows", "data", "items", "responses", "events"):
-                if isinstance(data.get(key), list):
-                    data = data[key]
-                    break
-        if isinstance(data, dict):
-            data = [data]
-        if not isinstance(data, list):
-            raise UploadError("Expected a list of rows in the JSON file.")
-        yield from (r for r in data if isinstance(r, dict))
-        return
-    if suffix in {".csv", ".tsv", ".txt"}:
-        lines = [ln for ln in text.splitlines() if not ln.lstrip().startswith("#")]
-        while lines and not lines[0].strip():
-            lines.pop(0)
-        block: list[str] = []
-        for ln in lines:                       # GA4 CSVs can hold several tables; read the first
-            if not ln.strip():
-                if block:
-                    break
+    lines and blank lines before the table are skipped), each optionally gzipped (.csv.gz).
+    JSONL and CSV are read line by line, so large exports don't have to fit in memory as text."""
+    f, suffix = _open_text(path)
+    with f:
+        if suffix == ".json":
+            text = f.read()
+            if _looks_like_jsonl(text):
+                yield from _jsonl(io.StringIO(text))
+                return
+            try:
+                data = json.loads(text)
+            except json.JSONDecodeError as e:
+                raise UploadError(f"The file is not valid JSON ({e.msg}, line {e.lineno}).") from None
+            if isinstance(data, dict):
+                for key in ("recordings", "rows", "data", "items", "responses", "events"):
+                    if isinstance(data.get(key), list):
+                        data = data[key]
+                        break
+            if isinstance(data, dict):
+                data = [data]
+            if not isinstance(data, list):
+                raise UploadError("Expected a list of rows in the JSON file.")
+            yield from (r for r in data if isinstance(r, dict))
+            return
+        if suffix in {".jsonl", ".ndjson"}:
+            yield from _jsonl(f)
+            return
+        if suffix in {".csv", ".tsv", ".txt"}:
+            yield from _csv_rows(f, suffix)
+            return
+    raise UploadError(f"Unsupported file type {suffix or '(none)'}. Use JSON, JSONL or CSV (optionally .gz).")
+
+
+def _jsonl(lines: Iterable[str]) -> Iterator[dict]:
+    for n, line in enumerate(lines, 1):
+        if line.strip():
+            try:
+                yield json.loads(line)
+            except json.JSONDecodeError as e:
+                raise UploadError(f"Line {n} is not valid JSON ({e.msg}).") from None
+
+
+def _csv_rows(f: Iterable[str], suffix: str) -> Iterator[dict]:
+    """The first table of a CSV: leading # comments and blank lines skipped, ends at a blank line
+    (GA4 report downloads can hold several tables)."""
+    it = iter(f)
+    header = None
+    for ln in it:
+        if ln.strip() and not ln.lstrip().startswith("#"):
+            header = ln
+            break
+    if header is None:
+        raise UploadError("The CSV file has no table.")
+    delim = "\t" if suffix == ".tsv" or header.count("\t") > header.count(",") else \
+        ";" if header.count(";") > header.count(",") else ","
+
+    def body() -> Iterator[str]:
+        yield header
+        for ln in it:
+            if ln.lstrip().startswith("#"):
                 continue
-            block.append(ln)
-        if not block:
-            raise UploadError("The CSV file has no table.")
-        delim = "\t" if suffix == ".tsv" or block[0].count("\t") > block[0].count(",") else \
-            ";" if block[0].count(";") > block[0].count(",") else ","
-        yield from csv.DictReader(io.StringIO("\n".join(block)), delimiter=delim)
-        return
-    raise UploadError(f"Unsupported file type {suffix or '(none)'}. Use JSON, JSONL or CSV.")
+            if not ln.strip():
+                return
+            yield ln
+    yield from csv.DictReader(body(), delimiter=delim)
 
 
 def _looks_like_jsonl(text: str) -> bool:
@@ -268,7 +309,8 @@ def ga4_sessions(path: Path, key_events: Iterable[str] = ()) -> list[RawSession]
         if not f.get("user_pseudo_id") or not f.get("event_name") or not f.get("ts"):
             bad += 1
             continue
-        rows.append(f)
+        # keep memory small: drop empty fields, share repeated strings (ids, URLs, titles)
+        rows.append({k: sys.intern(v) if isinstance(v, str) else v for k, v in f.items() if v not in (None, "")})
     if not rows:
         raise UploadError("No GA4 events found. Each row needs user_pseudo_id, event_name and "
                           "event_timestamp (raw export) or ts (flattened).")
