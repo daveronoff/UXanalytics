@@ -18,6 +18,9 @@ const SECTIONS: [string, string, string][] = [
   ["planned", "Planned", "Described, not implemented yet"],
 ];
 
+/** fold-out labels where "What <name> adds" reads badly */
+const ABOUT_LABEL: Record<string, string> = { persona_cards: "What your sedcards add", file_import: "What a file import adds" };
+
 /** sets Google Analytics' client id as a Mouseflow variable, so recordings join their GA4 visit */
 const GA_SNIPPET = `<script>
 (function () {
@@ -95,50 +98,99 @@ export class UxaConnectors extends LightView {
     </section>`;
   }
 
+  /** Every card follows the Mouseflow pattern: a status panel first (what is in the analysis, a few facts, the
+   *  actions), then one fold-out row per detail: what it adds, setup and privacy, how to export, the Drive link. */
   private card(c: Data, own: boolean) {
-    const H = h(), uploads: Data[] = c.uploads || [], last = uploads[0];
-    const demo = c.demo_source && !c.required && !own && !uploads.length && this.data?.has_demo !== false;
-    // A live source that is set up leads with its live panel; what it adds and the GA link fold into rows below.
-    const liveFirst = !!c.live?.configured;
-    const upload = c.export ? html`<span class="m3-file">
-        ${uploads.length || liveFirst ? html`<md-outlined-button @click=${pick}><span slot="icon">${icon("upload")}</span>Upload another file</md-outlined-button>`
-          : html`<md-filled-button @click=${pick}><span slot="icon">${icon("upload")}</span>Upload export</md-filled-button>`}
-        <input type="file" class="sr-only" tabindex="-1" aria-hidden="true" data-upload-connector=${c.id} accept=${c.export.accept}></span>` : nothing;
-    const demoBtn = !demo ? nothing : c.status === "connected"
-      ? html`<md-text-button data-demo=${c.demo_source} data-enable="false">Disconnect demo data</md-text-button>`
-      : c.export ? html`<md-filled-tonal-button data-demo=${c.demo_source} data-enable="true"><span slot="icon">${icon("sparkles")}</span>Try with demo data</md-filled-tonal-button>`
-        : html`<md-filled-button data-demo=${c.demo_source} data-enable="true"><span slot="icon">${icon("sparkles")}</span>Try with demo data</md-filled-button>`;
-    const sedBtn = c.upload ? html`<md-filled-tonal-button data-tab-link="connectors" data-anchor="sedcards"><span slot="icon">${icon("id-card")}</span>${c.status === "connected" ? "Review sedcards" : "Upload sedcards"}</md-filled-tonal-button>` : nothing;
-    const about = html`<div class="m3-conn-cols">
+    const uploads: Data[] = c.uploads || [];
+    const demo = !!(c.demo_source && !c.required && !own && !uploads.length && this.data?.has_demo !== false);
+    const live = !!c.live?.configured, planned = c.status === "planned";
+    const short = c.name.replace(/ \(.*\)$/, "");
+    const st: Data = c.link_import || {};
+    const linkBusy = !!st.running || (st.step === "done" && !st.ok);
+    return html`<article class="m3-card m3-conn ${c.status}" id=${`conn-${c.id}`}>
+      <header class="m3-conn-head"><span class="m3-icon-box">${icon(c.icon)}</span>
+        <div class="m3-list-text"><h3 class="m3-conn-name">${c.name}</h3><div class="m3-list-supporting">${c.category}</div></div>
+        <span class="m3-status ${c.status}">${icon(STATE_ICON[c.status], "sm")}${h().cap(c.status)}${c.mode ? `, ${c.mode}` : ""}</span></header>
+      ${planned ? html`<p class="m3-supporting m3-conn-lead">${c.helps[0]}.</p>` : live ? this.live(c.live) : this.panel(c, uploads, demo)}
+      <div class="m3-expanders">
+        ${c.live ? this.gaLink(c.live) : nothing}
+        ${this.row("info", ABOUT_LABEL[c.id] || `What ${short} ${planned ? "would add" : "adds"}`, nothing, this.about(c))}
+        ${this.row("shield-check", "Setup and privacy", nothing, html`<ul class="m3-bullets">${c.setup.map((x: string) => html`<li>${x}</li>`)}</ul><p class="m3-note">${c.privacy}</p>`)}
+        ${c.export ? this.row("download", live ? "Upload an export instead" : "How to export", nothing, html`
+          <ol class="m3-bullets">${c.export.how.map((x: string) => html`<li>${x}</li>`)}</ol>
+          <p class="m3-note">Files: ${c.export.accept.replace(/\./g, "").replace(/,/g, ", ").toUpperCase()}. Everything goes through the same consent check and pseudonymisation as a live connection.</p>
+          ${live ? html`<div class="m3-actions">${this.upload(c, false)}</div>` : nothing}`) : nothing}
+        ${c.export?.link ? this.row("link", "Import from a Google Drive link", html`<span class="m3-hint">${st.running ? "Importing…" : "For files too large to upload"}</span>`,
+          this.linkImport(c), linkBusy) : nothing}
+      </div>
+    </article>`;
+  }
+
+  /** one fold-out row; `open` only opens it (a running or failed Drive import), it never closes what the user opened */
+  private row(ico: string, label: string, hint: unknown, body: unknown, open = false) {
+    return html`<details class="m3-expand" ?open=${open || nothing}><summary>${icon(ico, "sm")}
+        <span class="m3-expand-label">${label}${hint}</span>${icon("arrow-drop-down", "m3-chevron")}</summary>
+      <div class="m3-expand-body">${body}</div></details>`;
+  }
+
+  /** what the source adds, how it helps, which assumptions it makes more certain */
+  private about(c: Data) {
+    return html`<div class="m3-conn-cols">
         <div><h4 class="m3-overline">Adds</h4><ul class="m3-bullets">${c.provides.map((x: string) => html`<li>${x}</li>`)}</ul></div>
         <div><h4 class="m3-overline">How it helps</h4><ul class="m3-bullets">${c.helps.map((x: string) => html`<li>${x}</li>`)}</ul></div>
       </div>
       <div><h4 class="m3-overline">Makes more certain</h4><div class="m3-chips-inline tight">${c.improves_labels.map((x: string) => html`<span class="m3-assist plain">${x}</span>`)}</div></div>`;
-    const hasActions = !!((c.export && !liveFirst) || demo || c.upload);
-    return html`<article class="m3-card m3-conn ${c.status}" id=${`conn-${c.id}`}>
-      <header class="m3-conn-head"><span class="m3-icon-box">${icon(c.icon)}</span>
-        <div class="m3-list-text"><h3 class="m3-conn-name">${c.name}</h3><div class="m3-list-supporting">${c.category}</div></div>
-        <span class="m3-status ${c.status}">${icon(STATE_ICON[c.status], "sm")}${H.cap(c.status)}${c.mode ? `, ${c.mode}` : ""}</span></header>
-      ${liveFirst ? nothing : about}
-      ${last ? html`<div class="m3-upload-log">${icon("file-check")}<div class="m3-list-text"><div class="m3-list-headline">${last.file}<span class="m3-hint">${H.fmtDateTime(last.at)}</span></div>
-        <div class="m3-list-supporting">${H.uploadSummary(c.id, last.summary)}${uploads.length > 1 ? html`<br>${uploads.length - 1} earlier upload${uploads.length > 2 ? "s" : ""}` : nothing}</div></div></div>` : nothing}
-      ${c.sync ? this.sync(c.sync) : nothing}
-      ${c.live ? this.live(c.live) : nothing}
+  }
+
+  /** the upload button with its hidden file input; tonal when it is the card's main action */
+  private upload(c: Data, main: boolean) {
+    return html`<span class="m3-file">
+        ${main ? html`<md-filled-tonal-button @click=${pick}><span slot="icon">${icon("upload", "", false)}</span>Upload export</md-filled-tonal-button>`
+          : html`<md-outlined-button @click=${pick}><span slot="icon">${icon("upload", "", false)}</span>${(c.uploads || []).length ? "Upload another file" : "Upload export"}</md-outlined-button>`}
+        <input type="file" class="sr-only" tabindex="-1" aria-hidden="true" data-upload-connector=${c.id} accept=${c.export.accept}></span>`;
+  }
+
+  /** The status panel of every implemented source that isn't a configured live API: what is in the analysis
+   *  and where it came from, a few facts, and the actions. Mirrors the Mouseflow live panel. */
+  private panel(c: Data, uploads: Data[], demo: boolean) {
+    const H = h(), last = uploads[0], connected = c.status === "connected";
+    const isDemo = c.mode === "demo data", sy: Data | undefined = c.sync, cards = this.data?.cards?.uploaded || 0;
+    const short = c.name.replace(/ \(.*\)$/, "");
+    const title = c.id === "persona_cards" ? (cards ? "Your sedcards in the app" : "No sedcards yet")
+      : c.id === "ai_drafts" ? (connected ? "Drafting with Claude is on" : "Drafting with Claude is off")
+      : last ? `Uploaded from ${short}` : isDemo ? "Running on demo data" : connected ? `Pulled from ${short}` : "Not connected yet";
+    const ways = [c.export && "upload an export", demo && "try it with demo data", c.live && "set up the live API"].filter(Boolean) as string[];
+    const source = c.id === "persona_cards" ? "JSON or YAML upload · matched to the behaviour groups"
+      : c.id === "ai_drafts" ? (connected ? "Groups nothing explains yet get a drafted persona hypothesis" : "Drafts are written by rules from the same data. Turn it on under Setup and privacy.")
+      : last ? `Uploaded file${uploads.length > 1 ? ` · ${uploads.length} uploads so far` : ""}`
+      : isDemo ? "Simulated, as if the source were connected"
+      : ways.length ? `You can ${ways.join(", or ")}` : "";
+    const facts: [string, unknown][] = [];
+    if (c.id === "persona_cards" && cards) facts.push(["Cards uploaded", H.num(cards)], ["Matched to the data", H.num(this.data?.cards?.matched?.length || 0)]);
+    if (last) facts.push(["Last file", html`${last.file}<div class="m3-hint">${H.fmtDateTime(last.at)}</div>`], ["Added", H.uploadSummary(c.id, last.summary) || "Done"]);
+    if (sy) {
+      const s = sy.last;
+      facts.push(["Daily sync", sy.enabled ? `At ${sy.schedule}` : "Off"],
+        ["Last sync", s ? html`${H.fmtDateTime(s.at)}<div class="m3-hint">${s.ok ? `${s.mode}, ${H.num(s.stored)} visits stored` : `Failed: ${s.error}`}</div>` : "Not run yet"]);
+      if (sy.enabled) facts.push(["Next sync", H.fmtDateTime(sy.next)]);
+    }
+    if (c.live && !c.live.configured) facts.push(["Live API", html`Not set up<div class="m3-hint">Credentials go on the server, see Setup and privacy</div>`]);
+    const demoBtn = !demo ? nothing : connected
+      ? html`<md-text-button data-demo=${c.demo_source} data-enable="false">Disconnect demo data</md-text-button>`
+      : c.export ? html`<md-outlined-button data-demo=${c.demo_source} data-enable="true"><span slot="icon">${icon("sparkles", "", false)}</span>Try with demo data</md-outlined-button>`
+        : html`<md-filled-tonal-button data-demo=${c.demo_source} data-enable="true"><span slot="icon">${icon("sparkles", "", false)}</span>Try with demo data</md-filled-tonal-button>`;
+    const actions = [
+      c.upload ? html`<md-filled-tonal-button data-tab-link="connectors" data-anchor="sedcards"><span slot="icon">${icon("id-card", "", false)}</span>${cards ? "Review sedcards" : "Upload sedcards"}</md-filled-tonal-button>` : nothing,
+      c.export ? this.upload(c, !last) : nothing,
+      sy ? html`<md-outlined-button data-sync-now><span slot="icon">${icon("cloud-sync", "", false)}</span>Sync now</md-outlined-button>` : nothing,
+      demoBtn,
+    ].filter((x) => x !== nothing);
+    return html`<section class="m3-live" aria-label=${`${short}: status`}>
+      <div class="m3-live-head"><div><h4 class="m3-live-title">${title}</h4>${source ? html`<p class="m3-live-source">${source}</p>` : nothing}</div></div>
+      ${facts.length ? html`<dl class="m3-facts">${facts.map(([k, v]) => html`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>` : nothing}
       ${c.no_export ? html`<p class="m3-note m3-inline-note">${icon("ban", "sm")}<span>${c.no_export}</span></p>` : nothing}
-      <div class="m3-expanders">
-        ${c.live ? this.gaLink(c.live) : nothing}
-        ${liveFirst ? html`<details class="m3-expand"><summary>${icon("info", "sm")}<span>What ${c.name.replace(/ \(.*\)$/, "")} adds</span>${icon("arrow-drop-down", "m3-chevron")}</summary>
-          <div class="m3-expand-body">${about}</div></details>` : nothing}
-        <details class="m3-expand"><summary>${icon("shield-check", "sm")}<span>Setup and privacy</span>${icon("arrow-drop-down", "m3-chevron")}</summary>
-          <ul class="m3-bullets">${c.setup.map((x: string) => html`<li>${x}</li>`)}</ul><p class="m3-note">${c.privacy}</p></details>
-        ${c.export ? html`<details class="m3-expand"><summary>${icon("download", "sm")}<span>${liveFirst ? "Upload an export instead" : "How to export"}</span>${icon("arrow-drop-down", "m3-chevron")}</summary>
-          <ul class="m3-bullets">${c.export.how.map((x: string) => html`<li>${x}</li>`)}</ul>
-          <p class="m3-note">Files: ${c.export.accept.replace(/\./g, "").replace(/,/g, ", ").toUpperCase()}. Everything goes through the same consent check and pseudonymisation as a live connection.</p>
-          ${liveFirst ? html`<div class="m3-actions">${upload}</div>` : nothing}</details>` : nothing}
-      </div>
-      ${hasActions ? html`<div class="m3-actions">${liveFirst ? nothing : upload}${demoBtn}${sedBtn}</div>` : nothing}
-      ${c.export?.link ? this.linkImport(c) : nothing}
-    </article>`;
+      ${actions.length ? html`<div class="m3-actions">${actions}</div>` : nothing}
+    </section>`;
   }
 
   /** Import from a Google Drive link: for exports too large to upload. The server streams and samples the file. */
@@ -147,7 +199,6 @@ export class UxaConnectors extends LightView {
     const running = !!st.running;
     const H = h();
     return html`<form class="m3-link-import" data-link-form=${c.id} @submit=${(e: Event) => e.preventDefault()}>
-      <h4 class="m3-overline">Or import from a Google Drive link</h4>
       <div class="m3-link-row">
         <md-outlined-text-field label="Google Drive share link" type="url" inputmode="url" autocomplete="off"
           placeholder="https://drive.google.com/file/d/…" ?disabled=${running} data-link-input=${c.id}></md-outlined-text-field>
@@ -155,7 +206,7 @@ export class UxaConnectors extends LightView {
       </div>
       ${running ? html`<p class="m3-note" role="status">${icon("refresh", "sm")} Importing${st.file ? ` ${st.file}` : ""}: ${H.num(st.mb || 0)}${st.total_mb ? ` of ${H.num(st.total_mb)}` : ""} MB read. You can keep working.</p>`
         : st.step === "done" && !st.ok ? html`<p class="m3-note m3-inline-note" role="status">${icon("triangle-alert", "sm")} ${st.error}</p>`
-        : html`<p class="m3-note">For files too large to upload. Share the file as “Anyone with the link” (Viewer). The server reads it directly, without saving it, keeps a sample of about 30,000 visits, and doesn't store the link. Unshare the file afterwards.</p>`}
+        : html`<p class="m3-note">Share the file as “Anyone with the link” (Viewer). The server reads it directly, without saving it, keeps a sample of about 30,000 visits, and doesn't store the link. Unshare the file afterwards.</p>`}
     </form>`;
   }
 
@@ -163,9 +214,6 @@ export class UxaConnectors extends LightView {
    *  what helps fixing them sits behind "Details". Sampling and backfill are explained under Setup. */
   private live(lv: Data) {
     const H = h(), last = lv.last;
-    if (!lv.configured) return html`<section class="m3-live">
-      <div class="m3-live-head"><h4 class="m3-live-title">Live API</h4><span class="m3-status">${icon("circle", "sm")}Not set up</span></div>
-      <p class="m3-supporting">Add the Mouseflow credentials on the server to pull recordings every night. See Setup and privacy below.</p></section>`;
     const failed = !lv.running && last && !last.ok;
     // the card's own chip already says "Connected"; the panel only adds a chip when something else is going on
     const state = lv.running ? html`<span class="m3-status available">${icon("cloud-sync", "sm")}Pulling…</span>`
@@ -246,15 +294,6 @@ export class UxaConnectors extends LightView {
       : `Day ${pr.days_done} of ${pr.days} · ${H.num(pr.recordings)} recordings so far`;
     return html`<div class="m3-live-progress"><div class="m3-progress" role="progressbar" aria-label="Mouseflow pull" aria-valuenow=${pct} aria-valuemin="0" aria-valuemax="100">
       <span style="width:${Math.max(pct, 2)}%"></span></div><p class="m3-supporting" aria-live="polite">${text}</p></div>`;
-  }
-
-  private sync(sy: Data) {
-    const H = h(), last = sy.last;
-    return html`<div class="m3-sync">${icon("cloud-sync")}<div class="m3-list-text">
-      <div class="m3-list-headline">Daily sync ${sy.enabled ? `at ${sy.schedule}` : "is off"}</div>
-      <div class="m3-list-supporting">${last ? `Last run ${H.fmtDateTime(last.at)}: ${last.ok ? `${last.mode}, ${H.num(last.stored)} visits stored in ${last.seconds} s` : `failed (${last.error})`}.` : "Not run yet."}
-        ${sy.enabled ? `Next run ${H.fmtDateTime(sy.next)}.` : html`Turn it on with <code>UXA_DAILY_SYNC=1</code>, or run <code>python -m uxa sync --source ga4</code> from cron.`}</div></div>
-      <md-text-button data-sync-now>Sync now</md-text-button></div>`;
   }
 }
 customElements.define("uxa-connectors", UxaConnectors);
