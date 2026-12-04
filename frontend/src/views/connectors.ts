@@ -137,7 +137,27 @@ export class UxaConnectors extends LightView {
           ${liveFirst ? html`<div class="m3-actions">${upload}</div>` : nothing}</details>` : nothing}
       </div>
       ${hasActions ? html`<div class="m3-actions">${liveFirst ? nothing : upload}${demoBtn}${sedBtn}</div>` : nothing}
+      ${c.export?.link ? this.linkImport(c) : nothing}
     </article>`;
+  }
+
+  /** Import from a Google Drive link: for exports too large to upload. The server streams and samples the file. */
+  private linkImport(c: Data) {
+    const st: Data = this.data?.link_import || {};
+    const mine = st.connector === c.id || !st.connector;
+    const running = mine && st.running;
+    const H = h();
+    return html`<form class="m3-link-import" data-link-form=${c.id} @submit=${(e: Event) => e.preventDefault()}>
+      <h4 class="m3-overline">Or import from a Google Drive link</h4>
+      <div class="m3-link-row">
+        <md-outlined-text-field label="Google Drive share link" type="url" inputmode="url" autocomplete="off"
+          placeholder="https://drive.google.com/file/d/…" ?disabled=${running} data-link-input=${c.id}></md-outlined-text-field>
+        <md-outlined-button type="submit" data-import-link=${c.id} ?disabled=${running}><span slot="icon">${icon("link")}</span>Import</md-outlined-button>
+      </div>
+      ${running ? html`<p class="m3-note" role="status">${icon("refresh", "sm")} Importing${st.file ? ` ${st.file}` : ""}: ${H.num(st.mb || 0)}${st.total_mb ? ` of ${H.num(st.total_mb)}` : ""} MB read. You can keep working.</p>`
+        : mine && st.step === "done" && !st.ok ? html`<p class="m3-note m3-inline-note" role="status">${icon("triangle-alert", "sm")} ${st.error}</p>`
+        : html`<p class="m3-note">For files too large to upload. Share the file as “Anyone with the link” (Viewer). The server reads it directly, without saving it, keeps a sample of about 30,000 visits, and doesn't store the link. Unshare the file afterwards.</p>`}
+    </form>`;
   }
 
   /** Mouseflow's live API: where the data comes from, four facts, and the actions. Errors stay one sentence;

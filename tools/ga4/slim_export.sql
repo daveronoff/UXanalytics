@@ -2,17 +2,13 @@
 --
 -- Only what the app reads: the events it maps, consented visits, URL paths instead of full URLs,
 -- session fields (source, device, country, referrer) on the first event of a visit only, and a
--- random sample of visitors sized to TARGET sessions. 30,000 sessions are roughly 30 MB of CSV
--- and fit a small server; raise the target if the server has more memory.
+-- fixed sample of 20,000 visitors (about 25,000-30,000 visits, roughly 30-60 MB of CSV). The
+-- LIMIT in `visitors` caps the size whatever the traffic; raise it only if the server has more memory.
 --
 -- Replace PROJECT.analytics_123456789 and the two dates below (literal dates keep the scan small), run it, then
 -- "Save results" -> "CSV (Google Drive)" and upload the file under Connectors -> GA4.
 
-WITH params AS (
-  SELECT 30000 AS target_sessions          -- about how many visits to keep
-),
-
-events AS (
+WITH events AS (
   SELECT
     e.user_pseudo_id,
     (SELECT value.int_value FROM UNNEST(e.event_params) WHERE key = 'ga_session_id') AS session_id,
@@ -39,7 +35,7 @@ events AS (
     AND e.user_pseudo_id IS NOT NULL
     AND e.privacy_info.analytics_storage = 'Yes'          -- the app keeps consented visits only
     AND e.event_name IN (
-      'page_view', 'scroll', 'click', 'file_download', 'view_search_results', 'search',
+      'page_view', 'scroll', 'click', 'file_download', 'download', 'view_search_results', 'search',
       'form_start', 'form_submit', 'video_start', 'user_engagement',
       -- key events (conversions); add your own custom key events here:
       'purchase', 'generate_lead', 'begin_checkout', 'sign_up', 'book_demo',
@@ -47,17 +43,19 @@ events AS (
       'faq_helpful', 'support_request')
 ),
 
-rate AS (                                  -- share of visitors to keep so about target_sessions remain
-  SELECT LEAST(1.0, ANY_VALUE(p.target_sessions)
-               / COUNT(DISTINCT CONCAT(ev.user_pseudo_id, '.', CAST(ev.session_id AS STRING)))) AS keep
-  FROM events AS ev, params AS p
+visitors AS (                              -- a fixed, random-looking set of whole visitors
+  SELECT user_pseudo_id
+  FROM events
+  GROUP BY user_pseudo_id
+  ORDER BY FARM_FINGERPRINT(user_pseudo_id)
+  LIMIT 20000                              -- about 25,000-30,000 visits; this caps the file size
 ),
 
-sampled AS (                               -- whole visitors, so returning visits stay together
+sampled AS (
   SELECT ev.*,
          ROW_NUMBER() OVER (PARTITION BY ev.user_pseudo_id, ev.session_id ORDER BY ev.event_timestamp) = 1 AS is_first
   FROM events AS ev
-  WHERE ABS(MOD(FARM_FINGERPRINT(ev.user_pseudo_id), 10000)) < (SELECT keep FROM rate) * 10000
+  JOIN visitors USING (user_pseudo_id)
 )
 
 SELECT

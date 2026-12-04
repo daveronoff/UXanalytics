@@ -873,3 +873,10 @@ button.jm-key:hover { background: color-mix(in srgb, currentColor 8%, transparen
 .m3-path-list { list-style: none; margin: 4px 0 12px; padding: 0; display: grid; gap: 0; }
 .m3-path-list li { display: flex; gap: 12px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
 .m3-path-list .m3-hint { margin-left: auto; white-space: nowrap; }
+
+/* Import from a Google Drive link (GA4 card) */
+.m3-link-import { display: grid; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--md-sys-color-outline-variant); }
+.m3-link-import .m3-overline { margin: 0; }
+.m3-link-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.m3-link-row md-outlined-text-field { flex: 1 1 260px; min-width: 0; }
+.m3-link-import .m3-note { display: flex; gap: 8px; align-items: flex-start; margin: 0; }
