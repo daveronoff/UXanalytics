@@ -3791,7 +3791,7 @@ var Ur = class extends H {
 		return h`
       ${U("Overview", zr(e), Br(this, "overview", "Print the report or save it as PDF"), W(this, "overview"))}
       ${t ? this.personaBanner(t) : _}
-      ${e.has_demo === !1 && !e.metrics?.visitors && !e.personas?.length ? h`<section class="m3-card m3-banner tonal">${V("database")}
+      ${e.has_demo === !1 && !e.metrics?.visitors && !e.personas?.length ? h`<section class="m3-card m3-banner">${V("database")}
         <p><strong>No visits for this site yet.</strong> ${R()?.can("admin") ? "Upload an export from Google Analytics or Mouseflow, or set up a live source. Every page fills in once there is data." : "An admin needs to connect a data source first. Every page fills in once there is data."}</p>
         ${R()?.can("admin") ? h`<md-text-button @click=${() => this.go("connectors", "all")}>Open connectors</md-text-button>` : _}</section>` : _}
       ${Vr(e, (e) => this.go(e))}
@@ -6440,7 +6440,7 @@ var no = {
 		let t = e.connectors, n = e.data_mode === "uploaded";
 		return h`
       ${U("Connectors", `${t.filter((e) => e.status === "connected").length} of ${t.length} connected. Google Analytics is the base; each further source makes specific assumptions more certain.`)}
-      ${e.has_demo === !1 ? h`<section class="m3-card m3-banner tonal">${V("database")}<p>${e.metrics?.visitors ? h`<strong>You're looking at this site's own data.</strong> Upload more files below, or set up a live source under Setup › Sites.` : h`<strong>This site has no data yet.</strong> Upload an export from Google Analytics or Mouseflow below, or set up a live source
+      ${e.has_demo === !1 ? h`<section class="m3-card m3-banner">${V("database")}<p>${e.metrics?.visitors ? h`<strong>You're looking at this site's own data.</strong> Upload more files below, or set up a live source under Setup › Sites.` : h`<strong>This site has no data yet.</strong> Upload an export from Google Analytics or Mouseflow below, or set up a live source
             under Setup › Sites. The first day with data fills every page.`}</p></section>` : n ? h`<section class="m3-card m3-banner tonal">${V("database")}<p><strong>You're looking at your uploaded data.</strong>
           The demo data is switched off. Upload more files below, or go back to the demo data, which removes everything you uploaded.</p>
           <md-text-button data-reset-demo>Back to demo data</md-text-button></section>` : h`<section class="m3-card m3-banner">${V("info")}<p>You're looking at demo data. Connectors that are implemented can be tried with demo data first:
@@ -6483,79 +6483,91 @@ var no = {
     </section>`;
 	}
 	card(e, t) {
-		let n = z(), r = e.uploads || [], i = r[0], a = e.demo_source && !e.required && !t && !r.length && this.data?.has_demo !== !1, o = e.export ? h`<span class="m3-file">
-        ${r.length ? h`<md-outlined-button @click=${ao}><span slot="icon">${V("upload")}</span>Upload another file</md-outlined-button>` : h`<md-filled-button @click=${ao}><span slot="icon">${V("upload")}</span>Upload export</md-filled-button>`}
-        <input type="file" class="sr-only" tabindex="-1" aria-hidden="true" data-upload-connector=${e.id} accept=${e.export.accept}></span>` : _, s = a ? e.status === "connected" ? h`<md-text-button data-demo=${e.demo_source} data-enable="false">Disconnect demo data</md-text-button>` : e.export ? h`<md-filled-tonal-button data-demo=${e.demo_source} data-enable="true"><span slot="icon">${V("sparkles")}</span>Try with demo data</md-filled-tonal-button>` : h`<md-filled-button data-demo=${e.demo_source} data-enable="true"><span slot="icon">${V("sparkles")}</span>Try with demo data</md-filled-button>` : _, c = e.upload ? h`<md-filled-tonal-button data-tab-link="connectors" data-anchor="sedcards"><span slot="icon">${V("id-card")}</span>${e.status === "connected" ? "Review sedcards" : "Upload sedcards"}</md-filled-tonal-button>` : _, l = !!(e.export || a || e.upload);
+		let n = z(), r = e.uploads || [], i = r[0], a = e.demo_source && !e.required && !t && !r.length && this.data?.has_demo !== !1, o = !!e.live?.configured, s = e.export ? h`<span class="m3-file">
+        ${r.length || o ? h`<md-outlined-button @click=${ao}><span slot="icon">${V("upload")}</span>Upload another file</md-outlined-button>` : h`<md-filled-button @click=${ao}><span slot="icon">${V("upload")}</span>Upload export</md-filled-button>`}
+        <input type="file" class="sr-only" tabindex="-1" aria-hidden="true" data-upload-connector=${e.id} accept=${e.export.accept}></span>` : _, c = a ? e.status === "connected" ? h`<md-text-button data-demo=${e.demo_source} data-enable="false">Disconnect demo data</md-text-button>` : e.export ? h`<md-filled-tonal-button data-demo=${e.demo_source} data-enable="true"><span slot="icon">${V("sparkles")}</span>Try with demo data</md-filled-tonal-button>` : h`<md-filled-button data-demo=${e.demo_source} data-enable="true"><span slot="icon">${V("sparkles")}</span>Try with demo data</md-filled-button>` : _, l = e.upload ? h`<md-filled-tonal-button data-tab-link="connectors" data-anchor="sedcards"><span slot="icon">${V("id-card")}</span>${e.status === "connected" ? "Review sedcards" : "Upload sedcards"}</md-filled-tonal-button>` : _, u = h`<div class="m3-conn-cols">
+        <div><h4 class="m3-overline">Adds</h4><ul class="m3-bullets">${e.provides.map((e) => h`<li>${e}</li>`)}</ul></div>
+        <div><h4 class="m3-overline">How it helps</h4><ul class="m3-bullets">${e.helps.map((e) => h`<li>${e}</li>`)}</ul></div>
+      </div>
+      <div><h4 class="m3-overline">Makes more certain</h4><div class="m3-chips-inline tight">${e.improves_labels.map((e) => h`<span class="m3-assist plain">${e}</span>`)}</div></div>`, d = !!(e.export && !o || a || e.upload);
 		return h`<article class="m3-card m3-conn ${e.status}" id=${`conn-${e.id}`}>
       <header class="m3-conn-head"><span class="m3-icon-box">${V(e.icon)}</span>
         <div class="m3-list-text"><h3 class="m3-conn-name">${e.name}</h3><div class="m3-list-supporting">${e.category}</div></div>
         <span class="m3-status ${e.status}">${V(no[e.status], "sm")}${n.cap(e.status)}${e.mode ? `, ${e.mode}` : ""}</span></header>
-      <div class="m3-conn-cols">
-        <div><h4 class="m3-overline">Adds</h4><ul class="m3-bullets">${e.provides.map((e) => h`<li>${e}</li>`)}</ul></div>
-        <div><h4 class="m3-overline">How it helps</h4><ul class="m3-bullets">${e.helps.map((e) => h`<li>${e}</li>`)}</ul></div>
-      </div>
-      <div><h4 class="m3-overline">Makes more certain</h4><div class="m3-chips-inline tight">${e.improves_labels.map((e) => h`<span class="m3-assist plain">${e}</span>`)}</div></div>
+      ${o ? _ : u}
       ${i ? h`<div class="m3-upload-log">${V("file-check")}<div class="m3-list-text"><div class="m3-list-headline">${i.file}<span class="m3-hint">${n.fmtDateTime(i.at)}</span></div>
         <div class="m3-list-supporting">${n.uploadSummary(e.id, i.summary)}${r.length > 1 ? h`<br>${r.length - 1} earlier upload${r.length > 2 ? "s" : ""}` : _}</div></div></div>` : _}
       ${e.sync ? this.sync(e.sync) : _}
       ${e.live ? this.live(e.live) : _}
       ${e.no_export ? h`<p class="m3-note m3-inline-note">${V("ban", "sm")}<span>${e.no_export}</span></p>` : _}
       <div class="m3-expanders">
+        ${e.live ? this.gaLink(e.live) : _}
+        ${o ? h`<details class="m3-expand"><summary>${V("info", "sm")}<span>What ${e.name.replace(/ \(.*\)$/, "")} adds</span>${V("arrow-drop-down", "m3-chevron")}</summary>
+          <div class="m3-expand-body">${u}</div></details>` : _}
         <details class="m3-expand"><summary>${V("shield-check", "sm")}<span>Setup and privacy</span>${V("arrow-drop-down", "m3-chevron")}</summary>
           <ul class="m3-bullets">${e.setup.map((e) => h`<li>${e}</li>`)}</ul><p class="m3-note">${e.privacy}</p></details>
-        ${e.export ? h`<details class="m3-expand"><summary>${V("download", "sm")}<span>How to export</span>${V("arrow-drop-down", "m3-chevron")}</summary>
+        ${e.export ? h`<details class="m3-expand"><summary>${V("download", "sm")}<span>${o ? "Upload an export instead" : "How to export"}</span>${V("arrow-drop-down", "m3-chevron")}</summary>
           <ul class="m3-bullets">${e.export.how.map((e) => h`<li>${e}</li>`)}</ul>
-          <p class="m3-note">Files: ${e.export.accept.replace(/\./g, "").replace(/,/g, ", ").toUpperCase()}. Everything goes through the same consent check and pseudonymisation as a live connection.</p></details>` : _}
+          <p class="m3-note">Files: ${e.export.accept.replace(/\./g, "").replace(/,/g, ", ").toUpperCase()}. Everything goes through the same consent check and pseudonymisation as a live connection.</p>
+          ${o ? h`<div class="m3-actions">${s}</div>` : _}</details>` : _}
       </div>
-      ${l ? h`<div class="m3-actions">${o}${s}${c}</div>` : _}
+      ${d ? h`<div class="m3-actions">${o ? _ : s}${c}${l}</div>` : _}
     </article>`;
 	}
 	live(e) {
 		let t = z(), n = e.last;
 		if (!e.configured) return h`<section class="m3-live">
       <div class="m3-live-head"><h4 class="m3-live-title">Live API</h4><span class="m3-status">${V("circle", "sm")}Not set up</span></div>
-      <p class="m3-supporting">Add the Mouseflow credentials on the server to pull recordings every night. See Setup and privacy below.</p>
-      ${this.gaLink(null)}</section>`;
-		let r = !e.running && n && !n.ok, i = e.running ? h`<span class="m3-status available">${V("cloud-sync", "sm")}Pulling…</span>` : r ? h`<span class="m3-status error">${V("circle-alert", "sm")}Needs attention</span>` : n ? h`<span class="m3-status connected">${V("circle-check", "sm")}Connected</span>` : h`<span class="m3-status">${V("circle", "sm")}Not pulled yet</span>`, a = e.website?.name || e.website?.domain || "Website not checked yet", o = Math.min(100, 100 * (e.calls_this_month || 0) / (e.monthly_quota || 1));
+      <p class="m3-supporting">Add the Mouseflow credentials on the server to pull recordings every night. See Setup and privacy below.</p></section>`;
+		let r = !e.running && n && !n.ok, i = e.running ? h`<span class="m3-status available">${V("cloud-sync", "sm")}Pulling…</span>` : r ? h`<span class="m3-status error">${V("circle-alert", "sm")}Needs attention</span>` : n ? _ : h`<span class="m3-status">${V("circle", "sm")}Not pulled yet</span>`, a = e.website?.name || e.website?.domain || "Website not checked yet", o = e.calls_this_month || 0, s = e.monthly_quota || 1, c = Math.min(100, 100 * o / s);
 		return h`<section class="m3-live" aria-label="Mouseflow live API">
-      <div class="m3-live-head"><h4 class="m3-live-title">Live API</h4>${i}</div>
+      <div class="m3-live-head"><div><h4 class="m3-live-title">Pulled from Mouseflow</h4>
+        <p class="m3-live-source">Live API, ${String(e.region).toUpperCase()} · every night and on demand</p></div>${i}</div>
       <dl class="m3-facts">
-        <div><dt>Website</dt><dd>${a} <span class="m3-hint">${String(e.region).toUpperCase()}</span></dd></div>
-        <div><dt>Last pull</dt><dd>${n ? h`${t.fmtDateTime(n.at)}${n.ok ? h` <span class="m3-hint">${t.num(n.recordings)} recordings</span>` : _}` : "Never"}</dd></div>
-        <div><dt>API calls this month</dt><dd>${t.num(e.calls_this_month)} <span class="m3-hint">of ${t.num(e.monthly_quota)}</span>
-          <div class="m3-progress thin" role="progressbar" aria-label="API calls used this month" aria-valuenow=${Math.round(o)} aria-valuemin="0" aria-valuemax="100"><span style="width:${o}%"></span></div></dd></div>
+        <div><dt>Website</dt><dd>${a}</dd></div>
+        <div><dt>Last pull</dt><dd>${n ? t.fmtDateTime(n.at) : "Never"}</dd></div>
+        ${this.coverage(e, n)}
+        <div><dt>API calls this month</dt><dd>${t.num(o)} <span class="m3-hint">of ${t.num(s)}</span>
+          <div class="m3-meter" role="meter" aria-label="API calls used this month" aria-valuenow=${o} aria-valuemin="0" aria-valuemax=${s}
+            aria-valuetext=${`${t.num(o)} of ${t.num(s)}`}><span style="width:${c}%"></span></div></dd></div>
       </dl>
-      ${this.gaLink(n)}
       ${e.running ? this.pulling(e.progress) : _}
       ${r ? h`<div class="m3-live-error">${V("circle-alert", "sm")}<div><p>${n.error}</p>
         ${n.detail ? h`<details class="m3-live-detail"><summary>Details</summary><pre>${n.detail}</pre></details>` : _}</div></div>` : _}
       <div class="m3-actions">
-        <md-outlined-button data-mf-test>Test connection</md-outlined-button>
         <md-filled-tonal-button data-mf-sync ?disabled=${e.running}><span slot="icon">${V("cloud-sync", "", !1)}</span>Pull now</md-filled-tonal-button>
+        <md-outlined-button data-mf-test>Test connection</md-outlined-button>
       </div></section>`;
 	}
+	coverage(e, t) {
+		let n = z(), r = t?.ok ? t.coverage : null, i = e.pending;
+		if (!r && !i) return _;
+		let a = i ? Math.round((Date.parse(i.until) - Date.parse(i.since)) / 864e5) + 1 : 0, o = r && !r.sample && r.pulled >= r.reported;
+		return h`<div><dt>Recordings</dt><dd>${r ? o ? h`${n.num(r.pulled)} <span class="m3-hint">all Mouseflow has</span>` : h`${n.num(r.pulled)} <span class="m3-hint">of ${n.num(r.reported)}${r.sample ? `, ${n.num(r.sample)} a day` : ""}</span>` : _}
+      ${i ? h`<p class="m3-hint">${n.num(a)} older ${a === 1 ? "day" : "days"} still to load. The next pull carries on.</p>` : _}</dd></div>`;
+	}
 	gaLink(e) {
-		let t = z(), n = e?.ok && e.recordings || 0, r = e?.with_ga_client_id || 0, i = e?.joined_to_ga4_visits || 0, a = n ? r === 0 ? "missing" : i === 0 ? "nomatch" : "ok" : "unknown";
-		return h`<div class="m3-ga-link">
-      <div class="m3-live-head"><h4 class="m3-live-title">Link with Google Analytics</h4>
-        ${a === "ok" ? h`<span class="m3-status connected">${V("circle-check", "sm")}Linked</span>` : a === "unknown" ? h`<span class="m3-status">${V("circle", "sm")}Shows after the next pull</span>` : h`<span class="m3-status error">${V("circle-alert", "sm")}Not linked yet</span>`}</div>
-      <p class="m3-supporting">${n ? h`In the last pull, <strong>${t.num(r)} of ${t.num(n)}</strong> recordings carried the GA client id
-          and <strong>${t.num(i)}</strong> were joined to their Google Analytics visit.` : _}
-        ${a === "nomatch" ? " The ids arrive, but no matching Google Analytics visit is in the app yet: connect the GA4 BigQuery export or upload a GA4 export." : ""}
-        Linked, a recording's rage clicks and errors count for the same visit, persona and task as its Google Analytics data, instead of as a separate visit.</p>
-      ${a === "ok" ? _ : h`<details class="m3-expand"><summary>${V("code", "sm")}<span>How to link them</span>${V("arrow-drop-down", "m3-chevron")}</summary>
+		let t = z(), n = e.configured ? e.last : null, r = n?.ok && n.recordings || 0, i = n?.with_ga_client_id || 0, a = n?.joined_to_ga4_visits || 0, o = r ? i === 0 ? "missing" : a === 0 ? "nomatch" : "ok" : "unknown", s = o === "ok" ? `${t.num(a)} of ${t.num(r)} recordings linked` : o === "unknown" ? "shows after the next pull" : o === "nomatch" ? "ids arrive, no GA visits to match yet" : "not set up yet";
+		return h`<details class="m3-expand m3-ga-link"><summary>${V(o === "ok" ? "circle-check" : "link", "sm")}
+        <span class="m3-expand-label">Match with Google Analytics visits <span class="m3-hint">Optional, ${s}</span></span>${V("arrow-drop-down", "m3-chevron")}</summary>
+      <p class="m3-supporting">The recordings above come from Mouseflow either way. Matched, a recording's rage clicks and errors count for the same visit,
+        persona and task as its Google Analytics data, instead of as a separate visit.
+        ${r ? h`In the last pull, <strong>${t.num(i)} of ${t.num(r)}</strong> recordings carried the GA client id and <strong>${t.num(a)}</strong>
+          were matched to their Google Analytics visit.` : _}
+        ${o === "nomatch" ? " The ids arrive, but no matching Google Analytics visit is in the app yet: connect the GA4 BigQuery export or upload a GA4 export." : ""}</p>
+      ${o === "ok" ? _ : h`<h5 class="m3-overline">How to set it up</h5>
         <ol class="m3-bullets">
           <li>In Google Tag Manager, add a tag of type <strong>Custom HTML</strong> with the code below, fired on <strong>All Pages</strong>
             with the same consent condition as Mouseflow. Or paste it into the site template after the Mouseflow script.</li>
           <li>It reads Google Analytics' <code>_ga</code> cookie and sets it as the Mouseflow variable <code>ga_client_id</code>.</li>
-          <li>New recordings carry it from then on. After the next pull, this box shows how many were linked.</li>
+          <li>New recordings carry it from then on. After the next pull, this row shows how many were matched.</li>
         </ol>
         <pre class="m3-code">${io}</pre>
         <div class="m3-actions"><md-outlined-button @click=${() => navigator.clipboard.writeText(io).then(() => window.uxaUI?.snackbar("Code copied"))}>
           <span slot="icon">${V("content-copy")}</span>Copy the code</md-outlined-button></div>
         <p class="m3-note">The client id is a random number Google Analytics stores in the browser, not a name or e-mail address. The app turns it into the same
-          keyed pseudonym as the visit and never stores it as it is.</p></details>`}
-    </div>`;
+          keyed pseudonym as the visit and never stores it as it is.</p>`}
+    </details>`;
 	}
 	pulling(e) {
 		let t = z(), n = e && e.days ? Math.round(100 * e.days_done / e.days) : 0, r = e ? e.step === "analysing" ? `Adding ${t.num(e.recordings)} recordings to the analysis…` : `Day ${e.days_done} of ${e.days} · ${t.num(e.recordings)} recordings so far` : "Starting…";
@@ -6854,7 +6866,7 @@ var mo = class extends Hi {
 			pattern: ""
 		}] })}>
         <span slot="icon">${V("add")}</span>Add a page goal</md-text-button></div>
-      <p class="m3-note">The pattern is matched against the page path without the country prefix (/DE-en). Plain text such as
+      <p class="m3-note">The pattern is matched against the page path without the country prefix (such as /DE-en or /US-en). Plain text such as
         <code>thank-you</code> matches anywhere; <code>^/shop/checkout/done</code> matches the start.</p>
     </section>`;
 	}
@@ -6985,7 +6997,7 @@ var ho = (e) => e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), go = class extends Hi 
         </div>`)}</div>` : h`<p class="m3-supporting">No rules of your own yet. Every page is mapped by the site file.</p>`}
       <datalist id="uxa-topics">${e.topics.map((e) => h`<option value=${e}></option>`)}</datalist>
       <div class="m3-actions"><md-text-button @click=${() => this.addRule("")}><span slot="icon">${V("add")}</span>Add a rule</md-text-button></div>
-      <p class="m3-note">Patterns are matched against the page path without the country prefix (/DE-en). <code>^/company/</code> matches every
+      <p class="m3-note">Patterns are matched against the page path without the country prefix (such as /DE-en or /US-en). <code>^/company/</code> matches every
         page under /company; <code>thank-you</code> matches the text anywhere.</p>
     </section>`;
 	}
@@ -7288,7 +7300,7 @@ var vo = (e) => Y(e).split("\n"), yo = class extends Hi {
             ${e.id && a ? h`<md-text-button @click=${() => this.go("jobs", "all", null, e.id)}>Open the task page</md-text-button>` : _}
             ${e.in_file ? _ : h`<md-text-button @click=${() => this.set(i.filter((e, n) => n !== t))}>Remove this task</md-text-button>`}
           </div>
-          <p class="m3-note">Patterns are matched against the page path without the country prefix (/DE-en). Plain text matches anywhere; <code>^</code> matches the start.</p>
+          <p class="m3-note">Patterns are matched against the page path without the country prefix (such as /DE-en or /US-en). Plain text matches anywhere; <code>^</code> matches the start.</p>
         </div>
       </details>
     </section>`;
@@ -7692,6 +7704,11 @@ var Oo = [
 		key: "country",
 		label: "Country",
 		icon: "globe"
+	},
+	{
+		key: "region",
+		label: "Site version",
+		icon: "map"
 	},
 	{
 		key: "channel",
@@ -8316,7 +8333,7 @@ var Ho = class extends H {
 				pages: Y(t)
 			};
 		}}></label>
-      <p class="m3-note">An address covers the pages under it: /shop/cart also covers /shop/cart/edit. Leave out the country part (/DE-en).</p>
+      <p class="m3-note">An address covers the pages under it: /shop/cart also covers /shop/cart/edit. Leave out the country part (such as /DE-en or /US-en).</p>
       <div class="m3-actions"><md-text-button type="button" @click=${() => {
 			this.targeting = null;
 		}}>Cancel</md-text-button>
@@ -9212,24 +9229,75 @@ customElements.define("uxa-tracker", vs);
 function ys(e, t = "overview") {
 	document.cookie = `uxa_site=${encodeURIComponent(e)}; path=/; max-age=34560000; samesite=lax`, location.assign(`/${t === "overview" ? "" : t}`);
 }
-var bs = class extends H {
+async function bs(e, t, n) {
+	let r = await fetch(t, {
+		method: e,
+		headers: { "Content-Type": "application/json" },
+		body: n ? JSON.stringify(n) : void 0
+	}), i = await r.json().catch(() => ({}));
+	if (!r.ok) {
+		let e = Error(typeof i.detail == "string" ? i.detail : i.detail?.message || `Something went wrong on the server (${r.status}). Try again`);
+		throw e.check = i.detail?.check, e;
+	}
+	return i;
+}
+function xs(e) {
+	let t = document.createElement("a");
+	t.href = e, t.download = "", document.body.append(t), t.click(), t.remove();
+}
+function Ss(e, t) {
+	let n = URL.createObjectURL(new Blob([e], { type: "text/plain;charset=utf-8" })), r = document.createElement("a");
+	r.href = n, r.download = t, document.body.append(r), r.click(), r.remove(), URL.revokeObjectURL(n);
+}
+async function Cs(e, t) {
+	try {
+		await navigator.clipboard.writeText(e), window.uxaUI?.snackbar(t);
+	} catch {
+		window.uxaUI?.alert("Could not copy", "Your browser didn't allow copying. Download the prompt as a file instead.");
+	}
+}
+var ws = (e) => e == null ? "–" : `${Math.round(e * 100)}%`;
+function Ts(e, t, n, r, i) {
+	return h`<section class="m3-card m3-step ${n}" aria-label=${`Step ${e}: ${t}`}>
+    <div class="m3-card-head"><span class="m3-step-num" aria-hidden="true">${n === "done" ? V("check") : e}</span><h2>${t}</h2></div>
+    ${n === "open" ? r : n === "done" && i ? h`<div class="m3-step-summary">${i}</div>` : _}
+  </section>`;
+}
+var Es = class extends H {
 	constructor(...e) {
-		super(...e), this.live = null, this.draft = null, this.error = "";
+		super(...e), this.live = null, this.draft = null, this.error = "", this.site = null, this.form = {
+			name: "",
+			domain: "",
+			sitemap: "",
+			sitemapEdited: !1
+		}, this.busy = "", this.answer = "", this.result = null, this.pasting = !1, this.followup = null, this.uploadOpen = !1, this.loadedFor = "";
 	}
 	static {
 		this.properties = {
 			...H.properties,
 			live: { state: !0 },
 			draft: { state: !0 },
-			error: { state: !0 }
+			error: { state: !0 },
+			site: { state: !0 },
+			form: { state: !0 },
+			busy: { state: !0 },
+			answer: { state: !0 },
+			result: { state: !0 },
+			pasting: { state: !0 },
+			followup: { state: !0 },
+			uploadOpen: { state: !0 }
 		};
 	}
 	connectedCallback() {
 		super.connectedCallback(), this.load();
 	}
+	updated() {
+		(this.item || "") !== this.loadedFor && this.load();
+	}
 	async load() {
+		this.loadedFor = this.item || "", this.error = "", this.result = null, this.answer = "", this.followup = null, this.uploadOpen = !1;
 		try {
-			this.live = await q("/api/sites/live"), this.draft = { ...this.live.ids }, this.error = "";
+			this.item ? this.item !== "new" && (this.site = await q(`/api/sites/${encodeURIComponent(this.item)}`), this.site.status === "active" && (this.followup = await q(`/api/sites/${encodeURIComponent(this.item)}/followup`).catch(() => null))) : (this.live = await q("/api/sites/live"), this.draft = { ...this.live.ids });
 		} catch (e) {
 			this.error = e instanceof Error ? e.message : String(e);
 		}
@@ -9247,22 +9315,23 @@ var bs = class extends H {
 			t,
 			e.builtin ? "ships with the app" : ""
 		].filter(Boolean).join(" · ")}</div></div>
-      <span class="m3-row-actions">${this.rowActions(e)}</span>
+      <span class="m3-row-actions">
+        <md-text-button @click=${() => this.go("sites", "all", null, e.id)}>${e.status === "active" ? "Setup file" : "Continue setup"}</md-text-button>
+        ${e.current || e.status !== "active" ? _ : h`<md-text-button @click=${() => ys(e.id)}>Open</md-text-button>`}
+      </span>
     </li>`;
 	}
-	rowActions(e) {
-		return e.current || e.status !== "active" ? _ : h`<md-text-button @click=${() => ys(e.id, "sites")}>Open</md-text-button>`;
-	}
-	listCard() {
-		return h`<section class="m3-card">${G("web", "Sites")}
-      <ul class="m3-list divided">${this.sites.map((e) => this.siteRow(e))}</ul>
-      <p class="m3-note">Each site keeps its own visits, goals, page mapping, tasks, personas and audit log. Accounts are shared:
-        under Users you can limit an account to some sites, with a role per site.</p></section>`;
+	listPage() {
+		return h`${U("Sites", "Every website this app analyses. Switch between them with the site name in the top bar.", h`<md-filled-button @click=${() => this.go("sites", "all", null, "new")}><span slot="icon">${V("add")}</span>Add site</md-filled-button>`)}
+      <section class="m3-card">${G("web", "Sites")}
+        <ul class="m3-list divided">${this.sites.map((e) => this.siteRow(e))}</ul>
+        <p class="m3-note">Each site keeps its own visits, goals, page mapping, tasks, personas and audit log. Accounts are shared:
+          under Users you can limit an account to some sites, with a role per site.</p></section>
+      ${this.liveCard()}`;
 	}
 	liveCard() {
 		let e = this.sites.find((e) => e.current);
-		if (this.error) return h`<section class="m3-card m3-banner error">${V("circle-alert")}<p>${this.error}</p>
-      <md-text-button @click=${() => this.load()}>Try again</md-text-button></section>`;
+		if (this.error) return this.errorCard();
 		let t = this.live, n = this.draft;
 		if (!t || !n) return h`<p class="m3-supporting">Loading…</p>`;
 		let r = JSON.stringify(n) !== JSON.stringify(t.ids), i = (e, t, r, i) => h`<label class="m3-field"><span>${t}</span>
@@ -9296,32 +9365,289 @@ var bs = class extends H {
 	}
 	async saveLive() {
 		try {
-			let e = await fetch("/api/sites/live", {
-				method: "PUT",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify(this.draft)
-			}), t = await e.json().catch(() => ({}));
-			if (!e.ok) throw Error(t.detail || `Something went wrong on the server (${e.status}). Try again`);
-			this.live = t, this.draft = { ...t.ids }, window.uxaUI?.snackbar("Saved. The next sync uses these sources.");
+			let e = await bs("PUT", "/api/sites/live", this.draft);
+			this.live = e, this.draft = { ...e.ids }, window.uxaUI?.snackbar("Saved. The next sync uses these sources.");
 		} catch (e) {
 			J("Could not save the live sources", e);
 		}
 	}
-	extra() {
-		return _;
+	errorCard() {
+		return h`<section class="m3-card m3-banner error">${V("circle-alert")}<p>${this.error}</p>
+      <md-text-button @click=${() => this.load()}>Try again</md-text-button></section>`;
 	}
-	headerAction() {
-		return _;
+	newPage() {
+		let e = this.form, t = (e) => {
+			this.form = {
+				...this.form,
+				...e
+			};
+		};
+		return h`${U("Add a site", "The app reads the site's page list, then gives you a template and a prompt for any AI assistant to fill it in.", h`<md-text-button @click=${() => this.go("sites", "all")}><span slot="icon">${V("arrow-back")}</span>All sites</md-text-button>`)}
+      ${Ts(1, "Name and address", "open", h`<form class="m3-site-form" @submit=${(e) => {
+			e.preventDefault(), this.create();
+		}}>
+        <div class="m3-grid-3">
+          <label class="m3-field"><span>Name, as the app shows it</span><input required maxlength="80" .value=${e.name} placeholder="Kids book shop"
+            @input=${(e) => t({ name: Y(e) })}></label>
+          <label class="m3-field"><span>Domain</span><input required .value=${e.domain} placeholder="shop.example.com" spellcheck="false" autocomplete="off"
+            @input=${(n) => {
+			let r = Y(n).trim().replace(/^https?:\/\//, "").split("/")[0];
+			t({
+				domain: Y(n),
+				...e.sitemapEdited ? {} : { sitemap: r ? `https://${r.startsWith("www.") || r.split(".").length > 2 ? r : `www.${r}`}/sitemap.xml` : "" }
+			});
+		}}><span class="m3-field-hint">Without https:// and without a path</span></label>
+          <label class="m3-field"><span>Sitemap address</span><input type="url" .value=${e.sitemap} placeholder="https://www.example.com/sitemap.xml" spellcheck="false"
+            @input=${(e) => t({
+			sitemap: Y(e),
+			sitemapEdited: !0
+		})}><span class="m3-field-hint">Usually listed in the site's robots.txt. A sitemap index works too.</span></label>
+        </div>
+        <div class="m3-actions"><md-filled-button type="submit" ?disabled=${!!this.busy}>${this.busy || "Create site and read its pages"}</md-filled-button></div>
+      </form>`)}
+      ${Ts(2, "Copy the prompt into an AI assistant", "later", _)}
+      ${Ts(3, "Upload the answer and check it", "later", _)}`;
+	}
+	async create() {
+		this.busy = "Reading the sitemap…";
+		try {
+			let e = await bs("POST", "/api/sites", {
+				name: this.form.name,
+				domain: this.form.domain,
+				sitemap: this.form.sitemap
+			});
+			await R()?.refresh(""), this.form = {
+				name: "",
+				domain: "",
+				sitemap: "",
+				sitemapEdited: !1
+			}, this.go("sites", "all", null, e.id), e.sitemap_error && window.uxaUI?.alert("The site was added, but its sitemap could not be read", `${e.sitemap_error} You can paste the page list in the next step.`);
+		} catch (e) {
+			J("Could not add the site", e);
+		} finally {
+			this.busy = "";
+		}
+	}
+	pagesBody(e) {
+		let t = e.pages;
+		return h`
+      ${t.count ? h`<p class="m3-body"><strong>${t.count.toLocaleString("en")} pages</strong> from ${t.source === "pasted list" ? "a pasted list" : h`<code>${t.source}</code>`}.
+          The prompt lists them by section, so the AI writes rules for the pages that really exist.</p>
+        <div class="m3-chips-inline tight">${t.sections.slice(0, 10).map(([e, t]) => h`<span class="m3-chip-static">${e} <span class="m3-count-sm">${t}</span></span>`)}</div>` : h`<p class="m3-body">No page list yet. Without it the AI has to guess the site's addresses, and fewer pages get a topic.</p>`}
+      ${this.pasting === "list" ? h`<form class="m3-paste" @submit=${(e) => {
+			e.preventDefault(), this.readPages(e.target.querySelector("textarea").value, "");
+		}}>
+          <label class="m3-field"><span>Paste the sitemap XML, or one page address per line</span><textarea rows="6" spellcheck="false"></textarea></label>
+          <div class="m3-actions"><md-text-button type="button" @click=${() => {
+			this.pasting = !1;
+		}}>Cancel</md-text-button>
+            <md-filled-tonal-button type="submit">Use this list</md-filled-tonal-button></div></form>` : this.pasting === "sitemap" ? h`<form class="m3-inline-form" @submit=${(e) => {
+			e.preventDefault(), this.readPages("", e.target.querySelector("input").value);
+		}}>
+          <label class="m3-field grow"><span>Sitemap address</span><input type="url" required spellcheck="false"
+            .value=${t.source?.startsWith("http") ? t.source : `https://${e.domain}/sitemap.xml`}></label>
+          <md-text-button type="button" @click=${() => {
+			this.pasting = !1;
+		}}>Cancel</md-text-button>
+          <md-filled-tonal-button type="submit" ?disabled=${!!this.busy}>${this.busy ? "Reading…" : "Read it"}</md-filled-tonal-button></form>` : h`<div class="m3-actions start">
+          <md-text-button @click=${() => {
+			this.pasting = "sitemap";
+		}}>Read ${t.count ? "another" : "a"} sitemap</md-text-button>
+          <md-text-button @click=${() => {
+			this.pasting = "list";
+		}}>Paste a page list</md-text-button></div>`}`;
+	}
+	async readPages(e, t) {
+		this.busy = "Reading the pages…";
+		try {
+			this.site = await bs("POST", `/api/sites/${this.site.id}/pages`, {
+				pages: e,
+				sitemap: t
+			}), this.pasting = !1, window.uxaUI?.snackbar(`${this.site.pages.count} pages read`);
+		} catch (e) {
+			J("Could not read the page list", e);
+		} finally {
+			this.busy = "";
+		}
+	}
+	promptBody(e) {
+		return h`<p class="m3-body">Copy the prompt and paste it into Claude, Gemini or ChatGPT (one that can browse the web gives better results).
+        It holds the template and the site's page list. The AI answers with the filled-in file. Nothing is sent to an AI from here.</p>
+      <div class="m3-actions start">
+        <md-filled-button @click=${() => this.copyPrompt(e)}><span slot="icon">${V("content-copy")}</span>Copy the prompt</md-filled-button>
+        <md-outlined-button @click=${() => this.copyPrompt(e, !0)}><span slot="icon">${V("download")}</span>Download the prompt</md-outlined-button>
+        <md-text-button @click=${() => xs("/api/sites/template")}>Download the empty template</md-text-button>
+      </div>
+      <p class="m3-note">Tip: you can also fill in the template yourself, or change the AI's answer before you upload it.</p>`;
+	}
+	async copyPrompt(e, t = !1) {
+		try {
+			let { prompt: n } = await q(`/api/sites/${e.id}/prompt`);
+			t ? Ss(n, `${e.id}-setup-prompt.txt`) : await Cs(n, "Prompt copied. Paste it into your AI assistant.");
+		} catch (e) {
+			J("Could not make the prompt", e);
+		}
+	}
+	uploadBody(e) {
+		return h`<p class="m3-body">Paste the AI's whole answer (the code block is found by itself) or upload the file. The app checks it first and
+        explains any mistake; you can then ask the AI to fix them, or fix them here.</p>
+      <label class="m3-field"><span>The filled-in setup file</span>
+        <textarea class="m3-yaml" rows="12" spellcheck="false" .value=${this.answer} @input=${(e) => {
+			this.answer = Y(e), this.result = null;
+		}}
+          placeholder="site:&#10;  name: …"></textarea></label>
+      <div class="m3-actions start">
+        <md-filled-tonal-button ?disabled=${!this.answer.trim() || !!this.busy} @click=${() => this.check()}>${this.busy === "check" ? "Checking…" : "Check the file"}</md-filled-tonal-button>
+        <span class="m3-file"><md-text-button @click=${(e) => e.currentTarget.parentElement.querySelector("input[type=file]").click()}><span slot="icon">${V("upload")}</span>Upload a file</md-text-button>
+          <input type="file" class="sr-only" tabindex="-1" aria-hidden="true" accept=".yaml,.yml,.txt,.md,text/plain"
+            @change=${async (e) => {
+			let t = e.target.files?.[0];
+			t && (this.answer = await t.text(), this.result = null, this.check());
+		}}></span>
+        ${this.result?.ok ? h`<md-filled-button ?disabled=${!!this.busy} @click=${() => this.activate()}>${this.busy === "use" ? "Saving…" : e.status === "active" ? "Use this version" : "Use it and start the site"}</md-filled-button>` : _}
+      </div>
+      ${this.result ? this.resultView(this.result) : _}`;
+	}
+	async check() {
+		this.busy = "check";
+		try {
+			this.result = await bs("POST", `/api/sites/${this.site.id}/check`, { content: this.answer });
+		} catch (e) {
+			J("Could not check the file", e);
+		} finally {
+			this.busy = "";
+		}
+	}
+	async activate() {
+		this.busy = "use";
+		try {
+			let e = await bs("POST", `/api/sites/${this.site.id}/setup`, {
+				content: this.answer,
+				note: this.site.status === "active" ? "Uploaded" : "First version"
+			}), t = this.site.status !== "active";
+			this.site = e.site, this.answer = "", this.result = null, this.uploadOpen = !1, await R()?.refresh("Rebuilding the analysis with the new setup…"), this.followup = await q(`/api/sites/${this.site.id}/followup`).catch(() => null), window.uxaUI?.snackbar(t ? `${this.site.name} is ready. Switch to it in the top bar.` : `Version ${e.version.n} is in use`, t ? {
+				action: "Open",
+				onAction: () => ys(this.site.id)
+			} : void 0);
+		} catch (e) {
+			e.check && (this.result = e.check), J("The file was not used", e);
+		} finally {
+			this.busy = "";
+		}
+	}
+	resultView(e) {
+		let t = e.stats || {}, n = Math.max(1, ...(e.topics || []).map((e) => e.pages));
+		return h`<div class="m3-check-result" aria-live="polite">
+      ${e.errors.length ? h`<div class="m3-banner m3-card error">${V("circle-alert")}<div><p><strong>${e.errors.length} ${e.errors.length === 1 ? "mistake" : "mistakes"} to fix before the file can be used</strong></p>
+          <ul class="m3-msgs">${e.errors.map((e) => h`<li>${e}</li>`)}</ul>
+          <md-text-button @click=${() => Cs(`Please fix these problems in the setup file and answer with the complete corrected file only:\n- ${e.errors.join("\n- ")}`, "Copied. Paste it into the same AI chat.")}>Copy as a request to the AI</md-text-button></div></div>` : h`<div class="m3-banner m3-card">${V("circle-check", "tone-positive")}<p><strong>The file can be used.</strong> ${t.roles} roles, ${t.topics} topics, ${t.tasks} tasks,
+          ${t.personas} persona hypotheses${t.pages ? h`, and ${ws(t.covered)} of the ${t.pages.toLocaleString("en")} pages in the page list get a topic` : ""}.</p></div>`}
+      ${e.warnings?.length ? h`<div class="m3-banner m3-card">${V("info")}<div><p><strong>Worth a look</strong></p>
+          <ul class="m3-msgs">${e.warnings.map((e) => h`<li>${e}</li>`)}</ul></div></div>` : _}
+      ${e.topics?.length ? h`<h3 class="m3-subhead">Pages per topic</h3>
+        <div class="m3-table-wrap"><table class="m3-table m3-topic-table"><thead><tr><th>Topic</th><th>Stage</th><th class="num">Pages</th><th>Example</th></tr></thead>
+          <tbody>${e.topics.map((e) => h`<tr class=${e.pages ? "" : "muted"}><td>${e.topic}</td><td>${e.stage}</td>
+            <td class="num"><span class="m3-bar-cell"><span class="m3-mini-bar" style=${`width:${Math.round(e.pages / n * 100)}%`}></span>${e.pages}</span></td>
+            <td class="m3-path">${e.examples[0] || "–"}</td></tr>`)}
+          ${e.unmatched?.count ? h`<tr class="m3-unmatched"><td><strong>No topic</strong></td><td>–</td><td class="num">${e.unmatched.count}</td>
+            <td class="m3-path">${e.unmatched.examples.slice(0, 3).join(", ")}</td></tr>` : _}</tbody></table></div>` : _}
+    </div>`;
+	}
+	versionsCard(e) {
+		let t = z(), n = e.versions || [];
+		return n.length ? h`<section class="m3-card">${G("history", "Versions")}
+      <ul class="m3-list divided">${n.map((n, r) => h`<li class="m3-list-item">
+        <span class="m3-lead">${r === 0 ? V("circle-check", "tone-positive") : V("history")}</span>
+        <div class="m3-list-text"><div class="m3-list-headline">Version ${n.n}${r === 0 ? ", in use" : ""} · ${n.note}</div>
+          <div class="m3-list-supporting">${t.fmtDateTime(n.at)} by ${n.by} · ${n.stats.topics} topics, ${n.stats.tasks} tasks, ${n.stats.personas} personas${n.stats.covered == null ? "" : `, ${ws(n.stats.covered)} of pages covered`}</div></div>
+        <span class="m3-row-actions">
+          <md-text-button @click=${() => xs(`/api/sites/${e.id}/setup.yaml?v=${n.n}`)}>Download</md-text-button>
+          ${r === 0 ? _ : h`<md-text-button @click=${() => this.restore(n.n)}>Use again</md-text-button>`}</span>
+      </li>`)}</ul></section>` : _;
+	}
+	async restore(e) {
+		if (await window.uxaUI?.confirm({
+			icon: "history",
+			title: `Use version ${e} again?`,
+			text: "It becomes a new version, and the analysis is rebuilt with it. Nothing is lost: the current version stays in the list.",
+			confirm: "Use version " + e
+		})) try {
+			let t = await bs("POST", `/api/sites/${this.site.id}/versions/${e}/restore`);
+			this.site = t.site, await R()?.refresh("Rebuilding the analysis…"), window.uxaUI?.snackbar(`Version ${e} is in use again, as version ${t.version.n}`);
+		} catch (e) {
+			J("Could not use that version", e);
+		}
+	}
+	followupCard(e) {
+		let t = this.followup;
+		if (!t) return _;
+		let n = !t.visited_count && !t.sitemap_count;
+		return h`<section class="m3-card">${G("search-x", "Pages without a topic")}
+      ${n ? h`<p class="m3-body">${t.sitemap_pages ? "Every visited page and every page in the page list matches a rule." : "Every page visited in the last 30 days matches a rule."} Nothing to add.</p>` : h`<p class="m3-body">${t.visited_count ? h`<strong>${t.visited_count} visited ${t.visited_count === 1 ? "page" : "pages"}</strong> in the last 30 days` : ""}${t.visited_count && t.sitemap_count ? " and " : ""}${t.sitemap_count ? h`<strong>${t.sitemap_count} of ${t.sitemap_pages.toLocaleString("en")} pages</strong> in the page list` : ""} match no page rule,
+          so the analysis can't tell what they are about. The follow-up prompt hands the current file and these pages to your AI assistant, which answers with an updated file to upload above.</p>
+        <div class="m3-grid-2">
+          ${t.visited.length ? h`<div><h3 class="m3-subhead">Most visited</h3><ul class="m3-path-list">${t.visited.slice(0, 8).map((e) => h`<li><span class="m3-path">${e.path}</span><span class="m3-hint">${e.visits} visits</span></li>`)}</ul></div>` : _}
+          ${t.sitemap_unmatched.length ? h`<div><h3 class="m3-subhead">From the page list</h3><ul class="m3-path-list">${t.sitemap_unmatched.slice(0, 8).map((e) => h`<li><span class="m3-path">${e}</span></li>`)}</ul></div>` : _}
+        </div>
+        <div class="m3-actions start"><md-filled-tonal-button @click=${() => Cs(t.prompt, "Follow-up prompt copied. Paste it into your AI assistant.")}><span slot="icon">${V("content-copy")}</span>Copy the follow-up prompt</md-filled-tonal-button>
+          <md-text-button @click=${() => Ss(t.prompt, `${e.id}-followup-prompt.txt`)}>Download it</md-text-button></div>`}
+    </section>`;
+	}
+	async removeSite(e) {
+		if (await window.uxaUI?.confirm({
+			icon: "delete",
+			title: `Remove ${e.name}?`,
+			text: "The site disappears from the app for everyone. Its files and data are moved aside on the server, not deleted, so an admin can bring them back.",
+			confirm: "Remove"
+		})) try {
+			await bs("DELETE", `/api/sites/${e.id}`), await R()?.refresh(""), window.uxaUI?.snackbar(`${e.name} removed`), this.go("sites", "all");
+		} catch (e) {
+			J("Could not remove the site", e);
+		}
+	}
+	sitePage() {
+		let e = this.site, t = h`<md-text-button @click=${() => this.go("sites", "all")}><span slot="icon">${V("arrow-back")}</span>All sites</md-text-button>`;
+		if (this.error) return h`${U("Site", void 0, t)}${this.errorCard()}`;
+		if (!e || e.id !== this.item) return h`${U("Site", void 0, t)}<p class="m3-supporting">Loading…</p>`;
+		let n = e.status === "active", r = e.persistent ? _ : h`<section class="m3-card m3-banner">${V("circle-alert")}<p><strong>This server has no permanent storage.</strong>
+      Sites added here and their setup files are lost at the next deploy. Attach a volume to the service to keep them.</p></section>`;
+		if (!n) {
+			let n = e.pages.count > 0;
+			return h`${U(`Set up ${e.name}`, `${e.domain} · the site starts once its setup file passes the check.`, t)}${r}
+        ${Ts(1, "Name and address", "done", _, h`<p class="m3-body">${e.name} · ${e.domain}</p>`)}
+        ${Ts(2, "Page list", n ? "done" : "open", this.pagesBody(e), this.pagesBody(e))}
+        ${Ts(3, "Copy the prompt into an AI assistant", "open", this.promptBody(e))}
+        ${Ts(4, "Upload the answer and check it", "open", this.uploadBody(e))}
+        <div class="m3-actions start"><md-text-button @click=${() => this.removeSite(e)}>Remove this site</md-text-button></div>`;
+		}
+		return h`${U(e.name, h`${e.domain}${e.builtin ? " · ships with the app" : ""}${e.overridden ? ", setup changed here" : ""}`, t)}${r}
+      <section class="m3-card">${G("file-text", "Setup file", h`<span class="m3-head-actions">
+          <md-outlined-button @click=${() => xs(`/api/sites/${e.id}/setup.yaml`)}><span slot="icon">${V("download")}</span>Download</md-outlined-button>
+          ${this.uploadOpen ? _ : h`<md-filled-tonal-button @click=${() => {
+			this.uploadOpen = !0;
+		}}><span slot="icon">${V("upload")}</span>Upload a new version</md-filled-tonal-button>`}</span>`)}
+        <p class="m3-body">The topics, roles, tasks, goals and persona hypotheses of this site, in one file. Download it, change it (by hand or with an AI
+          assistant) and upload it again. Changes made under Goals, Page mapping and Tasks stay on top of it.</p>
+        ${this.uploadOpen ? h`<div class="m3-upload-area">${this.uploadBody(e)}
+          <div class="m3-actions start"><md-text-button @click=${() => {
+			this.uploadOpen = !1, this.answer = "", this.result = null;
+		}}>Cancel</md-text-button></div></div>` : _}
+      </section>
+      ${this.followupCard(e)}
+      ${this.versionsCard(e)}
+      <section class="m3-card">${G("web", "Page list and first prompt")}
+        ${this.pagesBody(e)}
+        <div class="m3-actions start"><md-text-button @click=${() => this.copyPrompt(e)}>Copy the setup prompt again</md-text-button>
+          <md-text-button @click=${() => xs("/api/sites/template")}>Download the empty template</md-text-button></div>
+      </section>
+      ${e.builtin ? _ : h`<div class="m3-actions start"><md-text-button @click=${() => this.removeSite(e)}>Remove this site</md-text-button></div>`}`;
 	}
 	render() {
-		return h`${U("Sites", "Every website this app analyses. Switch between them with the site name in the top bar.", this.headerAction())}
-      ${this.extra()}
-      ${this.listCard()}
-      ${this.liveCard()}`;
+		return this.item === "new" ? this.newPage() : this.item ? this.sitePage() : this.listPage();
 	}
 };
 // src/views/index.ts
-customElements.define("uxa-sites", bs), window.uxaViews = {
+customElements.define("uxa-sites", Es), window.uxaViews = {
 	overview: "uxa-overview",
 	personas: "uxa-personas",
 	journeys: "uxa-journeys",
@@ -9345,10 +9671,10 @@ customElements.define("uxa-sites", bs), window.uxaViews = {
 	tracker: "uxa-tracker",
 	sites: "uxa-sites"
 };
-var xs = window.uxa;
-if (xs && xs.data()) {
-	let e = xs.state();
-	xs.navigate(e.tab, e.scope);
+var Ds = window.uxa;
+if (Ds && Ds.data()) {
+	let e = Ds.state();
+	Ds.navigate(e.tab, e.scope);
 }
 // src/main.ts
 i();

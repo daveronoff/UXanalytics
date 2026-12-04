@@ -88,7 +88,7 @@ export class UxaGoals extends SettingsView {
         })}</div>` : html`<p class="m3-supporting">No page goals yet.</p>`}
       <div class="m3-actions"><md-text-button @click=${() => this.set({ goal_pages: [...rows, { label: "", pattern: "" }] })}>
         <span slot="icon">${icon("add")}</span>Add a page goal</md-text-button></div>
-      <p class="m3-note">The pattern is matched against the page path without the country prefix (/DE-en). Plain text such as
+      <p class="m3-note">The pattern is matched against the page path without the country prefix (such as /DE-en or /US-en). Plain text such as
         <code>thank-you</code> matches anywhere; <code>^/shop/checkout/done</code> matches the start.</p>
     </section>`;
   }

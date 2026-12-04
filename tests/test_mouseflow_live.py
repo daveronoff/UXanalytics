@@ -61,7 +61,7 @@ class FakeMouseflow:
                                   sleep=lambda s: None, **kw)
 
 
-def test_finds_website_by_domain_and_samples_one_call_per_day():
+def test_finds_website_by_domain_and_a_sample_is_one_call_per_day():
     fake = FakeMouseflow()
     conn = fake.connector(per_day=50)
     recs = conn.fetch_records(NOW.date() - timedelta(days=2), NOW.date())
@@ -107,10 +107,45 @@ def test_rate_limit_backs_off_and_bad_credentials_are_readable():
         assert FakeMouseflow().connector(website=given).test()["website"]["id"] == SITE
 
 
-def test_call_budget_stops_a_run():
-    conn = FakeMouseflow().connector(max_calls=3)
-    with pytest.raises(MouseflowError, match="protect your API quota"):
-        conn.fetch_records(NOW.date() - timedelta(days=5), NOW.date())
+def test_call_budget_stops_a_run_and_says_where_to_go_on():
+    conn = FakeMouseflow().connector(max_calls=3)              # websites + stats + one day
+    recs = conn.fetch_records(NOW.date() - timedelta(days=5), NOW.date())
+    assert len(recs) == 2 and conn.incomplete_from == NOW.date() - timedelta(days=1)
+
+
+class BusyMouseflow(FakeMouseflow):
+    """A day with 2,350 recordings, served 1,000 at a time like the real API."""
+    N = 2350
+
+    def __call__(self, req):
+        if req.url.path.endswith("/recordings"):
+            self.requests.append(req)
+            day, off, lim = req.url.params["fromdate"], int(req.url.params.get("offset", 0)), int(req.url.params["limit"])
+            ids = range(off, min(self.N, off + lim)) if day == NOW.date().isoformat() else []
+            base = shifted_recordings()[0]
+            return httpx.Response(200, json={"recordings": [{**base, "id": f"r{day}-{i}"} for i in ids]})
+        if req.url.path.endswith("/stats"):
+            self.requests.append(req)
+            return httpx.Response(200, json={"sessionChart": {f"{NOW.date().isoformat()}T00:00:00": self.N}})
+        return super().__call__(req)
+
+
+def test_reads_every_recording_page_by_page():
+    fake = BusyMouseflow()
+    conn = fake.connector()
+    assert conn.per_day == 0                                         # every recording by default
+    recs = conn.fetch_records(NOW.date() - timedelta(days=1), NOW.date())
+    assert len(recs) == 2350
+    busy = [r.url.params.get("offset", "0") for r in fake.requests
+            if r.url.path.endswith("/recordings") and r.url.params["fromdate"] == NOW.date().isoformat()]
+    assert busy == ["0", "1000", "2000"]
+    assert conn.day_totals[NOW.date().isoformat()] == conn.day_pulled[NOW.date().isoformat()] == 2350
+
+
+def test_per_day_setting(monkeypatch):
+    for v, want in (("", 0), ("all", 0), ("0", 0), ("200", 200)):
+        monkeypatch.setenv("MOUSEFLOW_PER_DAY", v)
+        assert mfmod.per_day_from_env() == want
 
 
 @pytest.fixture
@@ -156,6 +191,15 @@ def test_engine_pull_joins_ga4_is_idempotent_and_shows_in_connectors(eng, tmp_pa
     assert mf["live"]["calls_this_month"] == first["calls"] + again["calls"]
     assert "test-key" not in json.dumps(mf)
     assert mf["live"]["website"]["name"] == "www.miltenyibiotec.com"
+
+
+def test_a_run_out_of_calls_carries_on_next_time(eng):
+    first = eng.sync_mouseflow("test", connector=FakeMouseflow().connector(max_calls=12))   # 10 of 65 days
+    assert first["ok"] and first["pending"]["until"] == (eng.clock().date() - timedelta(days=10)).isoformat()
+    assert first["coverage"] == {"reported": 5236, "pulled": 2, "sample": None}     # what Mouseflow says vs. what came
+    second = eng.sync_mouseflow("test", connector=FakeMouseflow().connector())
+    assert second["ok"] and second["pending"] is None and second["days"] == 2 + 55
+    assert eng.mouseflow_status()["pending"] is None
 
 
 def test_failed_pull_keeps_the_app_running(eng):

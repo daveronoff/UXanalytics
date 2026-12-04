@@ -45,7 +45,7 @@ export class UxaConnectors extends LightView {
     const connected = cs.filter((c) => c.status === "connected").length;
     return html`
       ${pageHeader("Connectors", `${connected} of ${cs.length} connected. Google Analytics is the base; each further source makes specific assumptions more certain.`)}
-      ${d.has_demo === false ? html`<section class="m3-card m3-banner tonal">${icon("database")}<p>${d.metrics?.visitors
+      ${d.has_demo === false ? html`<section class="m3-card m3-banner">${icon("database")}<p>${d.metrics?.visitors
           ? html`<strong>You're looking at this site's own data.</strong> Upload more files below, or set up a live source under Setup › Sites.`
           : html`<strong>This site has no data yet.</strong> Upload an export from Google Analytics or Mouseflow below, or set up a live source
             under Setup › Sites. The first day with data fills every page.`}</p></section>`
@@ -98,8 +98,10 @@ export class UxaConnectors extends LightView {
   private card(c: Data, own: boolean) {
     const H = h(), uploads: Data[] = c.uploads || [], last = uploads[0];
     const demo = c.demo_source && !c.required && !own && !uploads.length && this.data?.has_demo !== false;
+    // A live source that is set up leads with its live panel; what it adds and the GA link fold into rows below.
+    const liveFirst = !!c.live?.configured;
     const upload = c.export ? html`<span class="m3-file">
-        ${uploads.length ? html`<md-outlined-button @click=${pick}><span slot="icon">${icon("upload")}</span>Upload another file</md-outlined-button>`
+        ${uploads.length || liveFirst ? html`<md-outlined-button @click=${pick}><span slot="icon">${icon("upload")}</span>Upload another file</md-outlined-button>`
           : html`<md-filled-button @click=${pick}><span slot="icon">${icon("upload")}</span>Upload export</md-filled-button>`}
         <input type="file" class="sr-only" tabindex="-1" aria-hidden="true" data-upload-connector=${c.id} accept=${c.export.accept}></span>` : nothing;
     const demoBtn = !demo ? nothing : c.status === "connected"
@@ -107,93 +109,115 @@ export class UxaConnectors extends LightView {
       : c.export ? html`<md-filled-tonal-button data-demo=${c.demo_source} data-enable="true"><span slot="icon">${icon("sparkles")}</span>Try with demo data</md-filled-tonal-button>`
         : html`<md-filled-button data-demo=${c.demo_source} data-enable="true"><span slot="icon">${icon("sparkles")}</span>Try with demo data</md-filled-button>`;
     const sedBtn = c.upload ? html`<md-filled-tonal-button data-tab-link="connectors" data-anchor="sedcards"><span slot="icon">${icon("id-card")}</span>${c.status === "connected" ? "Review sedcards" : "Upload sedcards"}</md-filled-tonal-button>` : nothing;
-    const hasActions = !!(c.export || demo || c.upload);
+    const about = html`<div class="m3-conn-cols">
+        <div><h4 class="m3-overline">Adds</h4><ul class="m3-bullets">${c.provides.map((x: string) => html`<li>${x}</li>`)}</ul></div>
+        <div><h4 class="m3-overline">How it helps</h4><ul class="m3-bullets">${c.helps.map((x: string) => html`<li>${x}</li>`)}</ul></div>
+      </div>
+      <div><h4 class="m3-overline">Makes more certain</h4><div class="m3-chips-inline tight">${c.improves_labels.map((x: string) => html`<span class="m3-assist plain">${x}</span>`)}</div></div>`;
+    const hasActions = !!((c.export && !liveFirst) || demo || c.upload);
     return html`<article class="m3-card m3-conn ${c.status}" id=${`conn-${c.id}`}>
       <header class="m3-conn-head"><span class="m3-icon-box">${icon(c.icon)}</span>
         <div class="m3-list-text"><h3 class="m3-conn-name">${c.name}</h3><div class="m3-list-supporting">${c.category}</div></div>
         <span class="m3-status ${c.status}">${icon(STATE_ICON[c.status], "sm")}${H.cap(c.status)}${c.mode ? `, ${c.mode}` : ""}</span></header>
-      <div class="m3-conn-cols">
-        <div><h4 class="m3-overline">Adds</h4><ul class="m3-bullets">${c.provides.map((x: string) => html`<li>${x}</li>`)}</ul></div>
-        <div><h4 class="m3-overline">How it helps</h4><ul class="m3-bullets">${c.helps.map((x: string) => html`<li>${x}</li>`)}</ul></div>
-      </div>
-      <div><h4 class="m3-overline">Makes more certain</h4><div class="m3-chips-inline tight">${c.improves_labels.map((x: string) => html`<span class="m3-assist plain">${x}</span>`)}</div></div>
+      ${liveFirst ? nothing : about}
       ${last ? html`<div class="m3-upload-log">${icon("file-check")}<div class="m3-list-text"><div class="m3-list-headline">${last.file}<span class="m3-hint">${H.fmtDateTime(last.at)}</span></div>
         <div class="m3-list-supporting">${H.uploadSummary(c.id, last.summary)}${uploads.length > 1 ? html`<br>${uploads.length - 1} earlier upload${uploads.length > 2 ? "s" : ""}` : nothing}</div></div></div>` : nothing}
       ${c.sync ? this.sync(c.sync) : nothing}
       ${c.live ? this.live(c.live) : nothing}
       ${c.no_export ? html`<p class="m3-note m3-inline-note">${icon("ban", "sm")}<span>${c.no_export}</span></p>` : nothing}
       <div class="m3-expanders">
+        ${c.live ? this.gaLink(c.live) : nothing}
+        ${liveFirst ? html`<details class="m3-expand"><summary>${icon("info", "sm")}<span>What ${c.name.replace(/ \(.*\)$/, "")} adds</span>${icon("arrow-drop-down", "m3-chevron")}</summary>
+          <div class="m3-expand-body">${about}</div></details>` : nothing}
         <details class="m3-expand"><summary>${icon("shield-check", "sm")}<span>Setup and privacy</span>${icon("arrow-drop-down", "m3-chevron")}</summary>
           <ul class="m3-bullets">${c.setup.map((x: string) => html`<li>${x}</li>`)}</ul><p class="m3-note">${c.privacy}</p></details>
-        ${c.export ? html`<details class="m3-expand"><summary>${icon("download", "sm")}<span>How to export</span>${icon("arrow-drop-down", "m3-chevron")}</summary>
+        ${c.export ? html`<details class="m3-expand"><summary>${icon("download", "sm")}<span>${liveFirst ? "Upload an export instead" : "How to export"}</span>${icon("arrow-drop-down", "m3-chevron")}</summary>
           <ul class="m3-bullets">${c.export.how.map((x: string) => html`<li>${x}</li>`)}</ul>
-          <p class="m3-note">Files: ${c.export.accept.replace(/\./g, "").replace(/,/g, ", ").toUpperCase()}. Everything goes through the same consent check and pseudonymisation as a live connection.</p></details>` : nothing}
+          <p class="m3-note">Files: ${c.export.accept.replace(/\./g, "").replace(/,/g, ", ").toUpperCase()}. Everything goes through the same consent check and pseudonymisation as a live connection.</p>
+          ${liveFirst ? html`<div class="m3-actions">${upload}</div>` : nothing}</details>` : nothing}
       </div>
-      ${hasActions ? html`<div class="m3-actions">${upload}${demoBtn}${sedBtn}</div>` : nothing}
+      ${hasActions ? html`<div class="m3-actions">${liveFirst ? nothing : upload}${demoBtn}${sedBtn}</div>` : nothing}
     </article>`;
   }
 
-  /** Mouseflow's live API: one status line, three facts, and the actions. Errors stay one sentence;
+  /** Mouseflow's live API: where the data comes from, four facts, and the actions. Errors stay one sentence;
    *  what helps fixing them sits behind "Details". Sampling and backfill are explained under Setup. */
   private live(lv: Data) {
     const H = h(), last = lv.last;
     if (!lv.configured) return html`<section class="m3-live">
       <div class="m3-live-head"><h4 class="m3-live-title">Live API</h4><span class="m3-status">${icon("circle", "sm")}Not set up</span></div>
-      <p class="m3-supporting">Add the Mouseflow credentials on the server to pull recordings every night. See Setup and privacy below.</p>
-      ${this.gaLink(null)}</section>`;
+      <p class="m3-supporting">Add the Mouseflow credentials on the server to pull recordings every night. See Setup and privacy below.</p></section>`;
     const failed = !lv.running && last && !last.ok;
+    // the card's own chip already says "Connected"; the panel only adds a chip when something else is going on
     const state = lv.running ? html`<span class="m3-status available">${icon("cloud-sync", "sm")}Pulling…</span>`
       : failed ? html`<span class="m3-status error">${icon("circle-alert", "sm")}Needs attention</span>`
-      : last ? html`<span class="m3-status connected">${icon("circle-check", "sm")}Connected</span>`
+      : last ? nothing
       : html`<span class="m3-status">${icon("circle", "sm")}Not pulled yet</span>`;
     const site = lv.website?.name || lv.website?.domain || "Website not checked yet";
-    const used = Math.min(100, (100 * (lv.calls_this_month || 0)) / (lv.monthly_quota || 1));
+    const calls = lv.calls_this_month || 0, quota = lv.monthly_quota || 1;
+    const used = Math.min(100, (100 * calls) / quota);
     return html`<section class="m3-live" aria-label="Mouseflow live API">
-      <div class="m3-live-head"><h4 class="m3-live-title">Live API</h4>${state}</div>
+      <div class="m3-live-head"><div><h4 class="m3-live-title">Pulled from Mouseflow</h4>
+        <p class="m3-live-source">Live API, ${String(lv.region).toUpperCase()} · every night and on demand</p></div>${state}</div>
       <dl class="m3-facts">
-        <div><dt>Website</dt><dd>${site} <span class="m3-hint">${String(lv.region).toUpperCase()}</span></dd></div>
-        <div><dt>Last pull</dt><dd>${last ? html`${H.fmtDateTime(last.at)}${last.ok ? html` <span class="m3-hint">${H.num(last.recordings)} recordings</span>` : nothing}` : "Never"}</dd></div>
-        <div><dt>API calls this month</dt><dd>${H.num(lv.calls_this_month)} <span class="m3-hint">of ${H.num(lv.monthly_quota)}</span>
-          <div class="m3-progress thin" role="progressbar" aria-label="API calls used this month" aria-valuenow=${Math.round(used)} aria-valuemin="0" aria-valuemax="100"><span style="width:${used}%"></span></div></dd></div>
+        <div><dt>Website</dt><dd>${site}</dd></div>
+        <div><dt>Last pull</dt><dd>${last ? H.fmtDateTime(last.at) : "Never"}</dd></div>
+        ${this.coverage(lv, last)}
+        <div><dt>API calls this month</dt><dd>${H.num(calls)} <span class="m3-hint">of ${H.num(quota)}</span>
+          <div class="m3-meter" role="meter" aria-label="API calls used this month" aria-valuenow=${calls} aria-valuemin="0" aria-valuemax=${quota}
+            aria-valuetext=${`${H.num(calls)} of ${H.num(quota)}`}><span style="width:${used}%"></span></div></dd></div>
       </dl>
-      ${this.gaLink(last)}
       ${lv.running ? this.pulling(lv.progress) : nothing}
       ${failed ? html`<div class="m3-live-error">${icon("circle-alert", "sm")}<div><p>${last.error}</p>
         ${last.detail ? html`<details class="m3-live-detail"><summary>Details</summary><pre>${last.detail}</pre></details>` : nothing}</div></div>` : nothing}
       <div class="m3-actions">
-        <md-outlined-button data-mf-test>Test connection</md-outlined-button>
         <md-filled-tonal-button data-mf-sync ?disabled=${lv.running}><span slot="icon">${icon("cloud-sync", "", false)}</span>Pull now</md-filled-tonal-button>
+        <md-outlined-button data-mf-test>Test connection</md-outlined-button>
       </div></section>`;
   }
 
-  /** Linking Mouseflow recordings to GA4 visits: how many recordings of the last pull carry the GA client
-   *  id, how many found their GA4 visit, and the snippet that sets the Mouseflow variable on the site. */
-  private gaLink(last: Data) {
-    const H = h();
+  /** How much of what Mouseflow recorded the last pull read: every recording, or a sample of N a day,
+   *  and the older days still to come when a run ran out of API calls. */
+  private coverage(lv: Data, last: Data) {
+    const H = h(), c = last?.ok ? last.coverage : null, p = lv.pending;
+    if (!c && !p) return nothing;
+    const left = p ? Math.round((Date.parse(p.until) - Date.parse(p.since)) / 864e5) + 1 : 0;
+    const all = c && !c.sample && c.pulled >= c.reported;
+    return html`<div><dt>Recordings</dt><dd>${c ? all ? html`${H.num(c.pulled)} <span class="m3-hint">all Mouseflow has</span>`
+        : html`${H.num(c.pulled)} <span class="m3-hint">of ${H.num(c.reported)}${c.sample ? `, ${H.num(c.sample)} a day` : ""}</span>` : nothing}
+      ${p ? html`<p class="m3-hint">${H.num(left)} older ${left === 1 ? "day" : "days"} still to load. The next pull carries on.</p>` : nothing}</dd></div>`;
+  }
+
+  /** Linking Mouseflow recordings to GA4 visits, folded into one row: the state in the summary, and what it means,
+   *  how many recordings carry the GA client id, and the snippet that sets the Mouseflow variable behind it.
+   *  It adds to the Mouseflow data; nothing is pulled from Google Analytics here. */
+  private gaLink(lv: Data) {
+    const H = h(), last = lv.configured ? lv.last : null;
     const n = last?.ok ? last.recordings || 0 : 0, withId = last?.with_ga_client_id || 0, joined = last?.joined_to_ga4_visits || 0;
     const state = !n ? "unknown" : withId === 0 ? "missing" : joined === 0 ? "nomatch" : "ok";
-    return html`<div class="m3-ga-link">
-      <div class="m3-live-head"><h4 class="m3-live-title">Link with Google Analytics</h4>
-        ${state === "ok" ? html`<span class="m3-status connected">${icon("circle-check", "sm")}Linked</span>`
-          : state === "unknown" ? html`<span class="m3-status">${icon("circle", "sm")}Shows after the next pull</span>`
-          : html`<span class="m3-status error">${icon("circle-alert", "sm")}Not linked yet</span>`}</div>
-      <p class="m3-supporting">${n ? html`In the last pull, <strong>${H.num(withId)} of ${H.num(n)}</strong> recordings carried the GA client id
-          and <strong>${H.num(joined)}</strong> were joined to their Google Analytics visit.` : nothing}
-        ${state === "nomatch" ? " The ids arrive, but no matching Google Analytics visit is in the app yet: connect the GA4 BigQuery export or upload a GA4 export." : ""}
-        Linked, a recording's rage clicks and errors count for the same visit, persona and task as its Google Analytics data, instead of as a separate visit.</p>
-      ${state === "ok" ? nothing : html`<details class="m3-expand"><summary>${icon("code", "sm")}<span>How to link them</span>${icon("arrow-drop-down", "m3-chevron")}</summary>
+    const short = state === "ok" ? `${H.num(joined)} of ${H.num(n)} recordings linked`
+      : state === "unknown" ? "shows after the next pull"
+      : state === "nomatch" ? "ids arrive, no GA visits to match yet" : "not set up yet";
+    return html`<details class="m3-expand m3-ga-link"><summary>${icon(state === "ok" ? "circle-check" : "link", "sm")}
+        <span class="m3-expand-label">Match with Google Analytics visits <span class="m3-hint">Optional, ${short}</span></span>${icon("arrow-drop-down", "m3-chevron")}</summary>
+      <p class="m3-supporting">The recordings above come from Mouseflow either way. Matched, a recording's rage clicks and errors count for the same visit,
+        persona and task as its Google Analytics data, instead of as a separate visit.
+        ${n ? html`In the last pull, <strong>${H.num(withId)} of ${H.num(n)}</strong> recordings carried the GA client id and <strong>${H.num(joined)}</strong>
+          were matched to their Google Analytics visit.` : nothing}
+        ${state === "nomatch" ? " The ids arrive, but no matching Google Analytics visit is in the app yet: connect the GA4 BigQuery export or upload a GA4 export." : ""}</p>
+      ${state === "ok" ? nothing : html`<h5 class="m3-overline">How to set it up</h5>
         <ol class="m3-bullets">
           <li>In Google Tag Manager, add a tag of type <strong>Custom HTML</strong> with the code below, fired on <strong>All Pages</strong>
             with the same consent condition as Mouseflow. Or paste it into the site template after the Mouseflow script.</li>
           <li>It reads Google Analytics' <code>_ga</code> cookie and sets it as the Mouseflow variable <code>ga_client_id</code>.</li>
-          <li>New recordings carry it from then on. After the next pull, this box shows how many were linked.</li>
+          <li>New recordings carry it from then on. After the next pull, this row shows how many were matched.</li>
         </ol>
         <pre class="m3-code">${GA_SNIPPET}</pre>
         <div class="m3-actions"><md-outlined-button @click=${() => navigator.clipboard.writeText(GA_SNIPPET).then(() => window.uxaUI?.snackbar("Code copied"))}>
           <span slot="icon">${icon("content-copy")}</span>Copy the code</md-outlined-button></div>
         <p class="m3-note">The client id is a random number Google Analytics stores in the browser, not a name or e-mail address. The app turns it into the same
-          keyed pseudonym as the visit and never stores it as it is.</p></details>`}
-    </div>`;
+          keyed pseudonym as the visit and never stores it as it is.</p>`}
+    </details>`;
   }
 
   /** determinate progress while a pull runs: days fetched, then the analysis step */

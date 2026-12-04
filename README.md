@@ -220,6 +220,17 @@ them in **Setup › Sites**.
 - **Access per site.** Under Setup › Users an account can be limited to some sites, with a role per
   site (never more than its own role). It doesn't see the other sites at all. Admins always have
   every site.
+- **Adding a site (Setup › Sites › Add site).** Enter the name, domain and sitemap. The server reads
+  the sitemap (an index and gzip work too; or paste a page list), then gives you one commented YAML
+  template (`uxa/site_setup.py`, also at `/api/sites/template`) and a prompt with the site's page
+  list. Paste the prompt into Claude, Gemini or ChatGPT: the app itself makes no AI calls. Paste or
+  upload the answer; the app checks it, explains mistakes in plain words, shows how many pages each
+  topic matches and which pages get no topic, and starts the site once the file passes. The file is
+  split into the site's `taxonomy.yaml` and `personas.yaml`.
+- **Editing later.** Every site, Miltenyi included, can download its setup file, change it and upload
+  a new version. Every version is kept and can be used again. A shipped site's changed setup is kept in
+  the data folder; the shipped files stay untouched. Once visits come in, "Pages without a topic" lists
+  visited and sitemap pages no rule covers and gives a follow-up prompt that asks the AI to add rules.
 - **API.** Every route works on the site the request is about: the `X-UXA-Site` header, the `site`
   query parameter or the `uxa_site` cookie, in that order (default: the default site). A link with
   `?site=<id>` opens that site and keeps it chosen.
@@ -299,14 +310,18 @@ The GA4 connector hasn't been run against a live account in this repo yet; the d
 connectors have. The Mouseflow field mapping and tag names were checked against a real EU account.
 
 **How the Mouseflow live API works**
-- Only the recordings list is read (it already has page views, tags and friction), one call per day.
-  Each day is a sample of `MOUSEFLOW_PER_DAY` recordings (default 200) from a random, reproducible
-  block of the day, because the API lists newest first. Per-recording detail calls aren't needed;
+- Only the recordings list is read (it already has page views, tags and friction). By default every
+  recording is pulled, 1,000 per call, so a day with 8,000 recordings costs 8 calls. Set
+  `MOUSEFLOW_PER_DAY` to a number to pull only a sample of that many per day instead (one call per
+  day, from a random, reproducible block of the day). Per-recording detail calls aren't needed;
   Mouseflow limits them to about 40 per 2 minutes.
 - The first pull loads the last `MOUSEFLOW_BACKFILL_DAYS` (default 65), later pulls the last 2 days.
   Pulls are idempotent: the same recording never counts twice, also when you uploaded it before.
-- A run stops after `MOUSEFLOW_MAX_CALLS_PER_RUN` calls (default 300); rate limits are retried with
-  back-off. The connector card shows the calls used this month against the 75,000 quota.
+- A run stops after `MOUSEFLOW_MAX_CALLS_PER_RUN` calls (default 1,000), and never uses the last
+  1,000 calls of the monthly quota. Days it couldn't finish are loaded by the next pulls. Rate limits
+  are retried with back-off. The connector card shows how many of the recordings Mouseflow reports
+  were pulled, and the calls used this month against the 75,000 quota.
+- Mouseflow itself records only the share of visits your plan's recording rate allows.
 - IP address, city, region, coordinates, user agent and replay links are dropped as soon as a
   recording arrives. Nothing from Mouseflow is stored that identifies a person.
 - The server must reach `api-eu.mouseflow.com` (or `api-us`). *Test connection* shows a clear error

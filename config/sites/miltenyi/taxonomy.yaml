@@ -1,4 +1,4 @@
-# Site taxonomy for www.miltenyibiotec.com (DE-en locale).
+# Site taxonomy for www.miltenyibiotec.com, all regional versions.
 #
 # Built from the public sitemaps (sitemap-cms.xml: ~2,500 pages, sitemap-commerce.xml:
 # ~1,000 shop product pages) on December 1, 2026. Paths are matched after the locale
@@ -11,7 +11,7 @@
 # full product names, no trademark symbols in list or table labels.
 
 site:
-  name: Miltenyi Biotec DE-en (synthetic demo data)
+  name: Miltenyi Biotec, all regions (synthetic demo data)
   domain: miltenyibiotec.com
   locale_prefix: "^/[A-Z]{2}-[a-z]{2}(?=/|$)"
   # how brand names and acronyms are written when the app turns addresses and search terms into words
@@ -228,7 +228,7 @@ pages:
   - {pattern: "^/resources/newsletter",       topic: newsletter, stage: awareness}
   - {pattern: "^/resources",                  topic: resource finder, stage: consideration, roles: {research_scientist: 0.5, lab_head: 1.5}, needs: [find data that proves the method works]}
   - {pattern: "^/services/(cdmo-services|services-for-point-of-care)", topic: CDMO and point-of-care services, stage: consideration, roles: {cgt_manufacturing: 2, qa_regulatory: 0.5}, needs: [outsource vector or cell production]}
-  - {pattern: "^/services",                   topic: job_application and instrument services, stage: consideration, roles: {drug_discovery: 1, core_facility: 0.5, lab_head: 0.5}, needs: [get custom assays done by experts]}
+  - {pattern: "^/services",                   topic: application and instrument services, stage: consideration, roles: {drug_discovery: 1, core_facility: 0.5, lab_head: 0.5}, needs: [get custom assays done by experts]}
   # --- company
   - {pattern: "^/about-us/careers|^/job_detail_page", topic: careers, stage: awareness, roles: {job_seeker: 4}, needs: [find a job that fits my skills and goals]}
   - {pattern: "^/about-us/conferences-and-events", topic: conferences and events, stage: awareness, roles: {lab_head: 1.5, cgt_manufacturing: 0.5}, needs: [meet experts and peers]}

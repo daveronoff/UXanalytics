@@ -120,7 +120,7 @@
 
 /* linear progress: rounded indicator, 4dp gap, then the track (M3 Expressive) */
 .m3-progress { position: relative; height: 6px; border-radius: var(--md-sys-shape-corner-full); overflow: hidden; }
-.m3-progress::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--md-sys-color-secondary-container); z-index: 0; }
+.m3-progress::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--md-sys-color-surface-container-highest); z-index: 0; }
 .m3-progress > span { position: relative; z-index: 1; display: block; height: 100%; border-radius: var(--md-sys-shape-corner-full); min-width: 6px;
   background: var(--gc, var(--series-1)); box-shadow: 4px 0 0 var(--card); transform-origin: left;
   animation: md-grow var(--md-sys-motion-spring-spatial-slow-duration) var(--md-sys-motion-spring-spatial-slow) both; }
@@ -359,11 +359,16 @@ button.m3-assist .avatar, button.m3-assist svg.avatar { flex: none; }
 .m3-live-title { margin: 0; font-size: var(--md-sys-typescale-title-small-size); line-height: var(--md-sys-typescale-title-small-line-height);
   font-weight: var(--md-sys-typescale-emphasized-title-small-weight, 600); }
 .m3-status.error { background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
-.m3-facts { display: grid; gap: 12px 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); margin: 0; }
+.m3-facts { display: grid; gap: 12px 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); margin: 0; }
 .m3-facts dt { color: var(--md-sys-color-on-surface-variant); font-size: var(--md-sys-typescale-label-medium-size); line-height: var(--md-sys-typescale-label-medium-line-height); }
 .m3-facts dd { margin: 2px 0 0; font-size: var(--md-sys-typescale-body-medium-size); line-height: var(--md-sys-typescale-body-medium-line-height); overflow-wrap: break-word; }
 .m3-facts .m3-hint { margin-left: 4px; }
-.m3-progress.thin { height: 4px; margin-top: 6px; }
+/* a quiet usage meter (API calls of the monthly quota): neutral track, neutral fill, never looks full when it isn't */
+.m3-meter { position: relative; height: 4px; margin-top: 8px; border-radius: var(--md-sys-shape-corner-full); overflow: hidden;
+  background: var(--md-sys-color-surface-container-highest); max-width: 240px; }
+.m3-meter > span { display: block; height: 100%; min-width: 2px; border-radius: inherit; background: var(--md-sys-color-on-surface-variant); }
+.m3-live-source { margin: 2px 0 0; color: var(--md-sys-color-on-surface-variant); font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line-height); }
 .m3-live-error { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: var(--md-sys-shape-corner-medium);
   background: color-mix(in srgb, var(--md-sys-color-error-container) 35%, var(--md-sys-color-surface-container-lowest)); color: var(--md-sys-color-on-surface);
   font-size: var(--md-sys-typescale-body-medium-size); line-height: var(--md-sys-typescale-body-medium-line-height); }
@@ -378,7 +383,7 @@ button.m3-assist .avatar, button.m3-assist svg.avatar { flex: none; }
 .m3-inline-note { display: flex; gap: 8px; align-items: flex-start; margin: 0; }
 .m3-inline-note .ico { flex: none; margin-top: 2px; }
 /* expandable rows (disclosure): full-width 48dp target with a state layer and a turning chevron */
-.m3-expanders { display: grid; border-top: 1px solid var(--md-sys-color-outline-variant); margin: 0 -8px; }
+.m3-expanders { display: grid; grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--md-sys-color-outline-variant); margin: 0 -8px; }
 .m3-expand + .m3-expand { border-top: 1px solid var(--md-sys-color-outline-variant); }
 .m3-expand > summary { list-style: none; display: flex; gap: 12px; align-items: center; min-height: 48px; padding: 0 8px; cursor: pointer; position: relative; isolation: isolate;
   border-radius: var(--md-sys-shape-corner-medium); font-size: var(--md-sys-typescale-label-large-size); font-weight: var(--md-sys-typescale-label-large-weight); }
@@ -738,8 +743,11 @@ button.jm-key:hover { background: color-mix(in srgb, currentColor 8%, transparen
 .m3-why-list a:hover span, .m3-link-out:hover { text-decoration: underline; }
 
 /* ---------------------------------------------------------------- Mouseflow and Google Analytics link */
-.m3-ga-link { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--md-sys-color-outline-variant); }
-.m3-ga-link .m3-supporting { margin: 0; }
+.m3-ga-link .m3-supporting { margin-top: 0; margin-bottom: 12px; }
+.m3-ga-link .m3-overline { margin-top: 0; }
+.m3-expand-label { display: flex; flex-wrap: wrap; column-gap: 8px; align-items: baseline; padding: 6px 0; }
+.m3-expand-label .m3-hint { font-weight: 400; }
+.m3-expand-body { display: grid; gap: 16px; padding: 4px 0 4px; }
 .m3-code { margin: 8px 0 0; padding: 12px 16px; border-radius: var(--md-sys-shape-corner-medium); background: var(--md-sys-color-surface-container-highest);
   font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; overflow-x: auto; max-width: 100%; }
 .m3-ga-link ol.m3-bullets { padding-left: 20px; }
@@ -832,3 +840,36 @@ button.jm-key:hover { background: color-mix(in srgb, currentColor 8%, transparen
 .m3-access-form { margin-top: 12px; display: grid; gap: 8px; }
 .m3-field-hint { color: var(--md-sys-color-on-surface-variant); font-size: var(--md-sys-typescale-body-small-size); }
 .m3-live-ids { margin: 8px 0 16px; }
+
+/* ---- Setup › Sites: adding a site in steps, checking its setup file */
+.m3-step .m3-card-head { margin-bottom: 0; }
+.m3-step.open .m3-card-head, .m3-step.done .m3-card-head { margin-bottom: 12px; }
+.m3-step-num { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; flex: none; font-weight: 500;
+  background: var(--md-sys-color-surface-container-highest); color: var(--md-sys-color-on-surface); }
+.m3-step-num .ico { width: 20px; height: 20px; }
+.m3-step.later { color: var(--md-sys-color-on-surface-variant); }
+.m3-step.later h2 { color: var(--md-sys-color-on-surface-variant); }
+.m3-step-summary .m3-body { margin: 0; }
+.m3-site-form .m3-grid-3 { margin-bottom: 8px; }
+.m3-actions.start { justify-content: flex-start; flex-wrap: wrap; }
+.m3-head-actions { margin-left: auto; display: inline-flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.m3-yaml { min-height: 200px; }
+.m3-check-result { display: grid; gap: 12px; margin-top: 16px; }
+.m3-check-result > .m3-banner { margin: 0; }
+.m3-check-result .m3-banner > div > p { margin: 0 0 4px; }
+.m3-msgs { margin: 4px 0 8px; padding-left: 20px; display: grid; gap: 4px; }
+.m3-topic-table tr.muted td { color: var(--md-sys-color-on-surface-variant); }
+.m3-topic-table .m3-unmatched td { background: var(--md-sys-color-surface-container); }
+.m3-path { font-family: var(--mono, ui-monospace, monospace); font-size: var(--md-sys-typescale-body-small-size); overflow-wrap: anywhere; }
+.m3-bar-cell { display: inline-flex; align-items: center; gap: 8px; justify-content: flex-end; min-width: 96px; }
+.m3-mini-bar { display: inline-block; height: 6px; max-width: 56px; border-radius: 3px; background: var(--md-sys-color-outline); }
+.m3-chip-static { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: var(--md-sys-shape-corner-small);
+  border: 1px solid var(--md-sys-color-outline-variant); font-size: var(--md-sys-typescale-label-large-size); color: var(--md-sys-color-on-surface-variant);
+  font-family: var(--mono, ui-monospace, monospace); }
+.m3-count-sm { font-family: var(--md-ref-typeface-plain, inherit); color: var(--md-sys-color-on-surface); }
+.m3-upload-area { margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--md-sys-color-outline-variant); }
+.m3-paste { margin-top: 12px; }
+.m3-site-form .m3-grid-3 { align-items: start; }
+.m3-path-list { list-style: none; margin: 4px 0 12px; padding: 0; display: grid; gap: 0; }
+.m3-path-list li { display: flex; gap: 12px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.m3-path-list .m3-hint { margin-left: auto; white-space: nowrap; }
