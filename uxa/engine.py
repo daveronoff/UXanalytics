@@ -154,6 +154,7 @@ class Engine:
         self.store.clear()
         self.store.clear_annotations()
         self.store.set_kv("demographics", None)
+        self.store.set_kv("sampling", None)
         self.store.set_kv("uploads", {})              # demo data replaces anything uploaded in demo mode
         self.pipeline.stats = type(self.pipeline.stats)()
         self.pipeline.resolver = demo_resolver(self.settings.site)
@@ -181,6 +182,7 @@ class Engine:
         self.store.clear()
         self.store.clear_annotations()
         self.store.set_kv("demographics", None)
+        self.store.set_kv("sampling", None)
         self.store.set_kv("persona_registry", None)
         self.store.set_kv("uploads", {})
         self.store.set_kv("data_mode", "uploaded")
@@ -255,8 +257,14 @@ class Engine:
                 self._start_own_data()
                 stats = ingest_counts(raws)
                 summary = {k: stats.get(k, 0) for k in ("received", "stored", "dropped_no_consent", "dropped_retention")}
-                if sample.get("sampled_share", 1) < 1:
-                    summary["sampled_share"] = sample["sampled_share"]
+                if connector_id == "ga4":
+                    if sample.get("sampled_share", 1) < 1:
+                        summary["sampled_share"] = sample["sampled_share"]
+                        self.store.set_kv("sampling", {"sampled_share": sample["sampled_share"],
+                                                       "visits_kept": sample.get("visits_kept"),
+                                                       "rows_read": sample.get("rows_read")})
+                    else:
+                        self.store.set_kv("sampling", None)
             else:                                   # mouseflow: friction onto GA4 visits, the rest as own visits
                 summary = self._ingest_mouseflow(up.mouseflow_recordings(path))
             if first_own:
@@ -1094,9 +1102,13 @@ class Engine:
         k = self.settings.k_anon
         tax = self.taxonomy
         log = SuppressionLog()
-        sessions = sorted(self.store.all(), key=lambda s: s.started_at)
+        all_sessions = sorted(self.store.all(), key=lambda s: s.started_at)
+        has_primary = any(s.source != "mouseflow" for s in all_sessions)
+        mf_only = [s for s in all_sessions if s.source == "mouseflow"] if has_primary else []
+        sessions = [s for s in all_sessions if s.source != "mouseflow"] if has_primary else all_sessions
         session_cache: dict[str, tuple] = {}
         profiles = build_profiles(sessions, tax, session_cache=session_cache)
+        overlay_profiles = build_profiles(mf_only, tax, session_cache=session_cache) if mf_only else {}
         plist = list(profiles.values())
         cards = self.store.get_kv("persona_cards", []) or []
         baseline = agg.struggle_baseline(plist, tax)
@@ -1132,11 +1144,13 @@ class Engine:
                 h = next((x for x in self.hypotheses if x["id"] == p["hypothesis"]["id"]), {})
                 p["hypothesis"]["origin"] = h.get("origin", "written before looking at the data")
         engaged = {p.visitor_id for p in plist if p.pageviews >= 2}
-        first_day = sessions[0].started_at.date().isoformat() if sessions else None
-        last_day = sessions[-1].started_at.date().isoformat() if sessions else None
-        has_clicks = any(e.props.get("source") == "mouseflow" for s in sessions[:3000] for e in s.events)
+        first_day = all_sessions[0].started_at.date().isoformat() if all_sessions else None
+        last_day = all_sessions[-1].started_at.date().isoformat() if all_sessions else None
+        has_clicks = any(e.props.get("source") == "mouseflow" for s in all_sessions[:3000] for e in s.events)
         return {
-            "now": now, "profiles": profiles, "session_cache": session_cache, "personas": personas, "built": built,
+            "now": now, "profiles": profiles, "overlay_profiles": overlay_profiles,
+            "unlinked_mouseflow": len(mf_only), "has_primary": has_primary,
+            "session_cache": session_cache, "personas": personas, "built": built,
             "registry": registry, "log": log, "cards": cards, "engaged": engaged,
             "annotations": self._annotations(),
             "demographics": self.store.get_kv("demographics"),
@@ -1153,6 +1167,8 @@ class Engine:
         _, cur_start, cur_end = period_bounds(start, end)
         sessions = [s for p in base["profiles"].values() for s in p.sessions if cur_start <= s.started_at < cur_end]
         profiles = build_profiles(sessions, tax, session_cache=base.get("session_cache"))
+        ov_sessions = [s for p in (base.get("overlay_profiles") or {}).values() for s in p.sessions if cur_start <= s.started_at < cur_end]
+        ov_plist = list(build_profiles(ov_sessions, tax, session_cache=base.get("session_cache")).values()) if ov_sessions else None
         plist = list(profiles.values())
         full = base["profiles"]
         annotations, demographics, has_clicks = base["annotations"], base["demographics"], base["has_clicks"]
@@ -1161,6 +1177,8 @@ class Engine:
         period = {"start": start, "end": end}
         personas = copy.deepcopy(base["personas"])
         persona_of = {v: (p["id"], p["alias"]) for p in personas for v in p["_members"]}
+        unlinked_n = len(ov_sessions)
+        unlinked_mode = "overlay" if (base.get("has_primary") and base.get("unlinked_mouseflow")) else None
         result: dict[str, Any] = {
             "generated_at": base["now"].isoformat(),
             "site": tax.site if self.data_mode == "demo" else
@@ -1168,11 +1186,13 @@ class Engine:
             "data_mode": self.data_mode,
             "has_demo": self.settings.has_demo,
             "k_anonymity": k,
+            "sampling": self.store.get_kv("sampling"),
             "period": period_info(start, end, base["first_day"], base["last_day"], self.clock().date()),
             "available": {"organizations": has_orgs, "click_signals": has_clicks,
-                          "demographics": bool(demographics), "survey": base["has_survey"]},
+                          "demographics": bool(demographics), "survey": base["has_survey"],
+                          **({"unlinked_mouseflow_sessions": unlinked_n, "unlinked_mouseflow_mode": unlinked_mode} if unlinked_mode else {})},
             **self._view(plist, list(full.values()), tax, k, log, annotations, demographics, has_clicks,
-                         personas=personas, baseline=baseline, persona_of=persona_of, **period),
+                         personas=personas, baseline=baseline, persona_of=persona_of, overlay_profiles=ov_plist, **period),
             "unsupported_hypotheses": base["built"]["unsupported"],
             "cards": {**base["built"]["cards"], "uploaded": len(base["cards"])},
             "organizations": org_stats(profiles, tax, k, log) if has_orgs else {"coverage": 0, "organizations": []},
@@ -1239,7 +1259,7 @@ class Engine:
               annotations: list, demographics: Optional[dict], has_clicks: bool, personas: Optional[list] = None,
               baseline: Optional[float] = None, role: Optional[str] = None,
               start: Optional[date] = None, end: Optional[date] = None,
-              persona_of: Optional[dict] = None) -> dict:
+              persona_of: Optional[dict] = None, overlay_profiles: Optional[list[Profile]] = None) -> dict:
         """Everything a tab needs, for any set of visitors (the whole site or one persona).
         `plist` holds the visitors' profiles built from the period's visits only; `history` the same
         visitors over all stored data, which the trends need for the weekly series and the comparison period."""
@@ -1256,7 +1276,7 @@ class Engine:
             "metrics": agg.metric_stats(plist, k),
             "who": who,
             "tasks": agg.task_stats(plist, tax, k, log, role=role),
-            "pains": agg.pain_stats(plist, tax, k, log),
+            "pains": agg.pain_stats(plist, tax, k, log, overlay_profiles=overlay_profiles),
             "needs": agg.need_stats(plist, k, log, tax=tax),
             "journeys": agg.journey_stats(plist, k, log),
             "journey_map": agg.journey_map(plist, tax, k, log, baseline),

@@ -40,18 +40,28 @@ def derive_signals(s: Session) -> Session:
             if ("u_turn", b.url.split("?")[0]) not in have:
                 out.append(_ev(c.ts, "u_turn", b.url, "returned to the previous page within 10 s"))
 
-    # forms
-    open_forms: dict[str, int] = {}
+    # forms: match form_submit or conversion later in the session (handles /thank-you redirects)
+    open_forms: list[tuple[str, object]] = []
+    seen_starts: dict[str, int] = {}
     for e in ev:
         url = e.url.split("?")[0]
         if e.type == "form_start":
-            open_forms[url] = open_forms.get(url, 0) + 1
-            if open_forms[url] == 2:
+            seen_starts[url] = seen_starts.get(url, 0) + 1
+            if seen_starts[url] == 2:
                 out.append(_ev(e.ts, "form_retry", e.url, "started the same form twice before sending it"))
+            open_forms = [(u, ts) for u, ts in open_forms if u != url]
+            open_forms.append((url, e.ts))
         elif e.type == "form_submit":
-            open_forms.pop(url, None)
-    for url, _ in open_forms.items():
-        last = max(e.ts for e in ev if e.type == "form_start" and e.url.split("?")[0] == url)
+            seen_starts.pop(url, None)
+            if any(u == url for u, _ in open_forms):
+                open_forms = [(u, ts) for u, ts in open_forms if u != url]
+            elif open_forms:
+                open_forms.pop()
+                seen_starts.clear()
+        elif e.type == "conversion" and open_forms:
+            open_forms.clear()
+            seen_starts.clear()
+    for url, last in open_forms:
         if ("form_abandon", url) not in have:
             out.append(_ev(last, "form_abandon", url, "started the form but did not send it"))
 

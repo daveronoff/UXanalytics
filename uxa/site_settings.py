@@ -119,7 +119,7 @@ def clean(ov: dict) -> dict:
     if "feeling" in ov:
         f = ov["feeling"] or {}
         try:
-            fe = {k: float(f[k]) for k in ("struggle_at", "band", "floor") if f.get(k) is not None}
+            fe = {k: float(f[k]) for k in ("struggle_at", "band", "floor", "ceiling") if f.get(k) is not None}
         except (TypeError, ValueError):
             raise SettingsError("The “How it feels” settings must be numbers.")
         if fe.get("band", 2) <= 1 or fe.get("band", 2) > 4:
@@ -128,6 +128,8 @@ def clean(ov: dict) -> dict:
             raise SettingsError("The struggle threshold must be between 0.1 and 10.")
         if not 0 <= fe.get("floor", 0) <= 0.5:
             raise SettingsError("The minimum share must be between 0% and 50%.")
+        if not 0.05 <= fe.get("ceiling", 0.25) <= 1.0:
+            raise SettingsError("The ceiling share must be between 5% and 100%.")
         out["feeling"] = fe
     if "tasks" in ov:
         out["tasks"] = None if ov["tasks"] is None else [_task(t, i) for i, t in enumerate(ov["tasks"] or [])]

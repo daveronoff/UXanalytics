@@ -71,9 +71,9 @@ class Taxonomy:
         self.roles: dict[str, str] = {k: v.get("label", k) for k, v in data.get("roles", {}).items()}
         self.role_nouns: dict[str, str] = {v.get("label", k): v.get("noun", f"a {v.get('label', k).lower()}")
                                            for k, v in data.get("roles", {}).items()}
-        # Optional "How it feels" tuning (struggle_at, band, floor); see aggregate.FEELING_DEFAULTS.
+        # Optional "How it feels" tuning (struggle_at, band, floor, ceiling); see aggregate.FEELING_DEFAULTS.
         self.feeling: dict[str, float] = {k: float(v) for k, v in (data.get("feeling") or {}).items()
-                                          if k in ("struggle_at", "band", "floor")}
+                                          if k in ("struggle_at", "band", "floor", "ceiling")}
         self.key_conversions: set[str] | None = set(data["key_conversions"]) if data.get("key_conversions") else None
         # Optional short persona title per role ("cell therapy developer"), keyed by label.
         self.role_titles: dict[str, str] = {v.get("label", k): v["title"]

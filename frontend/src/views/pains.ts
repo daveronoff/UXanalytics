@@ -104,7 +104,7 @@ export class UxaPains extends LightView {
     const counts: Record<string, number> = {};
     d.pains.forEach((p: Data) => { const s = this.statusOf(p.id).status; counts[s] = (counts[s] || 0) + 1; });
     return html`
-      ${pageHeader("Pains and needs", `${periodLine(d, false)}. Severity = share of visitors affected × signal weight.${lost ? ` Together these pains likely cost about ${H.num(lost)} key conversions.` : ""}`,
+      ${pageHeader("Pains and needs", `${periodLine(d, false)}. Severity = share of visitors affected × signal weight.${lost ? " Per-pain conversion gaps are shown individually (not summed, since one visitor can hit multiple pains)." : ""}`,
         exportMenu(this, "pains"), filterRow(this, "pains", html`
         ${Object.keys(bySignal).length > 1 ? html`<uxa-select-chip label="Signal" icon="triangle-alert" .value=${this.filter}
           .options=${Object.entries(bySignal).map(([s, rows]) => ({ value: s, label: H.short(rows[0].signal_label), count: rows.length, icon: H.SIGNAL_ICON[s] || "triangle-alert" }))}

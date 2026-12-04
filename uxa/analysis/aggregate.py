@@ -144,13 +144,15 @@ def pain_id(sig: str, where: str) -> str:
 
 
 def pain_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionLog | None = None,
-               limit: int = 15) -> list[dict]:
+               limit: int = 15, overlay_profiles: list[Profile] | None = None) -> list[dict]:
     """Rank (signal, page) pairs by share of affected visitors x signal weight.
 
     Each pain also gets an estimate of the conversions it costs: of the visitors who were exposed
     (saw the page, ran the search, started the task), those with the pain reached a key conversion
     less often than those without. lost = affected x (rate without - rate with), when both groups
-    have at least k visitors. It is a correlation, not proof that fixing it wins them back."""
+    have at least k visitors. It is a correlation, not proof that fixing it wins them back.
+    `overlay_profiles` supplies unlinked Mouseflow recordings for page-level click friction
+    without mixing them into GA4 visitor/conversion denominators."""
     affected: dict[tuple[str, str], set] = defaultdict(set)
     count: Counter = Counter()
     rules: dict[tuple[str, str], str] = {}
@@ -181,13 +183,38 @@ def pain_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionL
                 affected[key].add(p.visitor_id)
                 count[key] += 1
                 paths.setdefault(key, tax.normalize(a.exit_url))
+
+    overlay_keys: set[tuple[str, str]] = set()
+    overlay_affected: dict[tuple[str, str], set] = defaultdict(set)
+    overlay_exposed: dict[str, set] = defaultdict(set)
+    if overlay_profiles:
+        for p in overlay_profiles:
+            for s in p.sessions:
+                for e in s.events:
+                    if e.type == "pageview":
+                        overlay_exposed[_page_key(e.url, tax)].add(p.visitor_id)
+                    elif e.props.get("source") == "mouseflow":
+                        key = pain_key(e, tax)
+                        if key:
+                            overlay_affected[key].add(p.visitor_id)
+                            overlay_keys.add(key)
+                            count[key] += 1
+                            if not key[1].startswith("search: "):
+                                paths.setdefault(key, tax.normalize(e.url))
+                            measured.add(key)
+
     searchers: dict[str, set] = defaultdict(set)
     for p in profiles:
         for q, _ in p.searches:
             searchers[f"search: “{q}”"].add(p.visitor_id)
     n = len(profiles) or 1
+    n_overlay = len(overlay_profiles) if overlay_profiles else 0
 
     def impact(sig: str, where: str, vis: set) -> dict | None:
+        # Single-page exits (<10s) almost never convert by definition; comparing them to multi-page
+        # readers overstates conversion loss on landing pages.
+        if sig == "quick_exit":
+            return None
         if where.startswith("search: "):
             exposed = searchers.get(where, set()) | vis
         elif sig == "task_fail":
@@ -204,27 +231,36 @@ def pain_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionL
                 "lost_conversions": round(lost) if lost >= 1 else 0}
 
     rows = []
-    for (sig, where), vis in affected.items():
-        if sig in ("search_refine", "search_exit") and len(vis) / max(1, len(searchers.get(where, ()))) < 0.5:
+    all_keys = set(affected) | overlay_keys
+    for key in all_keys:
+        sig, where = key
+        vis = affected.get(key, set())
+        ov_vis = overlay_affected.get(key, set())
+        is_overlay_only = not vis and bool(ov_vis)
+        use_vis = ov_vis if is_overlay_only else vis
+        if sig in ("search_refine", "search_exit") and len(use_vis) / max(1, len(searchers.get(where, ()))) < 0.5:
             continue
-        if len(vis) < k:
+        if len(use_vis) < k:
             if log:
-                log.add("pain", len(vis))
+                log.add("pain", len(use_vis))
             continue
-        share = len(vis) / n
+        denom = n_overlay if is_overlay_only else n
+        share = len(use_vis) / max(1, denom)
         rows.append({
             "id": pain_id(sig, where),
             "signal": sig, "signal_label": FRICTION_LABELS[sig], "where": where,
-            "path": paths.get((sig, where)),
-            "visitors": len(vis), "share": round(share, 3), "events": count[(sig, where)],
+            "path": paths.get(key),
+            "visitors": len(use_vis), "share": round(share, 3), "events": count[key],
             "severity": round(100 * share * FRICTION_WEIGHT[sig], 1),
             "statement": pain_statement(sig, where, tax),
-            "impact": impact(sig, where, vis),
+            "impact": None if is_overlay_only else impact(sig, where, vis),
+            "overlay_only": is_overlay_only,
+            "overlay_visitors": len(ov_vis) if len(ov_vis) >= k else 0,
             # how we know: measured by a tool, or derived from GA4 behaviour by a rule
-            "basis": "measured" if (sig, where) in measured else "derived",
-            "source": NEEDS_SOURCE.get(sig, "ga4"),
-            "rule": rules.get((sig, where)) or ("task started but its success page or event never came"
-                                                 if sig == "task_fail" else None),
+            "basis": "measured" if key in measured else "derived",
+            "source": "mouseflow" if is_overlay_only else NEEDS_SOURCE.get(sig, "ga4"),
+            "rule": rules.get(key) or ("task started but its success page or event never came"
+                                       if sig == "task_fail" else None),
         })
     rows.sort(key=lambda r: -r["severity"])
     # keep the list varied: at most 3 entries per signal type
@@ -261,19 +297,19 @@ def pain_statement(sig: str, where: str, tax: Taxonomy | None = None) -> str:
         else:
             where = tax.where_label(where)
     return {
-        "rage_click": f"Something on {where} doesn't respond the way people expect, so they click repeatedly.",
-        "dead_click": f"People on {where} expect elements to be clickable that aren't.",
-        "u_turn": f"{where} isn't what people expected when they clicked through, so they go straight back.",
-        "form_abandon": f"The form on {where} asks for more effort or trust than people are willing to give.",
-        "form_error": f"The form on {where} rejects input people think is valid.",
-        "error": f"People hit errors on {where}.",
-        "zero_results": f"People search for {where.removeprefix('search: ')} and find nothing: a content or product gap.",
-        "form_retry": f"People start the form on {where} a second time, which suggests it rejected their input.",
-        "search_refine": f"People reword their search for {where.removeprefix('search: ')}: the first results probably didn't match.",
-        "search_exit": f"People search for {where.removeprefix('search: ')} and then leave: they likely didn't find it.",
-        "not_found": f"Links lead to a page that no longer exists: {where}.",
-        "quick_exit": f"Visitors landing on {where} leave within seconds; the page may not match what they expected.",
-        "task_fail": f"People don't complete “{where.split(' → ')[0]}” and leave from {where.split('left at ')[-1]}.",
+        "rage_click": f"Repeated clicks on {where} suggest an element didn't respond as expected.",
+        "dead_click": f"Visitors on {where} clicked elements that aren't interactive.",
+        "u_turn": f"Visitors returned from {where} to the previous page within 10 seconds.",
+        "form_abandon": f"Visitors started a form on {where} without completing it.",
+        "form_error": f"Validation errors interrupted submissions on {where}.",
+        "error": f"Visitors hit errors on {where}.",
+        "zero_results": f"Searches for {where.removeprefix('search: ')} returned no results.",
+        "form_retry": f"Visitors started the form on {where} more than once before sending it.",
+        "search_refine": f"Visitors reworded their search for {where.removeprefix('search: ')} within a minute.",
+        "search_exit": f"Visitors left right after searching for {where.removeprefix('search: ')}.",
+        "not_found": f"Visitors landed on a missing page (404): {where}.",
+        "quick_exit": f"Visitors landing on {where} left within 10 seconds.",
+        "task_fail": f"Visitors started “{where.split(' → ')[0]}” and exited from {where.split('left at ')[-1]}.",
     }[sig]
 
 
@@ -429,12 +465,15 @@ def who_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionLo
 
 def metric_stats(profiles: list[Profile], k: int, min_coverage: float = DECLARED_MIN_COVERAGE) -> dict:
     n = len(profiles) or 1
+    engaged = sum(1 for p in profiles if p.pageviews >= 2)
     sess = sum(len(p.sessions) for p in profiles) or 1
     atts = [a for p in profiles for a in p.tasks]
     nps = [int(p.declared["nps"]) for p in profiles if str(p.declared.get("nps", "")).isdigit()]
     csat = [int(p.declared["satisfaction"]) for p in profiles if str(p.declared.get("satisfaction", "")).isdigit()]
     out = {
         "visitors": len(profiles),
+        "engaged_visitors": engaged,
+        "bounced_visitors": max(0, len(profiles) - engaged),
         "sessions": sess,
         "conversion_rate": round(sum(p.converted for p in profiles) / n, 3),
         "avg_intent": round(mean(p.intent for p in profiles), 1) if profiles else 0,
@@ -462,7 +501,7 @@ def metric_stats(profiles: list[Profile], k: int, min_coverage: float = DECLARED
 #   otherwise           neutral
 # Stages where almost nobody struggles (below `floor`) are positive whatever the ratio.
 # All three can be set per site in taxonomy.yaml under `feeling:`.
-FEELING_DEFAULTS = {"struggle_at": 1.0, "band": 1.25, "floor": 0.02}
+FEELING_DEFAULTS = {"struggle_at": 1.0, "band": 1.25, "floor": 0.02, "ceiling": 0.25}
 
 
 def feeling_settings(tax: Taxonomy | None) -> dict:
@@ -480,10 +519,12 @@ def emotion_score(ratio: float, band: float = FEELING_DEFAULTS["band"]) -> float
 
 
 def feeling_label(share: float, ratio: float, band: float = FEELING_DEFAULTS["band"],
-                  floor: float = FEELING_DEFAULTS["floor"]) -> str:
+                  floor: float = FEELING_DEFAULTS["floor"], ceiling: float | None = None) -> str:
     if share < floor:
         return "positive"
     s = emotion_score(ratio, band)
+    if ceiling is not None and share >= ceiling and s >= 0.5:
+        return "neutral"
     return "positive" if s >= 0.5 else "frustrated" if s <= -0.5 else "neutral"
 
 
@@ -576,6 +617,11 @@ def journey_map(profiles: list[Profile], tax: Taxonomy, k: int, log: Suppression
                        key=lambda x: -x[2])
         nxt = sorted(((b, len(v)) for b, v in next_vis[st].items() if len(v) >= k), key=lambda x: -x[1])
         nxt_total = sum(len(v) for v in next_vis[st].values()) or 1
+        emo = emotion_score(ratio, fs["band"])
+        if share < fs["floor"]:
+            emo = max(0.5, emo)
+        elif fs.get("ceiling") is not None and share >= fs["ceiling"] and emo >= 0.5:
+            emo = 0.45
         stages.append({
             "stage": st,
             "visitors": len(vis),
@@ -584,8 +630,8 @@ def journey_map(profiles: list[Profile], tax: Taxonomy, k: int, log: Suppression
             "friction_rate": round(rate, 3),
             "struggle_share": round(share, 3),
             "struggle_ratio": round(ratio, 2),
-            "feeling": feeling_label(share, ratio, fs["band"], fs["floor"]),
-            "emotion": max(0.5, emotion_score(ratio, fs["band"])) if share < fs["floor"] else emotion_score(ratio, fs["band"]),
+            "feeling": feeling_label(share, ratio, fs["band"], fs["floor"], fs.get("ceiling")),
+            "emotion": emo,
             "median_seconds_per_page": round(sorted(dwell[st])[len(dwell[st]) // 2]) if dwell[st] else None,
             "pain": {"signal": pains[0][0], "signal_label": FRICTION_LABELS[pains[0][0]], "where": pains[0][1],
                      "visitors": pains[0][2], "statement": pain_statement(pains[0][0], pains[0][1], tax)} if pains else None,

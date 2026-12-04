@@ -29,3 +29,8 @@ def test_floor_keeps_tiny_shares_positive():
     # 1.5% struggling is twice the 0.75% average, but too few people to call frustrating
     assert feeling_label(0.015, 2.0) == "positive"
     assert feeling_label(0.30, 2.0) == "frustrated"
+
+
+def test_ceiling_prevents_high_struggle_stage_from_looking_positive():
+    # Even when the rest of the site struggles even more (ratio < 1/band), >= 25% struggling is not positive
+    assert feeling_label(0.30, 0.5, ceiling=FEELING_DEFAULTS["ceiling"]) == "neutral"

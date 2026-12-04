@@ -139,6 +139,7 @@ export class UxaPersonas extends LightView {
     const p = d._persona;
     return html`
       ${pageHeader("Personas", `${periodLine(d, false)}. ${d.personas.length} personas in ${d.groups.length} groups, from behaviour tested against our hypotheses.`
+        + (d.metrics?.bounced_visitors ? ` ${H.num(d.metrics.engaged_visitors)} engaged visitors (${H.num(d.metrics.bounced_visitors)} single-page visits excluded).` : "")
         + (d.inactive_personas?.length ? ` Not active in this period: ${d.inactive_personas.map((x: Data) => x.alias).join(", ")}.` : ""),
         exportMenu(this, "personas", p ? `Print ${p.alias}'s brief or save it as PDF` : "Print or save as PDF"), periodRow(this, "personas"))}
       <div class="m3-list-detail ${p ? "has-detail" : ""}">

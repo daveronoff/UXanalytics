@@ -278,7 +278,7 @@ const UPLOAD_REPLACES = new Set(["ga4", "file_import", "mouseflow"]);   // these
 function uploadSummary(id, s) {
   const n = (x) => num(x || 0);
   if (id === "ga4" || id === "file_import") return `${n(s.stored)} visits added${s.dropped_no_consent ? `, ${n(s.dropped_no_consent)} without analytics consent skipped` : ""}${s.dropped_retention ? `, ${n(s.dropped_retention)} older than the retention period skipped` : ""}`;
-  if (id === "mouseflow") return `${n(s.recordings)} recordings: ${n(s.joined_to_ga4_visits)} joined to GA4 visits${s.own_visits ? `, ${n(s.own_visits)} added as separate visits` : ""}`;
+  if (id === "mouseflow") return `${n(s.recordings)} recordings: ${n(s.joined_to_ga4_visits)} joined to GA4 visits${s.own_visits ? `, ${n(s.own_visits)} unlinked (click-friction overlay when GA4 is present)` : ""}`;
   if (id === "survey") return `${n(s.matched)} answers joined to visits${s.unmatched ? `, ${n(s.unmatched)} without a matching visit` : ""}${s.without_client_id ? `, ${n(s.without_client_id)} without GA client id` : ""}${s.dropped_no_consent ? `, ${n(s.dropped_no_consent)} without research consent skipped` : ""}`;
   if (id === "ga4_demographics") return `${(s.dimensions || []).map(cap).join(" and ")} site-wide${s.pages ? `, ${n(s.pages)} pages` : ""}`;
   return "";
@@ -588,12 +588,55 @@ function render(tab = currentTab) {
   if (newSection) el.classList.add("m3-fade-through");
   $app.replaceChildren(el);
   if (newSection) afterRender(() => { const hd = $app.querySelector(".m3-headline"); if (hd) { hd.tabIndex = -1; hd.focus({ preventScroll: true }); } });
+  afterRender(() => polishRenderedView(tab));
   if (DATA?.sync?.running) afterRender(() => {
     const btn = document.querySelector("[data-sync-now]");
     if (btn) { btn.disabled = true; btn.textContent = "Syncing…"; }
   });
   drawnTab = drawn;
   window.dispatchEvent(new CustomEvent("uxa:render", { detail: { tab: currentTab, scope, item: currentItem } }));
+}
+
+function polishRenderedView(tab) {
+  if (!DATA) return;
+  const head = $app.querySelector(".m3-page-head");
+  const sub = head?.querySelector(".m3-supporting");
+  if (sub) {
+    if (tab === "pains") {
+      sub.textContent = sub.textContent.replace(
+        /Together these pains likely cost about [\d,]+ key conversions\.?/,
+        "Per-pain conversion gaps are shown individually (not summed, since one visitor can hit multiple pains)."
+      );
+    }
+    if (tab === "personas" && scope === "all" && DATA.metrics?.bounced_visitors) {
+      const m = DATA.metrics;
+      if (!sub.textContent.includes("single-page")) {
+        sub.textContent += ` ${num(m.engaged_visitors)} engaged visitors (${num(m.bounced_visitors)} single-page visits excluded).`;
+      }
+    }
+    const share = DATA.sampling?.sampled_share;
+    if (share && share < 1 && !sub.textContent.includes("% sample")) {
+      sub.textContent += ` · Based on a ${Math.round(share * 100)}% sample of visitors.`;
+    }
+  }
+  if (tab === "overview" && scope === "all" && DATA.metrics?.bounced_visitors) {
+    const paneSub = $app.querySelector(".m3-pane .m3-supporting");
+    if (paneSub && !paneSub.textContent.includes("single-page")) {
+      const m = DATA.metrics;
+      paneSub.textContent += ` Shows ${num(m.engaged_visitors)} engaged visitors (${num(m.bounced_visitors)} single-page exits excluded).`;
+    }
+  }
+  if (DATA.available?.unlinked_mouseflow_mode === "overlay" && (tab === "overview" || tab === "pains" || tab === "connectors")) {
+    if (head && !$app.querySelector('[data-uxa-notice="mf-overlay"]')) {
+      const n = DATA.available.unlinked_mouseflow_sessions || 0;
+      const b = document.createElement("section");
+      b.className = "m3-card m3-banner";
+      b.dataset.uxaNotice = "mf-overlay";
+      b.innerHTML = `${ICON("info")}<p><strong>${num(n)} Mouseflow recordings aren't linked to GA4 yet</strong> (missing <code>ga_client_id</code>). They contribute page-level click friction only, so your visitor counts and conversion rates stay pure.</p>` +
+        (tab !== "connectors" && window.uxa?.can?.("admin") ? `<md-text-button data-tab-link="connectors" data-anchor="conn-mouseflow">Link Mouseflow</md-text-button>` : "");
+      head.insertAdjacentElement("afterend", b);
+    }
+  }
 }
 
 // the Lit views draw asynchronously: run fn once the current section has drawn

@@ -83,8 +83,11 @@ def headline_insights(r: dict) -> dict:
     personas = r.get("personas", [])
     if personas:
         big = max(personas, key=lambda p: p["visitors"])
+        bounced = (r.get("metrics") or {}).get("bounced_visitors", 0)
+        bounce_note = f" ({bounced:,} single-page visits excluded from personas)" if bounced else ""
         add("audience", "neutral", big.get("icon", "user"), f"{big['alias']} is the largest group",
-            f"{big['name']}: {_pct(big['share'])} of engaged visitors.", "assumption", big.get("claims", {}).get("identity", {}).get("score", 0.5))
+            f"{big['name']}: {_pct(big['share'])} of engaged visitors{bounce_note}.", "assumption",
+            big.get("claims", {}).get("identity", {}).get("score", 0.5))
         movers = [p for p in personas if p.get("trend", {}).get("change") is not None]
         if movers:
             up = max(movers, key=lambda p: p["trend"]["change"])

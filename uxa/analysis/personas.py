@@ -95,8 +95,9 @@ def build_personas(profiles: dict[str, Profile], tax: Taxonomy, k_anon: int, log
     clusters: dict[str, list[Profile]] = {}
     for p, lab in zip(plist, labels):
         clusters.setdefault(f"p{int(lab)}", []).append(p)
-    # tiny clusters are noise, not personas: need k visitors and at least 2% of the audience
-    for cid in [c for c, m in clusters.items() if len(m) < max(k_anon, 0.02 * len(plist))]:
+    # tiny clusters are noise, not personas: require k visitors and at least min(40, 2%) so niche B2B cohorts survive on large sites
+    min_cluster = max(k_anon, min(40, int(0.02 * len(plist))))
+    for cid in [c for c, m in clusters.items() if len(m) < min_cluster]:
         log.add("persona", len(clusters.pop(cid)))
     sigs = {cid: hyp.group_signature(m) for cid, m in clusters.items()}
     mine = hyp.assign(hypotheses or [], sigs)
@@ -276,8 +277,7 @@ def _narrative(alias, role, buying, arch, tasks, needs, pains, journey, metrics,
         parts.append("What they look for: " + "; ".join(n["label"] for n in own_needs[:3]) + ".")
     if pains:
         parts.append(f"Biggest pain: {pains[0]['statement']}")
-    parts.append(f"Converts at {_pct(metrics['conversion_rate'])} after a median of "
-                 f"{journey['median_sessions']:g} sessions.")
+    parts.append(f"Typically visits a median of {journey['median_sessions']:g} sessions.")
     return " ".join(parts)
 
 

@@ -40,7 +40,7 @@ export class UxaOverview extends LightView {
     const H = h(), u = window.uxa!;
     return html`<section class="m3-card m3-pane">
       ${cardHead("users", "Persona groups")}
-      <p class="m3-supporting">Choose a persona to focus every section on it.</p>
+      <p class="m3-supporting">Choose a persona to focus every section on it.${d.metrics?.bounced_visitors ? ` Shows ${H.num(d.metrics.engaged_visitors)} engaged visitors (${H.num(d.metrics.bounced_visitors)} single-page exits excluded).` : ""}</p>
       <div class="m3-pgroups">
       ${d.groups.map((g: Data) => html`<section class="m3-pgroup" aria-labelledby=${`og-${g.id}`}>
         <h3 class="m3-pgroup-head" id=${`og-${g.id}`} style="--gc:${H.gc(g)};--gshape:var(--md-shape-${H.gshape(g)})">

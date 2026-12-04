@@ -154,3 +154,40 @@ def test_broken_gzip_is_a_readable_error(tmp_path):
     p.write_bytes(b"not gzip")
     with pytest.raises(up.UploadError):
         list(up.read_records(p))
+
+
+def test_unlinked_mouseflow_overlays_pains_without_inflating_ga4_visitors(eng, tmp_path):
+    rows = []
+    for i in range(6):
+        rows.extend(ga4_raw(cid=f"1000.{i}", start=NOW - timedelta(minutes=i)))
+    eng.upload("ga4", write(tmp_path, "ga4.jsonl", rows), "ga4.jsonl")
+    recs = [
+        {"id": f"mf-{i}", "created": (NOW - timedelta(minutes=i)).isoformat(), "visitorId": f"mfv-{i}",
+         "device": "Desktop",
+         "pageViews": [{"uri": "https://www.miltenyibiotec.com/DE-en/support/protocols.html",
+                        "startTime": (NOW - timedelta(minutes=i)).isoformat(),
+                        "tags": ["click-rage"]}]}
+        for i in range(6)
+    ]
+    res = eng.upload("mouseflow", write(tmp_path, "mf.json", recs), "mf.json")
+    assert res["summary"]["joined_to_ga4_visits"] == 0 and res["summary"]["own_visits"] == 6
+    a = eng.analyze()
+    assert a["metrics"]["visitors"] == 6
+    assert a["metrics"]["engaged_visitors"] == 6 and a["metrics"]["bounced_visitors"] == 0
+    assert a["available"]["unlinked_mouseflow_mode"] == "overlay"
+    assert a["available"]["unlinked_mouseflow_sessions"] == 6
+    rage = next(p for p in a["pains"] if p["signal"] == "rage_click")
+    assert rage["overlay_only"] is True and rage["impact"] is None
+
+
+def test_cross_url_form_submit_does_not_emit_form_abandon():
+    from uxa.enrichment.derived import derive_signals
+    from uxa.model import Event, Session
+    t = NOW
+    s = Session("s", "v", "ga4", t, [
+        Event(t, "pageview", "/contact"),
+        Event(t + timedelta(seconds=5), "form_start", "/contact"),
+        Event(t + timedelta(seconds=20), "pageview", "/contact/thank-you"),
+        Event(t + timedelta(seconds=21), "form_submit", "/contact/thank-you"),
+    ], "direct", None, None, "desktop", "DE", "en")
+    assert not any(e.type == "form_abandon" for e in derive_signals(s).events)
