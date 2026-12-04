@@ -139,6 +139,11 @@ class GA4BigQueryConnector:
                     props = {"goal": r["event_name"]}
                 ts = r["ts"] if r["ts"].tzinfo else r["ts"].replace(tzinfo=timezone.utc)
                 events.append(Event(ts=ts, type=t, url=r.get("page_location") or "", props=props))
+            # A slim export sums the visit's engagement time into one column on its first row
+            total = next((r["session_engagement_msec"] for r in evs if r.get("session_engagement_msec") not in (None, "")), None)
+            if total is not None and events:
+                events.append(Event(ts=events[-1].ts, type="engagement", url=events[-1].url,
+                                    props={"seconds": round(int(float(total)) / 1000)}))
             if not events:
                 continue
             # Session fields from the first event that has them: a slim export fills them on the
