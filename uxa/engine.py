@@ -421,7 +421,7 @@ class Engine:
             result = {"ok": False, "at": started.isoformat(), "error": str(e)}
         except Exception as e:                         # the background thread must not die silently
             result = {"ok": False, "at": started.isoformat(), "error": f"The import failed: {str(e)[:200]}"}
-        self._link_progress = {"step": "done", **result}
+        self._link_progress = {"step": "done", "connector": connector_id, "file": self._link_progress.get("file"), **result}
         self.store.audit("link_import", {"connector": connector_id, "ok": result["ok"]})
         return result
 

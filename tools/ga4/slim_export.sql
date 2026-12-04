@@ -1,8 +1,9 @@
 -- Slim GA4 BigQuery export for a one-time import into UX Analytics. No sampling: every consented
 -- visit is kept, only the parts the app reads are exported.
 --
---  * only the events the app uses (page views, scrolls, clicks, downloads, searches, forms, videos,
---    key events); session_start, first_visit, user_engagement and custom tracking events are dropped
+--  * only the events the app uses, named as on miltenyibiotec.com (page views, site search, downloads,
+--    JavaScript errors, checkout and orders, plus your key events); session_start, first_visit,
+--    user_engagement and click tracking (link, teaser, navigation, cta, ...) are dropped
 --  * engagement time is summed per visit (session_engagement_msec on the visit's first row), instead
 --    of one user_engagement row per page
 --  * URL path only (no domain, no query string), page title without the " | Miltenyi Biotec ..." suffix,
@@ -49,12 +50,17 @@ kept AS (
          ROW_NUMBER() OVER (PARTITION BY r.user_pseudo_id, r.session_id ORDER BY r.event_timestamp) = 1 AS is_first
   FROM raw AS r
   WHERE r.event_name IN (
-    'page_view', 'scroll', 'click', 'file_download', 'download', 'view_search_results', 'search',
-    'form_start', 'form_submit', 'video_start',
-    -- key events (conversions); add your own custom key events here:
-    'purchase', 'generate_lead', 'begin_checkout', 'sign_up', 'book_demo',
-    'po_upload', 'training_registration', 'event_registration', 'job_application',
-    'faq_helpful', 'support_request')
+    -- events seen in the miltenyibiotec.com export (sample of 2026-09-06):
+    'page_view',                 -- pages and titles: journeys, tasks, personas
+    'view_search_results',       -- site search with search_term
+    'download',                  -- your download event
+    'javascript_error',          -- errors: a friction signal
+    'click_begin_checkout',      -- checkout started (shop funnel)
+    'purchase'                   -- order placed (standard GA4 e-commerce event)
+    -- add your own key events (form sent, quote requested, ...) here, e.g. , 'form_submit'
+    -- Not needed: session_start, first_visit, user_engagement (summed above), and click tracking
+    -- such as link, teaser, navigation, cta, Anchors, IconNavi, TopNavi, accordion, filter.
+  )
 )
 
 SELECT

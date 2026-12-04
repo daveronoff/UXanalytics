@@ -122,3 +122,29 @@ def test_engagement_summed_per_visit_becomes_one_engagement_event():
     [s] = up.ga4_sessions(list(up.records_from_stream(io.BytesIO(text.encode()), "x.csv")))
     assert [e.type for e in s.events] == ["pageview", "pageview", "engagement"]
     assert s.events[-1].props == {"seconds": 8} and s.consent.analytics
+
+
+def test_api_takes_the_link_as_json_body(tmp_path, monkeypatch):
+    """The endpoint must read {"url": ...} from the body (a 422 here showed as “[object Object]”)."""
+    from fastapi.testclient import TestClient
+    from uxa.api import create_app
+    monkeypatch.setenv("UXA_PSEUDONYM_SECRET", "test-secret-test-secret")
+    client = TestClient(create_app(Engine(Settings(db_path=str(tmp_path / "a.sqlite")))))
+    r = client.post("/api/connectors/ga4/import-link", json={"url": "https://example.com/x.csv"})
+    assert r.status_code == 400 and "Google Drive" in r.json()["detail"]
+    started = []
+    monkeypatch.setattr(Engine, "import_link", lambda self, cid, url, client=None: started.append(url) or {"ok": True})
+    r = client.post("/api/connectors/ga4/import-link", json={"url": f"https://drive.google.com/file/d/{FID}/view"})
+    assert r.status_code == 202 and r.json()["started"]
+    assert client.get("/api/connectors/import-link/status").status_code == 200
+
+
+def test_miltenyi_event_names_are_mapped():
+    text = ('user_pseudo_id,session_id,ts,event_name,page_location,analytics_storage\n'
+            '1.2,5,2026-11-03T10:00:00.000Z,page_view,/shop/cart,Yes\n'
+            '1.2,5,2026-11-03T10:00:10.000Z,javascript_error,/shop/cart,\n'
+            '1.2,5,2026-11-03T10:00:20.000Z,download,/a,\n'
+            '1.2,5,2026-11-03T10:00:30.000Z,link,/a,\n'
+            '1.2,5,2026-11-03T10:00:40.000Z,click_begin_checkout,/shop/cart,\n')
+    [s] = up.ga4_sessions(list(up.records_from_stream(io.BytesIO(text.encode()), "x.csv")))
+    assert [e.type for e in s.events] == ["pageview", "error", "download", "conversion"]
