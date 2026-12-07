@@ -48,6 +48,10 @@ class CardsUpload(BaseModel):
     content: str = Field(..., max_length=500_000, description="JSON or YAML text of the persona cards")
 
 
+class CardsUpdate(BaseModel):
+    personas: list[dict[str, Any]] = Field(..., max_length=30, description="Edited list of persona cards")
+
+
 DEMO_VERSION = 5   # bump when the demo data format changes, so old databases are rebuilt
 
 
@@ -803,6 +807,21 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
             raise HTTPException(400, f"Could not read the persona cards: {e}")
         eng.set_cards(cards)
         return {"cards": len(cards), "report": eng.analyze()["cards"]}
+
+    @app.put("/api/persona-cards", dependencies=[Depends(need("editor"))])
+    def update_cards(req: CardsUpdate) -> dict:
+        if not req.personas:
+            eng.set_cards([])
+            return {"cards": 0, "personas": [], "report": eng.analyze()["cards"]}
+        for i, c in enumerate(req.personas, 1):
+            if not (str(c.get("name") or "").strip() or str(c.get("title") or "").strip()):
+                raise HTTPException(400, f"Persona card #{i} needs a name or a title.")
+        try:
+            cards = parse_cards(req.personas)
+        except ValueError as e:
+            raise HTTPException(400, f"Could not save the persona cards: {e}")
+        eng.set_cards(cards)
+        return {"cards": len(cards), "personas": cards, "report": eng.analyze()["cards"]}
 
     @app.delete("/api/persona-cards", dependencies=[Depends(need("editor"))])
     def delete_cards() -> dict:

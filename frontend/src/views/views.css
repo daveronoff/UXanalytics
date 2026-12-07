@@ -1029,3 +1029,95 @@ button.jm-key:hover { background: color-mix(in srgb, currentColor 8%, transparen
 .m3-head-sibling:hover { color: var(--ink, var(--md-sys-color-on-surface)); }
 .m3-head-sibling:hover::after, .m3-head-sibling:focus-visible::after { opacity: 1; }
 @media print { .m3-head-sibling { display: none !important; } }
+
+/* ---------------------------------------------------------------- uploaded persona sedcards dialog */
+.m3-sc-dialog {
+  width: min(1040px, calc(100vw - 32px));
+  max-width: min(1040px, calc(100vw - 32px));
+  max-height: min(86vh, 860px);
+  --md-dialog-container-color: var(--md-sys-color-surface-container-high);
+}
+.m3-sc-headline {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; width: 100%;
+  font-family: inherit;
+}
+.m3-sc-headline > span:first-child { display: inline-flex; align-items: center; gap: 8px; }
+.m3-sc-unsaved {
+  font-size: var(--md-sys-typescale-label-medium-size);
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-tertiary-container, var(--md-sys-color-secondary-container));
+  color: var(--md-sys-color-on-tertiary-container, var(--md-sys-color-on-secondary-container));
+}
+.m3-sc-close { margin-left: auto; }
+.m3-sc-body { padding-top: 4px; padding-bottom: 4px; min-height: 360px; }
+.m3-sc-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 270px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.m3-sc-list {
+  display: grid; gap: 8px; align-content: start;
+  border-right: 1px solid var(--md-sys-color-outline-variant);
+  padding-right: 14px;
+  max-height: 58vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.m3-sc-search input { min-height: 36px; padding: 4px 12px; font-size: var(--md-sys-typescale-body-medium-size); }
+.m3-sc-list-foot { padding-top: 4px; border-top: 1px solid var(--md-sys-color-outline-variant); }
+.m3-sc-dot { display: inline-flex; align-items: center; }
+.m3-sc-dot.matched { color: var(--good, var(--md-sys-color-primary)); }
+.m3-sc-dot.unmatched { color: var(--md-sys-color-outline); }
+.m3-sc-pane {
+  min-width: 0;
+  max-height: 58vh;
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+}
+.m3-sc-detail { display: grid; gap: 16px; align-content: start; }
+.m3-sc-head { display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
+.m3-sc-head-actions { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.m3-sc-match {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 6px 0 0;
+  font-size: var(--md-sys-typescale-body-small-size);
+}
+.m3-sc-match.matched { color: var(--good, var(--md-sys-color-primary)); }
+.m3-sc-match.unmatched { color: var(--md-sys-color-on-surface-variant); }
+.m3-link-btn {
+  background: none; border: 0; padding: 0 4px; font: inherit; font-weight: 600; cursor: pointer;
+  color: var(--md-sys-color-primary); text-decoration: underline;
+}
+.m3-sc-quote {
+  margin: 0; padding: 10px 14px;
+  border-left: 3px solid var(--md-sys-color-primary);
+  border-radius: 0 var(--md-sys-shape-corner-small) var(--md-sys-shape-corner-small) 0;
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
+  font-style: italic;
+}
+.m3-sc-facts {
+  padding: 12px 14px;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container);
+}
+.m3-sc-section { display: grid; gap: 6px; }
+.m3-sc-form .m3-field { margin: 0; max-width: none; }
+.m3-sc-grid-2 { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.m3-sc-grid-3 { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.m3-field textarea.m3-prose-input {
+  font-family: inherit;
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line-height);
+}
+.m3-sc-actions { display: flex; align-items: center; gap: 8px; width: 100%; }
+.m3-sc-spacer { flex: 1; }
+@media (max-width: 720px) {
+  .m3-sc-layout { grid-template-columns: 1fr; }
+  .m3-sc-list { border-right: 0; border-bottom: 1px solid var(--md-sys-color-outline-variant); padding-right: 0; padding-bottom: 12px; max-height: 220px; }
+  .m3-sc-pane { max-height: none; }
+  .m3-sc-grid-2, .m3-sc-grid-3 { grid-template-columns: 1fr; }
+}

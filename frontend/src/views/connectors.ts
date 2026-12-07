@@ -7,7 +7,9 @@ import "@material/web/button/filled-button.js";
 import "@material/web/button/filled-tonal-button.js";
 import "@material/web/button/outlined-button.js";
 import "@material/web/button/text-button.js";
+import "@material/web/iconbutton/icon-button.js";
 import { legacy } from "../legacy";
+import { openSedcardManager } from "../components/sedcard-manager";
 import { LightView, cardHead, h, icon, pageHeader, raw, type Data } from "./ui";
 import { fitExplainer, fitParts, fitPct, fitStrength } from "./fit";
 
@@ -68,6 +70,7 @@ export class UxaConnectors extends LightView {
 
   private sedcards(d: Data) {
     const H = h(), u = legacy()!, cr = d.cards;
+    const canEdit = u.can("editor");
     const unmatched: Data[] = cr.unmatched || [];
     const suggested: Data[] = (cr.suggested_new || []).map((id: string) => H.persona(id)).filter(Boolean);
     const chip = (p: Data, extra = "") => html`<button class="m3-assist" data-scope=${p.id} style="--gc:${H.gc(p.group)}">${raw(u.avatar(p, 20))}${p.alias}${extra}</button>`;
@@ -78,17 +81,24 @@ export class UxaConnectors extends LightView {
       <div class="m3-actions">
         <span class="m3-file"><md-filled-button @click=${pick}><span slot="icon">${icon("upload", "", false)}</span>Upload sedcards</md-filled-button>
           <input type="file" id="cards-file" accept=".json,.yaml,.yml,application/json" class="sr-only" tabindex="-1" aria-hidden="true"></span>
+        ${cr.uploaded ? html`<md-filled-tonal-button @click=${() => openSedcardManager()}>
+          <span slot="icon">${icon(canEdit ? "pencil" : "eye", "", false)}</span>${canEdit ? "View & edit sedcards" : "View sedcards"}
+        </md-filled-tonal-button>` : nothing}
         <md-outlined-button data-download-template>Download the template</md-outlined-button>
         ${cr.uploaded ? html`<md-text-button data-remove-cards>Remove uploaded cards</md-text-button>` : nothing}
       </div>
       ${cr.uploaded ? html`<div class="m3-grid-2 m3-sedcard-result">
         <div><h3 class="m3-subhead">Matched to the data</h3>${cr.matched.length ? html`<ul class="m3-list dense">${cr.matched.map((m: Data) => { const p = H.persona(m.persona); return p ? html`<li class="m3-list-item">
             <span class="m3-lead tone-positive">${icon("circle-check")}</span><div class="m3-list-text"><div class="m3-fit-line">${chip(p)}<span class="m3-fit" title="Match score ${m.fit.toFixed(2)} on a 0 to 1 scale"><strong>${fitPct(m.fit)}</strong> ${fitStrength(m.fit)}</span></div>
-            ${m.topic != null ? html`<div class="m3-list-supporting">${fitParts(m)}</div>` : nothing}</div></li>` : nothing; })}</ul>`
+            ${m.topic != null ? html`<div class="m3-list-supporting">${fitParts(m)}</div>` : nothing}</div>
+            <md-icon-button class="m3-trailing" aria-label=${`${canEdit ? "View or edit" : "View"} ${p.alias}'s sedcard`} title=${canEdit ? "View or edit sedcard" : "View sedcard"}
+              @click=${() => openSedcardManager({ cardId: m.card_id })}>${icon(canEdit ? "pencil" : "eye")}</md-icon-button></li>` : nothing; })}</ul>`
           : html`<p class="m3-supporting">None.</p>`}</div>
         <div><h3 class="m3-subhead">Not found in the data</h3>${unmatched.length ? html`<ul class="m3-list dense">${unmatched.map((x) => html`<li class="m3-list-item">
             <span class="m3-lead tone-negative">${icon("circle-x")}</span><div class="m3-list-text"><div class="m3-list-headline wrap"><strong>${x.name}</strong>${x.title ? `, ${x.title}` : ""}</div>
-            <div class="m3-list-supporting">No behaviour group fits (best match ${fitPct(x.best_fit)}, a card needs at least 30%). Check whether this persona uses the website at all.</div></div></li>`)}</ul>`
+            <div class="m3-list-supporting">No behaviour group fits (best match ${fitPct(x.best_fit)}, a card needs at least 30%). Check whether this persona uses the website at all.</div></div>
+            <md-icon-button class="m3-trailing" aria-label=${`${canEdit ? "View or edit" : "View"} ${x.name}'s sedcard`} title=${canEdit ? "View or edit sedcard" : "View sedcard"}
+              @click=${() => openSedcardManager({ cardId: x.card_id })}>${icon(canEdit ? "pencil" : "eye")}</md-icon-button></li>`)}</ul>`
           : html`<p class="m3-supporting">Every card matches a group.</p>`}</div>
         <div class="m3-expanders m3-fit-help">${fitExplainer()}</div>
         ${suggested.length ? html`<div><h3 class="m3-subhead">Groups your cards don't describe yet</h3>

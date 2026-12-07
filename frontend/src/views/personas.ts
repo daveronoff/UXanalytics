@@ -5,9 +5,12 @@ import { html, nothing } from "lit";
 import "@material/web/tabs/tabs.js";
 import "@material/web/tabs/secondary-tab.js";
 import "@material/web/button/filled-button.js";
+import "@material/web/button/filled-tonal-button.js";
+import "@material/web/button/outlined-button.js";
 import "@material/web/button/text-button.js";
 import "@material/web/iconbutton/icon-button.js";
 import { legacy } from "../legacy";
+import { openSedcardManager } from "../components/sedcard-manager";
 import { LightView, cardHead, exportMenu, h, icon, pageHeader, periodLine, periodRow, raw, statRow, type Data } from "./ui";
 import { fitExplainer, fitParts, fitPct, fitStrength } from "./fit";
 
@@ -188,7 +191,17 @@ export class UxaPersonas extends LightView {
           ${String(p.hypothesis.id).startsWith("draft_") ? html`<div class="m3-actions"><md-text-button data-remove-hyp=${p.hypothesis.id}>Remove this accepted draft</md-text-button></div>` : nothing}
         </section>` : nothing}
         ${p.draft ? raw(H.draftPanel(p)) : nothing}
-        ${raw(H.teamCardPanel(p))}
+        ${p.team_card ? html`<section class="m3-card">
+          ${raw(H.teamCardPanel(p))}
+          <div class="m3-actions" style="margin-top:16px">
+            <md-outlined-button @click=${() => openSedcardManager({ cardId: p.team_card.card_id, edit: false })}>
+              <span slot="icon">${icon("eye", "", false)}</span>View sedcard
+            </md-outlined-button>
+            ${legacy()?.can("editor") ? html`<md-filled-tonal-button @click=${() => openSedcardManager({ cardId: p.team_card.card_id, edit: true })}>
+              <span slot="icon">${icon("pencil", "", false)}</span>Edit sedcard
+            </md-filled-tonal-button>` : nothing}
+          </div>
+        </section>` : nothing}
         <section class="m3-card">${raw(H.historyPanel(p))}</section>
       </div>`;
     }
@@ -214,12 +227,17 @@ export class UxaPersonas extends LightView {
     if (!d.personas.length) return html`${pageHeader("Personas", periodLine(d, false), undefined, periodRow(this, "personas"))}<p class="m3-supporting">Not enough active personas in this period.</p>`;
     const H = h(), p = d._persona, g = d._group;
     const preview = !p && !g ? d.personas[0] : null;
+    const uploadedCount = d.cards?.uploaded || 0;
+    const canEdit = legacy()?.can("editor");
     const sortBar = html`<div class="m3-filter-row" role="group" aria-label="Filters">
       <uxa-period-filter .data=${d} period=${legacy()?.state().period || ""} tab="personas"></uxa-period-filter>
       <span class="m3-sort-group" role="group" aria-label="Sort persona groups">
         ${([["share", "By share"], ["conv", "By conversion"], ["friction", "By friction"]] as const).map(([k, lbl]) => html`
           <button type="button" class="m3-sort-pill" aria-pressed=${this.sortBy === k ? "true" : "false"} @click=${() => { this.sortBy = k; }}>${lbl}</button>`)}
       </span>
+      ${uploadedCount ? html`<button type="button" class="m3-assist" @click=${() => openSedcardManager()}>
+        ${icon("id-card", "sm")} ${canEdit ? "Edit" : "View"} uploaded personas (${uploadedCount})
+      </button>` : nothing}
     </div>`;
     return html`
       ${pageHeader("Personas", `${periodLine(d, false)}. ${d.personas.length} personas in ${d.groups.length} groups, from behaviour tested against our hypotheses.`

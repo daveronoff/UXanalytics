@@ -175,6 +175,20 @@ def test_api_connectors_cards_and_scope(engine, monkeypatch):
     assert not replaced or replaced not in team[0]["summary"]
     assert not any(replaced and replaced in i["title"] for i in a["insights"]["items"])
     assert any(u["name"] == "Petra" for u in a["cards"]["unmatched"])
+    # View and edit uploaded persona cards via GET / PUT
+    stored = client.get("/api/persona-cards").json()
+    assert len(stored) == 2 and stored[1]["name"] == "Petra"
+    edited = [
+        {**stored[0], "name": "Dr. Lena Updated", "segment": "Life science"},
+        {**stored[1], "title": "Clinical pharmacist"},
+    ]
+    put_r = client.put("/api/persona-cards", json={"personas": edited})
+    assert put_r.status_code == 200 and put_r.json()["cards"] == 2
+    after_put = client.get("/api/persona-cards").json()
+    assert after_put[0]["name"] == "Dr. Lena Updated" and after_put[0]["segment"] == "Life science"
+    assert after_put[1]["title"] == "Clinical pharmacist"
+    # Validation: a card without name or title is rejected
+    assert client.put("/api/persona-cards", json={"personas": [{"description": "No name"}]}).status_code == 400
     assert client.post("/api/persona-cards", json={"content": "not: [valid"}).status_code == 400
     assert client.delete("/api/persona-cards").json()["cards"] == 0
     assert client.get("/").status_code == 200
