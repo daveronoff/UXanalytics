@@ -53,7 +53,8 @@ def similarity(a: dict, b: dict) -> float:
     return 0.6 * _cos(a["topics"], b["topics"]) + 0.4 * _cos(a["roles"], b["roles"])
 
 
-def update_registry(registry: Optional[dict], groups: list[dict], day: date) -> tuple[dict, dict[str, dict]]:
+def update_registry(registry: Optional[dict], groups: list[dict], day: date,
+                    reserved: Optional[set[str]] = None) -> tuple[dict, dict[str, dict]]:
     """groups: [{"id", "fp", "alias", "title", "identity_source", "visitors", "share"}].
     Returns the updated registry and, per group id, its continuity record."""
     registry = registry or {"entries": [], "next": 1, "snapshots": []}
@@ -70,8 +71,8 @@ def update_registry(registry: Optional[dict], groups: list[dict], day: date) -> 
         used_e.add(i)
         match[gid] = (i, score)
 
-    # Aliases owned by matched hypotheses/sedcards in this run may never be inherited by an unexplained group.
-    taken = {g["alias"] for g in groups if g["identity_source"] != "unexplained" and g.get("alias")}
+    # Aliases owned by hypotheses/sedcards (matched or unmatched) may never be inherited by an unexplained group.
+    taken = set(reserved or ()) | {g["alias"] for g in groups if g["identity_source"] != "unexplained" and g.get("alias")}
     out: dict[str, dict] = {}
     for g in groups:
         matched = g["id"] in match

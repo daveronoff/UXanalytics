@@ -43,10 +43,11 @@ export class UxaPersonas extends LightView {
         <h2 class="m3-title-large">Choose a persona</h2>
         <p class="m3-supporting">Personas start as written hypotheses about who uses the site. Visitors are grouped by behaviour, and each group is
           matched to the hypothesis it fits best. The marker next to each name shows how sure that match is.</p></section>
-      ${d.unsupported_hypotheses.length ? html`<section class="m3-card outlined">${cardHead("circle-x", "Hypotheses the data does not support")}
+      ${d.unsupported_hypotheses.length ? html`<section class="m3-card outlined">${cardHead("circle-x", "Hypotheses without their own behaviour group")}
+        <p class="m3-supporting">These audiences did not form a separate behaviour group in this period—either because they are too small, land on a single page, or overlap with a larger persona.</p>
         <ul class="m3-list">${d.unsupported_hypotheses.map((x: Data) => html`<li class="m3-list-item"><span class="m3-lead tone-neutral">${icon("user")}</span>
           <div class="m3-list-text"><div class="m3-list-headline">${x.alias}, ${x.title} ${raw(H.ev({ basis: "assumption", confidence: "low", why: x.rationale, validate: x.validate }))}</div>
-          <div class="m3-list-supporting">${x.summary || ""} ${x.overlaps_with ? `Its expected behaviour overlaps with ${x.overlaps_with}, who explains that group better.` : "No behaviour group fits it."}</div></div></li>`)}</ul></section>` : nothing}
+          <div class="m3-list-supporting">${x.summary || ""} ${unmatchedNote(x, H)}</div></div></li>`)}</ul></section>` : nothing}
       ${raw(H.continuityCard(d))}
       <p class="m3-supporting">${icon("id-card", "sm")} Upload your team's own persona sedcards in
         <a href="/connectors" data-tab-link="connectors" data-anchor="sedcards">Connectors</a>.</p>
@@ -153,4 +154,12 @@ customElements.define("uxa-personas", UxaPersonas);
 /** Tasks or needs a few members showed that neither fit the role nor reach 10% of the persona. */
 function alsoSeen(rows: Data[] | undefined, H: ReturnType<typeof h>) {
   return rows?.length ? html`<p class="m3-note">Also seen, but not typical for this persona: ${rows.map((r: Data) => `${r.label} (${H.pct(r.share)})`).join("; ")}</p>` : nothing;
+}
+
+function unmatchedNote(x: Data, H: ReturnType<typeof h>): string {
+  const overlap = x.overlaps_with ? `, overlapping with ${x.overlaps_with}.` : ", but they did not form a separate group.";
+  if (x.observed_visitors) return `${H.num(x.observed_visitors)} visitors (${H.pct(x.observed_share)}) showed this role's behaviour${overlap}`;
+  if (x.topic_visitors) return `${H.num(x.topic_visitors)} visitors read related pages${overlap}`;
+  return x.overlaps_with ? `Its expected behaviour overlaps with ${x.overlaps_with}, who explains that group better.`
+    : "Too few visitors matched this behaviour in this period.";
 }

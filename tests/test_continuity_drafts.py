@@ -70,6 +70,11 @@ def test_unexplained_group_never_inherits_hypothesis_or_duplicate_alias():
     assert rec2["p0"]["alias"] == "Charlie"
     assert rec2["p1"]["alias"] != "Charlie" and rec2["p1"]["title"].startswith("unexplained group")
 
+    # Reserved aliases from unmatched hypotheses (e.g. Alex, Robin) are never reused by unexplained groups.
+    reg["entries"][0]["alias"] = "Robin"
+    reg, rec3 = update_registry(reg, [charlie_new, split_unexp], date(2026, 12, 9), reserved={"Charlie", "Robin", "Alex"})
+    assert rec3["p1"]["alias"] not in {"Charlie", "Robin", "Alex"}
+
 
 def test_demo_has_history_and_an_emerging_unexplained_group(result):
     assert len(result["snapshots"]) >= 3

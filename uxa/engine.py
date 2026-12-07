@@ -593,7 +593,8 @@ class Engine:
         groups = [{"id": p["id"], "fp": fingerprint(p["_sig"]), "alias": p["alias"], "title": p["title"],
                    "identity_source": p["identity_source"], "visitors": p["visitors"], "share": p["share"]}
                   for p in personas]
-        registry, recs = update_registry(self.store.get_kv("persona_registry"), groups, day)
+        reserved = {h["alias"] for h in self.hypotheses if h.get("alias")}
+        registry, recs = update_registry(self.store.get_kv("persona_registry"), groups, day, reserved=reserved)
         self.store.set_kv("persona_registry", registry)
         id_map = {}
         for p in personas:

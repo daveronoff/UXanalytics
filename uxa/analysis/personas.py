@@ -28,23 +28,35 @@ NEUTRAL_NAMES = ["Alex", "Sam", "Robin", "Kim", "Jordan", "Taylor", "Charlie", "
                  "Jamie", "Riley", "Quinn", "Noa", "Luca", "Sasha", "Andrea"]
 
 
-def _features(p: Profile, tax: Taxonomy, topics: list[str], roles: list[str]) -> list[float]:
-    tot_topics = sum(p.topics.values()) or 1
-    role_vec = [1.0 if (p.role_source == "declared" and p.role == r) else p.role_scores.get(r, 0.0) for r in roles]
-    topic_vec = [p.topics[t] / tot_topics for t in topics]
-    fs = p.furthest_stage
-    stage_vec = [1.0 if fs == s else 0.0 for s in STAGES]
-    sess = len(p.sessions)
-    return [
-        *[2 * x for x in role_vec],          # role evidence weighs most
-        *topic_vec,
-        *stage_vec,
-        math.log1p(sess), math.log1p(p.pageviews),
-        sum(p.friction.values()) / sess,
-        1.0 if p.converted else 0.0,
-        p.intent / 100,
-        1.0 if p.device == "mobile" else 0.0,
-    ]
+def _feature_matrix(plist: list[Profile], tax: Taxonomy, topics: list[str], roles: list[str]) -> np.ndarray:
+    """Block-weighted feature matrix for persona clustering.
+
+    Role scores and topic shares are already bounded distributions in [0, 1]. Passing them
+    through per-column StandardScaler would erase block weights and blow up rare topics into
+    high-variance noise, causing K-Means + silhouette to collapse into a few coarse blobs.
+    Only unbounded behavioural scalars (sessions, pageviews, friction) are standardised."""
+    n = len(plist)
+    r_mat = np.zeros((n, len(roles)), dtype=float)
+    t_mat = np.zeros((n, len(topics)), dtype=float)
+    s_mat = np.zeros((n, len(STAGES)), dtype=float)
+    cont = np.zeros((n, 3), dtype=float)
+    flags = np.zeros((n, 3), dtype=float)
+    stage_idx = {st: i for i, st in enumerate(STAGES)}
+    topic_idx = {tp: i for i, tp in enumerate(topics)}
+    for i, p in enumerate(plist):
+        for j, r in enumerate(roles):
+            r_mat[i, j] = 1.0 if (p.role_source == "declared" and p.role == r) else p.role_scores.get(r, 0.0)
+        tot_topics = sum(p.topics.values()) or 1
+        for tp, c in p.topics.items():
+            if tp in topic_idx:
+                t_mat[i, topic_idx[tp]] = c / tot_topics
+        if p.furthest_stage in stage_idx:
+            s_mat[i, stage_idx[p.furthest_stage]] = 1.0
+        sess = len(p.sessions)
+        cont[i] = (math.log1p(sess), math.log1p(p.pageviews), sum(p.friction.values()) / sess)
+        flags[i] = (0.25 if p.converted else 0.0, 0.25 * (p.intent / 100.0), 0.20 if p.device == "mobile" else 0.0)
+    cont_scaled = np.clip(StandardScaler().fit_transform(cont), -2.5, 2.5) * 0.18
+    return np.hstack([r_mat * 2.5, t_mat * 1.2, s_mat * 0.35, cont_scaled, flags])
 
 
 def _choose_k(X: np.ndarray, kmin: int, kmax: int, seed: int) -> tuple[int, np.ndarray]:
@@ -89,7 +101,7 @@ def build_personas(profiles: dict[str, Profile], tax: Taxonomy, k_anon: int, log
         return empty
     topics = sorted({t for p in plist for t in p.topics})
     roles = sorted(tax.roles)
-    X = StandardScaler().fit_transform(np.array([_features(p, tax, topics, roles) for p in plist]))
+    X = _feature_matrix(plist, tax, topics, roles)
     _, labels = _choose_k(X, kmin, kmax, seed)
 
     clusters: dict[str, list[Profile]] = {}
@@ -105,7 +117,8 @@ def build_personas(profiles: dict[str, Profile], tax: Taxonomy, k_anon: int, log
     team = hyp.assign(team_h, sigs) if team_h else {}
 
     personas = []
-    used_names: set[str] = {h["alias"] for h, _ in mine.values()}
+    # Reserve every hypothesis alias (matched or not) so unexplained groups never share a name with a card on the same screen.
+    used_names: set[str] = {h["alias"] for h in (hypotheses or []) if h.get("alias")}
     for cid, members in sorted(clusters.items(), key=lambda kv: -len(kv[1])):
         sig = sigs[cid]
         who = agg.who_stats(members, tax, k_anon, log)
@@ -187,6 +200,10 @@ def build_personas(profiles: dict[str, Profile], tax: Taxonomy, k_anon: int, log
         }
         personas.append(persona)
 
+    all_profiles = list(profiles.values())
+    n_all = len(all_profiles) or 1
+    role_counts_all = Counter(p.role for p in all_profiles if p.role)
+    role_counts_eng = Counter(p.role for p in plist if p.role)
     unsupported = []
     for h in hypotheses or []:
         if h["id"] in {x["id"] for x, _ in mine.values()}:
@@ -194,10 +211,22 @@ def build_personas(profiles: dict[str, Profile], tax: Taxonomy, k_anon: int, log
         fits = sorted(((hyp.fit(h, s)["score"], cid) for cid, s in sigs.items()), reverse=True)
         best, cid = fits[0] if fits else (0, None)
         owner = mine.get(cid, (None,))[0] if cid else None
+        h_role = h.get("role")
+        obs_all = role_counts_all.get(h_role, 0) if h_role else 0
+        obs_eng = role_counts_eng.get(h_role, 0) if h_role else 0
+        h_topics = set(h.get("topics") or {})
+        obs_topics = sum(1 for p in all_profiles if h_topics & set(p.topics)) if h_topics else 0
+        obs_vis = obs_all if obs_all >= k_anon else 0
+        obs_eng_vis = obs_eng if obs_eng >= k_anon else 0
+        topic_vis = obs_topics if obs_topics >= k_anon else 0
         unsupported.append({"id": h["id"], "alias": h["alias"], "title": h["title"], "summary": h.get("summary"),
                             "rationale": h.get("rationale"), "validate": h.get("validate"), "best_fit": best,
                             "overlaps_with": f"{owner['alias']}, {owner['title']}" if owner else None,
-                            "overlaps_persona": cid if owner else None})
+                            "overlaps_persona": cid if owner else None,
+                            "observed_visitors": obs_vis,
+                            "observed_share": round(obs_vis / n_all, 3) if obs_vis else 0.0,
+                            "observed_engaged": obs_eng_vis,
+                            "topic_visitors": topic_vis})
 
     by_id = {p["id"]: p for p in personas}
     matched_cards = []
