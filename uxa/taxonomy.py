@@ -40,6 +40,7 @@ class EventSignalRule:
     kind: re.Pattern | None = None
     group: re.Pattern | None = None
     label: re.Pattern | None = None
+    title: re.Pattern | None = None
     roles: dict[str, float] = field(default_factory=dict)
     needs: list[str] = field(default_factory=list)
     intent: float = 0.0
@@ -54,7 +55,9 @@ class EventSignalRule:
             return False
         if self.group and not self.group.search(str(p.get("group") or "")):
             return False
-        if self.label and not self.label.search(str(p.get("label") or "")):
+        if self.label and not self.label.search(str(p.get("label") or p.get("file") or "")):
+            return False
+        if self.title and not self.title.search(str(p.get("title") or "")):
             return False
         return True
 
@@ -135,6 +138,7 @@ class Taxonomy:
                 kind=re.compile(r["kind"]) if r.get("kind") else None,
                 group=re.compile(r["group"]) if r.get("group") else None,
                 label=re.compile(r["label"]) if r.get("label") else None,
+                title=re.compile(r["title"]) if r.get("title") else None,
                 roles={k: float(v) for k, v in (r.get("roles") or {}).items()},
                 needs=list(r.get("needs") or []),
                 intent=float(r.get("intent") or 0.0),
@@ -205,8 +209,12 @@ class Taxonomy:
         return self.role_situations.get(role or "", {}).get(channel) or self.situations.get(channel, "")
 
     def role_needs(self, role: str | None) -> set[str]:
-        """Needs on pages that count as evidence for this role (page rules with a weight for it)."""
-        return {n for p in self.pages if p.roles.get(role or "", 0) > 0 for n in p.needs}
+        """Needs on pages or events that count as evidence for this role."""
+        r = role or ""
+        return (
+            {n for p in self.pages if p.roles.get(r, 0) > 0 for n in p.needs}
+            | {n for ev in self.event_rules if ev.roles.get(r, 0) > 0 for n in ev.needs}
+        )
 
     def display_words(self, text: str) -> str:
         """Write known acronyms and brand names the way they are spelled: "cd4 microbeads" -> "CD4 microbeads"."""

@@ -19,7 +19,8 @@ hypotheses:
       on larger budgets.
     tasks: [find_reagent, follow_protocol, troubleshoot, order_online]
     topics: {cell separation reagent product page: 3, protocols and MACS Handbook: 2, scientific FAQs: 1.5,
-             cell separation: 1, applications by cell type and research area: 1, shop cart and checkout: 1}
+             cell separation: 1, cell culture and cytokine product page: 1,
+             applications by cell type and research area: 1, shop cart and checkout: 1}
     channels: [organic, referral]
     rationale: Most of the catalog, the protocols and the MACS Handbook address hands-on researchers.
     validate: Interview 5 researchers who ordered MicroBeads in the last 3 months.
@@ -47,7 +48,7 @@ hypotheses:
       trains users and needs reliable software and service.
     tasks: [design_panel, request_quote_demo, book_training]
     topics: {flow cytometry instruments and software: 3, cell sorting: 2, online tools: 2, antibodies and fluorophores: 2,
-             Miltenyi University training and webinars: 1}
+             flow cytometry reagent product page: 1.5, Miltenyi University training and webinars: 1}
     channels: [direct, organic]
     rationale: The MACSQuant and Tyto pages, the spectra viewer and user trainings point to facility staff.
     validate: Contact 3 core facilities with MACSQuant instruments; observe a panel design session.
@@ -139,7 +140,8 @@ hypotheses:
       Works for a regional distributor and checks price lists, product news and documentation
       to resell Miltenyi products.
     tasks: [procurement_order, get_compliance_documents]
-    topics: {promotions and product news: 3, ordering and webshop help: 2, technical documents: 2, newsroom: 2}
+    topics: {distributor network: 3, promotions and product news: 2, ordering and webshop help: 2,
+             technical documents: 2, newsroom: 2}
     channels: [direct]
     rationale: Global companies often sell through distributors in some countries.
     validate: Ask the sales team whether distributors use the public website at all.

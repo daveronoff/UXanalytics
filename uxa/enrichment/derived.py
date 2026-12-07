@@ -103,8 +103,9 @@ def derive_signals(s: Session) -> Session:
 
     # 404s
     for e in pvs:
-        if NOT_FOUND_RE.search(e.props.get("title") or ""):
-            out.append(_ev(e.ts, "not_found", e.url, "page title says the page was not found"))
+        path_only = (e.url or "").split("?")[0].lower()
+        if NOT_FOUND_RE.search(e.props.get("title") or "") or path_only.endswith("/not-found"):
+            out.append(_ev(e.ts, "not_found", e.url, "page title or address says the page was not found"))
 
     # quick exits
     if len(pvs) == 1:

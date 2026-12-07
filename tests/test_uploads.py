@@ -265,3 +265,73 @@ def test_filter_derived_friction_and_event_role_signals():
     assert p.intent > 30
     find_task = next(a for a in p.tasks if a.task_id == "find_reagent")
     assert find_task.success is True
+
+
+def test_resources_calibrated_taxonomy_urls_and_event_signals():
+    from uxa.analysis.profiles import build_profiles
+    from uxa.enrichment.derived import derive_signals
+    from uxa.model import Event, Session
+    from uxa.taxonomy import Taxonomy
+
+    tax = Taxonomy.load("config/sites/miltenyi/taxonomy.yaml")
+
+    # Case-insensitive locale prefixes and verified GA4 URL shapes
+    assert tax.page("/de-en/products/dead-cell-removal-kit.html").topic == "cell separation reagent product page"
+    assert tax.page("/sg-en/products/viobility-fixable-dyes.html").topic == "flow cytometry reagent product page"
+    assert tax.page("/US-en/products/human-il-2-is.html").topic == "cell culture and cytokine product page"
+    assert tax.page("/US-en/products/texmacs-gmp-medium.html").topic == "GMP and clinical product page"
+    assert tax.page("/US-en/products/macs-cell-separation.html").topic == "cell separation"
+    assert tax.page("/US-en/shop/cc/login").topic == "login and registration"
+    assert tax.page("/DE-en/impressum.html").topic == "quality, legal, and regulatory"
+    assert tax.page("/US-en/130-042-401").topic == "catalog number redirect"
+    assert tax.page("/US-en/about-us/locations/distribution.html").topic == "distributor network"
+    assert tax.page("/US-en/not-found").topic == "page not found"
+
+    t = NOW
+    # /not-found URL emits derived not_found friction even without "404" in title
+    s_404 = derive_signals(Session("s404", "v404", "ga4", t, [
+        Event(t, "pageview", "/US-en/not-found", {"title": "Miltenyi Biotec"}),
+    ], "organic", None, None, "desktop", "US", "en"))
+    assert any(e.type == "not_found" and e.props.get("derived") for e in s_404.events)
+
+    # Instrument user manual routes by product family (not blanket qa_regulatory)
+    s_manual = Session("sm", "vm", "ga4", t, [
+        Event(t, "pageview", "/US-en/resources/technical-documents/manuals.html"),
+        Event(t + timedelta(seconds=5), "download", "/US-en/resources/technical-documents/manuals.html",
+              {"action": "User manuals", "file": "MACSQuant_Instrument_usermanual"}),
+    ], "direct", None, None, "desktop", "US", "en")
+    ev_roles, _, _ = tax.event_signals(s_manual)
+    assert ev_roles.get("core_facility", 0) > 0 and "qa_regulatory" not in ev_roles
+
+    # CCN download -> qa_regulatory; Conjugate filter -> core_facility; Working time -> job_seeker
+    s_ccn = Session("sc", "vc", "ga4", t, [
+        Event(t, "download", "/US-en/resources/technical-documents/clinical-changes.html",
+              {"action": "CCN", "file": "Change raw material chambers CliniMACS PTS, CC-24-0388"}),
+    ], "direct", None, None, "desktop", "US", "en")
+    assert tax.event_signals(s_ccn)[0].get("qa_regulatory", 0) >= 2.0
+
+    s_filt = Session("sf", "vf", "ga4", t, [
+        Event(t, "filter", "/US-en/search", {"action": "add_filter", "group": "Conjugate", "label": "APC"}),
+        Event(t + timedelta(seconds=5), "filter", "/US-en/about-us/careers/open-positions.html",
+              {"action": "add_filter", "group": "Working time", "label": "Full Time"}),
+        Event(t + timedelta(seconds=10), "filter", "/US-en/search",
+              {"action": "add_filter", "group": "Clinical application", "label": "Graft engineering"}),
+    ], "organic", None, None, "desktop", "US", "en")
+    f_roles = tax.event_signals(s_filt)[0]
+    assert f_roles.get("core_facility", 0) > 0
+    assert f_roles.get("job_seeker", 0) >= 2.0
+    assert f_roles.get("cgt_manufacturing", 0) > 0 and f_roles.get("clinical_team", 0) > 0
+
+    # Teaser CTA title + label matching
+    s_teaser = Session("st", "vt", "ga4", t, [
+        Event(t, "pageview", "/US-en/"),
+        Event(t + timedelta(seconds=5), "teaser_cta", "/US-en/",
+              {"action": "click_cta", "variant": "full_width_header",
+               "label": "Schedule a demo", "title": "CliniMACS Prodigy® Instrument"}),
+    ], "organic", None, None, "desktop", "US", "en")
+    t_roles, _, t_intent = tax.event_signals(s_teaser)
+    assert t_roles.get("cgt_manufacturing", 0) >= 2.0 and t_intent >= 15
+
+    # role_needs includes needs from event_role_signals
+    assert "order quickly" in tax.role_needs("procurement")
+    assert build_profiles([s_teaser], tax)["vt"].role == "cgt_manufacturing"
