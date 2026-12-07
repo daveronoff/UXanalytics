@@ -178,6 +178,8 @@ def test_unlinked_mouseflow_overlays_pains_without_inflating_ga4_visitors(eng, t
     assert a["available"]["unlinked_mouseflow_sessions"] == 6
     rage = next(p for p in a["pains"] if p["signal"] == "rage_click")
     assert rage["overlay_only"] is True and rage["impact"] is None
+    pg = next(r for r in eng.pages()["pages"] if r["path"] == "/support/protocols.html")
+    assert pg["visitors"] == 6 and pg["click_signal"] == "rage_click" and pg["click_friction_rate"] == 1.0
 
 
 def test_cross_url_form_submit_does_not_emit_form_abandon():

@@ -5811,6 +5811,7 @@ var Oa = "all", ka = "all", Aa = {
 	}
 	impactLine(e) {
 		let t = e.impact, n = z();
+		if (e.overlay_only) return g`<span class="m3-impact none" title="Measured from Mouseflow recordings as a page-level overlay (not linked to GA4 conversions).">Page-level Mouseflow signal</span>`;
 		return t ? t.lost_conversions > 0 ? g`<span class="m3-impact" title=${`Of the ${n.num(t.exposed)} visitors who were there, ${n.pct(t.rate_with)} of those with this pain reached a key conversion, ${n.pct(t.rate_without)} of those without. An estimate, not proof.`}>
           ≈ ${n.num(t.lost_conversions)} conversion${t.lost_conversions === 1 ? "" : "s"} lost</span>` : g`<span class="m3-impact none" title=${`Of the ${n.num(t.exposed)} visitors who were there, ${n.pct(t.rate_with)} of those with this pain reached a key conversion, ${n.pct(t.rate_without)} of those without.`}>No conversion loss seen</span>` : g`<span class="m3-impact none" title="Fewer than ${this.data.k_anonymity} visitors on one side, so the conversions it costs can't be estimated.">Too few visitors to estimate the cost</span>`;
 	}
@@ -5853,7 +5854,7 @@ var Oa = "all", ka = "all", Aa = {
 			icon: t.icon
 		}))}
           @change=${(e) => this.setStatus(e.detail)}></uxa-select-chip>`))}
-      ${e.available.click_signals ? v : g`<section class="m3-card m3-banner">${V("info")}<p>Only Google Analytics is connected, so frustration is read from behaviour:
+      ${e.available.click_signals || e.available.unlinked_mouseflow_mode === "overlay" ? v : g`<section class="m3-card m3-banner">${V("info")}<p>Only Google Analytics is connected, so frustration is read from behaviour:
         going straight back, forms started but not sent or started twice, reworded searches, 404 pages and very short visits. Rage clicks, dead clicks and errors need a session analytics tool.</p>
         ${R()?.can("admin") ? g`<md-text-button @click=${() => this.go("connectors")}>See connectors</md-text-button>` : v}</section>`}
       ${s.length ? v : g`<p class="m3-supporting">No pain has this status.</p>`}
@@ -7837,6 +7838,12 @@ var ko = [
 				num: !0,
 				fmt: (e) => t.pct(e.struggle_rate)
 			},
+			...(n?.pages || []).some((e) => e.click_friction_rate != null) ? [{
+				key: "click_friction_rate",
+				label: "Click friction",
+				num: !0,
+				fmt: (e) => e.click_friction_rate == null ? "–" : t.pct(e.click_friction_rate)
+			}] : [],
 			{
 				key: "converted_rate",
 				label: "Reached a goal",
@@ -7889,13 +7896,13 @@ var ko = [
             <thead><tr><th scope="col" aria-sort=${this.sortState("path")}>${this.head("path", "Page")}</th>${r.map((e) => g`<th scope="col" class="num" aria-sort=${this.sortState(e.key)}>${this.head(e.key, e.label)}</th>`)}</tr></thead>
             <tbody>${s.map((e) => g`<tr>
               <th scope="row"><span class="m3-page-name">${e.name || e.path}</span><span class="m3-hint m3-page-path">${e.path}</span>${e.topic || e.stage ? g`<span class="m3-hint">${[e.topic ? t.cap(e.topic) : "", e.stage ? `${t.cap(e.stage)} stage` : ""].filter(Boolean).join(", ")}</span>` : v}</th>
-              ${r.map((t) => g`<td class="num">${t.fmt(e)}${t.key === "struggle_rate" && e.top_signal_label ? g`<span class="m3-hint">${e.top_signal_label}</span>` : v}</td>`)}
+              ${r.map((t) => g`<td class="num">${t.fmt(e)}${t.key === "struggle_rate" && e.top_signal_label ? g`<span class="m3-hint">${e.top_signal_label}</span>` : t.key === "click_friction_rate" && e.click_signal_label ? g`<span class="m3-hint">${e.click_signal_label}</span>` : v}</td>`)}
             </tr>`)}</tbody></table></div>
             ${a.length > Ao ? g`<md-text-button @click=${() => {
 			this.all = !this.all;
 		}}><span slot="icon">${V(this.all ? "chevron-up" : "chevron-down")}</span>
               ${this.all ? "Show fewer" : `Show all ${a.length}`}</md-text-button>` : v}` : g`<p class="m3-supporting">No page matches “${this.query}”.</p>`}
-        <p class="m3-note">Struggled: visitors with a frustration signal on the page (the most common one is named). Reached a goal: visitors who reached a goal later in the same visit.
+        <p class="m3-note">Struggled: visitors with a frustration signal on the page (the most common one is named).${(n?.pages || []).some((e) => e.click_friction_rate != null) ? " Click friction: measured on Mouseflow recordings of that page (unlinked overlay; GA4 visitor counts and conversion rates stay untouched)." : ""} Reached a goal: visitors who reached a goal later in the same visit.
           Time on page is the median until the next page. Pages with fewer than ${n.k_anonymity} visitors are left out.</p>
       </section>` : g`<p class="m3-supporting">Loading…</p>`}`;
 	}

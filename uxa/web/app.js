@@ -627,14 +627,14 @@ function polishRenderedView(tab) {
       paneSub.textContent += ` Shows ${num(m.engaged_visitors)} engaged visitors (${num(m.bounced_visitors)} single-page exits excluded).`;
     }
   }
-  if (DATA.available?.unlinked_mouseflow_mode === "overlay" && (tab === "overview" || tab === "pains" || tab === "connectors")) {
+  if (DATA.available?.unlinked_mouseflow_mode === "overlay" && (tab === "overview" || tab === "pains" || tab === "pages" || tab === "connectors")) {
     if (head && !$app.querySelector('[data-uxa-notice="mf-overlay"]')) {
       const n = DATA.available.unlinked_mouseflow_sessions || 0;
       const b = document.createElement("section");
       b.className = "m3-card m3-banner";
       b.dataset.uxaNotice = "mf-overlay";
-      b.innerHTML = `${ICON("info")}<p><strong>${num(n)} Mouseflow recordings aren't linked to GA4 yet</strong> (missing <code>ga_client_id</code>). They contribute page-level click friction only, so your visitor counts and conversion rates stay pure.</p>` +
-        (tab !== "connectors" && window.uxa?.can?.("admin") ? `<md-text-button data-tab-link="connectors" data-anchor="conn-mouseflow">Link Mouseflow</md-text-button>` : "");
+      b.innerHTML = `${ICON("info")}<p><strong>Mouseflow page-level overlay active</strong> (${num(n)} recordings). Click friction (rage clicks, dead clicks, form errors) is shown per page without mixing into GA4 visitor counts or conversion rates. Optional: link via <code>ga_client_id</code> for per-persona friction and conversion-loss estimates.</p>` +
+        (tab !== "connectors" && window.uxa?.can?.("admin") ? `<md-text-button data-tab-link="connectors" data-anchor="conn-mouseflow">Linking details</md-text-button>` : "");
       head.insertAdjacentElement("afterend", b);
     }
   }

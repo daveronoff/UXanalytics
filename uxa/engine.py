@@ -971,12 +971,14 @@ class Engine:
         internals = self._period_internals(start, end)
         profiles, members = internals["profiles"], internals["members"]
         scope = list(profiles.values())
+        overlay = internals.get("overlay_profiles")
         if persona and persona != "all":
             if persona not in members:
                 raise KeyError(persona)
             scope = [profiles[v] for v in members[persona] if v in profiles]
+            overlay = None   # unlinked Mouseflow recordings cannot be scoped to a GA4 persona
         k = self.settings.k_anon
-        return {**page_stats(scope, self.taxonomy, k, segment), "options": segment_options(scope, k),
+        return {**page_stats(scope, self.taxonomy, k, segment, overlay_profiles=overlay), "options": segment_options(scope, k),
                 "period": r["period"], "k_anonymity": k}
 
     # ------------------------------------------------------------------ alerts
@@ -1255,7 +1257,7 @@ class Engine:
             "declared_coverage": round(sum(1 for p in plist if p.declared) / len(plist), 3) if plist else 0,
             "sources": sorted(self.sources),
         }
-        return {"result": result, "profiles": profiles, "members": members_by_persona}
+        return {"result": result, "profiles": profiles, "members": members_by_persona, "overlay_profiles": ov_plist}
 
     def _view(self, plist: list[Profile], history: list[Profile], tax: Taxonomy, k: int, log: SuppressionLog,
               annotations: list, demographics: Optional[dict], has_clicks: bool, personas: Optional[list] = None,

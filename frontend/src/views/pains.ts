@@ -71,6 +71,7 @@ export class UxaPains extends LightView {
 
   private impactLine(p: Data) {
     const i = p.impact, H = h();
+    if (p.overlay_only) return html`<span class="m3-impact none" title="Measured from Mouseflow recordings as a page-level overlay (not linked to GA4 conversions).">Page-level Mouseflow signal</span>`;
     if (!i) return html`<span class="m3-impact none" title="Fewer than ${this.data.k_anonymity} visitors on one side, so the conversions it costs can't be estimated.">Too few visitors to estimate the cost</span>`;
     return i.lost_conversions > 0
       ? html`<span class="m3-impact" title=${`Of the ${H.num(i.exposed)} visitors who were there, ${H.pct(i.rate_with)} of those with this pain reached a key conversion, ${H.pct(i.rate_without)} of those without. An estimate, not proof.`}>
@@ -112,7 +113,7 @@ export class UxaPains extends LightView {
         <uxa-select-chip label="Status" icon="task-alt" .value=${this.status}
           .options=${Object.entries(STATUS).map(([k, v]) => ({ value: k, label: v.label, count: counts[k] || 0, icon: v.icon }))}
           @change=${(e: CustomEvent<string>) => this.setStatus(e.detail)}></uxa-select-chip>`))}
-      ${!d.available.click_signals ? html`<section class="m3-card m3-banner">${icon("info")}<p>Only Google Analytics is connected, so frustration is read from behaviour:
+      ${!d.available.click_signals && d.available.unlinked_mouseflow_mode !== "overlay" ? html`<section class="m3-card m3-banner">${icon("info")}<p>Only Google Analytics is connected, so frustration is read from behaviour:
         going straight back, forms started but not sent or started twice, reworded searches, 404 pages and very short visits. Rage clicks, dead clicks and errors need a session analytics tool.</p>
         ${legacy()?.can("admin") ? html`<md-text-button @click=${() => this.go("connectors")}>See connectors</md-text-button>` : nothing}</section>` : nothing}
       ${visible.length ? nothing : html`<p class="m3-supporting">No pain has this status.</p>`}
