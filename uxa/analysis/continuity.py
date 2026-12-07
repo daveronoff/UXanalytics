@@ -20,6 +20,18 @@ from typing import Optional
 
 MATCH_MIN = 0.55
 EMERGING_DAYS = 21
+FALLBACK_ALIASES = ("Alex", "Sam", "Robin", "Kim", "Jordan", "Taylor", "Charlie", "Morgan", "Avery",
+                    "Jamie", "Riley", "Quinn", "Noa", "Luca", "Sasha", "Andrea", "Noor", "Ezra", "Mika", "Kai")
+
+
+def _free_alias(taken: set[str]) -> str:
+    for name in FALLBACK_ALIASES:
+        if name not in taken:
+            return name
+    i = 2
+    while f"Group {i}" in taken:
+        i += 1
+    return f"Group {i}"
 
 
 def _cos(a: dict, b: dict) -> float:
@@ -58,22 +70,39 @@ def update_registry(registry: Optional[dict], groups: list[dict], day: date) -> 
         used_e.add(i)
         match[gid] = (i, score)
 
+    # Aliases owned by matched hypotheses/sedcards in this run may never be inherited by an unexplained group.
+    taken = {g["alias"] for g in groups if g["identity_source"] != "unexplained" and g.get("alias")}
     out: dict[str, dict] = {}
     for g in groups:
-        if g["id"] in match:
+        matched = g["id"] in match
+        if matched:
             i, score = match[g["id"]]
             e = entries[i]
+            prev_source = e.get("identity_source")
             # blend the fingerprint slowly so a persona can drift without losing its identity
             e["fp"] = {k: {t: round(0.7 * e["fp"][k].get(t, 0) + 0.3 * g["fp"][k].get(t, 0), 4)
                            for t in set(e["fp"][k]) | set(g["fp"][k])} for k in ("topics", "roles")}
         else:
+            prev_source = None
             e = {"key": f"pk{registry['next']}", "first_seen": today, "fp": g["fp"],
                  "alias": g["alias"], "title": g["title"], "history": []}
             registry["next"] += 1
             entries.append(e)
             score = None
-        if g["identity_source"] != "unexplained" or not e.get("alias"):
-            e["alias"], e["title"] = g["alias"], g["title"]
+        keep_unexplained = (
+            matched
+            and g["identity_source"] == "unexplained"
+            and prev_source == "unexplained"
+            and bool(e.get("alias"))
+            and e["alias"] not in taken
+        )
+        if not keep_unexplained:
+            alias = g["alias"]
+            if g["identity_source"] == "unexplained" and alias in taken:
+                alias = _free_alias(taken)
+            e["alias"], e["title"] = alias, g["title"]
+        if e.get("alias"):
+            taken.add(e["alias"])
         e["identity_source"] = g["identity_source"]
         e["last_seen"] = today
         e["history"] = [h for h in e["history"] if h["date"] != today] + [

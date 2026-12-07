@@ -599,9 +599,10 @@ class Engine:
         for p in personas:
             rec = recs[p["id"]]
             id_map[p["id"]] = rec["key"]
-            if p["identity_source"] == "unexplained" and rec["alias"] != p["alias"]:
+            if p["identity_source"] == "unexplained" and (rec["alias"] != p["alias"] or rec["title"] != p["title"]):
                 p["alias"], p["title"] = rec["alias"], rec["title"]
                 p["name"] = rec["title"][0].upper() + rec["title"][1:]
+                p["summary"] = summarize(p, self.taxonomy)
             p["id"] = rec["key"]
             p["continuity"] = {k: rec[k] for k in ("first_seen", "emerging", "match_score", "history")}
         cards = built["cards"]

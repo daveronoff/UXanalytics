@@ -45,6 +45,32 @@ def test_registry_keeps_keys_and_flags_new_groups():
     assert rec["p3"]["key"] == "pk2" and rec["p3"]["emerging"]
 
 
+def test_unexplained_group_never_inherits_hypothesis_or_duplicate_alias():
+    # Run 1: pk1 is Charlie (matched hypothesis).
+    charlie_old = {"id": "p0", "fp": fp({"a": .8, "b": .2}, {"r": 1}), "alias": "Charlie", "title": "bench scientist",
+                   "identity_source": "assumption", "visitors": 80, "share": .8}
+    reg, _ = update_registry(None, [charlie_old], date(2026, 11, 1))
+
+    # Run 2: Charlie moves to a new fingerprint while a smaller unexplained group matches pk1.
+    charlie_new = {"id": "p0", "fp": fp({"c": .9, "a": .1}, {"r": 1}), "alias": "Charlie", "title": "bench scientist",
+                   "identity_source": "assumption", "visitors": 60, "share": .53}
+    split_unexp = {"id": "p1", "fp": fp({"a": .8, "b": .2}, {"r": 1}), "alias": "Morgan",
+                   "title": "unexplained group, mostly bench scientist", "identity_source": "unexplained",
+                   "visitors": 10, "share": .07}
+    reg, rec = update_registry(reg, [charlie_new, split_unexp], date(2026, 12, 7))
+    assert rec["p0"]["alias"] == "Charlie"
+    assert rec["p1"]["alias"] == "Morgan" and rec["p1"]["title"].startswith("unexplained group")
+
+    # Even if an older DB already poisoned pk1 with alias="Charlie" and identity_source="unexplained",
+    # the next run heals it because Charlie is claimed by the hypothesis.
+    reg["entries"][0]["alias"] = "Charlie"
+    reg["entries"][0]["title"] = "bench scientist"
+    reg["entries"][0]["identity_source"] = "unexplained"
+    reg, rec2 = update_registry(reg, [charlie_new, split_unexp], date(2026, 12, 8))
+    assert rec2["p0"]["alias"] == "Charlie"
+    assert rec2["p1"]["alias"] != "Charlie" and rec2["p1"]["title"].startswith("unexplained group")
+
+
 def test_demo_has_history_and_an_emerging_unexplained_group(result):
     assert len(result["snapshots"]) >= 3
     assert all(p["id"].startswith("pk") for p in result["personas"])
