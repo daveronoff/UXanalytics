@@ -13,9 +13,10 @@ const filter = { area: "all", confidence: "all" };   // kept across re-renders
 const LEVELS = ["low", "medium", "high"];
 
 export class UxaAssumptions extends LightView {
-  static properties = { ...LightView.properties, area: { state: true }, confidence: { state: true } };
+  static properties = { ...LightView.properties, area: { state: true }, confidence: { state: true }, allOpen: { state: true } };
   area = filter.area;
   confidence = filter.confidence;
+  allOpen = false;
 
   private set(k: "area" | "confidence", v: string) {
     const next = this[k] === v ? "all" : v;
@@ -38,6 +39,8 @@ export class UxaAssumptions extends LightView {
     const groups: Record<string, Data[]> = {};
     shown.forEach((a) => { (groups[a.area] = groups[a.area] || []).push(a); });
     const areaName = (a: string) => H.AREA_LABEL[a] || H.cap(a);
+    const entries = Object.entries(groups);
+    const filtered = this.area !== "all" || this.confidence !== "all";
     return html`
       ${pageHeader("Assumptions", "Everything interpreted rather than counted, least certain first", undefined, filterRow(this, "assumptions", html`
         <uxa-select-chip label="Topic" icon="tag" .value=${this.area}
@@ -48,27 +51,39 @@ export class UxaAssumptions extends LightView {
             @click=${() => this.set("confidence", c)}></md-filter-chip>`)}
         </md-chip-set>`))}
       <section class="m3-card">
-        ${cardHead("lightbulb", `${rows.length} assumptions`, html`<span class="m3-hint">${counts.low} low, ${counts.medium} medium, ${counts.high} high confidence</span>`)}
+        ${cardHead("lightbulb", `${rows.length} assumptions`, html`<span class="m3-hint">${counts.low} low, ${counts.medium} medium, ${counts.high} high confidence</span>
+          ${entries.length > 1 ? html`<button type="button" class="m3-btn-sec sm" @click=${() => { this.allOpen = !this.allOpen; }}>${this.allOpen ? "Collapse groups" : `Expand all ${entries.length} groups`}</button>` : nothing}`)}
         <div class="m3-conf-bar" role="img" aria-label=${`${counts.low} low, ${counts.medium} medium, ${counts.high} high confidence`}>
           ${LEVELS.map((c) => counts[c] ? html`<span class="c-${c}" style="flex-grow:${counts[c] / total}"></span>` : nothing)}</div>
-        <p class="m3-note">Each one says why we believe it, how to check it with real people, and which connector would make it more certain.</p>
+        <p class="m3-note">Each group explains why we believe it, how to verify it with real people, and which connector makes it more certain.</p>
       </section>
-      ${Object.keys(groups).length ? Object.entries(groups).map(([area, list]) => html`<section class="m3-card">
-        ${cardHead(H.AREA_ICON?.[area] || "lightbulb", areaName(area), html`<span class="m3-hint">${list.length} assumption${list.length > 1 ? "s" : ""}, ${list.filter((a) => a.confidence === "low").length} low confidence</span>`)}
-        <ul class="m3-list divided">${list.map((a) => { const p = a.persona && persona(a.persona); return html`<li class="m3-list-item m3-assumption">
-          <span class="m3-lead conf-${a.confidence}" title=${`${H.cap(a.confidence)} confidence`}>${icon(a.confidence === "high" ? "circle-check" : a.confidence === "medium" ? "circle-dot" : "circle-dashed")}</span>
-          <div class="m3-list-text">
-            <div class="m3-list-headline wrap">${a.claim} ${raw(H.ev(a, { compact: true }))}</div>
-            ${a.why ? html`<div class="m3-list-supporting">${a.why}</div>` : nothing}
-            ${a.validate ? html`<div class="m3-check">${icon("flask-conical", "sm")}<span><strong>How to check:</strong> ${a.validate}</span></div>` : nothing}
-            <div class="m3-chips-inline">
-              ${p ? html`<button class="m3-assist" data-scope=${p.id} style="--gc:${H.gc(p.group)}">${raw(u.avatar(p, 20))}${p.alias}</button>`
-                : a.subject ? html`<span class="m3-assist plain">${icon("tag", "sm")}${a.subject}</span>` : nothing}
-              ${(a.improve_with || []).map((id: string) => html`<button class="m3-assist" data-tab-link="connectors">${icon("link", "sm")}${H.connectorName(id)}</button>`)}
+      ${entries.length ? entries.map(([area, list], idx) => {
+        const vals = [...new Set(list.map((a) => a.validate).filter(Boolean))];
+        const sharedCheck = list.length > 1 && vals.length === 1 ? vals[0] : "";
+        const lowCount = list.filter((a) => a.confidence === "low").length;
+        return html`<details class="m3-card m3-acc" ?open=${idx === 0 || filtered || this.allOpen}>
+          <summary class="m3-acc-head">
+            <span class="m3-icon-box">${icon(H.AREA_ICON?.[area] || "lightbulb")}</span>
+            <h2>${areaName(area)}</h2>
+            <span class="m3-hint">${list.length} assumption${list.length > 1 ? "s" : ""}${lowCount ? `, ${lowCount} low confidence` : ""}</span>
+            <span class="m3-acc-chev" aria-hidden="true">${icon("chevron-down", "sm")}</span>
+          </summary>
+          ${sharedCheck ? html`<div class="m3-check shared">${icon("flask-conical", "sm")}<span><strong>How to check this group:</strong> ${sharedCheck}</span></div>` : nothing}
+          <ul class="m3-list divided">${list.map((a) => { const p = a.persona && persona(a.persona); return html`<li class="m3-list-item m3-assumption">
+            <span class="m3-lead conf-${a.confidence}" title=${`${H.cap(a.confidence)} confidence`}>${icon(a.confidence === "high" ? "circle-check" : a.confidence === "medium" ? "circle-dot" : "circle-dashed")}</span>
+            <div class="m3-list-text">
+              <div class="m3-list-headline wrap">${a.claim} ${raw(H.ev(a, { compact: true }))}</div>
+              ${a.why ? html`<div class="m3-list-supporting">${a.why}</div>` : nothing}
+              ${a.validate && !sharedCheck ? html`<div class="m3-check">${icon("flask-conical", "sm")}<span><strong>How to check:</strong> ${a.validate}</span></div>` : nothing}
+              <div class="m3-chips-inline">
+                ${p ? html`<button class="m3-assist" data-scope=${p.id} style="--gc:${H.gc(p.group)}">${raw(u.avatar(p, 20))}${p.alias}</button>`
+                  : a.subject ? html`<span class="m3-assist plain">${icon("tag", "sm")}${a.subject}</span>` : nothing}
+                ${(a.improve_with || []).map((id: string) => html`<button class="m3-assist" data-tab-link="connectors">${icon("link", "sm")}${H.connectorName(id)}</button>`)}
+              </div>
             </div>
-          </div>
-          <span class="m3-trailing m3-conf-label conf-${a.confidence}">${H.cap(a.confidence)}</span>
-        </li>`; })}</ul></section>`)
+            <span class="m3-trailing m3-conf-label conf-${a.confidence}">${H.cap(a.confidence)}</span>
+          </li>`; })}</ul></details>`;
+      })
         : html`<section class="m3-card m3-empty">${icon("filter-x")}<p>No assumptions match these filters.</p>
           <md-text-button @click=${() => { this.area = filter.area = "all"; this.confidence = filter.confidence = "all"; }}>Show all</md-text-button></section>`}`;
   }

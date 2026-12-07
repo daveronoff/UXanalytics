@@ -11,7 +11,8 @@
 import { html, svg } from "lit";
 import { h, icon, type Data } from "./ui";
 
-export const DIM_COLOR: Record<string, string> = { functional: "var(--g1)", emotional: "var(--g2)", social: "var(--g3)" };
+// Tonal non-persona colors so corporate colors (--g1..--g6) stay strictly reserved for persona groups
+export const DIM_COLOR: Record<string, string> = { functional: "var(--md-sys-color-primary)", emotional: "var(--md-sys-color-secondary)", social: "var(--md-sys-color-outline)" };
 const DIM_HINT: Record<string, string> = {
   functional: "Getting something done",
   emotional: "How it makes them feel",

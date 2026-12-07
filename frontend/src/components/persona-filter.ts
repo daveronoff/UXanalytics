@@ -17,23 +17,25 @@ import { iconStyles } from "../styles";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /** Filter chip with a menu (shared with uxa-select-chip). */
 export const chipStyles = css`
-    :host { display: inline-flex; }
+    :host { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .anchor { position: relative; display: inline-flex; align-items: center; }
-    /* M3 filter chip: 32dp high (48dp touch target from the row's padding), small corners, outlined */
-    .chip { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px; margin: 0;
-      border: 1px solid var(--md-sys-color-outline); border-radius: var(--md-sys-shape-corner-small); background: transparent;
-      color: var(--md-sys-color-on-surface-variant); cursor: pointer; outline: none; --md-focus-ring-shape: var(--md-sys-shape-corner-small);
-      font: var(--md-sys-typescale-label-large-weight) var(--md-sys-typescale-label-large-size) / var(--md-sys-typescale-label-large-line-height) var(--md-ref-typeface-plain);
-      letter-spacing: var(--md-sys-typescale-label-large-tracking); }
+    /* Instrument control chip: 32px high, crisp 8px radius so utility controls stay distinct from colored persona pills */
+    .chip { position: relative; display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px; margin: 0;
+      border: 1px solid var(--lumina-border, var(--md-sys-color-outline)); border-radius: 8px; background: var(--card, transparent);
+      color: var(--ink, var(--md-sys-color-on-surface)); cursor: pointer; outline: none; --md-focus-ring-shape: 8px;
+      font: 500 13px / 1 var(--md-ref-typeface-plain); letter-spacing: 0.005em; }
     .chip::after { content: ""; position: absolute; inset: -8px 0; }   /* 48dp touch target */
-    .chip .ico { width: 18px; height: 18px; }
-    .chip.selected { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); border-color: transparent;
-      padding: 0 12px 0 4px; border-radius: var(--md-sys-shape-corner-small) 0 0 var(--md-sys-shape-corner-small); }
+    .chip .ico { width: 17px; height: 17px; color: var(--ink-2, var(--md-sys-color-on-surface-variant)); }
+    .chip.selected { background: color-mix(in srgb, var(--gc, var(--md-sys-color-secondary-container)) 18%, var(--card, #fff));
+      color: var(--md-sys-color-on-surface); border-color: var(--gc, var(--md-sys-color-primary));
+      padding: 0 10px 0 8px; border-radius: 8px 0 0 8px; }
     .label { max-width: 40ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     @media (max-width: 599px) { .title { display: none; } }
-    .clear { position: relative; display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; cursor: pointer; outline: none;
-      background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); margin-left: 1px;
-      border-radius: 0 var(--md-sys-shape-corner-small) var(--md-sys-shape-corner-small) 0; --md-focus-ring-shape: var(--md-sys-shape-corner-small); }
+    .clear { position: relative; display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--gc, var(--md-sys-color-primary));
+      border-left: 0; cursor: pointer; outline: none;
+      background: color-mix(in srgb, var(--gc, var(--md-sys-color-secondary-container)) 18%, var(--card, #fff));
+      color: var(--md-sys-color-on-surface); margin-left: 0;
+      border-radius: 0 8px 8px 0; --md-focus-ring-shape: 8px; }
     .clear::after { content: ""; position: absolute; inset: -8px -4px; }
     .clear .ico { width: 18px; height: 18px; }
     .av { display: inline-flex; line-height: 0; }
@@ -46,6 +48,17 @@ export const chipStyles = css`
     .gav { width: 20px; height: 20px; flex: none; display: grid; place-items: center; color: #fff; background: var(--gc);
       -webkit-mask: var(--gs) center / contain no-repeat; mask: var(--gs) center / contain no-repeat; }
     .gav .ico { width: 12px; height: 12px; }
+    .scope-strip { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .gpill { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--gc) 45%, var(--md-sys-color-outline-variant));
+      background: var(--card, transparent); color: var(--md-sys-color-on-surface); cursor: pointer;
+      font: 600 12px / 1 var(--md-ref-typeface-plain); transition: background-color 150ms ease, border-color 150ms ease; }
+    .gpill:hover { background: color-mix(in srgb, var(--gc) 12%, var(--card, transparent)); }
+    .gpill[aria-pressed="true"] { background: color-mix(in srgb, var(--gc) 22%, var(--card, transparent));
+      border-color: var(--gc); font-weight: 700; }
+    .gpill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gc); flex: none; }
+    .gpill .pct { opacity: .72; font-variant-numeric: tabular-nums; font-weight: 500; }
+    .sub-sep { width: 1px; height: 18px; background: var(--md-sys-color-outline-variant); margin: 0 2px; }
 `;
 
 export class UxaPersonaFilter extends LitElement {
@@ -61,33 +74,56 @@ export class UxaPersonaFilter extends LitElement {
   render() {
     const b = legacy(), d = this.data;
     if (!b || !d) return nothing;
-    const p = d.personas.find((x: any) => x.id === this.scope);
+    const groups: any[] = d.groups || [];
+    const shapes: Record<number, string> = { 1: "cookie-9", 2: "clover-4", 3: "triangle", 4: "pentagon" };
+    const isGroup = String(this.scope || "").startsWith("group:");
+    const gSel = isGroup ? groups.find((x: any) => `group:${x.id}` === this.scope) : null;
+    const p = !isGroup ? d.personas.find((x: any) => x.id === this.scope) : null;
+    const activeGroup = gSel || (p ? groups.find((x: any) => x.id === p.group?.id || x.personas?.includes(p.id)) : null);
+    const col = gSel ? gSel.color : p ? p.group?.color : null;
     const item = (x: any) => html`<md-menu-item ?selected=${x.id === this.scope} @click=${() => this.pick(x.id)}>
         <span slot="start" class="av">${unsafeHTML(b.avatar(x, 32))}</span>
         <div slot="headline">${x.alias}</div><div slot="supporting-text">${x.title}, ${Math.round(100 * x.share)}%</div>
       </md-menu-item>`;
-    const groups: any[] = d.groups || [];
     return html`<span class="anchor">
-      <button id="anchor" class="chip ${p ? "selected" : ""}" style=${p ? `--gc: var(--g${p.group.color})` : ""} aria-haspopup="menu"
-          aria-label=${p ? `Persona: ${p.alias}, ${p.title}. Change` : "Persona: all visitors. Choose a persona"}
+      <button id="anchor" class="chip ${p || gSel ? "selected" : ""}" style=${col ? `--gc: var(--g${col})` : ""} aria-haspopup="menu"
+          aria-label=${p ? `Persona: ${p.alias}, ${p.title}. Change` : gSel ? `Persona group: ${gSel.label}. Change` : "Persona: all visitors. Choose a persona"}
           @click=${() => { const m = this.renderRoot.querySelector<MdMenu>("md-menu"); if (m) m.open = !m.open; }}>
         <md-focus-ring></md-focus-ring><md-ripple></md-ripple>
-        ${p ? html`<span class="av">${unsafeHTML(b.avatar(p, 24))}</span>` : unsafeHTML(ICON("users"))}
-        <span class="label">${p ? html`${p.alias}<span class="title">, ${p.title}</span>` : "Persona"}</span>
-        ${p ? nothing : unsafeHTML(ICON("arrow-drop-down"))}
+        ${p ? html`<span class="av">${unsafeHTML(b.avatar(p, 24))}</span>`
+          : gSel ? html`<span class="gav" style="--gc:var(--g${gSel.color});--gs:var(--md-shape-${shapes[gSel.color] || "circle"})">${unsafeHTML(ICON(gSel.icon))}</span>`
+          : unsafeHTML(ICON("users"))}
+        <span class="label">${p ? html`${p.alias}<span class="title">, ${p.title}</span>` : gSel ? html`${gSel.label}<span class="title"> (group)</span>` : "Persona"}</span>
+        ${p || gSel ? nothing : unsafeHTML(ICON("arrow-drop-down"))}
       </button>
-      ${p ? html`<button class="clear" aria-label="Show all visitors" @click=${() => this.pick("all")}>
+      ${p || gSel ? html`<button class="clear" style=${col ? `--gc: var(--g${col})` : ""} aria-label="Show all visitors" @click=${() => this.pick("all")}>
         <md-focus-ring></md-focus-ring><md-ripple></md-ripple>${unsafeHTML(ICON("close"))}</button>` : nothing}
       <md-menu anchor="anchor" positioning="popover" anchor-corner="end-start" menu-corner="start-start">
         <md-menu-item ?selected=${this.scope === "all"} @click=${() => this.pick("all")}>
           <span slot="start" class="av">${unsafeHTML(ICON("users"))}</span><div slot="headline">All visitors</div>
           <div slot="supporting-text">The whole audience</div></md-menu-item>
         ${groups.length ? groups.map((g: any) => html`<md-divider role="separator" tabindex="-1"></md-divider>
-            <div class="group" role="presentation" style="--gc:var(--g${g.color});--gs:var(--md-shape-${({ 1: "cookie-9", 2: "clover-4", 3: "triangle", 4: "pentagon" } as Record<number, string>)[g.color] || "circle"})"><span class="gav">${unsafeHTML(ICON(g.icon))}</span>${g.label}
-              <span class="share">· ${Math.round(100 * g.share)}% of engaged visitors</span></div>
+            <md-menu-item ?selected=${this.scope === `group:${g.id}`} @click=${() => this.pick(`group:${g.id}`)}>
+              <span slot="start" class="gav" style="--gc:var(--g${g.color});--gs:var(--md-shape-${shapes[g.color] || "circle"})">${unsafeHTML(ICON(g.icon))}</span>
+              <div slot="headline">${g.label} (group)</div>
+              <div slot="supporting-text">${Math.round(100 * g.share)}% of engaged visitors · ${g.personas.length} persona${g.personas.length === 1 ? "" : "s"}</div>
+            </md-menu-item>
             ${g.personas.map((id: string) => d.personas.find((x: any) => x.id === id)).filter(Boolean).map(item)}`)
           : d.personas.map(item)}
-      </md-menu></span>`;
+      </md-menu></span>
+      ${groups.length ? html`<span class="scope-strip" role="group" aria-label="Persona group quick filter">
+        ${groups.map((g: any) => {
+          const on = activeGroup?.id === g.id;
+          return html`<button type="button" class="gpill" style="--gc:var(--g${g.color})" aria-pressed=${on ? "true" : "false"}
+            @click=${() => this.pick(this.scope === `group:${g.id}` ? "all" : `group:${g.id}`)}>
+            <span class="dot" aria-hidden="true"></span><span>${g.label}</span><span class="pct">${Math.round(100 * g.share)}%</span></button>`;
+        })}
+        ${activeGroup && activeGroup.personas.length > 1 ? html`<span class="sub-sep" aria-hidden="true"></span>
+          ${activeGroup.personas.map((id: string) => d.personas.find((x: any) => x.id === id)).filter(Boolean).map((x: any) => html`
+            <button type="button" class="gpill" style="--gc:var(--g${activeGroup.color})" aria-pressed=${this.scope === x.id ? "true" : "false"}
+              @click=${() => this.pick(this.scope === x.id ? `group:${activeGroup.id}` : x.id)}>
+              <span>${x.alias}</span><span class="pct">${Math.round(100 * x.share)}%</span></button>`)}` : nothing}
+      </span>` : nothing}`;
   }
 
   static styles = [iconStyles, chipStyles];

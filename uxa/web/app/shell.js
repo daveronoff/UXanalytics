@@ -2,33 +2,13 @@
 var e = [
 	{
 		id: "brand",
-		label: "Brand",
-		colors: ["#3c1192"]
+		label: "Lumina",
+		colors: ["#3c1192", "#ff7d00"]
 	},
 	{
-		id: "blue",
-		label: "Blue",
-		colors: ["#4A96D2"]
-	},
-	{
-		id: "teal",
-		label: "Teal",
-		colors: ["#4BBECF"]
-	},
-	{
-		id: "magenta",
-		label: "Magenta",
-		colors: ["#DB5197"]
-	},
-	{
-		id: "orange",
-		label: "Orange",
-		colors: ["#ff7d00"]
-	},
-	{
-		id: "lime",
-		label: "Lime",
-		colors: ["#C8D400"]
+		id: "wireframe",
+		label: "Wireframe",
+		colors: ["#57606a", "#8c959f"]
 	}
 ], t = (e, t) => {
 	try {
@@ -2690,55 +2670,76 @@ pr.styleSheet;
 var mr = class extends fr {};
 mr.styles = [ar, pr], mr = x([S("md-text-button")], mr);
 // src/nav.ts
-function hr(e) {
+function uxaPillars(e) {
 	return [
 		{
-			label: "Insights",
-			items: [
-				{
-					id: "overview",
-					label: "Overview",
-					icon: "gauge"
-				},
-				{
-					id: "personas",
-					label: "Personas",
-					icon: "users"
-				},
-				{
-					id: "journeys",
-					label: "Journeys",
-					icon: "route"
-				},
-				{
-					id: "jobs",
-					label: "Jobs to be done",
-					icon: "target"
-				},
-				{
-					id: "pains",
-					label: "Pains and needs",
-					icon: "triangle-alert"
-				},
-				{
-					id: "trends",
-					label: "Trends",
-					icon: "trending-up"
-				},
-				{
-					id: "marketing",
-					label: "Marketing",
-					icon: "megaphone"
-				},
-				{
-					id: "pages",
-					label: "Pages",
-					icon: "web"
-				}
-			]
+			id: "overview",
+			label: "Overview",
+			icon: "gauge",
+			items: [{
+				id: "overview",
+				label: "Overview",
+				icon: "gauge"
+			}, {
+				id: "trends",
+				label: "Trends",
+				icon: "trending-up"
+			}]
 		},
 		{
+			id: "personas",
+			label: "People",
+			icon: "users",
+			items: [{
+				id: "personas",
+				label: "Personas",
+				icon: "users"
+			}, ...e ? [{
+				id: "orgs",
+				label: "Organisations",
+				icon: "building-2"
+			}] : [], {
+				id: "assumptions",
+				label: "Assumptions",
+				icon: "lightbulb"
+			}]
+		},
+		{
+			id: "journeys",
+			label: "Experience",
+			icon: "route",
+			items: [{
+				id: "journeys",
+				label: "Journeys",
+				icon: "route"
+			}, {
+				id: "jobs",
+				label: "Jobs to be done",
+				icon: "target"
+			}, {
+				id: "pains",
+				label: "Pains and needs",
+				icon: "triangle-alert"
+			}]
+		},
+		{
+			id: "pages",
+			label: "Traffic",
+			icon: "web",
+			items: [{
+				id: "pages",
+				label: "Pages",
+				icon: "web"
+			}, {
+				id: "marketing",
+				label: "Marketing",
+				icon: "megaphone"
+			}]
+		},
+		{
+			id: "backlog",
 			label: "Action",
+			icon: "list-checks",
 			items: [{
 				id: "backlog",
 				label: "Backlog",
@@ -2748,20 +2749,25 @@ function hr(e) {
 				label: "Releases",
 				icon: "rocket"
 			}]
-		},
-		{
-			label: "Evidence",
-			items: [{
-				id: "assumptions",
-				label: "Assumptions",
-				icon: "lightbulb"
-			}, ...e ? [{
-				id: "orgs",
-				label: "Organisations",
-				icon: "building-2"
-			}] : []]
 		}
 	];
+}
+function uxaPillarFor(e, t) {
+	let n = e === "conversions" ? "overview" : e;
+	return uxaPillars(t).find((e) => e.items.some((e) => e.id === n));
+}
+function uxaAllDestinations(e) {
+	return uxaPillars(e).flatMap((e) => e.items);
+}
+function hr(e) {
+	return [{
+		label: "Insights",
+		items: uxaPillars(e).map(({ id: e, label: t, icon: n }) => ({
+			id: e,
+			label: t,
+			icon: n
+		}))
+	}];
 }
 function gr(e = "admin") {
 	let t = e === "admin", n = t || e === "editor";
@@ -2826,22 +2832,25 @@ function gr(e = "admin") {
 	];
 }
 var _r = new Set(gr().flatMap((e) => e.items.map((e) => e.id))), vr = {
+	overview: "Overview",
+	personas: "People",
+	journeys: "Experience",
+	pages: "Traffic",
+	backlog: "Action",
 	jobs: "Jobs",
 	pains: "Pains",
 	orgs: "Orgs",
 	"page-mapping": "Mapping",
 	"tasks-setup": "Tasks",
 	marketing: "Marketing",
-	pages: "Pages",
 	releases: "Releases",
-	backlog: "Backlog",
 	tracker: "Tracker"
 }, yr = d`
   .ico { width: 24px; height: 24px; flex: none; display: block; fill: currentColor; }
   md-icon-button svg { width: 24px; height: 24px; fill: currentColor; }
 `, br = class extends y {
 	constructor(...e) {
-		super(...e), this.sections = [], this.active = "", this.mode = "expanded", this.open = !1, this.canExpand = !1, this.brand = "UX Analytics", this.back = "";
+		super(...e), this.sections = [], this.active = "", this.mode = "expanded", this.open = !1, this.canExpand = !1, this.brand = "Lumina", this.back = "";
 	}
 	static {
 		this.properties = {
@@ -2889,13 +2898,23 @@ var _r = new Set(gr().flatMap((e) => e.items.map((e) => e.id))), vr = {
 		e.has("open") && this.open && this.mode === "modal" && this.renderRoot.querySelector("[aria-current='page'], a")?.focus();
 	}
 	render() {
-		let e = this.mode !== "collapsed", t = g`<div class="header">
-      ${this.mode === "modal" || this.canExpand ? g`<md-icon-button @click=${this.mode === "modal" ? this.close : this.toggle}
+		let e = this.mode !== "collapsed", s = g`<span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 36 36" fill="none">
+        <rect width="36" height="36" rx="10" fill="var(--rail-logo-bg, #2A0B6A)" stroke="var(--rail-logo-stroke, rgba(255,255,255,0.22))" stroke-width="1.2"/>
+        <circle cx="14.5" cy="14.5" r="6.8" fill="var(--g1, #4A96D2)"/>
+        <circle cx="22" cy="14.5" r="6.8" fill="var(--g2, #DB5197)"/>
+        <circle cx="18.2" cy="21.5" r="6.8" fill="var(--g3, #4BBECF)"/>
+        <circle cx="18.2" cy="16.8" r="2.6" fill="var(--rail-logo-core, #FFFBF6)"/>
+      </svg>
+    </span>`, sm = g`<span class="setup-mark" aria-hidden="true">${b(ICON("settings"))}</span>`, t = g`<div class="header">
+      ${!e && !this.back ? g`<a href="/" class="brand-home" title="Lumina — Overview" aria-label="Lumina — Overview"
+        @click=${(e) => this.go(e, "overview")}>${s}</a>` : !e && this.back ? sm : v}
+      ${this.mode === "modal" || this.canExpand ? g`<md-icon-button class="rail-btn" @click=${this.mode === "modal" ? this.close : this.toggle}
           aria-label=${this.mode === "collapsed" ? "Expand navigation" : this.mode === "modal" ? "Close navigation" : "Collapse navigation"}>
           ${b(ICON(this.mode === "collapsed" ? "menu" : "menu-open"))}</md-icon-button>` : v}
-      ${e ? g`<span class="brand">${this.brand}</span>` : v}
+      ${e ? g`<span class="brand-wrap">${this.back ? sm : s}<span class="brand-text"><span class="brand">${this.brand}</span><span class="brand-sub">${this.back ? "Site settings" : "UX Insights"}</span></span></span>` : v}
     </div>`, n = this.sections.map((t, n) => g`
-      ${e ? g`<h2 class="section">${t.label}</h2>` : n ? g`<div class="gap"></div>` : v}
+      ${e && this.sections.length > 1 ? g`<h2 class="section">${t.label}</h2>` : n ? g`<div class="gap"></div>` : v}
       ${t.items.map((t) => {
 			let n = t.id === this.active;
 			return g`<a href=${t.id === "overview" ? "/" : `/${t.id}`} class="item" aria-current=${n ? "page" : v}
@@ -2907,47 +2926,81 @@ var _r = new Set(gr().flatMap((e) => e.items.map((e) => e.id))), vr = {
 		})}`), r = this.back ? g`<a href="/" class="item back" @click=${(e) => this.leave(e)}>
         <span class="indicator"><md-focus-ring part="focus-ring"></md-focus-ring><md-ripple></md-ripple>
           ${b(ICON("arrow-back"))}${e ? g`<span class="label">${this.back}</span>` : v}</span>
-        ${e ? v : g`<span class="label">Back</span>`}</a>` : v, i = g`<nav class="rail" aria-label=${this.back ? "Setup sections" : "Sections"}>${t}<div class="items">${r}${n}</div></nav>`;
+        ${e ? v : g`<span class="label">Back</span>`}</a>` : v, i = g`<nav class="rail ${this.back ? "is-setup" : ""}" aria-label=${this.back ? "Setup sections" : "Sections"}>${t}<div class="items">${r}${n}</div></nav>`;
 		return this.mode === "modal" ? g`<div class="scrim" @click=${this.close}></div>
           <div class="modal" role="dialog" aria-modal="true" aria-label="Navigation" @keydown=${(e) => e.key === "Escape" && this.close()}>${i}</div>` : i;
 	}
 	static {
 		this.styles = [yr, d`
     :host { display: block; }
-    .rail { display: flex; flex-direction: column; height: 100%; box-sizing: border-box; padding: 12px 0 24px; overflow-y: auto; scrollbar-width: thin; }
-    .header { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 20px; margin-bottom: 8px; }
-    :host([mode="collapsed"]) .header { justify-content: center; padding: 0; }
-    .brand { font: var(--md-sys-typescale-title-large-weight) var(--md-sys-typescale-title-large-size) / var(--md-sys-typescale-title-large-line-height) var(--md-ref-typeface-brand);
-      font-weight: var(--md-sys-typescale-emphasized-title-large-weight); font-stretch: 95%; color: var(--md-sys-color-on-surface); white-space: nowrap; }
+    .rail { display: flex; flex-direction: column; height: 100%; box-sizing: border-box; padding: 14px 0 24px; overflow-y: auto; scrollbar-width: thin;
+      background: var(--lumina-rail-bg, var(--page)); color: var(--lumina-rail-ink, var(--md-sys-color-on-surface));
+      border-right: var(--lumina-rail-border, none); }
+    .header { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 18px 12px; margin-bottom: 8px;
+      border-bottom: 1px solid var(--lumina-rail-divider, transparent); }
+    :host([mode="collapsed"]) .header { flex-direction: column; justify-content: center; gap: 6px; padding: 2px 0 12px; }
+    .brand-home { display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; line-height: 0;
+      transition: transform 150ms ease; }
+    .brand-home .brand-mark, .brand-home .brand-mark svg { width: 38px; height: 38px; }
+    .brand-home:hover { transform: scale(1.06); }
+    .brand-home:focus-visible { outline: 2px solid var(--lumina-rail-ink, #fff); outline-offset: 3px; }
+    .rail-btn { --md-icon-button-icon-color: var(--lumina-rail-ink, var(--md-sys-color-on-surface-variant));
+      --md-icon-button-hover-icon-color: var(--lumina-rail-ink, var(--md-sys-color-on-surface));
+      --md-icon-button-focus-icon-color: var(--lumina-rail-ink, var(--md-sys-color-on-surface));
+      --md-icon-button-pressed-icon-color: var(--lumina-rail-ink, var(--md-sys-color-on-surface));
+      --md-icon-button-hover-state-layer-color: var(--lumina-rail-ink, var(--md-sys-color-on-surface)); }
+    .brand-wrap { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-mark { width: 32px; height: 32px; flex: none; display: inline-flex; line-height: 0; }
+    .brand-mark svg { width: 32px; height: 32px; }
+    .setup-mark { width: 32px; height: 32px; flex: none; display: inline-grid; place-items: center; border-radius: 8px;
+      background: var(--lumina-rail-active-bg, var(--card)); border: 1px solid var(--lumina-rail-divider, var(--md-sys-color-outline-variant));
+      color: var(--lumina-rail-ink, var(--md-sys-color-on-surface)); }
+    .setup-mark .ico { width: 18px; height: 18px; }
+    .brand-text { display: grid; gap: 1px; min-width: 0; }
+    .brand { font-family: var(--font-display, var(--md-ref-typeface-brand)); font-size: 20px; line-height: 1.15;
+      font-weight: 700; color: var(--lumina-rail-ink, var(--md-sys-color-on-surface)); white-space: nowrap; letter-spacing: -0.01em; }
+    .brand-sub { font-size: 11px; line-height: 1.2; font-weight: 500; color: var(--lumina-rail-sub, var(--lumina-rail-muted, var(--md-sys-color-on-surface-variant)));
+      letter-spacing: 0.02em; white-space: nowrap; }
     .items { display: flex; flex-direction: column; }
-    .section { margin: 16px 0 4px; padding: 0 36px; color: var(--md-sys-color-on-surface-variant);
-      font: var(--md-sys-typescale-title-small-weight) var(--md-sys-typescale-title-small-size) / var(--md-sys-typescale-title-small-line-height) var(--md-ref-typeface-plain);
-      letter-spacing: var(--md-sys-typescale-title-small-tracking); }
-    .section:first-of-type { margin-top: 0; }
+    .section { margin: 16px 0 6px; padding: 0 28px; color: var(--lumina-rail-muted, var(--md-sys-color-on-surface-variant));
+      font: 600 12px / 16px var(--md-ref-typeface-plain); letter-spacing: 0.01em; }
+    .section:first-of-type { margin-top: 4px; }
     .gap { height: 12px; }
     .back { margin-bottom: 8px; }
-    a { text-decoration: none; color: var(--md-sys-color-on-surface-variant); outline: none; -webkit-tap-highlight-color: transparent; }
+    a { text-decoration: none; color: var(--lumina-rail-link, var(--md-sys-color-on-surface-variant)); outline: none; -webkit-tap-highlight-color: transparent; }
     .indicator { position: relative; display: flex; align-items: center; justify-content: center; border-radius: var(--md-sys-shape-corner-full);
       --md-focus-ring-shape: var(--md-sys-shape-corner-full);
+      --md-ripple-hover-color: var(--lumina-rail-ink, currentColor);
+      --md-ripple-pressed-color: var(--lumina-rail-ink, currentColor);
       transition: background-color var(--md-sys-motion-spring-effects-fast-duration) var(--md-sys-motion-spring-effects-fast); }
-    .ico { width: 24px; height: 24px; }
+    .ico { width: 22px; height: 22px; }
     .label { font: var(--md-sys-typescale-label-large-weight) var(--md-sys-typescale-label-large-size) / var(--md-sys-typescale-label-large-line-height) var(--md-ref-typeface-plain);
       letter-spacing: var(--md-sys-typescale-label-large-tracking); }
-    [aria-current="page"] { color: var(--md-sys-color-on-surface); }
-    [aria-current="page"] .indicator { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
-    [aria-current="page"] .label { font-weight: var(--md-sys-typescale-emphasized-label-large-weight); }
+    [aria-current="page"] { color: var(--lumina-rail-ink, var(--md-sys-color-on-surface)); }
+    [aria-current="page"] .indicator { background: var(--lumina-rail-active-bg, var(--md-sys-color-secondary-container));
+      color: var(--lumina-rail-active-ink, var(--md-sys-color-on-secondary-container));
+      box-shadow: var(--lumina-rail-active-shadow, none); }
+    [aria-current="page"] .label { font-weight: 700; }
+    .rail.is-setup .back { padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--lumina-rail-divider, var(--md-sys-color-outline-variant)); }
+    .rail.is-setup .back .indicator { height: 38px; border: 1px solid var(--lumina-rail-divider, var(--md-sys-color-outline-variant));
+      background: color-mix(in srgb, var(--lumina-rail-active-bg, #fff) 65%, transparent); color: var(--lumina-rail-ink); }
+    .rail.is-setup .back:hover .indicator { background: var(--lumina-rail-active-bg, #fff); }
+    .rail.is-setup [aria-current="page"] .indicator { border: 1px solid var(--lumina-rail-divider, transparent); }
+    :host(:not([mode="collapsed"])) .rail.is-setup .indicator { height: 40px; padding: 0 12px 0 14px; }
+    :host(:not([mode="collapsed"])) .rail.is-setup [aria-current="page"] .indicator::before { content: ""; position: absolute; left: 0; top: 7px; bottom: 7px;
+      width: 3px; border-radius: 0 3px 3px 0; background: var(--md-sys-color-primary); }
 
-    /* collapsed: 56x32 indicator, label-medium underneath, 4dp between them */
-    :host([mode="collapsed"]) .item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; }
-    :host([mode="collapsed"]) .indicator { width: 56px; height: 32px; }
-    :host([mode="collapsed"]) .label { font-size: var(--md-sys-typescale-label-medium-size); line-height: var(--md-sys-typescale-label-medium-line-height);
-      letter-spacing: var(--md-sys-typescale-label-medium-tracking); text-align: center; max-width: 88px; }
+    /* collapsed: slim 80px rail with 48x32 active indicator, concise label underneath */
+    :host([mode="collapsed"]) .item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 5px 0; }
+    :host([mode="collapsed"]) .indicator { width: 48px; height: 32px; }
+    :host([mode="collapsed"]) .label { font-size: 11px; line-height: 14px;
+      letter-spacing: 0.01em; text-align: center; max-width: 74px; }
     :host([mode="collapsed"]) [aria-current="page"] .indicator { animation: grow var(--md-sys-motion-spring-spatial-fast-duration) var(--md-sys-motion-spring-spatial-fast); }
     @keyframes grow { from { transform: scaleX(.5); } }
 
-    /* expanded: full-width 56dp indicator holding icon and label */
-    :host(:not([mode="collapsed"])) .item { display: block; padding: 0 20px; }
-    :host(:not([mode="collapsed"])) .indicator { justify-content: flex-start; gap: 12px; height: 56px; padding: 0 16px; }
+    /* expanded: full-width 48dp indicator holding icon and label */
+    :host(:not([mode="collapsed"])) .item { display: block; padding: 2px 16px; }
+    :host(:not([mode="collapsed"])) .indicator { justify-content: flex-start; gap: 12px; height: 48px; padding: 0 16px; border-radius: var(--lumina-rail-item-radius, 14px); --md-focus-ring-shape: var(--lumina-rail-item-radius, 14px); }
 
     /* modal: expanded rail over a scrim */
     :host([mode="modal"]) { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
@@ -2955,8 +3008,8 @@ var _r = new Set(gr().flatMap((e) => e.items.map((e) => e.id))), vr = {
     .scrim { position: absolute; inset: 0; background: var(--md-sys-color-scrim); opacity: 0;
       transition: opacity var(--md-sys-motion-spring-effects-default-duration) var(--md-sys-motion-spring-effects-default); }
     :host([open]) .scrim { opacity: .32; }
-    .modal { position: absolute; inset: 0 auto 0 0; width: min(320px, 85vw); background: var(--md-sys-color-surface-container);
-      border-radius: 0 var(--md-sys-shape-corner-large) var(--md-sys-shape-corner-large) 0; box-shadow: var(--md-sys-elevation-level1);
+    .modal { position: absolute; inset: 0 auto 0 0; width: min(320px, 85vw); background: var(--lumina-rail-bg, var(--md-sys-color-surface-container));
+      border-radius: 0 var(--md-sys-shape-corner-large) var(--md-sys-shape-corner-large) 0; box-shadow: var(--md-sys-elevation-level1); overflow: hidden;
       transform: translateX(-105%); transition: transform var(--md-sys-motion-spring-spatial-default-duration) var(--md-sys-motion-spring-spatial-default); }
     :host([open]) .modal { transform: none; }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
@@ -2967,7 +3020,7 @@ customElements.define("uxa-nav-rail", br);
 // src/legacy.ts
 var R = () => window.uxa;
 function xr(e = location) {
-	let [, t = "", n = ""] = e.pathname.match(/^\/([a-z-]*)\/?([\w-]*)/) || [], r = new URLSearchParams(e.search), i = r.get("persona");
+	let [, t = "", n = ""] = e.pathname.match(/^\/([a-z-]*)\/?([\w:-]*)/) || [], r = new URLSearchParams(e.search), i = r.get("persona");
 	return {
 		tab: t || "overview",
 		scope: t === "personas" && n || i || "all",
@@ -3022,7 +3075,7 @@ var Cr = [
 		let e = () => {
 			this.size = Cr.find(([, e]) => matchMedia(e).matches)?.[0] ?? "compact", this.size !== "compact" && (this.navOpen = !1);
 		};
-		Cr.forEach(([, t]) => matchMedia(t).addEventListener("change", e)), e(), window.addEventListener("uxa:data", (e) => {
+		Cr.forEach(([, t]) => matchMedia(t).addEventListener("change", e)), e(), document.documentElement.dataset.area = _r.has(this.view.tab) ? "setup" : "insights", window.addEventListener("uxa:data", (e) => {
 			this.data = e.detail;
 		}), window.addEventListener("uxa:render", (e) => this.onRender(e.detail)), window.addEventListener("popstate", () => {
 			let e = xr();
@@ -3034,7 +3087,7 @@ var Cr = [
 		t?.data() && (this.data = t.data(), this.onRender(t.state()));
 	}
 	onRender(e) {
-		this.view = e, _r.has(e.tab) ? this.lastSetup = e.tab : (this.lastInsight = e.tab, this.lastScope = e.scope, this.lastItem = e.item || "");
+		this.view = e, document.documentElement.dataset.area = _r.has(e.tab) ? "setup" : "insights", _r.has(e.tab) ? this.lastSetup = e.tab : (this.lastInsight = e.tab, this.lastScope = e.scope, this.lastItem = e.item || "");
 		let t = R(), n = Sr({
 			tab: e.tab,
 			item: e.item,
@@ -3042,8 +3095,8 @@ var Cr = [
 			scope: e.scope === "all" || !t ? e.scope : t.slug(e.scope)
 		});
 		n !== location.pathname + location.search && (this.firstRender || this.popping ? history.replaceState(null, "", n) : history.pushState(null, "", n)), this.firstRender = !1;
-		let r = [...hr(!!this.data?.available.organizations), ...gr()].flatMap((e) => e.items).find((t) => t.id === e.tab), i = e.tab === "conversions" ? "Key conversions" : r ? r.label : "UX Analytics";
-		document.title = `${i} · UX Analytics`;
+		let r = [...uxaAllDestinations(!!this.data?.available.organizations), ...gr().flatMap((e) => e.items)].find((t) => t.id === e.tab), i = e.tab === "conversions" ? "Key conversions" : r ? r.label : "Lumina";
+		document.title = `${i} · Lumina`;
 	}
 	firstSetup() {
 		let e = gr(this.accountRole).flatMap((e) => e.items.map((e) => e.id));
@@ -3073,7 +3126,7 @@ var Cr = [
         ${b(ICON("web"))}<span class="site-name">${r}</span>${b(ICON("arrow-drop-down"))}</button>
       <md-menu id="site-menu" anchor="site-anchor" positioning="popover" anchor-corner="end-start" menu-corner="start-start">
         <div class="menu-label" role="presentation">Sites</div>
-        ${n.map((e) => g`<md-menu-item ?selected=${e.current} ?disabled=${e.status !== "active"} @click=${() => this.switchSite(e)}>
+        ${n.map((e) => g`<md-menu-item aria-label=${e.name} ?selected=${e.current} ?disabled=${e.status !== "active"} @click=${() => this.switchSite(e)}>
           <div slot="headline">${e.name}</div><div slot="supporting-text">${e.status === "active" ? e.domain || e.id : "Setup not finished"}</div>
           ${e.current ? g`<span slot="end" class="check">${b(ICON("check"))}</span>` : v}</md-menu-item>`)}
         ${i ? g`<md-divider role="separator" tabindex="-1"></md-divider>
@@ -3170,31 +3223,33 @@ var Cr = [
 		return g`<span class="anchor">
       <md-icon-button id="theme-anchor" aria-label="Theme and contrast" aria-haspopup="menu" @click=${() => this.openMenu("theme-menu")}>${b(ICON(a))}</md-icon-button>
       <md-menu id="theme-menu" anchor="theme-anchor" positioning="popover" anchor-corner="end-end" menu-corner="start-end">
-        ${e.length > 1 ? g`<div class="menu-label" role="presentation">Color theme</div>
-        ${e.map((e) => g`<md-menu-item ?selected=${e.id === this.palette} @click=${() => {
+        ${e.length > 1 ? g`<div class="menu-label" role="presentation">Design theme</div>
+        ${e.map((e) => g`<md-menu-item aria-label=${e.label} ?selected=${e.id === this.palette} @click=${() => {
 			r.setPalette(e.id), this.palette = e.id;
 		}}>
           <span slot="start" class="swatch" style=${`--a:${e.colors[0]};--b:${e.colors[1] || e.colors[0]};--c:${e.colors[1] || e.colors[0]}`}></span>
-          <div slot="headline">${e.label}</div>${e.id === this.palette ? g`<span slot="end" class="check">${b(ICON("check"))}</span>` : v}</md-menu-item>`)}
+          <div slot="headline">${e.label}</div>
+          <div slot="supporting-text">${e.id === "wireframe" ? "Neutral grey for feature reviews" : "Brand colors around personas"}</div>
+          ${e.id === this.palette ? g`<span slot="end" class="check">${b(ICON("check"))}</span>` : v}</md-menu-item>`)}
         <md-divider role="separator" tabindex="-1"></md-divider>` : v}
         <div class="menu-label" role="presentation">Appearance</div>
-        ${t.map(([e, t]) => g`<md-menu-item ?selected=${e === this.themeMode} @click=${() => {
+        ${t.map(([e, t]) => g`<md-menu-item aria-label=${t} ?selected=${e === this.themeMode} @click=${() => {
 			r.setMode(e), this.themeMode = e;
 		}}>
           ${i(e === this.themeMode)}<div slot="headline">${t}</div></md-menu-item>`)}
         <md-divider role="separator" tabindex="-1"></md-divider>
-        ${n.map(([e, t]) => g`<md-menu-item ?selected=${e === this.contrast} @click=${() => {
+        ${n.map(([e, t]) => g`<md-menu-item aria-label=${t} ?selected=${e === this.contrast} @click=${() => {
 			r.setContrast(e), this.contrast = e;
 		}}>
           ${i(e === this.contrast)}<div slot="headline">${t}</div></md-menu-item>`)}
       </md-menu></span>`;
 	}
 	render() {
-		let e = this.railMode, t = this.data?.site.name, n = _r.has(this.view.tab);
+		let e = this.railMode, t = this.data?.site.name, n = _r.has(this.view.tab), i = !!this.data?.available.organizations, a = n ? void 0 : uxaPillarFor(this.view.tab, i), o = this.view.tab === "conversions" ? "overview" : this.view.tab;
 		return g`
-      <uxa-nav-rail class="nav" .sections=${n ? gr(this.accountRole) : hr(!!this.data?.available.organizations)}
-        .active=${this.view.tab === "conversions" ? "overview" : this.view.tab} .mode=${e}
-        .brand=${n ? "Setup" : "UX Analytics"} .back=${n ? "Back to insights" : ""}
+      <uxa-nav-rail class="nav" .sections=${n ? gr(this.accountRole) : hr(i)}
+        .active=${n ? this.view.tab : a?.id || o} .mode=${e}
+        .brand=${n ? "Setup" : "Lumina"} .back=${n ? "Back to insights" : ""}
         ?open=${this.navOpen} ?can-expand=${this.size === "large"}
         @navigate=${(e) => this.navigate(e.detail)} @back=${() => this.navigate(this.lastInsight, this.lastScope, this.lastItem)}
         @toggle=${this.toggleRail} @close=${() => {
@@ -3205,8 +3260,12 @@ var Cr = [
           ${e === "modal" ? g`<md-icon-button aria-label="Open navigation" @click=${() => {
 			this.navOpen = !0;
 		}}>${b(ICON("menu"))}</md-icon-button>` : v}
-          ${e === "modal" && n ? g`<div class="title">Setup</div>` : this.siteSwitcher(t || "UX Analytics")}
+          ${e === "modal" && n ? g`<div class="title">Setup</div>` : this.siteSwitcher(t || "Lumina")}
           <slot name="legend" class=${this.size === "large" && !n ? "" : "hide"}></slot>
+          ${n ? g`<span class="setup-pill">${b(ICON("settings", "sm"))}<span>Setup &amp; Admin</span></span>` : v}
+          ${this.palette === "wireframe" ? g`<button class="wf-pill" title="Wireframe mode is active — click to switch back to Lumina" @click=${() => {
+			r.setPalette("brand"), this.palette = "brand";
+		}}>Wireframe</button>` : v}
           ${gr(this.accountRole).length ? g`<md-icon-button toggle ?selected=${n} aria-label=${n ? "Close setup" : "Setup: data sources, measurement and access"}
             title=${n ? "Close setup" : "Setup"} @click=${() => n ? this.navigate(this.lastInsight, this.lastScope, this.lastItem) : this.navigate(this.firstSetup(), "all")}>
             ${b(ICON("settings"))}<span slot="selected">${b(ICON("close"))}</span></md-icon-button>` : v}
@@ -3219,20 +3278,29 @@ var Cr = [
 	static {
 		this.styles = [yr, d`
     :host { display: block; min-height: 100vh; }
-    .nav { position: fixed; inset: 0 auto 0 0; z-index: 7; width: 256px;
+    .nav { position: fixed; inset: 0 auto 0 0; z-index: 7; width: 248px;
       transition: width var(--md-sys-motion-spring-spatial-default-duration) var(--md-sys-motion-spring-spatial-default); }
-    .nav[mode="collapsed"] { width: 96px; }
+    .nav[mode="collapsed"] { width: 80px; }
     .nav[mode="modal"] { right: 0; width: auto; z-index: 40; }
-    .body { margin-left: 256px; transition: margin-left var(--md-sys-motion-spring-spatial-default-duration) var(--md-sys-motion-spring-spatial-default); }
-    .body[data-rail="collapsed"] { margin-left: 96px; }
+    .body { margin-left: 248px; transition: margin-left var(--md-sys-motion-spring-spatial-default-duration) var(--md-sys-motion-spring-spatial-default); }
+    .body[data-rail="collapsed"] { margin-left: 80px; }
     .body[data-rail="modal"] { margin-left: 0; }
 
-    /* small top app bar: 64dp, surface; takes surface-container-high once content scrolls under it */
+    /* small top app bar: 64dp utility bar */
     .bar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 8px; height: 64px; padding: 0 16px 0 24px;
       background: var(--page, var(--md-sys-color-surface)); color: var(--md-sys-color-on-surface);
+      border-bottom: 1px solid var(--lumina-bar-border, transparent);
       transition: background-color var(--md-sys-motion-spring-effects-default-duration) var(--md-sys-motion-spring-effects-default); }
     .body[data-rail="modal"] .bar { padding: 0 8px 0 4px; }
-    .bar.scrolled { background: var(--md-sys-color-surface-container-high); }
+    .bar.scrolled { background: var(--lumina-bar-scrolled, var(--md-sys-color-surface-container-high)); }
+    .wf-pill { height: 28px; padding: 0 10px; border-radius: 999px; border: 1px dashed var(--md-sys-color-outline);
+      background: var(--card); color: var(--md-sys-color-on-surface); font: 600 12px / 1 var(--md-ref-typeface-plain);
+      cursor: pointer; white-space: nowrap; }
+    .wf-pill:hover { background: var(--md-sys-color-surface-container-high); }
+    .setup-pill { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 6px;
+      background: var(--inset, var(--md-sys-color-surface-container-high)); border: 1px solid var(--lumina-border, var(--md-sys-color-outline-variant));
+      color: var(--ink-2, var(--md-sys-color-on-surface-variant)); font: 600 12px / 1 var(--md-ref-typeface-plain); white-space: nowrap; }
+    .setup-pill .ico { width: 14px; height: 14px; }
     .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
       font: var(--md-sys-typescale-title-large-weight) var(--md-sys-typescale-title-large-size) / var(--md-sys-typescale-title-large-line-height) var(--md-ref-typeface-brand); }
     .body:not([data-rail="modal"]) .title { font-size: var(--md-sys-typescale-title-medium-size); line-height: var(--md-sys-typescale-title-medium-line-height);
@@ -3252,7 +3320,9 @@ var Cr = [
 
     .av { display: inline-flex; line-height: 0; }
     .av .badge { display: none; }
-    md-menu { --md-menu-container-shape: var(--md-sys-shape-corner-large); min-width: 240px; }
+    md-menu { --md-menu-container-shape: 12px; --md-menu-container-color: var(--card, var(--md-sys-color-surface-container));
+      --md-menu-item-one-line-container-height: 40px; --md-menu-item-two-line-container-height: 54px;
+      --md-menu-item-top-space: 6px; --md-menu-item-bottom-space: 6px; min-width: 260px; max-height: 85vh; }
     md-menu-item .ico { width: 24px; height: 24px; }
     .check { width: 24px; display: inline-flex; }
     .menu-label { padding: 12px 16px 4px; color: var(--md-sys-color-on-surface-variant); font-size: var(--md-sys-typescale-label-medium-size);
@@ -3275,7 +3345,7 @@ var Cr = [
       border: 1px solid var(--md-sys-color-outline); border-radius: var(--md-sys-shape-corner-extra-small); padding: 12px; min-height: 48px; box-sizing: border-box; }
     md-dialog input:focus { outline: 2px solid var(--md-sys-color-primary); outline-offset: -1px; border-color: transparent; }
     md-dialog .error { color: var(--md-sys-color-error); margin: 0; }
-    @media print { .nav, .bar { display: none !important; } .body { margin-left: 0 !important; } }
+    @media print { .nav, .bar, .subtabs { display: none !important; } .body { margin-left: 0 !important; } }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   `];
 	}
@@ -3425,23 +3495,25 @@ function Mr(e, t, n) {
 }
 // src/components/persona-filter.ts
 var Nr = d`
-    :host { display: inline-flex; }
+    :host { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .anchor { position: relative; display: inline-flex; align-items: center; }
-    /* M3 filter chip: 32dp high (48dp touch target from the row's padding), small corners, outlined */
-    .chip { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px; margin: 0;
-      border: 1px solid var(--md-sys-color-outline); border-radius: var(--md-sys-shape-corner-small); background: transparent;
-      color: var(--md-sys-color-on-surface-variant); cursor: pointer; outline: none; --md-focus-ring-shape: var(--md-sys-shape-corner-small);
-      font: var(--md-sys-typescale-label-large-weight) var(--md-sys-typescale-label-large-size) / var(--md-sys-typescale-label-large-line-height) var(--md-ref-typeface-plain);
-      letter-spacing: var(--md-sys-typescale-label-large-tracking); }
+    /* Instrument control chip: 32px high, crisp 8px radius so utility controls stay distinct from colored persona pills */
+    .chip { position: relative; display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px; margin: 0;
+      border: 1px solid var(--lumina-border, var(--md-sys-color-outline)); border-radius: 8px; background: var(--card, transparent);
+      color: var(--ink, var(--md-sys-color-on-surface)); cursor: pointer; outline: none; --md-focus-ring-shape: 8px;
+      font: 500 13px / 1 var(--md-ref-typeface-plain); letter-spacing: 0.005em; }
     .chip::after { content: ""; position: absolute; inset: -8px 0; }   /* 48dp touch target */
-    .chip .ico { width: 18px; height: 18px; }
-    .chip.selected { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); border-color: transparent;
-      padding: 0 12px 0 4px; border-radius: var(--md-sys-shape-corner-small) 0 0 var(--md-sys-shape-corner-small); }
+    .chip .ico { width: 17px; height: 17px; color: var(--ink-2, var(--md-sys-color-on-surface-variant)); }
+    .chip.selected { background: color-mix(in srgb, var(--gc, var(--md-sys-color-secondary-container)) 18%, var(--card, #fff));
+      color: var(--md-sys-color-on-surface); border-color: var(--gc, var(--md-sys-color-primary));
+      padding: 0 10px 0 8px; border-radius: 8px 0 0 8px; }
     .label { max-width: 40ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     @media (max-width: 599px) { .title { display: none; } }
-    .clear { position: relative; display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; cursor: pointer; outline: none;
-      background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); margin-left: 1px;
-      border-radius: 0 var(--md-sys-shape-corner-small) var(--md-sys-shape-corner-small) 0; --md-focus-ring-shape: var(--md-sys-shape-corner-small); }
+    .clear { position: relative; display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--gc, var(--md-sys-color-primary));
+      border-left: 0; cursor: pointer; outline: none;
+      background: color-mix(in srgb, var(--gc, var(--md-sys-color-secondary-container)) 18%, var(--card, #fff));
+      color: var(--md-sys-color-on-surface); margin-left: 0;
+      border-radius: 0 8px 8px 0; --md-focus-ring-shape: 8px; }
     .clear::after { content: ""; position: absolute; inset: -8px -4px; }
     .clear .ico { width: 18px; height: 18px; }
     .av { display: inline-flex; line-height: 0; }
@@ -3454,6 +3526,17 @@ var Nr = d`
     .gav { width: 20px; height: 20px; flex: none; display: grid; place-items: center; color: #fff; background: var(--gc);
       -webkit-mask: var(--gs) center / contain no-repeat; mask: var(--gs) center / contain no-repeat; }
     .gav .ico { width: 12px; height: 12px; }
+    .scope-strip { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .gpill { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--gc) 45%, var(--md-sys-color-outline-variant));
+      background: var(--card, transparent); color: var(--md-sys-color-on-surface); cursor: pointer;
+      font: 600 12px / 1 var(--md-ref-typeface-plain); transition: background-color 150ms ease, border-color 150ms ease; }
+    .gpill:hover { background: color-mix(in srgb, var(--gc) 12%, var(--card, transparent)); }
+    .gpill[aria-pressed="true"] { background: color-mix(in srgb, var(--gc) 22%, var(--card, transparent));
+      border-color: var(--gc); font-weight: 700; }
+    .gpill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gc); flex: none; }
+    .gpill .pct { opacity: .72; font-variant-numeric: tabular-nums; font-weight: 500; }
+    .sub-sep { width: 1px; height: 18px; background: var(--md-sys-color-outline-variant); margin: 0 2px; }
 `, Pr = class extends y {
 	constructor(...e) {
 		super(...e), this.data = null, this.scope = "all", this.tab = "overview";
@@ -3471,38 +3554,52 @@ var Nr = d`
 	render() {
 		let e = R(), t = this.data;
 		if (!e || !t) return v;
-		let n = t.personas.find((e) => e.id === this.scope), r = (t) => g`<md-menu-item ?selected=${t.id === this.scope} @click=${() => this.pick(t.id)}>
+		let i = t.groups || [], sh = { 1: "cookie-9", 2: "clover-4", 3: "triangle", 4: "pentagon" },
+			isG = String(this.scope || "").startsWith("group:"),
+			gSel = isG ? i.find((x) => `group:${x.id}` === this.scope) : null,
+			n = isG ? null : t.personas.find((e) => e.id === this.scope),
+			actG = gSel || (n ? i.find((x) => x.id === n.group?.id || x.personas?.includes(n.id)) : null),
+			col = gSel ? gSel.color : n ? n.group?.color : null,
+			r = (t) => g`<md-menu-item ?selected=${t.id === this.scope} @click=${() => this.pick(t.id)}>
         <span slot="start" class="av">${b(e.avatar(t, 32))}</span>
         <div slot="headline">${t.alias}</div><div slot="supporting-text">${t.title}, ${Math.round(100 * t.share)}%</div>
-      </md-menu-item>`, i = t.groups || [];
+      </md-menu-item>`;
 		return g`<span class="anchor">
-      <button id="anchor" class="chip ${n ? "selected" : ""}" style=${n ? `--gc: var(--g${n.group.color})` : ""} aria-haspopup="menu"
-          aria-label=${n ? `Persona: ${n.alias}, ${n.title}. Change` : "Persona: all visitors. Choose a persona"}
+      <button id="anchor" class="chip ${n || gSel ? "selected" : ""}" style=${col ? `--gc: var(--g${col})` : ""} aria-haspopup="menu"
+          aria-label=${n ? `Persona: ${n.alias}, ${n.title}. Change` : gSel ? `Persona group: ${gSel.label}. Change` : "Persona: all visitors. Choose a persona"}
           @click=${() => {
 			let e = this.renderRoot.querySelector("md-menu");
 			e && (e.open = !e.open);
 		}}>
         <md-focus-ring></md-focus-ring><md-ripple></md-ripple>
-        ${n ? g`<span class="av">${b(e.avatar(n, 24))}</span>` : b(ICON("users"))}
-        <span class="label">${n ? g`${n.alias}<span class="title">, ${n.title}</span>` : "Persona"}</span>
-        ${n ? v : b(ICON("arrow-drop-down"))}
+        ${n ? g`<span class="av">${b(e.avatar(n, 24))}</span>` : gSel ? g`<span class="gav" style="--gc:var(--g${gSel.color});--gs:var(--md-shape-${sh[gSel.color] || "circle"})">${b(ICON(gSel.icon))}</span>` : b(ICON("users"))}
+        <span class="label">${n ? g`${n.alias}<span class="title">, ${n.title}</span>` : gSel ? g`${gSel.label}<span class="title"> (group)</span>` : "Persona"}</span>
+        ${n || gSel ? v : b(ICON("arrow-drop-down"))}
       </button>
-      ${n ? g`<button class="clear" aria-label="Show all visitors" @click=${() => this.pick("all")}>
+      ${n || gSel ? g`<button class="clear" style=${col ? `--gc: var(--g${col})` : ""} aria-label="Show all visitors" @click=${() => this.pick("all")}>
         <md-focus-ring></md-focus-ring><md-ripple></md-ripple>${b(ICON("close"))}</button>` : v}
       <md-menu anchor="anchor" positioning="popover" anchor-corner="end-start" menu-corner="start-start">
         <md-menu-item ?selected=${this.scope === "all"} @click=${() => this.pick("all")}>
           <span slot="start" class="av">${b(ICON("users"))}</span><div slot="headline">All visitors</div>
           <div slot="supporting-text">The whole audience</div></md-menu-item>
         ${i.length ? i.map((e) => g`<md-divider role="separator" tabindex="-1"></md-divider>
-            <div class="group" role="presentation" style="--gc:var(--g${e.color});--gs:var(--md-shape-${{
-			1: "cookie-9",
-			2: "clover-4",
-			3: "triangle",
-			4: "pentagon"
-		}[e.color] || "circle"})"><span class="gav">${b(ICON(e.icon))}</span>${e.label}
-              <span class="share">· ${Math.round(100 * e.share)}% of engaged visitors</span></div>
+            <md-menu-item ?selected=${this.scope === `group:${e.id}`} @click=${() => this.pick(`group:${e.id}`)}>
+              <span slot="start" class="gav" style="--gc:var(--g${e.color});--gs:var(--md-shape-${sh[e.color] || "circle"})">${b(ICON(e.icon))}</span>
+              <div slot="headline">${e.label} (group)</div>
+              <div slot="supporting-text">${Math.round(100 * e.share)}% of engaged visitors · ${e.personas.length} persona${e.personas.length === 1 ? "" : "s"}</div>
+            </md-menu-item>
             ${e.personas.map((e) => t.personas.find((t) => t.id === e)).filter(Boolean).map(r)}`) : t.personas.map(r)}
-      </md-menu></span>`;
+      </md-menu></span>
+      ${i.length ? g`<span class="scope-strip" role="group" aria-label="Persona group quick filter">
+        ${i.map((x) => {
+			let on = actG?.id === x.id;
+			return g`<button type="button" class="gpill" style="--gc:var(--g${x.color})" aria-pressed=${on ? "true" : "false"} @click=${() => this.pick(this.scope === `group:${x.id}` ? "all" : `group:${x.id}`)}>
+            <span class="dot" aria-hidden="true"></span><span>${x.label}</span><span class="pct">${Math.round(100 * x.share)}%</span></button>`;
+		})}
+        ${actG && actG.personas.length > 1 ? g`<span class="sub-sep" aria-hidden="true"></span>
+          ${actG.personas.map((id) => t.personas.find((x) => x.id === id)).filter(Boolean).map((x) => g`<button type="button" class="gpill" style="--gc:var(--g${actG.color})" aria-pressed=${this.scope === x.id ? "true" : "false"} @click=${() => this.pick(this.scope === x.id ? `group:${actG.id}` : x.id)}>
+            <span>${x.alias}</span><span class="pct">${Math.round(100 * x.share)}%</span></button>`)}` : v}
+      </span>` : v}`;
 	}
 	static {
 		this.styles = [yr, Nr];
@@ -3645,8 +3742,12 @@ var z = () => R().h, B = (e) => e ? b(e) : v, V = (e, t = "", n = !1) => b(ICON(
 	}
 };
 function U(e, t, n, r) {
+	let i = R(), a = i?.state?.(), o = a?.tab || "", s = !!i?.data?.()?.available?.organizations, c = a?.item ? void 0 : uxaPillarFor(o, s), l = !!(c && c.items.length > 1 && c.items.some((e) => e.id === o)), u = l && c ? g`<nav class="m3-head-switcher" aria-label=${`${c.label} views`}>${c.items.map((t) => t.id === o ? g`<h1 class="m3-headline m3-head-active">${e}</h1>` : g`<a href=${t.id === "overview" ? "/" : `/${t.id}`} class="m3-head-sibling"
+            @click=${(e) => {
+		e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0 || (e.preventDefault(), i?.navigate(t.id, i.state().scope, ""), window.scrollTo(0, 0));
+	}}>${t.label}</a>`)}</nav>` : g`<h1 class="m3-headline">${e}</h1>`;
 	return g`<header class="m3-page-head">
-    <div class="m3-page-title"><h1 class="m3-headline">${e}</h1>${n ? g`<div class="m3-page-trailing">${n}</div>` : v}</div>
+    <div class="m3-page-title">${u}${n ? g`<div class="m3-page-trailing">${n}</div>` : v}</div>
     ${r ?? v}
     ${t ? g`<p class="m3-supporting">${t}</p>` : v}
   </header>`;
@@ -3654,8 +3755,10 @@ function U(e, t, n, r) {
 function W(e, t, n) {
 	return g`<div class="m3-filter-row" role="group" aria-label="Filters">
     <uxa-persona-filter .data=${e.data} .scope=${e.scope} tab=${t}></uxa-persona-filter>
-    <uxa-period-filter .data=${e.data} period=${R()?.state().period || ""} tab=${t}></uxa-period-filter>
-    ${n ? g`<span class="m3-filter-divider" aria-hidden="true"></span>${n}` : v}
+    <div class="m3-filter-controls">
+      <uxa-period-filter .data=${e.data} period=${R()?.state().period || ""} tab=${t}></uxa-period-filter>
+      ${n ?? v}
+    </div>
   </div>`;
 }
 function Rr(e, t) {
@@ -3757,12 +3860,14 @@ var Ur = class extends H {
 		let t = z(), n = window.uxa;
 		return g`<section class="m3-card m3-pane">
       ${G("users", "Persona groups")}
-      <p class="m3-supporting">Choose a persona to focus every section on it.</p>
+      <p class="m3-supporting">Choose a persona group or an individual persona to focus every section.</p>
+      ${e.groups?.length ? g`<div class="m3-share-ribbon" aria-hidden="true">${e.groups.map((r) => g`<span style="width:${Math.max(2, Math.round(100 * r.share))}%;background:${t.gc(r)}" title="${r.label}: ${t.pct(r.share)}"></span>`)}</div>` : v}
       <div class="m3-pgroups">
       ${e.groups.map((r) => g`<section class="m3-pgroup" aria-labelledby=${`og-${r.id}`}>
         <h3 class="m3-pgroup-head" id=${`og-${r.id}`} style="--gc:${t.gc(r)};--gshape:var(--md-shape-${t.gshape(r)})">
-          <span class="m3-swatch sm">${V(r.icon)}</span><span class="m3-pgroup-name">${r.label}</span>
-          <span class="m3-pgroup-share">${t.pct(r.share)} of engaged visitors</span></h3>
+          <button type="button" class="m3-pgroup-btn" data-scope=${`group:${r.id}`}>
+            <span class="m3-swatch sm">${V(r.icon)}</span><span class="m3-pgroup-name">${r.label}</span>
+            <span class="m3-pgroup-share">${t.pct(r.share)} of engaged visitors</span></button></h3>
         <ul class="m3-list dense m3-pgroup-list">${r.personas.map((r) => {
 			let i = e.personas.find((e) => e.id === r);
 			return g`<li><button class="m3-list-item interactive" data-scope=${i.id} style="--gc:${t.gc(i.group)}">
@@ -3771,6 +3876,18 @@ var Ur = class extends H {
             <span class="m3-trailing">${t.pct(i.share)}</span></button></li>`;
 		})}</ul></section>`)}
       </div>
+    </section>`;
+	}
+	groupBanner(e, r) {
+		let t = z(), m = r.personas.map((id) => e.personas.find((x) => x.id === id)).filter(Boolean);
+		return g`<section class="m3-card m3-hero" style="--gc:${t.gc(r)};--gshape:var(--md-shape-${t.gshape(r)})">
+      <span class="m3-swatch lg">${V(r.icon)}</span>
+      <div class="m3-hero-text"><h2 class="m3-title-large">${r.label}</h2>
+        <p class="m3-supporting">${t.num(r.visitors)} visitors, ${t.pct(r.share)} of engaged visitors · ${m.length} persona${m.length === 1 ? "" : "s"}</p>
+        <div class="m3-group-members">${m.map((p) => g`<button type="button" class="m3-member-pill" data-scope=${p.id} style="--gc:${t.gc(r)}">${p.alias} <span>${t.pct(p.share)}</span></button>`)}</div>
+        <div class="m3-actions"><md-filled-button @click=${() => this.go("journeys")}>Journey map</md-filled-button>
+          <md-text-button @click=${() => this.go("personas")}>Open group in Personas</md-text-button>
+          <md-text-button @click=${() => this.go("overview", "all")}>Show all visitors</md-text-button></div></div>
     </section>`;
 	}
 	personaBanner(e) {
@@ -3787,17 +3904,17 @@ var Ur = class extends H {
 	render() {
 		let e = this.data;
 		if (!e) return v;
-		let t = e._persona;
+		let t = e._persona, n = e._group;
 		return g`
       ${U("Overview", zr(e), Br(this, "overview", "Print the report or save it as PDF"), W(this, "overview"))}
-      ${t ? this.personaBanner(t) : v}
+      ${t ? this.personaBanner(t) : n ? this.groupBanner(e, n) : v}
       ${e.has_demo === !1 && !e.metrics?.visitors && !e.personas?.length ? g`<section class="m3-card m3-banner">${V("database")}
         <p><strong>No visits for this site yet.</strong> ${R()?.can("admin") ? "Upload an export from Google Analytics or Mouseflow, or set up a live source. Every page fills in once there is data." : "An admin needs to connect a data source first. Every page fills in once there is data."}</p>
         ${R()?.can("admin") ? g`<md-text-button @click=${() => this.go("connectors", "all")}>Open connectors</md-text-button>` : v}</section>` : v}
       ${Vr(e, (e) => this.go(e))}
-      <div class="m3-feed ${t ? "single" : ""}">
+      <div class="m3-feed ${t || n ? "single" : ""}">
         <div class="m3-feed-main">${Hr(e.insights)}</div>
-        ${t ? v : g`<aside class="m3-feed-side" aria-label="Persona groups">${this.groupsPane(e)}</aside>`}
+        ${t || n ? v : g`<aside class="m3-feed-side" aria-label="Persona groups">${this.groupsPane(e)}</aside>`}
       </div>
       <h2 class="m3-section-title">Who they are</h2>
       ${B(z().whoCards(e, t))}`;
@@ -4081,34 +4198,89 @@ var ci = .3, li = .45, ui = .6, di = (e) => `${Math.round(100 * e)}%`, fi = (e) 
 	"Evidence"
 ], gi = class extends H {
 	constructor(...e) {
-		super(...e), this.tab = 0;
+		super(...e), this.tab = 0, this.sortBy = "share";
 	}
 	static {
 		this.properties = {
 			...H.properties,
-			tab: { state: !0 }
+			tab: { state: !0 },
+			sortBy: { state: !0 }
 		};
+	}
+	sortedGroups(e) {
+		let gs = [...e.groups || []];
+		return this.sortBy === "conv" ? gs.sort((a, b) => (b.metrics?.conversion_rate || 0) - (a.metrics?.conversion_rate || 0))
+			: this.sortBy === "friction" ? gs.sort((a, b) => (b.metrics?.friction_per_session || 0) - (a.metrics?.friction_per_session || 0))
+			: gs.sort((a, b) => (b.share || 0) - (a.share || 0));
 	}
 	list(e) {
 		let t = z(), n = window.uxa;
 		return g`<nav class="m3-card m3-list-pane" aria-label="Personas">
-      ${e.groups.map((r) => g`<section class="m3-pgroup" aria-labelledby=${`pg-${r.id}`}>
+      ${this.sortedGroups(e).map((r) => {
+			let gk = `group:${r.id}`, gon = this.scope === gk;
+			return g`<section class="m3-pgroup" aria-labelledby=${`pg-${r.id}`}>
         <h2 class="m3-pgroup-head" id=${`pg-${r.id}`} style="--gc:${t.gc(r)};--gshape:var(--md-shape-${t.gshape(r)})">
-          <span class="m3-swatch sm">${V(r.icon)}</span><span class="m3-pgroup-name">${r.label}</span>
-          <span class="m3-pgroup-share">${t.pct(r.share)} of engaged visitors</span></h2>
+          <button type="button" class="m3-pgroup-btn ${gon ? "selected" : ""}" aria-current=${gon ? "true" : "false"} @click=${(ev) => {
+				this.tab = 0, this.go("personas", gon ? "all" : gk, gon ? null : ev.currentTarget);
+			}}><span class="m3-swatch sm">${V(r.icon)}</span><span class="m3-pgroup-name">${r.label}</span>
+          <span class="m3-pgroup-share">${t.pct(r.share)} of engaged visitors</span></button></h2>
         <ul class="m3-list m3-pgroup-list">${r.personas.map((r) => {
-			let i = e.personas.find((e) => e.id === r), a = r === this.scope;
-			return g`<li><button class="m3-list-item interactive ${a ? "selected" : ""}" aria-current=${a ? "true" : "false"}
+				let i = e.personas.find((e) => e.id === r), a = r === this.scope;
+				return g`<li><button class="m3-list-item interactive ${a ? "selected" : ""}" aria-current=${a ? "true" : "false"}
               style="--gc:${t.gc(i.group)}" @click=${(e) => {
-				this.tab = 0, this.go("personas", a ? "all" : i.id, a ? null : e.currentTarget);
-			}}>
+					this.tab = 0, this.go("personas", a ? "all" : i.id, a ? null : e.currentTarget);
+				}}>
             <span class="m3-lead">${B(n.avatar(i, 40))}</span>
             <span class="m3-list-text"><span class="m3-list-headline">${i.alias}
               ${i.continuity && i.continuity.emerging ? g`<span class="m3-badge-new">New</span>` : v}</span>
               <span class="m3-list-supporting">${i.title}</span></span>
             <span class="m3-trailing">${t.pct(i.share)}</span></button></li>`;
-		})}</ul></section>`)}
+			})}</ul></section>`;
+		})}
     </nav>`;
+	}
+	groupDetail(e, t) {
+		let n = z(), r = window.uxa, i = n.gc(t), m = t.personas.map((id) => e.personas.find((x) => x.id === id)).filter(Boolean);
+		return g`<article class="m3-detail" aria-label=${`Persona group ${t.label}`} style="--gc:${i};--gshape:var(--md-shape-${n.gshape(t)})">
+      <div class="m3-detail-top">
+        <md-icon-button class="m3-back" aria-label="All personas" @click=${() => this.go("personas", "all")}>${V("arrow-back")}</md-icon-button>
+      </div>
+      <section class="m3-card m3-hero">
+        <span class="m3-swatch lg">${V(t.icon)}</span>
+        <div class="m3-hero-text">
+          <h2 class="m3-headline-small">${t.label}</h2>
+          <p class="m3-supporting">${n.num(t.visitors)} visitors, ${n.pct(t.share)} of engaged visitors · ${m.length} persona${m.length === 1 ? "" : "s"}</p>
+          <p class="m3-body-large">Aggregated behaviour for all personas in ${t.label}. Choose any persona below to inspect their individual journeys, jobs and pains.</p>
+          <div class="m3-actions">
+            <md-filled-button @click=${() => this.go("journeys")}>Group journey map</md-filled-button>
+            <md-text-button @click=${() => this.go("jobs")}>Jobs to be done</md-text-button>
+            <md-text-button @click=${() => this.go("pains")}>Pains and needs</md-text-button>
+            <md-text-button @click=${() => this.go("personas", "all")}>Show all visitors</md-text-button></div>
+        </div>
+      </section>
+      ${t.metrics ? K([
+			{ icon: "target", label: "Converts", value: n.pct(t.metrics.conversion_rate) },
+			{ icon: "circle-check", label: "Task success", value: n.pct(t.metrics.task_success_rate) },
+			{ icon: "triangle-alert", label: "Friction per visit", value: (t.metrics.friction_per_session ?? 0).toFixed(2) },
+			{ icon: "layers", label: "Pages per visit", value: (t.metrics.pages_per_session ?? 0).toFixed(1) }
+		], "compact") : v}
+      <section class="m3-card">${G("users", `Personas in ${t.label}`)}
+        <ul class="m3-list divided">${m.map((p) => g`<li class="m3-list-item">
+          <span class="m3-lead">${B(r.avatar(p, 44))}</span>
+          <div class="m3-list-text">
+            <div class="m3-list-headline">${p.alias}, ${p.title}</div>
+            <div class="m3-list-supporting">${n.num(p.visitors)} visitors (${n.pct(p.share)}) · Converts ${n.pct(p.metrics.conversion_rate)} · Task success ${n.pct(p.metrics.task_success_rate)}</div>
+            <div class="m3-actions" style="margin-top:8px">
+              <md-text-button @click=${() => this.go("personas", p.id)}>Open profile</md-text-button>
+              <md-text-button @click=${() => this.go("journeys", p.id)}>Journey</md-text-button>
+              <md-text-button @click=${() => this.go("jobs", p.id)}>Jobs</md-text-button>
+              <md-text-button @click=${() => this.go("pains", p.id)}>Pains</md-text-button>
+            </div>
+          </div>
+          <span class="m3-trailing">${n.pct(p.share)}</span>
+        </li>`)}</ul>
+      </section>
+    </article>`;
 	}
 	empty(e) {
 		let t = z();
@@ -4135,21 +4307,44 @@ var ci = .3, li = .45, ui = .6, di = (e) => `${Math.round(100 * e)}%`, fi = (e) 
         <a href="/connectors" data-tab-link="connectors" data-anchor="sedcards">Connectors</a>.</p>
     </div>`;
 	}
-	detail(e, t) {
+	overviewNotes(e) {
+		let t = z();
+		return g`<div class="m3-detail-notes">
+      ${e.unsupported_hypotheses.length ? g`<section class="m3-card outlined">${G("circle-x", "Hypotheses without their own behaviour group")}
+        <p class="m3-supporting">These audiences did not form a separate behaviour group in this period—either because they are too small, land on a single page, or overlap with a larger persona.</p>
+        <ul class="m3-list">${e.unsupported_hypotheses.map((e) => {
+			let n = e.overlaps_with ? `, overlapping with ${e.overlaps_with}.` : ", but they did not form a separate group.", r = e.observed_visitors ? `${t.num(e.observed_visitors)} visitors (${t.pct(e.observed_share)}) showed this role's behaviour${n}` : e.topic_visitors ? `${t.num(e.topic_visitors)} visitors read related pages${n}` : e.overlaps_with ? `Its expected behaviour overlaps with ${e.overlaps_with}, who explains that group better.` : "Too few visitors matched this behaviour in this period.";
+			return g`<li class="m3-list-item"><span class="m3-lead tone-neutral">${V("user")}</span>
+          <div class="m3-list-text"><div class="m3-list-headline">${e.alias}, ${e.title} ${B(t.ev({
+				basis: "assumption",
+				confidence: "low",
+				why: e.rationale,
+				validate: e.validate
+			}))}</div>
+          <div class="m3-list-supporting">${e.summary || ""} ${r}</div></div></li>`;
+		})}</ul></section>` : v}
+      ${B(t.continuityCard(e))}
+      <p class="m3-supporting">${V("id-card", "sm")} Upload your team's own persona sedcards in
+        <a href="/connectors" data-tab-link="connectors" data-anchor="sedcards">Connectors</a>.</p>
+    </div>`;
+	}
+	detail(e, t, isScoped = !0) {
 		let n = z(), r = window.uxa, i = n.gc(t.group), a = t.trend && t.trend.change, o = t.identity_source === "team" ? ", named from your sedcard" : t.identity_source === "unexplained" ? ", not explained by any hypothesis" : "";
 		return g`<article class="m3-detail" aria-label=${`Persona ${t.alias}`} style="--gc:${i};--gshape:var(--md-shape-${n.gshape(t.group)})">
       <div class="m3-detail-top">
         <md-icon-button class="m3-back" aria-label="All personas" @click=${() => this.go("personas", "all")}>${V("arrow-back")}</md-icon-button>
       </div>
       <section class="m3-card m3-hero">
-        ${B(r.avatar(t, 88))}
+        ${B(r.avatar(t, 84))}
         <div class="m3-hero-text">
           <h2 class="m3-headline-small">${t.alias}, ${t.title} ${B(n.ev(t.claims.identity))}</h2>
           <p class="m3-supporting">${V(t.group.icon, "sm")} ${t.group.label}, ${n.num(t.visitors)} visitors, ${n.pct(t.share)} of engaged visitors${o}</p>
           <p class="m3-body-large">${t.summary}</p>
           <div class="m3-actions">
-            <md-filled-button @click=${() => this.go("journeys")}>Journey map</md-filled-button>
-            <md-text-button @click=${() => this.go("personas", "all")}>Show all visitors</md-text-button></div>
+            <md-filled-button @click=${() => this.go("journeys", t.id)}>Journey map</md-filled-button>
+            <button type="button" class="m3-btn-sec" @click=${() => this.go("jobs", t.id)}>Jobs</button>
+            <button type="button" class="m3-btn-sec" @click=${() => this.go("pains", t.id)}>Pains</button>
+            ${isScoped ? g`<md-text-button @click=${() => this.go("personas", "all")}>Show all visitors</md-text-button>` : v}</div>
         </div>
       </section>
       ${K([
@@ -4165,17 +4360,17 @@ var ci = .3, li = .45, ui = .6, di = (e) => `${Math.round(100 * e)}%`, fi = (e) 
 			},
 			{
 				icon: "triangle-alert",
-				label: "Friction per visit",
+				label: "Friction / visit",
 				value: t.metrics.friction_per_session
 			},
 			{
 				icon: "gauge",
-				label: "Intent, 0 to 100",
+				label: "Intent (0–100)",
 				value: t.metrics.avg_intent
 			},
 			{
 				icon: "trending-up",
-				label: "Change, 30 days",
+				label: "30-day change",
 				value: a == null ? "–" : `${a > 0 ? "+" : ""}${Math.round(100 * a)}%`
 			}
 		], "compact")}
@@ -4244,12 +4439,17 @@ var ci = .3, li = .45, ui = .6, di = (e) => `${Math.round(100 * e)}%`, fi = (e) 
 		let e = this.data;
 		if (!e) return v;
 		if (!e.personas.length) return g`${U("Personas", zr(e, !1), void 0, Rr(this, "personas"))}<p class="m3-supporting">Not enough active personas in this period.</p>`;
-		let t = e._persona;
+		let t = e._persona, gr = e._group, pv = !t && !gr ? e.personas[0] : null, sb = g`<div class="m3-filter-row" role="group" aria-label="Filters">
+      <uxa-period-filter .data=${e} period=${R()?.state().period || ""} tab="personas"></uxa-period-filter>
+      <span class="m3-sort-group" role="group" aria-label="Sort persona groups">
+        ${[["share", "By share"], ["conv", "By conversion"], ["friction", "By friction"]].map(([k, l]) => g`<button type="button" class="m3-sort-pill" aria-pressed=${this.sortBy === k ? "true" : "false"} @click=${() => { this.sortBy = k; }}>${l}</button>`)}
+      </span>
+    </div>`;
 		return g`
-      ${U("Personas", `${zr(e, !1)}. ${e.personas.length} personas in ${e.groups.length} groups, from behaviour tested against our hypotheses.` + (e.inactive_personas?.length ? ` Not active in this period: ${e.inactive_personas.map((e) => e.alias).join(", ")}.` : ""), Br(this, "personas", t ? `Print ${t.alias}'s brief or save it as PDF` : "Print or save as PDF"), Rr(this, "personas"))}
-      <div class="m3-list-detail ${t ? "has-detail" : ""}">
+      ${U("Personas", `${zr(e, !1)}. ${e.personas.length} personas in ${e.groups.length} groups, from behaviour tested against our hypotheses.` + (e.inactive_personas?.length ? ` Not active in this period: ${e.inactive_personas.map((e) => e.alias).join(", ")}.` : ""), Br(this, "personas", t ? `Print ${t.alias}'s brief or save it as PDF` : "Print or save as PDF"), sb)}
+      <div class="m3-list-detail ${t || gr ? "has-detail" : ""}">
         ${this.list(e)}
-        <div class="m3-detail-pane">${t ? this.detail(e, t) : this.empty(e)}</div>
+        <div class="m3-detail-pane">${t ? this.detail(e, t, !0) : gr ? this.groupDetail(e, gr) : pv ? g`${this.detail(e, pv, !1)}${this.overviewNotes(e)}` : this.empty(e)}</div>
       </div>`;
 	}
 };
@@ -4297,7 +4497,16 @@ function Ei(e, t) {
 		ref: i,
 		values: Object.fromEntries((n && n.stages || []).map((e) => [e.stage, e]))
 	}), a = t !== "all" && e._persona;
-	return a ? [i("all", "All visitors", n.journey_map, "var(--md-sys-color-outline)", !0), i(a.id, a.alias, e.journey_map, r.gc(a.group))] : yi ? n.personas.map((e, t) => i(e.id, e.alias, e.journey_map, `var(--emo-${t % 10 + 1})`)) : [i("all", "All visitors", e.journey_map, "var(--series-1)")];
+	if (a) return [i("all", "All visitors", n.journey_map, "var(--md-sys-color-outline)", !0), i(a.id, a.alias, e.journey_map, r.gc(a.group))];
+	let gr = t !== "all" && e._group;
+	if (gr) {
+		if (yi && gr.personas?.length > 1) {
+			let m = gr.personas.map((id) => n.personas.find((x) => x.id === id)).filter(Boolean);
+			return [i("all", "All visitors", n.journey_map, "var(--md-sys-color-outline)", !0), ...m.map((x, idx) => i(x.id, x.alias, x.journey_map, `var(--emo-${idx % 10 + 1})`))];
+		}
+		return [i("all", "All visitors", n.journey_map, "var(--md-sys-color-outline)", !0), i(`group:${gr.id}`, gr.label, e.journey_map, r.gc(gr))];
+	}
+	return yi ? n.personas.map((e, t) => i(e.id, e.alias, e.journey_map, r.gc(e.group) || `var(--emo-${t % 10 + 1})`)) : [i("all", "All visitors", e.journey_map, "var(--series-1)")];
 }
 function Di(e) {
 	let t = [], n = [];
@@ -4313,20 +4522,15 @@ function Di(e) {
 	}).join(" ");
 }
 function Oi(e, t, n, r) {
-	let i = Ei(e, t), a = n.length, o = 100 * a, s = (e) => (2 - Math.max(-2, Math.min(2, e))) / 4 * 100, c = (e) => n.map((t, n) => {
+	let i = Ei(e, t), a = n.length, o = 100 * a, Hh = 124, pad = 14, mid = 62, s = (e) => pad + (2 - Math.max(-2, Math.min(2, e))) / 4 * (Hh - 2 * pad), c = (e) => n.map((t, n) => {
 		let r = e.values[t.stage];
 		return r && r.emotion != null ? [100 * n + 50, s(r.emotion)] : null;
-	}), l = c(i[i.length - 1]).filter(Boolean), u = l.length > 1 ? `${Di(l)} L${l[l.length - 1][0]},50 L${l[0][0]},50 Z` : "", d = z();
+	}), l = c(i[i.length - 1]).filter(Boolean), u = l.length > 1 ? `${Di(l)} L${l[l.length - 1][0]},${mid} L${l[0][0]},${mid} Z` : "", d = z();
 	return g`<div class="jm-emo"><div class="jm-emo-area">
-    <svg class="jm-emo-plot" viewBox="0 0 ${o} ${100}" preserveAspectRatio="none" aria-hidden="true">
-      <defs><clipPath id="jm-up"><rect x="0" y="0" width=${o} height="50"/></clipPath><clipPath id="jm-down"><rect x="0" y="50" width=${o} height="50"/></clipPath></defs>
-      ${[
-		0,
-		25,
-		75,
-		100
-	].map((e) => Fe`<line class="grid" x1="0" x2=${o} y1=${e} y2=${e}/>`)}
-      <line class="zero" x1="0" x2=${o} y1="50" y2="50"/>
+    <svg class="jm-emo-plot" viewBox="0 0 ${o} ${Hh}" preserveAspectRatio="none" aria-hidden="true">
+      <defs><clipPath id="jm-up"><rect x="0" y="0" width=${o} height=${mid}/></clipPath><clipPath id="jm-down"><rect x="0" y=${mid} width=${o} height=${mid}/></clipPath></defs>
+      ${[pad, pad + (Hh - 2 * pad) * .25, pad + (Hh - 2 * pad) * .75, Hh - pad].map((e) => Fe`<line class="grid" x1="0" x2=${o} y1=${e} y2=${e}/>`)}
+      <line class="zero" x1="0" x2=${o} y1=${mid} y2=${mid}/>
       ${i.length <= 2 && u ? Fe`<path class="area up" d=${u} clip-path="url(#jm-up)"/><path class="area down" d=${u} clip-path="url(#jm-down)"/>` : v}
       ${i.map((e) => Fe`<path class="line ${e.ref ? "ref" : ""} ${i.length > 2 ? "thin" : ""}" d=${Di(c(e))} stroke=${e.color} vector-effect="non-scaling-stroke"/>`)}
     </svg>
@@ -4335,14 +4539,14 @@ function Oi(e, t, n, r) {
 		if (!r || r.emotion == null) return v;
 		let o = `${e.name}, ${t.stage}: mood ${bi(r.emotion)} (${r.feeling}), ${wi(r)}, ${d.num(r.visitors)} visitors`, c = i.length <= 2 && !e.ref;
 		return g`<span class="jm-dot ${c ? `big tone-${xi[r.feeling] || "neutral"}` : ""} ${e.ref ? "ref" : ""}" tabindex="0" role="img" aria-label=${o} data-tip=${o}
-        style="left:${100 * (n + .5) / a}%;top:${s(r.emotion)}%;--c:${e.color}">${c ? V(d.FEEL_ICON[r.feeling] || "meh", "sm") : v}</span>`;
+        style="left:${100 * (n + .5) / a}%;top:${100 * s(r.emotion) / Hh}%;--c:${e.color}">${c ? V(d.FEEL_ICON[r.feeling] || "meh", "sm") : v}</span>`;
 	}))}
     <div class="jm-emo-scale" aria-hidden="true"><span>smooth</span><span>frustrating</span></div></div>
     <div class="jm-emo-legend">
-      ${t === "all" ? g`<div class="m3-seg" role="group" aria-label="Emotion curve">
+      ${t === "all" || e._group && e._group.personas?.length > 1 ? g`<div class="m3-seg" role="group" aria-label="Emotion curve">
           <button aria-pressed=${String(!yi)} @click=${() => {
 		yi && (yi = !1, vi.set("uxa-emo", "aggregated"), r());
-	}}>${yi ? v : V("check", "sm")}All visitors</button>
+	}}>${yi ? v : V("check", "sm")}${e._group ? "Group average" : "All visitors"}</button>
           <button aria-pressed=${String(yi)} @click=${() => {
 		yi || (yi = !0, vi.set("uxa-emo", "individual"), r());
 	}}>${yi ? V("check", "sm") : v}Compare personas</button></div>` : v}
@@ -4441,9 +4645,9 @@ var Ai = class extends H {
 customElements.define("uxa-journeys", Ai);
 // src/views/jtbd-map.ts
 var ji = {
-	functional: "var(--g1)",
-	emotional: "var(--g2)",
-	social: "var(--g3)"
+	functional: "var(--md-sys-color-primary)",
+	emotional: "var(--md-sys-color-secondary)",
+	social: "var(--md-sys-color-outline)"
 }, Mi = {
 	functional: "Getting something done",
 	emotional: "How it makes them feel",
@@ -4829,19 +5033,19 @@ var Gi = class extends H {
           <div class="m3-list-text">
             <div class="m3-list-headline"><a class="m3-link" href=${`/jobs/${e.id}`} data-tab-link="jobs" data-item=${e.id}>${e.label}</a></div>
             <div class="m3-list-supporting">${e.job.text} ${B(t.ev(e.claims.job, { compact: !0 }))}</div>
-            <div class="m3-chips-inline">
-              <span class="m3-assist">${V(t.DIM_ICON[e.job_dimension] || "wrench", "sm")}${t.cap(e.job_dimension)}</span>
-              <span class="m3-assist plain zone-${Ni(e)}">${V(Ni(e) === "underserved" ? "target" : Ni(e) === "overserved" ? "trending-down" : "circle-check", "sm")}${Pi[Ni(e)]}</span>
-              ${e.success_drivers.length ? g`<span class="m3-assist plain" data-tip=${`Success more likely after: ${e.success_drivers.map((e) => e.topic).join(", ")}`}>${V("lightbulb", "sm")}Success after ${e.success_drivers[0].topic}${e.success_drivers.length > 1 ? ` +${e.success_drivers.length - 1}` : ""}</span>` : v}
-              ${e.top_exit_pages.length ? g`<span class="m3-assist plain" data-tip=${`Most leave from: ${e.top_exit_pages.slice(0, 3).map((e) => `${e.name || e.url} (${e.url})`).join(", ")}`}>${V("log-out", "sm")}Most leave from ${e.top_exit_pages[0].name || e.top_exit_pages[0].url}</span>` : v}
-              ${e.failing_visitors ? g`<span class="m3-assist plain" data-tip="Visitors who started the job and didn't succeed in this period. Visitors who reached another goal instead, such as an order, are counted here too but are not a drop-off.">${V("users", "sm")}${t.num(e.failing_visitors)} don't succeed</span>` : v}
-              <span class="m3-assist plain" data-tip=${e.importance_source === "team" ? "Importance rated by your team in Setup › Tasks" : "Not rated yet: counts as 5 of 10"}>${V("star", "sm")}Importance ${e.importance}${e.importance_source === "team" ? "" : " (not rated)"}</span>
+            <div class="m3-job-meta">
+              <span class="m3-job-tag">${V(t.DIM_ICON[e.job_dimension] || "wrench", "sm")}${t.cap(e.job_dimension)}</span>
+              <span class="m3-job-tag zone-${Ni(e)}">${V(Ni(e) === "underserved" ? "target" : Ni(e) === "overserved" ? "trending-down" : "circle-check", "sm")}${Pi[Ni(e)]}</span>
+              ${e.success_drivers.length ? g`<span class="m3-job-fact" data-tip=${`Success more likely after: ${e.success_drivers.map((e) => e.topic).join(", ")}`}>Success after <b>${e.success_drivers[0].topic}</b>${e.success_drivers.length > 1 ? ` +${e.success_drivers.length - 1}` : ""}</span>` : v}
+              ${e.top_exit_pages.length ? g`<span class="m3-job-fact" data-tip=${`Most leave from: ${e.top_exit_pages.slice(0, 3).map((e) => `${e.name || e.url} (${e.url})`).join(", ")}`}>Top exit: <b>${e.top_exit_pages[0].name || e.top_exit_pages[0].url}</b></span>` : v}
+              ${e.failing_visitors ? g`<span class="m3-job-fact" data-tip="Visitors who started the job and didn't succeed in this period.">${t.num(e.failing_visitors)} didn't succeed</span>` : v}
+              <span class="m3-job-fact" data-tip=${e.importance_source === "team" ? "Importance rated by your team in Setup › Tasks" : "Not rated yet: counts as 5 of 10"}>Importance ${e.importance}${e.importance_source === "team" ? "" : " (default)"}</span>
             </div>
           </div>
           <span class="m3-metric" data-label="Visitors">${t.num(e.visitors)}</span>
           <span class="m3-metric" data-label="Success">${B(t.statusFor(e.success_rate))}</span>
           <span class="m3-metric" data-label="Change">${r[e.id] ? B(t.delta(r[e.id].change_points, !0, { points: !0 })) : "–"}</span>
-          <span class="m3-metric strong" data-label="Opportunity">${e.opportunity}</span>
+          <span class="m3-metric strong" data-label="Opportunity">${Number(e.opportunity).toFixed(1)}</span>
         </li>`)}</ul></section>`;
 	}
 };
@@ -6294,13 +6498,14 @@ var Ya = {
 	"high"
 ], Za = class extends H {
 	constructor(...e) {
-		super(...e), this.area = Ya.area, this.confidence = Ya.confidence;
+		super(...e), this.area = Ya.area, this.confidence = Ya.confidence, this.allOpen = !1;
 	}
 	static {
 		this.properties = {
 			...H.properties,
 			area: { state: !0 },
-			confidence: { state: !0 }
+			confidence: { state: !0 },
+			allOpen: { state: !0 }
 		};
 	}
 	set(e, t) {
@@ -6326,7 +6531,7 @@ var Ya = {
 		c.forEach((e) => {
 			(l[e.area] = l[e.area] || []).push(e);
 		});
-		let u = (e) => t.AREA_LABEL[e] || t.cap(e);
+		let u = (e) => t.AREA_LABEL[e] || t.cap(e), ents = Object.entries(l), flt = this.area !== "all" || this.confidence !== "all";
 		return g`
       ${U("Assumptions", "Everything interpreted rather than counted, least certain first", void 0, W(this, "assumptions", g`
         <uxa-select-chip label="Topic" icon="tag" .value=${this.area}
@@ -6343,21 +6548,32 @@ var Ya = {
             @click=${() => this.set("confidence", e)}></md-filter-chip>`)}
         </md-chip-set>`))}
       <section class="m3-card">
-        ${G("lightbulb", `${i.length} assumptions`, g`<span class="m3-hint">${a.low} low, ${a.medium} medium, ${a.high} high confidence</span>`)}
+        ${G("lightbulb", `${i.length} assumptions`, g`<span class="m3-hint">${a.low} low, ${a.medium} medium, ${a.high} high confidence</span>
+          ${ents.length > 1 ? g`<button type="button" class="m3-btn-sec sm" @click=${() => {
+			this.allOpen = !this.allOpen;
+		}}>${this.allOpen ? "Collapse groups" : `Expand all ${ents.length} groups`}</button>` : v}`)}
         <div class="m3-conf-bar" role="img" aria-label=${`${a.low} low, ${a.medium} medium, ${a.high} high confidence`}>
           ${Xa.map((e) => a[e] ? g`<span class="c-${e}" style="flex-grow:${a[e] / o}"></span>` : v)}</div>
-        <p class="m3-note">Each one says why we believe it, how to check it with real people, and which connector would make it more certain.</p>
+        <p class="m3-note">Each group explains why we believe it, how to verify it with real people, and which connector makes it more certain.</p>
       </section>
-      ${Object.keys(l).length ? Object.entries(l).map(([e, i]) => g`<section class="m3-card">
-        ${G(t.AREA_ICON?.[e] || "lightbulb", u(e), g`<span class="m3-hint">${i.length} assumption${i.length > 1 ? "s" : ""}, ${i.filter((e) => e.confidence === "low").length} low confidence</span>`)}
+      ${ents.length ? ents.map(([e, i], idx) => {
+			let vals = [...new Set(i.map((x) => x.validate).filter(Boolean))], shared = i.length > 1 && vals.length === 1 ? vals[0] : "", lc = i.filter((e) => e.confidence === "low").length;
+			return g`<details class="m3-card m3-acc" ?open=${idx === 0 || flt || this.allOpen}>
+        <summary class="m3-acc-head">
+          <span class="m3-icon-box">${V(t.AREA_ICON?.[e] || "lightbulb")}</span>
+          <h2>${u(e)}</h2>
+          <span class="m3-hint">${i.length} assumption${i.length > 1 ? "s" : ""}${lc ? `, ${lc} low confidence` : ""}</span>
+          <span class="m3-acc-chev" aria-hidden="true">${V("chevron-down", "sm")}</span>
+        </summary>
+        ${shared ? g`<div class="m3-check shared">${V("flask-conical", "sm")}<span><strong>How to check this group:</strong> ${shared}</span></div>` : v}
         <ul class="m3-list divided">${i.map((e) => {
-			let i = e.persona && r(e.persona);
-			return g`<li class="m3-list-item m3-assumption">
+				let i = e.persona && r(e.persona);
+				return g`<li class="m3-list-item m3-assumption">
           <span class="m3-lead conf-${e.confidence}" title=${`${t.cap(e.confidence)} confidence`}>${V(e.confidence === "high" ? "circle-check" : e.confidence === "medium" ? "circle-dot" : "circle-dashed")}</span>
           <div class="m3-list-text">
             <div class="m3-list-headline wrap">${e.claim} ${B(t.ev(e, { compact: !0 }))}</div>
             ${e.why ? g`<div class="m3-list-supporting">${e.why}</div>` : v}
-            ${e.validate ? g`<div class="m3-check">${V("flask-conical", "sm")}<span><strong>How to check:</strong> ${e.validate}</span></div>` : v}
+            ${e.validate && !shared ? g`<div class="m3-check">${V("flask-conical", "sm")}<span><strong>How to check:</strong> ${e.validate}</span></div>` : v}
             <div class="m3-chips-inline">
               ${i ? g`<button class="m3-assist" data-scope=${i.id} style="--gc:${t.gc(i.group)}">${B(n.avatar(i, 20))}${i.alias}</button>` : e.subject ? g`<span class="m3-assist plain">${V("tag", "sm")}${e.subject}</span>` : v}
               ${(e.improve_with || []).map((e) => g`<button class="m3-assist" data-tab-link="connectors">${V("link", "sm")}${t.connectorName(e)}</button>`)}
@@ -6365,7 +6581,8 @@ var Ya = {
           </div>
           <span class="m3-trailing m3-conf-label conf-${e.confidence}">${t.cap(e.confidence)}</span>
         </li>`;
-		})}</ul></section>`) : g`<section class="m3-card m3-empty">${V("filter-x")}<p>No assumptions match these filters.</p>
+			})}</ul></details>`;
+		}) : g`<section class="m3-card m3-empty">${V("filter-x")}<p>No assumptions match these filters.</p>
           <md-text-button @click=${() => {
 			this.area = Ya.area = "all", this.confidence = Ya.confidence = "all";
 		}}>Show all</md-text-button></section>`}`;

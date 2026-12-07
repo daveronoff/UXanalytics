@@ -1241,6 +1241,22 @@ class Engine:
         result["inactive_personas"] = inactive
         result["faded_personas"] = faded(base["registry"], base["now"].date(), {p["id"] for p in base["personas"]})
         result["groups"] = _persona_groups(personas)
+        p_by_id = {p["id"]: p for p in personas}
+        for g in result["groups"]:
+            gids: set = set().union(*(members_by_persona[pid] for pid in g["personas"] if pid in members_by_persona)) if g["personas"] else set()
+            members_by_persona[f"group:{g['id']}"] = gids
+            if len(g["personas"]) == 1 and g["personas"][0] in p_by_id:
+                solo = p_by_id[g["personas"][0]]
+                g.update({key: solo[key] for key in ("who", "tasks", "pains", "needs", "journey_map",
+                                                     "metrics", "trends", "insights", "marketing", "journey") if key in solo})
+            else:
+                gmem = [profiles[v] for v in gids if v in profiles]
+                if len(gmem) >= k:
+                    gview = self._view(gmem, [full[v] for v in gids if v in full], tax, k, log, annotations,
+                                       demographics, has_clicks, baseline=baseline, persona_of=persona_of, **period)
+                    g.update({key: gview[key] for key in ("who", "tasks", "pains", "needs", "journey_map",
+                                                          "metrics", "trends", "insights", "marketing")})
+                    g["journey"] = gview["journeys"]
         result["insights"] = headline_insights({**result, "personas": personas})
         result["assumptions"] = _assumption_register(result, has_clicks)
         result["connectors"] = self.connectors()

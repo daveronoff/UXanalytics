@@ -7,6 +7,7 @@ import "@material/web/menu/menu-item.js";
 import type { MdMenu } from "@material/web/menu/menu.js";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import { legacy } from "../legacy";
+import { pillarFor } from "../nav";
 import { containerTransform } from "../motion";
 import "../components/persona-filter";
 import "../components/period-filter";
@@ -34,21 +35,41 @@ export class LightView extends LitElement {
   }
 }
 
-/** Page header: headline, then the filter row right under it (as in Google's apps), then supporting text. */
+/** Page header: big editorial typographic view switcher (replaces duplicate H1 for pillar views),
+ *  followed by the filter row and supporting text. */
 export function pageHeader(title: string, supporting?: TemplateResult | string, trailing?: TemplateResult | string, filters?: unknown) {
+  const b = legacy();
+  const st = b?.state?.();
+  const tab = st?.tab || "";
+  const hasOrgs = !!b?.data?.()?.available?.organizations;
+  const pillar = !st?.item ? pillarFor(tab, hasOrgs) : undefined;
+  const showSwitcher = !!(pillar && pillar.items.length > 1 && pillar.items.some((i) => i.id === tab));
+  const heading = showSwitcher && pillar
+    ? html`<nav class="m3-head-switcher" aria-label=${`${pillar.label} views`}>${pillar.items.map((item) => item.id === tab
+        ? html`<h1 class="m3-headline m3-head-active">${title}</h1>`
+        : html`<a href=${item.id === "overview" ? "/" : `/${item.id}`} class="m3-head-sibling"
+            @click=${(e: MouseEvent) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+              e.preventDefault();
+              b?.navigate(item.id, b.state().scope, "");
+              window.scrollTo(0, 0);
+            }}>${item.label}</a>`)}</nav>`
+    : html`<h1 class="m3-headline">${title}</h1>`;
   return html`<header class="m3-page-head">
-    <div class="m3-page-title"><h1 class="m3-headline">${title}</h1>${trailing ? html`<div class="m3-page-trailing">${trailing}</div>` : nothing}</div>
+    <div class="m3-page-title">${heading}${trailing ? html`<div class="m3-page-trailing">${trailing}</div>` : nothing}</div>
     ${filters ?? nothing}
     ${supporting ? html`<p class="m3-supporting">${supporting}</p>` : nothing}
   </header>`;
 }
 
-/** The filter row under the headline: the persona focus and the period first, then the section's own filters. */
+/** The filter row under the headline: persona scope pills first, then period and view-specific controls without dangling dividers. */
 export function filterRow(v: LightView, tab: string, extra?: unknown) {
   return html`<div class="m3-filter-row" role="group" aria-label="Filters">
     <uxa-persona-filter .data=${v.data} .scope=${v.scope} tab=${tab}></uxa-persona-filter>
-    <uxa-period-filter .data=${v.data} period=${legacy()?.state().period || ""} tab=${tab}></uxa-period-filter>
-    ${extra ? html`<span class="m3-filter-divider" aria-hidden="true"></span>${extra}` : nothing}
+    <div class="m3-filter-controls">
+      <uxa-period-filter .data=${v.data} period=${legacy()?.state().period || ""} tab=${tab}></uxa-period-filter>
+      ${extra ?? nothing}
+    </div>
   </div>`;
 }
 

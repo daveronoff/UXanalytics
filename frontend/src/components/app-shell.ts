@@ -18,7 +18,7 @@ import type { MdDialog } from "@material/web/dialog/dialog.js";
 import "./nav-rail";
 import type { RailMode } from "./nav-rail";
 import { legacy, type AnalysisData, type Persona, type SiteRef, type ViewState } from "../legacy";
-import { SETUP_TABS, sections, setupSections } from "../nav";
+import { SETUP_TABS, allDestinations, pillarFor, sections, setupSections } from "../nav";
 import { format, parse } from "../router";
 import { theme, THEMES, type Contrast, type ThemeMode } from "../theme";
 import { iconStyles } from "../styles";
@@ -56,6 +56,7 @@ export class UxaAppShell extends LitElement {
     const measure = () => { this.size = QUERIES.find(([, q]) => matchMedia(q).matches)?.[0] ?? "compact"; if (this.size !== "compact") this.navOpen = false; };
     QUERIES.forEach(([, q]) => matchMedia(q).addEventListener("change", measure));
     measure();
+    document.documentElement.dataset.area = SETUP_TABS.has(this.view.tab) ? "setup" : "insights";
     window.addEventListener("uxa:data", (e) => { this.data = e.detail; });
     window.addEventListener("uxa:render", (e) => this.onRender(e.detail));
     window.addEventListener("popstate", () => { const s = parse(); this.popping = true; legacy()?.navigate(s.tab, s.scope, s.item, s.period || ""); this.popping = false; });
@@ -66,6 +67,7 @@ export class UxaAppShell extends LitElement {
 
   private onRender(v: ViewState) {
     this.view = v;
+    document.documentElement.dataset.area = SETUP_TABS.has(v.tab) ? "setup" : "insights";
     // remember where each area was left, so the setup button and "Back to insights" return there
     if (SETUP_TABS.has(v.tab)) this.lastSetup = v.tab;
     else { this.lastInsight = v.tab; this.lastScope = v.scope; this.lastItem = v.item || ""; }
@@ -76,9 +78,9 @@ export class UxaAppShell extends LitElement {
       if (this.firstRender || this.popping) history.replaceState(null, "", url); else history.pushState(null, "", url);
     }
     this.firstRender = false;
-    const d = [...sections(!!this.data?.available.organizations), ...setupSections()].flatMap((s) => s.items).find((x) => x.id === v.tab);
-    const title = v.tab === "conversions" ? "Key conversions" : d ? d.label : "UX Analytics";
-    document.title = `${title} · UX Analytics`;
+    const d = [...allDestinations(!!this.data?.available.organizations), ...setupSections().flatMap((s) => s.items)].find((x) => x.id === v.tab);
+    const title = v.tab === "conversions" ? "Key conversions" : d ? d.label : "Lumina";
+    document.title = `${title} · Lumina`;
   }
 
   /** where the setup button opens: the last setup page, if this role may still open it */
@@ -126,7 +128,7 @@ export class UxaAppShell extends LitElement {
         ${unsafeHTML(ICON("web"))}<span class="site-name">${name}</span>${unsafeHTML(ICON("arrow-drop-down"))}</button>
       <md-menu id="site-menu" anchor="site-anchor" positioning="popover" anchor-corner="end-start" menu-corner="start-start">
         <div class="menu-label" role="presentation">Sites</div>
-        ${list.map((s) => html`<md-menu-item ?selected=${s.current} ?disabled=${s.status !== "active"} @click=${() => this.switchSite(s)}>
+        ${list.map((s) => html`<md-menu-item aria-label=${s.name} ?selected=${s.current} ?disabled=${s.status !== "active"} @click=${() => this.switchSite(s)}>
           <div slot="headline">${s.name}</div><div slot="supporting-text">${s.status !== "active" ? "Setup not finished" : s.domain || s.id}</div>
           ${s.current ? html`<span slot="end" class="check">${unsafeHTML(ICON("check"))}</span>` : nothing}</md-menu-item>`)}
         ${admin ? html`<md-divider role="separator" tabindex="-1"></md-divider>
@@ -207,16 +209,18 @@ export class UxaAppShell extends LitElement {
     return html`<span class="anchor">
       <md-icon-button id="theme-anchor" aria-label="Theme and contrast" aria-haspopup="menu" @click=${() => this.openMenu("theme-menu")}>${unsafeHTML(ICON(icon))}</md-icon-button>
       <md-menu id="theme-menu" anchor="theme-anchor" positioning="popover" anchor-corner="end-end" menu-corner="start-end">
-        ${THEMES.length > 1 ? html`<div class="menu-label" role="presentation">Color theme</div>
-        ${THEMES.map((t) => html`<md-menu-item ?selected=${t.id === this.palette} @click=${() => { theme.setPalette(t.id); this.palette = t.id; }}>
+        ${THEMES.length > 1 ? html`<div class="menu-label" role="presentation">Design theme</div>
+        ${THEMES.map((t) => html`<md-menu-item aria-label=${t.label} ?selected=${t.id === this.palette} @click=${() => { theme.setPalette(t.id); this.palette = t.id; }}>
           <span slot="start" class="swatch" style=${`--a:${t.colors[0]};--b:${t.colors[1] || t.colors[0]};--c:${t.colors[1] || t.colors[0]}`}></span>
-          <div slot="headline">${t.label}</div>${t.id === this.palette ? html`<span slot="end" class="check">${unsafeHTML(ICON("check"))}</span>` : nothing}</md-menu-item>`)}
+          <div slot="headline">${t.label}</div>
+          <div slot="supporting-text">${t.id === "wireframe" ? "Neutral grey for feature reviews" : "Brand colors around personas"}</div>
+          ${t.id === this.palette ? html`<span slot="end" class="check">${unsafeHTML(ICON("check"))}</span>` : nothing}</md-menu-item>`)}
         <md-divider role="separator" tabindex="-1"></md-divider>` : nothing}
         <div class="menu-label" role="presentation">Appearance</div>
-        ${modes.map(([m, label]) => html`<md-menu-item ?selected=${m === this.themeMode} @click=${() => { theme.setMode(m); this.themeMode = m; }}>
+        ${modes.map(([m, label]) => html`<md-menu-item aria-label=${label} ?selected=${m === this.themeMode} @click=${() => { theme.setMode(m); this.themeMode = m; }}>
           ${check(m === this.themeMode)}<div slot="headline">${label}</div></md-menu-item>`)}
         <md-divider role="separator" tabindex="-1"></md-divider>
-        ${contrasts.map(([c, label]) => html`<md-menu-item ?selected=${c === this.contrast} @click=${() => { theme.setContrast(c); this.contrast = c; }}>
+        ${contrasts.map(([c, label]) => html`<md-menu-item aria-label=${label} ?selected=${c === this.contrast} @click=${() => { theme.setContrast(c); this.contrast = c; }}>
           ${check(c === this.contrast)}<div slot="headline">${label}</div></md-menu-item>`)}
       </md-menu></span>`;
   }
@@ -225,18 +229,24 @@ export class UxaAppShell extends LitElement {
     const mode = this.railMode;
     const site = this.data?.site.name;
     const setup = SETUP_TABS.has(this.view.tab);
+    const hasOrgs = !!this.data?.available.organizations;
+    const pillar = setup ? undefined : pillarFor(this.view.tab, hasOrgs);
+    const activeTab = this.view.tab === "conversions" ? "overview" : this.view.tab;
     return html`
-      <uxa-nav-rail class="nav" .sections=${setup ? setupSections(this.accountRole) : sections(!!this.data?.available.organizations)}
-        .active=${this.view.tab === "conversions" ? "overview" : this.view.tab} .mode=${mode}
-        .brand=${setup ? "Setup" : "UX Analytics"} .back=${setup ? "Back to insights" : ""}
+      <uxa-nav-rail class="nav" .sections=${setup ? setupSections(this.accountRole) : sections(hasOrgs)}
+        .active=${setup ? this.view.tab : (pillar?.id || activeTab)} .mode=${mode}
+        .brand=${setup ? "Setup" : "Lumina"} .back=${setup ? "Back to insights" : ""}
         ?open=${this.navOpen} ?can-expand=${this.size === "large"}
         @navigate=${(e: CustomEvent<string>) => this.navigate(e.detail)} @back=${() => this.navigate(this.lastInsight, this.lastScope, this.lastItem)}
         @toggle=${this.toggleRail} @close=${() => { this.navOpen = false; }}></uxa-nav-rail>
       <div class="body" data-rail=${mode}>
         <header class="bar ${this.scrolled ? "scrolled" : ""}">
           ${mode === "modal" ? html`<md-icon-button aria-label="Open navigation" @click=${() => { this.navOpen = true; }}>${unsafeHTML(ICON("menu"))}</md-icon-button>` : nothing}
-          ${mode === "modal" && setup ? html`<div class="title">Setup</div>` : this.siteSwitcher(site || "UX Analytics")}
+          ${mode === "modal" && setup ? html`<div class="title">Setup</div>` : this.siteSwitcher(site || "Lumina")}
           <slot name="legend" class=${this.size === "large" && !setup ? "" : "hide"}></slot>
+          ${setup ? html`<span class="setup-pill">${unsafeHTML(ICON("settings", "sm"))}<span>Setup &amp; Admin</span></span>` : nothing}
+          ${this.palette === "wireframe" ? html`<button class="wf-pill" title="Wireframe mode is active — click to switch back to Lumina"
+            @click=${() => { theme.setPalette("brand"); this.palette = "brand"; }}>Wireframe</button>` : nothing}
           ${setupSections(this.accountRole).length ? html`<md-icon-button toggle ?selected=${setup} aria-label=${setup ? "Close setup" : "Setup: data sources, measurement and access"}
             title=${setup ? "Close setup" : "Setup"} @click=${() => (setup ? this.navigate(this.lastInsight, this.lastScope, this.lastItem) : this.navigate(this.firstSetup(), "all"))}>
             ${unsafeHTML(ICON("settings"))}<span slot="selected">${unsafeHTML(ICON("close"))}</span></md-icon-button>` : nothing}
@@ -249,20 +259,30 @@ export class UxaAppShell extends LitElement {
 
   static styles = [iconStyles, css`
     :host { display: block; min-height: 100vh; }
-    .nav { position: fixed; inset: 0 auto 0 0; z-index: 7; width: 256px;
+    .nav { position: fixed; inset: 0 auto 0 0; z-index: 7; width: 248px;
       transition: width var(--md-sys-motion-spring-spatial-default-duration) var(--md-sys-motion-spring-spatial-default); }
-    .nav[mode="collapsed"] { width: 96px; }
+    .nav[mode="collapsed"] { width: 80px; }
     .nav[mode="modal"] { right: 0; width: auto; z-index: 40; }
-    .body { margin-left: 256px; transition: margin-left var(--md-sys-motion-spring-spatial-default-duration) var(--md-sys-motion-spring-spatial-default); }
-    .body[data-rail="collapsed"] { margin-left: 96px; }
+    .body { margin-left: 248px; transition: margin-left var(--md-sys-motion-spring-spatial-default-duration) var(--md-sys-motion-spring-spatial-default); }
+    .body[data-rail="collapsed"] { margin-left: 80px; }
     .body[data-rail="modal"] { margin-left: 0; }
 
-    /* small top app bar: 64dp, surface; takes surface-container-high once content scrolls under it */
+    /* small top app bar: 64dp utility bar */
     .bar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 8px; height: 64px; padding: 0 16px 0 24px;
       background: var(--page, var(--md-sys-color-surface)); color: var(--md-sys-color-on-surface);
+      border-bottom: 1px solid var(--lumina-bar-border, transparent);
       transition: background-color var(--md-sys-motion-spring-effects-default-duration) var(--md-sys-motion-spring-effects-default); }
     .body[data-rail="modal"] .bar { padding: 0 8px 0 4px; }
-    .bar.scrolled { background: var(--md-sys-color-surface-container-high); }
+    .bar.scrolled { background: var(--lumina-bar-scrolled, var(--md-sys-color-surface-container-high)); }
+    .wf-pill { height: 28px; padding: 0 10px; border-radius: 999px; border: 1px dashed var(--md-sys-color-outline);
+      background: var(--card); color: var(--md-sys-color-on-surface); font: 600 12px / 1 var(--md-ref-typeface-plain);
+      cursor: pointer; white-space: nowrap; }
+    .wf-pill:hover { background: var(--md-sys-color-surface-container-high); }
+    .setup-pill { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 6px;
+      background: var(--inset, var(--md-sys-color-surface-container-high)); border: 1px solid var(--lumina-border, var(--md-sys-color-outline-variant));
+      color: var(--ink-2, var(--md-sys-color-on-surface-variant)); font: 600 12px / 1 var(--md-ref-typeface-plain); white-space: nowrap; }
+    .setup-pill .ico { width: 14px; height: 14px; }
+    @media print { .nav, .bar { display: none !important; } .body { margin-left: 0 !important; } }
     .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
       font: var(--md-sys-typescale-title-large-weight) var(--md-sys-typescale-title-large-size) / var(--md-sys-typescale-title-large-line-height) var(--md-ref-typeface-brand); }
     .body:not([data-rail="modal"]) .title { font-size: var(--md-sys-typescale-title-medium-size); line-height: var(--md-sys-typescale-title-medium-line-height);
@@ -282,7 +302,9 @@ export class UxaAppShell extends LitElement {
 
     .av { display: inline-flex; line-height: 0; }
     .av .badge { display: none; }
-    md-menu { --md-menu-container-shape: var(--md-sys-shape-corner-large); min-width: 240px; }
+    md-menu { --md-menu-container-shape: 12px; --md-menu-container-color: var(--card, var(--md-sys-color-surface-container));
+      --md-menu-item-one-line-container-height: 40px; --md-menu-item-two-line-container-height: 54px;
+      --md-menu-item-top-space: 6px; --md-menu-item-bottom-space: 6px; min-width: 260px; max-height: 85vh; }
     md-menu-item .ico { width: 24px; height: 24px; }
     .check { width: 24px; display: inline-flex; }
     .menu-label { padding: 12px 16px 4px; color: var(--md-sys-color-on-surface-variant); font-size: var(--md-sys-typescale-label-medium-size);
@@ -305,7 +327,6 @@ export class UxaAppShell extends LitElement {
       border: 1px solid var(--md-sys-color-outline); border-radius: var(--md-sys-shape-corner-extra-small); padding: 12px; min-height: 48px; box-sizing: border-box; }
     md-dialog input:focus { outline: 2px solid var(--md-sys-color-primary); outline-offset: -1px; border-color: transparent; }
     md-dialog .error { color: var(--md-sys-color-error); margin: 0; }
-    @media print { .nav, .bar { display: none !important; } .body { margin-left: 0 !important; } }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   `];
 }

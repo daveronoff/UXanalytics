@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>UX Analytics</title>
-<meta name="theme-color" content="#eaeef4" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0b0f11" media="(prefers-color-scheme: dark)">
+<title>Lumina</title>
+<meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0d16" media="(prefers-color-scheme: dark)">
 <script>
   // apply the stored theme and contrast before first paint (changed from the app bar's theme menu)
   try {
     const t = localStorage.getItem("uxa-theme"), c = localStorage.getItem("uxa-contrast"), p = localStorage.getItem("uxa-palette");
-    if (p && /^[a-z]+$/.test(p) && p !== "brand") document.documentElement.dataset.palette = p;
+    if (p === "wireframe") document.documentElement.dataset.palette = "wireframe";
     if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
     if (c === "medium" || c === "high") document.documentElement.dataset.contrast = c;
   } catch (_) { /* storage blocked */ }

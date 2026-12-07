@@ -1,11 +1,12 @@
 // The views are still the plain-JS dashboard in uxa/web/app.js (rebuilt view by view in later PRs).
 // It exposes a small bridge on window.uxa; the shell talks to the views only through it.
 
-export interface Persona { id: string; alias: string; title: string; share: number; group: { color: number; label: string } }
+export interface Persona { id: string; alias: string; title: string; share: number; group: { id?: string; color: number; label: string; icon?: string } }
+export interface PersonaGroup { id: string; label: string; color: number; icon: string; personas: string[]; visitors: number; share: number }
 export interface SiteRef { id: string; name: string; domain: string; role: "viewer" | "editor" | "admin"; current: boolean; status: string; builtin: boolean; demo: boolean }
 export interface Me { enabled: boolean; user: { id?: string; name?: string; email?: string; role: "viewer" | "editor" | "admin"; account_role?: string } | null;
   persistent?: boolean; site?: string; sites?: SiteRef[] }
-export interface AnalysisData { personas: Persona[]; site: { name?: string }; available: { organizations?: boolean }; me?: Me }
+export interface AnalysisData { personas: Persona[]; groups?: PersonaGroup[]; site: { name?: string }; available: { organizations?: boolean }; me?: Me }
 export interface ViewState { tab: string; scope: string; item?: string; period?: string }
 
 export interface LegacyBridge {

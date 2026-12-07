@@ -41,8 +41,17 @@ function lines(d: Data, scope: string): Line[] {
     ({ id, name, color, ref, values: Object.fromEntries(((jm && jm.stages) || []).map((s: Data) => [s.stage, s])) });
   const p = scope !== "all" && d._persona;
   if (p) return [mk("all", "All visitors", all.journey_map, "var(--md-sys-color-outline)", true), mk(p.id, p.alias, d.journey_map, H.gc(p.group))];
+  const g = scope !== "all" && d._group;
+  if (g) {
+    if (compare && g.personas?.length > 1) {
+      const members = g.personas.map((id: string) => all.personas.find((x: Data) => x.id === id)).filter(Boolean);
+      return [mk("all", "All visitors", all.journey_map, "var(--md-sys-color-outline)", true),
+        ...members.map((x: Data, i: number) => mk(x.id, x.alias, x.journey_map, `var(--emo-${(i % 10) + 1})`))];
+    }
+    return [mk("all", "All visitors", all.journey_map, "var(--md-sys-color-outline)", true), mk(`group:${g.id}`, g.label, d.journey_map, H.gc(g))];
+  }
   if (!compare) return [mk("all", "All visitors", d.journey_map, "var(--series-1)")];
-  return all.personas.map((x: Data, i: number) => mk(x.id, x.alias, x.journey_map, `var(--emo-${(i % 10) + 1})`));
+  return all.personas.map((x: Data, i: number) => mk(x.id, x.alias, x.journey_map, H.gc(x.group) || `var(--emo-${(i % 10) + 1})`));
 }
 
 /** Smooth path (Catmull-Rom as cubic Béziers) through points; null breaks the line. */
@@ -62,18 +71,18 @@ function smooth(pts: ([number, number] | null)[]) {
 }
 
 function emotion(d: Data, scope: string, st: Data[], onToggle: () => void): TemplateResult {
-  const ls = lines(d, scope), n = st.length, W = 100 * n, Hh = 100;
-  const y = (v: number) => ((2 - Math.max(-2, Math.min(2, v))) / 4) * Hh;
+  const ls = lines(d, scope), n = st.length, W = 100 * n, Hh = 124, pad = 14, mid = Hh / 2;
+  const y = (v: number) => pad + ((2 - Math.max(-2, Math.min(2, v))) / 4) * (Hh - 2 * pad);
   const pts = (l: Line) => st.map((s, i) => { const v = l.values[s.stage]; return v && v.emotion != null ? [100 * i + 50, y(v.emotion)] as [number, number] : null; });
   const main = ls[ls.length - 1];
   const mainPts = pts(main).filter(Boolean) as [number, number][];
-  const area = mainPts.length > 1 ? `${smooth(mainPts)} L${mainPts[mainPts.length - 1][0]},50 L${mainPts[0][0]},50 Z` : "";
+  const area = mainPts.length > 1 ? `${smooth(mainPts)} L${mainPts[mainPts.length - 1][0]},${mid} L${mainPts[0][0]},${mid} Z` : "";
   const H = h();
   return html`<div class="jm-emo"><div class="jm-emo-area">
     <svg class="jm-emo-plot" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" aria-hidden="true">
-      <defs><clipPath id="jm-up"><rect x="0" y="0" width=${W} height="50"/></clipPath><clipPath id="jm-down"><rect x="0" y="50" width=${W} height="50"/></clipPath></defs>
-      ${[0, 25, 75, 100].map((v) => svg`<line class="grid" x1="0" x2=${W} y1=${v} y2=${v}/>`)}
-      <line class="zero" x1="0" x2=${W} y1="50" y2="50"/>
+      <defs><clipPath id="jm-up"><rect x="0" y="0" width=${W} height=${mid}/></clipPath><clipPath id="jm-down"><rect x="0" y=${mid} width=${W} height=${mid}/></clipPath></defs>
+      ${[pad, pad + (Hh - 2 * pad) * 0.25, pad + (Hh - 2 * pad) * 0.75, Hh - pad].map((v) => svg`<line class="grid" x1="0" x2=${W} y1=${v} y2=${v}/>`)}
+      <line class="zero" x1="0" x2=${W} y1=${mid} y2=${mid}/>
       ${ls.length <= 2 && area ? svg`<path class="area up" d=${area} clip-path="url(#jm-up)"/><path class="area down" d=${area} clip-path="url(#jm-down)"/>` : nothing}
       ${ls.map((l) => svg`<path class="line ${l.ref ? "ref" : ""} ${ls.length > 2 ? "thin" : ""}" d=${smooth(pts(l))} stroke=${l.color} vector-effect="non-scaling-stroke"/>`)}
     </svg>
@@ -83,12 +92,12 @@ function emotion(d: Data, scope: string, st: Data[], onToggle: () => void): Temp
       const tip = `${l.name}, ${s.stage}: mood ${signed(v.emotion)} (${v.feeling}), ${struggled(v)}, ${H.num(v.visitors)} visitors`;
       const big = ls.length <= 2 && !l.ref;
       return html`<span class="jm-dot ${big ? `big tone-${FEEL_TONE[v.feeling] || "neutral"}` : ""} ${l.ref ? "ref" : ""}" tabindex="0" role="img" aria-label=${tip} data-tip=${tip}
-        style="left:${(100 * (i + 0.5)) / n}%;top:${y(v.emotion)}%;--c:${l.color}">${big ? icon(H.FEEL_ICON[v.feeling] || "meh", "sm") : nothing}</span>`;
+        style="left:${(100 * (i + 0.5)) / n}%;top:${(100 * y(v.emotion)) / Hh}%;--c:${l.color}">${big ? icon(H.FEEL_ICON[v.feeling] || "meh", "sm") : nothing}</span>`;
     }))}
     <div class="jm-emo-scale" aria-hidden="true"><span>smooth</span><span>frustrating</span></div></div>
     <div class="jm-emo-legend">
-      ${scope === "all" ? html`<div class="m3-seg" role="group" aria-label="Emotion curve">
-          <button aria-pressed=${String(!compare)} @click=${() => { if (compare) { compare = false; store.set("uxa-emo", "aggregated"); onToggle(); } }}>${!compare ? icon("check", "sm") : nothing}All visitors</button>
+      ${scope === "all" || (d._group && d._group.personas?.length > 1) ? html`<div class="m3-seg" role="group" aria-label="Emotion curve">
+          <button aria-pressed=${String(!compare)} @click=${() => { if (compare) { compare = false; store.set("uxa-emo", "aggregated"); onToggle(); } }}>${!compare ? icon("check", "sm") : nothing}${d._group ? "Group average" : "All visitors"}</button>
           <button aria-pressed=${String(compare)} @click=${() => { if (!compare) { compare = true; store.set("uxa-emo", "individual"); onToggle(); } }}>${compare ? icon("check", "sm") : nothing}Compare personas</button></div>` : nothing}
       ${ls.length > 1 ? ls.map((l) => l.id !== "all" && l.id !== scope
           ? html`<button class="jm-key" data-scope=${l.id} style="--c:${l.color}" data-tip=${`Focus on ${l.name}`}><i></i>${l.name}</button>`

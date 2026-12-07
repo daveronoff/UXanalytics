@@ -15,43 +15,249 @@
    Page and card surfaces: in light the page is a container tone with bright cards on it, in dark the cards
    step up in tone (M3 shows elevation in dark by lighter surfaces). */
 :root {
-  --page: var(--md-sys-color-surface-container);
-  --card: var(--md-sys-color-surface-container-lowest);
-  --inset: var(--md-sys-color-surface-container);
-  --inset-high: var(--md-sys-color-surface-container-high);
+  /* Lumina Precision Lab Instrument: cool clinical porcelain canvas, pure white flat hairline surfaces,
+     solid Primary Violet #3C1192 rail, Signal Orange #FF7D00 active chrome, and corporate colors strictly for persona groups. */
+  --page: #f5f6fa;
+  --card: #ffffff;
+  --inset: #eceef5;
+  --inset-high: #e3e6f0;
   --focus-ring: var(--md-sys-color-secondary);
+
+  /* Lumina brand & rail tokens */
+  --font-display: "Roboto Flex", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --lumina-border: #dfe2ec;
+  --lumina-card-shadow: none;
+  --lumina-accent-bar: #dfe2ec;
+  --lumina-tab-accent: #ff7d00;
+  --lumina-bar-border: #e2e5ef;
+  --lumina-bar-scrolled: #ffffff;
+  --lumina-rail-bg: #3c1192;
+  --lumina-rail-ink: #ffffff;
+  --lumina-rail-link: #e9e4fc;
+  --lumina-rail-muted: #c9bdf2;
+  --lumina-rail-sub: #ffd6ad;
+  --lumina-rail-divider: rgb(255 255 255 / .14);
+  --lumina-rail-border: none;
+  --lumina-rail-active-bg: #ff7d00;
+  --lumina-rail-active-ink: #18093b;   /* 8.1:1 AAA contrast on #FF7D00 */
+  --lumina-rail-active-shadow: none;
+  --lumina-rail-item-radius: 10px;
+  --rail-logo-bg: #290a66;
+  --rail-logo-stroke: rgb(255 255 255 / .22);
+  --rail-logo-core: #ffffff;
 
   /* names the views and charts use; each one is an M3 role */
   --paper: var(--page);
   --surface: var(--card);
   --surface-2: var(--inset);
-  --ink: var(--md-sys-color-on-surface);
-  --ink-2: var(--md-sys-color-on-surface-variant);
+  --ink: #16122b;
+  --ink-2: #524e69;
   --ink-3: var(--md-sys-color-outline);
-  --line: var(--md-sys-color-outline-variant);
+  --line: #dfe2ec;
   --focus: var(--md-sys-color-primary);
-  --track: var(--md-sys-color-surface-container-highest);   /* neutral: violet is for clickable things only */
+  --track: #e8ebf3;
   --good: var(--md-sys-color-success); --warn: var(--md-sys-color-warning); --bad: var(--md-sys-color-error);
-  /* evidence markers: measured is plain on-surface, derived the primary, assumed the warning, validated the success role */
-  --ev-measured: var(--md-sys-color-on-surface); --ev-derived: var(--md-sys-color-on-surface-variant); --ev-assumed: var(--md-sys-color-warning);
-  --ev-validated: var(--md-sys-color-success); --ev-google: var(--md-sys-color-on-surface-variant);
-
-  /* Data colors (--g1..4 for persona groups, --series-2, --emo-1..10 for persona lines) are the brand
-     colors, generated into m3-tokens.css at 3:1 contrast against the cards in light and dark. */
+  /* evidence markers: calm neutral hierarchy so corporate colors stay reserved for persona groups */
+  --ev-measured: var(--ink); --ev-derived: var(--ink-2); --ev-assumed: var(--md-sys-color-warning);
+  --ev-validated: var(--md-sys-color-success); --ev-google: var(--ink-2);
 
   --font: var(--md-ref-typeface-plain);
-  --r-lg: var(--md-sys-shape-corner-extra-large);
-  --r-sm: var(--md-sys-shape-corner-medium);
+  --r-lg: 14px;
+  --r-sm: 8px;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --page: var(--md-sys-color-surface); --card: var(--md-sys-color-surface-container);
-    --inset: var(--md-sys-color-surface-container-high); --inset-high: var(--md-sys-color-surface-container-highest);
+    --page: #0e0d16; --card: #171624; --inset: #201e30; --inset-high: #2a273f;
+    --ink: #f5f4fa; --ink-2: #aca8c4; --line: #2b2840; --track: #242136;
+    --lumina-border: #2b2840;
+    --lumina-card-shadow: none;
+    --lumina-accent-bar: #2b2840;
+    --lumina-bar-border: #27243b;
+    --lumina-bar-scrolled: #171624;
+    --lumina-rail-bg: #1b0b42;
+    --lumina-rail-border: 1px solid #2e2057;
+    --rail-logo-bg: #12062e;
+    --md-sys-color-on-surface: #f5f4fa;
+    --md-sys-color-on-surface-variant: #aca8c4;
+    --md-sys-color-surface: #0e0d16;
+    --md-sys-color-surface-container: #171624;
+    --md-sys-color-surface-container-high: #201e30;
+    --md-sys-color-surface-container-highest: #2a273f;
+    --md-sys-color-surface-bright: #201e30;
   }
 }
 :root[data-theme="dark"] {
-  --page: var(--md-sys-color-surface); --card: var(--md-sys-color-surface-container);
-  --inset: var(--md-sys-color-surface-container-high); --inset-high: var(--md-sys-color-surface-container-highest);
+  --page: #0e0d16; --card: #171624; --inset: #201e30; --inset-high: #2a273f;
+  --ink: #f5f4fa; --ink-2: #aca8c4; --line: #2b2840; --track: #242136;
+  --lumina-border: #2b2840;
+  --lumina-card-shadow: none;
+  --lumina-accent-bar: #2b2840;
+  --lumina-bar-border: #27243b;
+  --lumina-bar-scrolled: #171624;
+  --lumina-rail-bg: #1b0b42;
+  --lumina-rail-border: 1px solid #2e2057;
+  --rail-logo-bg: #12062e;
+  --md-sys-color-on-surface: #f5f4fa;
+  --md-sys-color-on-surface-variant: #aca8c4;
+  --md-sys-color-surface: #0e0d16;
+  --md-sys-color-surface-container: #171624;
+  --md-sys-color-surface-container-high: #201e30;
+  --md-sys-color-surface-container-highest: #2a273f;
+  --md-sys-color-surface-bright: #201e30;
+}
+
+/* Wireframe theme: intentionally neutral greyscale & flat outlines for feature-focused manager discussions */
+:root[data-palette="wireframe"] {
+  --page: #f2f3f5; --card: #ffffff; --inset: #eef0f3; --inset-high: #e4e7ec;
+  --ink: #1f2328; --ink-2: #57606a; --line: #cfd4dc; --track: #dfe3e8;
+  --font-display: var(--md-ref-typeface-plain);
+  --lumina-border: #cfd4dc;
+  --lumina-card-shadow: none;
+  --lumina-accent-bar: #cfd4dc;
+  --lumina-tab-accent: #1f2328;
+  --lumina-bar-border: #d8dce2;
+  --lumina-bar-scrolled: #eef0f3;
+  --lumina-rail-bg: #e7eaee;
+  --lumina-rail-ink: #1f2328;
+  --lumina-rail-link: #424a53;
+  --lumina-rail-muted: #57606a;
+  --lumina-rail-sub: #57606a;
+  --lumina-rail-divider: #d0d5dd;
+  --lumina-rail-border: 1px solid #cfd4dc;
+  --lumina-rail-active-bg: #2d333b;
+  --lumina-rail-active-ink: #ffffff;
+  --lumina-rail-active-shadow: none;
+  --lumina-rail-item-radius: 8px;
+  --rail-logo-bg: #d8dee4;
+  --rail-logo-stroke: #8c959f;
+  --rail-logo-core: #ffffff;
+  --ev-measured: #1f2328; --ev-derived: #57606a; --ev-assumed: #424a53;
+  --ev-validated: #1f2328; --ev-google: #57606a;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-palette="wireframe"]:not([data-theme="light"]) {
+    --page: #111316; --card: #1a1d22; --inset: #15181c; --inset-high: #22262d;
+    --ink: #eef2f6; --ink-2: #a1aab6; --line: #343b45; --track: #2b313a;
+    --lumina-border: #343b45;
+    --lumina-card-shadow: none;
+    --lumina-accent-bar: #343b45;
+    --lumina-tab-accent: #eef2f6;
+    --lumina-bar-border: #2b313a;
+    --lumina-bar-scrolled: #16191e;
+    --lumina-rail-bg: #16191e;
+    --lumina-rail-ink: #eef2f6;
+    --lumina-rail-link: #b1bac4;
+    --lumina-rail-muted: #8b949e;
+    --lumina-rail-sub: #8b949e;
+    --lumina-rail-divider: #2b313a;
+    --lumina-rail-border: 1px solid #2b313a;
+    --lumina-rail-active-bg: #e6edf3;
+    --lumina-rail-active-ink: #111316;
+    --rail-logo-bg: #22262d;
+    --rail-logo-stroke: #57606a;
+    --rail-logo-core: #111316;
+    --ev-measured: #eef2f6; --ev-derived: #a1aab6; --ev-assumed: #c9d1d9;
+    --ev-validated: #eef2f6; --ev-google: #a1aab6;
+    --md-sys-color-on-surface: #eef2f6;
+    --md-sys-color-on-surface-variant: #a1aab6;
+    --md-sys-color-surface: #111316;
+    --md-sys-color-surface-container: #1a1d22;
+    --md-sys-color-surface-container-high: #22262d;
+    --md-sys-color-surface-container-highest: #2c313a;
+    --md-sys-color-surface-bright: #22262d;
+  }
+}
+:root[data-palette="wireframe"][data-theme="dark"] {
+  --page: #111316; --card: #1a1d22; --inset: #15181c; --inset-high: #22262d;
+  --ink: #eef2f6; --ink-2: #a1aab6; --line: #343b45; --track: #2b313a;
+  --lumina-border: #343b45;
+  --lumina-card-shadow: none;
+  --lumina-accent-bar: #343b45;
+  --lumina-tab-accent: #eef2f6;
+  --lumina-bar-border: #2b313a;
+  --lumina-bar-scrolled: #16191e;
+  --lumina-rail-bg: #16191e;
+  --lumina-rail-ink: #eef2f6;
+  --lumina-rail-link: #b1bac4;
+  --lumina-rail-muted: #8b949e;
+  --lumina-rail-sub: #8b949e;
+  --lumina-rail-divider: #2b313a;
+  --lumina-rail-border: 1px solid #2b313a;
+  --lumina-rail-active-bg: #e6edf3;
+  --lumina-rail-active-ink: #111316;
+  --rail-logo-bg: #22262d;
+  --rail-logo-stroke: #57606a;
+  --rail-logo-core: #111316;
+  --ev-measured: #eef2f6; --ev-derived: #a1aab6; --ev-assumed: #c9d1d9;
+  --ev-validated: #eef2f6; --ev-google: #a1aab6;
+  --md-sys-color-on-surface: #eef2f6;
+  --md-sys-color-on-surface-variant: #a1aab6;
+  --md-sys-color-surface: #111316;
+  --md-sys-color-surface-container: #1a1d22;
+  --md-sys-color-surface-container-high: #22262d;
+  --md-sys-color-surface-container-highest: #2c313a;
+  --md-sys-color-surface-bright: #22262d;
+}
+
+/* Setup / Admin area (Option B: Recessed Light Settings Shell — GitHub / Notion pattern) */
+:root[data-area="setup"]:not([data-palette="wireframe"]) {
+  --page: #f8f9fb;
+  --lumina-bar-border: #dfe3ec;
+  --lumina-bar-scrolled: #ffffff;
+  --lumina-accent-bar: #dfe3ec;
+  --lumina-rail-bg: #ebeef4;
+  --lumina-rail-ink: #161822;
+  --lumina-rail-link: #4b5263;
+  --lumina-rail-muted: #666e80;
+  --lumina-rail-sub: #666e80;
+  --lumina-rail-divider: #d9dee8;
+  --lumina-rail-border: 1px solid #d9dee8;
+  --lumina-rail-active-bg: #ffffff;
+  --lumina-rail-active-ink: #161822;
+  --lumina-rail-active-shadow: 0 1px 2px rgb(16 24 40 / .06);
+  --lumina-rail-item-radius: 8px;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-area="setup"]:not([data-palette="wireframe"]):not([data-theme="light"]) {
+    --page: #11131a; --card: #181b24; --inset: #202430; --inset-high: #282d3c;
+    --lumina-border: #2a2f3d; --lumina-bar-border: #252a36; --lumina-bar-scrolled: #181b24;
+    --lumina-accent-bar: #2a2f3d;
+    --lumina-rail-bg: #141720;
+    --lumina-rail-ink: #f1f3f9;
+    --lumina-rail-link: #9ea6b8;
+    --lumina-rail-muted: #80899e;
+    --lumina-rail-sub: #80899e;
+    --lumina-rail-divider: #252a36;
+    --lumina-rail-border: 1px solid #252a36;
+    --lumina-rail-active-bg: #222736;
+    --lumina-rail-active-ink: #f1f3f9;
+    --lumina-rail-active-shadow: none;
+    --lumina-rail-item-radius: 8px;
+  }
+}
+:root[data-area="setup"][data-theme="dark"]:not([data-palette="wireframe"]) {
+  --page: #11131a; --card: #181b24; --inset: #202430; --inset-high: #282d3c;
+  --lumina-border: #2a2f3d; --lumina-bar-border: #252a36; --lumina-bar-scrolled: #181b24;
+  --lumina-accent-bar: #2a2f3d;
+  --lumina-rail-bg: #141720;
+  --lumina-rail-ink: #f1f3f9;
+  --lumina-rail-link: #9ea6b8;
+  --lumina-rail-muted: #80899e;
+  --lumina-rail-sub: #80899e;
+  --lumina-rail-divider: #252a36;
+  --lumina-rail-border: 1px solid #252a36;
+  --lumina-rail-active-bg: #222736;
+  --lumina-rail-active-ink: #f1f3f9;
+  --lumina-rail-active-shadow: none;
+  --lumina-rail-item-radius: 8px;
+}
+:root[data-area="setup"][data-palette="wireframe"] {
+  --lumina-rail-border: 1px dashed var(--line);
+}
+:root[data-area="setup"] main {
+  max-width: 1040px;
+  padding: 24px 28px 72px;
+  gap: 18px;
 }
 
 /* ---------------------------------------------------------------- type scale helpers */
@@ -64,10 +270,10 @@ body { margin: 0; background: var(--page); color: var(--ink); font-family: var(-
   font-size: var(--md-sys-typescale-body-medium-size); line-height: var(--md-sys-typescale-body-medium-line-height);
   letter-spacing: var(--md-sys-typescale-body-medium-tracking); -webkit-font-smoothing: antialiased; font-optical-sizing: auto; }
 h1, h2, h3, h4 { margin: 0; font-weight: 600; }
-/* headline-large, emphasized: heavier and slightly condensed, the expressive hero style */
-h1 { font-family: var(--md-sys-typescale-headline-large-font); font-size: var(--md-sys-typescale-headline-large-size);
-  line-height: var(--md-sys-typescale-headline-large-line-height); font-weight: var(--md-sys-typescale-emphasized-headline-large-weight);
-  font-stretch: 92%; letter-spacing: -0.01em; }
+/* headline-large, emphasized: editorial serif in Lumina, clean sans in Wireframe */
+h1 { font-family: var(--font-display, var(--md-sys-typescale-headline-large-font)); font-size: var(--md-sys-typescale-headline-large-size);
+  line-height: var(--md-sys-typescale-headline-large-line-height); font-weight: 700;
+  letter-spacing: -0.015em; }
 /* title-medium, emphasized */
 h2 { font-size: var(--md-sys-typescale-title-medium-size); line-height: var(--md-sys-typescale-title-medium-line-height);
   font-weight: var(--md-sys-typescale-emphasized-title-medium-weight); letter-spacing: 0; }
@@ -153,21 +359,16 @@ button { font: inherit; color: inherit; letter-spacing: inherit; }
 .pill.plain { text-transform: none; }
 
 /* ---------------------------------------------------------------- layout, cards */
-main { max-width: 1440px; margin: 0 auto; padding: 28px 24px 64px; display: grid; gap: 24px; }
-/* expressive entrance: each section rises in on the default spatial spring, slightly staggered */
-main > * { animation: md-enter var(--md-sys-motion-spring-spatial-default-duration) var(--md-sys-motion-spring-spatial-default) both,
-  md-fade var(--md-sys-motion-spring-effects-default-duration) var(--md-sys-motion-spring-effects-default) both; }
-main > :nth-child(2) { animation-delay: 30ms; } main > :nth-child(3) { animation-delay: 60ms; } main > :nth-child(n+4) { animation-delay: 90ms; }
-@keyframes md-enter { from { transform: translateY(16px); } }
-@keyframes md-fade { from { opacity: 0; } }
+main { max-width: 1440px; margin: 0 auto; padding: 24px 28px 64px; display: grid; gap: 20px; }
 .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
 .page-head .context { color: var(--ink-2); }
 .grid { display: grid; gap: 16px; }
 .g2 { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
-.g3 { grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); }
+.g3 { grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); align-items: start; }
 .charts { grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); }
-/* filled card on the page surface; extra-large corners as in M3 Expressive containers */
-.card { background: var(--card); border-radius: var(--md-sys-shape-corner-extra-large); padding: 20px 22px; min-width: 0; }
+/* Precision flat hairline card: crisp 1px border, architectural 14px radius, zero muddy drop shadow */
+.card { background: var(--card); border: 1px solid var(--lumina-border, var(--line)); box-shadow: none;
+  border-radius: var(--r-lg, 14px); padding: 18px 20px; min-width: 0; }
 .card.flat { background: transparent; border: 1px dashed var(--md-sys-color-outline); }
 .card-head { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
 .card-head h2 { font-size: var(--md-sys-typescale-title-medium-size); }
@@ -219,23 +420,21 @@ details > summary.card-head::-webkit-details-marker { display: none; }
 .ins-list .x { color: var(--ink-2); max-width: 70ch; }
 .tone-positive { color: var(--good); } .tone-negative { color: var(--bad); } .tone-neutral { color: var(--ink-2); }
 
-/* ---------------------------------------------------------------- bars: M3 linear progress look (rounded, gap before the track) */
-.bars { display: grid; gap: 8px; }
-.bar { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(48px, 1fr) 44px; gap: 10px; align-items: center; }
-.bar .lab { overflow: hidden; display: flex; gap: 6px; align-items: center; }
-.bar .lab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bar .lab .ico { color: var(--ink-2); }
-.bar .trk { height: 8px; background: var(--track); border-radius: var(--md-sys-shape-corner-full); }
-.bar .fill { height: 100%; display: block; background: var(--bar-color, var(--series-1)); border-radius: var(--md-sys-shape-corner-full); min-width: 4px;
-  transform-origin: left; animation: md-grow var(--md-sys-motion-spring-spatial-slow-duration) var(--md-sys-motion-spring-spatial-slow) both; }
-@keyframes md-grow { from { transform: scaleX(0); } }
+/* ---------------------------------------------------------------- bars: precision 2-row stacked bar (zero label truncation) */
+.bars { display: grid; gap: 10px; }
+.bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; }
+.bar .lab { display: flex; gap: 6px; align-items: center; min-width: 0; font-size: 13px; line-height: 1.35; color: var(--ink); }
+.bar .lab span { overflow-wrap: anywhere; }
+.bar .lab .ico { color: var(--ink-2); width: 15px; height: 15px; flex: none; }
+.bar .val { text-align: right; color: var(--ink-2); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bar .trk { grid-column: 1 / -1; height: 6px; background: var(--track); border-radius: 999px; overflow: hidden; }
+.bar .fill { height: 100%; display: block; background: var(--bar-color, var(--series-1)); border-radius: 999px; min-width: 4px; }
 .bars.limited:not(.expanded) .bar.extra { display: none; }
 .btn.text { background-color: transparent; color: var(--md-sys-color-primary); padding: 0 12px; margin: 8px 0 0 -12px; }
 .btn.text:hover { box-shadow: none; }
 .bars-more .ico { margin-right: -2px; }
 .bars-more[aria-expanded="true"] .when-closed, .bars-more:not([aria-expanded="true"]) .when-open { display: none; }
 .bars-more span { display: inline-flex; gap: 6px; align-items: center; }
-.bar .val { text-align: right; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .note { color: var(--ink-2); margin-top: 8px; font-size: var(--md-sys-typescale-body-small-size); line-height: var(--md-sys-typescale-body-small-line-height); letter-spacing: var(--md-sys-typescale-body-small-tracking); }
 
 /* ---------------------------------------------------------------- personas */

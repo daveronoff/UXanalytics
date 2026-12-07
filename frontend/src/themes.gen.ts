@@ -2,44 +2,18 @@
 export const THEMES = [
   {
     "id": "brand",
-    "label": "Brand",
+    "label": "Lumina",
     "colors": [
-      "#3c1192"
-    ]
-  },
-  {
-    "id": "blue",
-    "label": "Blue",
-    "colors": [
-      "#4A96D2"
-    ]
-  },
-  {
-    "id": "teal",
-    "label": "Teal",
-    "colors": [
-      "#4BBECF"
-    ]
-  },
-  {
-    "id": "magenta",
-    "label": "Magenta",
-    "colors": [
-      "#DB5197"
-    ]
-  },
-  {
-    "id": "orange",
-    "label": "Orange",
-    "colors": [
+      "#3c1192",
       "#ff7d00"
     ]
   },
   {
-    "id": "lime",
-    "label": "Lime",
+    "id": "wireframe",
+    "label": "Wireframe",
     "colors": [
-      "#C8D400"
+      "#57606a",
+      "#8c959f"
     ]
   }
 ];

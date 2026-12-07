@@ -27,9 +27,20 @@ const gc = (g) => `var(--g${(g && g.color) || 1})`;
 const GROUP_SHAPE = { 1: "cookie-9", 2: "clover-4", 3: "triangle", 4: "pentagon" };
 const gshape = (g) => GROUP_SHAPE[(g && g.color) || 1] || "circle";
 const persona = (id) => DATA.personas.find((p) => p.id === id);
-// URLs name a persona by its alias (/personas/charlie); ids still work
+const personaGroup = (id) => {
+  if (!id || !String(id).startsWith("group:")) return null;
+  const gid = String(id).slice(6);
+  return (DATA.groups || []).find((g) => g.id === gid);
+};
+// URLs name a persona by its alias (/personas/charlie) or a group by group:<id>; ids still work
 const personaSlug = (p) => p.alias.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-const resolvePersona = (key) => { const p = key !== "all" && DATA.personas.find((x) => x.id === key || personaSlug(x) === key); return p ? p.id : "all"; };
+const resolvePersona = (key) => {
+  if (!key || key === "all") return "all";
+  const g = personaGroup(key);
+  if (g) return `group:${g.id}`;
+  const p = DATA.personas.find((x) => x.id === key || personaSlug(x) === key);
+  return p ? p.id : "all";
+};
 const store = { get(k, d) { try { return localStorage.getItem(k) ?? d; } catch (_) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (_) { /* unavailable */ } } };
 
 const CHANNEL_ICON = { direct: "door-open", organic: "search", social: "share-2", referral: "link", email: "mail",
@@ -49,9 +60,16 @@ const AREA_LABEL = { persona: "Who the personas are", job: "Jobs to be done", ne
   pain: "Pains", trend: "Trends", demographics: "Age and gender" };
 
 // ---------------------------------------------------------------- the persona scope
-// Every tab reads its data through S(): the whole site, or one persona's slice of it.
+// Every tab reads its data through S(): the whole site, one persona group, or one persona's slice of it.
 function S() {
   if (scope === "all") return DATA;
+  const g = personaGroup(scope);
+  if (g) {
+    return { ...DATA, metrics: g.metrics || DATA.metrics, who: g.who || DATA.who, tasks: g.tasks || DATA.tasks,
+      pains: g.pains || DATA.pains, needs: g.needs || DATA.needs, journeys: g.journey || DATA.journeys,
+      journey_map: g.journey_map || DATA.journey_map, trends: g.trends || DATA.trends,
+      insights: g.insights || DATA.insights, marketing: g.marketing || DATA.marketing, _group: g };
+  }
   const p = persona(scope);
   if (!p) { scope = "all"; return DATA; }
   return { ...DATA, metrics: p.metrics, who: p.who, tasks: p.tasks, pains: p.pains, needs: p.needs,
@@ -62,7 +80,12 @@ function S() {
 const TAB_ROLE = { sites: "admin", connectors: "admin", privacy: "admin", users: "admin", alerts: "admin", tracker: "admin", goals: "editor", "page-mapping": "editor", "tasks-setup": "editor" };
 const UNSCOPED_TABS = new Set(["orgs", "connectors", "privacy", "goals", "page-mapping", "tasks-setup", "users", "alerts", "releases", "tracker"]);
 const scoped = () => !UNSCOPED_TABS.has(currentTab);
-function scopeName() { const p = scope !== "all" && persona(scope); return p ? `${p.alias}, ${p.title}` : "All visitors"; }
+function scopeName() {
+  const g = scope !== "all" && personaGroup(scope);
+  if (g) return `${g.label} (group)`;
+  const p = scope !== "all" && persona(scope);
+  return p ? `${p.alias}, ${p.title}` : "All visitors";
+}
 
 // ---------------------------------------------------------------- evidence markers
 const BASIS_LABEL = { measured: "Measured", derived: "Derived", assumption: "Assumed", validated: "Validated", google: "Google estimate" };
@@ -581,7 +604,16 @@ function render(tab = currentTab) {
   if (why !== null) { if (why) setTimeout(() => window.uxaUI?.snackbar(why), 300); tab = "overview"; }
   currentTab = tab;
   renderShell();
-  const el = document.createElement(window.uxaViews[tab]); el.data = S(); el.scope = scope; el.item = currentItem;
+  const sliced = S();
+  const activeGroup = sliced._group || sliced._persona?.group || null;
+  if (activeGroup && scoped()) {
+    document.documentElement.style.setProperty("--scope-color", gc(activeGroup));
+    document.documentElement.dataset.scoped = "true";
+  } else {
+    document.documentElement.style.removeProperty("--scope-color");
+    delete document.documentElement.dataset.scoped;
+  }
+  const el = document.createElement(window.uxaViews[tab]); el.data = sliced; el.scope = scope; el.item = currentItem;
   const drawn = `${tab}/${currentItem}`;
   const newSection = drawnTab !== null && drawnTab !== drawn;
   // Material 3 fade through between sections; on a new section, focus moves to its headline so that
@@ -885,7 +917,7 @@ window.uxa = {
     }
     scope = resolvePersona(id); currentItem = item || ""; render(tab);
   },
-  slug: (id) => { const p = persona(id); return p ? personaSlug(p) : id; },
+  slug: (id) => { if (String(id).startsWith("group:")) return id; const p = persona(id); return p ? personaSlug(p) : id; },
   scoped: (tab) => !UNSCOPED_TABS.has(tab),
   avatar: (p, size) => avatar(p, size),
   /** reload the analysis after a change on the server (e.g. a saved setting) and draw the section again */
@@ -893,12 +925,12 @@ window.uxa = {
   // building blocks the Lit views reuse (charts and evidence markers stay one implementation)
   h: { ev, bars, dist, sparkline, delta, whoCards, journeyMap, draftPanel, historyPanel, teamCardPanel, continuityCard,
     lineChart, statusFor, dedupeTerms, connectorName, short, pct, num, cap, fmtDate, fmtDateTime, gc, gshape, scopeName,
-    uploadSummary, persona,
+    uploadSummary, persona, personaGroup,
     SIGNAL_ICON, STAGE_ICON, FEEL_ICON, TONE_ICON, CHANNEL_ICON, KIND_ICON, DIM_ICON, AREA_LABEL },
 };
-// The URL says where to start: /trends?persona=charlie, or /personas/charlie
+// The URL says where to start: /trends?persona=charlie, /trends?persona=group:research, or /personas/charlie
 {
-  const [, tab = "", item = ""] = location.pathname.match(/^\/([a-z-]*)\/?([\w-]*)/) || [];
+  const [, tab = "", item = ""] = location.pathname.match(/^\/([a-z-]*)\/?([\w:-]*)/) || [];
   currentTab = tab || "overview";
   scope = (tab === "personas" && item) || new URLSearchParams(location.search).get("persona") || "all";
   currentItem = tab !== "personas" ? item : "";

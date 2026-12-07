@@ -20,6 +20,14 @@ def _pct(x: Optional[float]) -> Optional[float]:
 
 def _scope(r: dict, persona: Optional[str]) -> dict:
     if persona and persona != "all":
+        if persona.startswith("group:"):
+            gid = persona.split(":", 1)[1]
+            g = next((x for x in r.get("groups", []) if x["id"] == gid), None)
+            if g is None:
+                raise KeyError(persona)
+            return {**r, **{k: g[k] for k in ("tasks", "pains", "needs", "journey_map", "metrics", "trends", "insights",
+                                              "marketing", "who") if k in g}, "journeys": g.get("journey", r["journeys"]),
+                    "_group": g}
         p = next((x for x in r["personas"] if x["id"] == persona or x["alias"].lower() == persona.lower()), None)
         if p is None:
             raise KeyError(persona)
@@ -140,7 +148,8 @@ def to_csv(r: dict, section: str, persona: Optional[str] = None, sep: str = ",")
     tables = BUILDERS[section](scoped if section != "personas" else r)
     buf = io.StringIO()
     w = csv.writer(buf, delimiter=sep, lineterminator="\r\n")
-    who = f", persona {scoped['_persona']['alias']}" if "_persona" in scoped else ""
+    who = (f", persona {scoped['_persona']['alias']}" if "_persona" in scoped
+           else f", group {scoped['_group']['label']}" if "_group" in scoped else "")
     w.writerow([f"UX Analytics, {r['site'].get('name', '')}: {section}, {r['period']['label']}{who}"])
     w.writerow([f"Cohort-level numbers only; cells with fewer than {r['k_anonymity']} visitors are left out."])
     for title, header, rows in tables:
@@ -154,7 +163,8 @@ def to_csv(r: dict, section: str, persona: Optional[str] = None, sep: str = ",")
 
 def filename(r: dict, section: str, persona: Optional[str]) -> str:
     p = r["period"]
-    tail = f"-{persona}" if persona and persona != "all" else ""
+    safe = (persona or "").replace(":", "-")
+    tail = f"-{safe}" if safe and safe != "all" else ""
     return f"uxa-{section}{tail}-{p['from']}-to-{p['to']}.csv"
 
 

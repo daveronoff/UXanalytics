@@ -40,12 +40,14 @@ export class UxaOverview extends LightView {
     const H = h(), u = window.uxa!;
     return html`<section class="m3-card m3-pane">
       ${cardHead("users", "Persona groups")}
-      <p class="m3-supporting">Choose a persona to focus every section on it.${d.metrics?.bounced_visitors ? ` Shows ${H.num(d.metrics.engaged_visitors)} engaged visitors (${H.num(d.metrics.bounced_visitors)} single-page exits excluded).` : ""}</p>
+      <p class="m3-supporting">Choose a persona group or an individual persona to focus every section.${d.metrics?.bounced_visitors ? ` Shows ${H.num(d.metrics.engaged_visitors)} engaged visitors (${H.num(d.metrics.bounced_visitors)} single-page exits excluded).` : ""}</p>
+      ${d.groups?.length ? html`<div class="m3-share-ribbon" aria-hidden="true">${d.groups.map((g: Data) => html`<span style="width:${Math.max(2, Math.round(100 * g.share))}%;background:${H.gc(g)}" title="${g.label}: ${H.pct(g.share)}"></span>`)}</div>` : nothing}
       <div class="m3-pgroups">
       ${d.groups.map((g: Data) => html`<section class="m3-pgroup" aria-labelledby=${`og-${g.id}`}>
         <h3 class="m3-pgroup-head" id=${`og-${g.id}`} style="--gc:${H.gc(g)};--gshape:var(--md-shape-${H.gshape(g)})">
-          <span class="m3-swatch sm">${icon(g.icon)}</span><span class="m3-pgroup-name">${g.label}</span>
-          <span class="m3-pgroup-share">${H.pct(g.share)} of engaged visitors</span></h3>
+          <button type="button" class="m3-pgroup-btn" data-scope=${`group:${g.id}`}>
+            <span class="m3-swatch sm">${icon(g.icon)}</span><span class="m3-pgroup-name">${g.label}</span>
+            <span class="m3-pgroup-share">${H.pct(g.share)} of engaged visitors</span></button></h3>
         <ul class="m3-list dense m3-pgroup-list">${g.personas.map((id: string) => {
           const p = d.personas.find((x: Data) => x.id === id);
           return html`<li><button class="m3-list-item interactive" data-scope=${p.id} style="--gc:${H.gc(p.group)}">
@@ -54,6 +56,21 @@ export class UxaOverview extends LightView {
             <span class="m3-trailing">${H.pct(p.share)}</span></button></li>`;
         })}</ul></section>`)}
       </div>
+    </section>`;
+  }
+
+  private groupBanner(d: Data, g: Data) {
+    const H = h();
+    const members = g.personas.map((id: string) => d.personas.find((x: Data) => x.id === id)).filter(Boolean);
+    return html`<section class="m3-card m3-hero" style="--gc:${H.gc(g)};--gshape:var(--md-shape-${H.gshape(g)})">
+      <span class="m3-swatch lg">${icon(g.icon)}</span>
+      <div class="m3-hero-text"><h2 class="m3-title-large">${g.label}</h2>
+        <p class="m3-supporting">${H.num(g.visitors)} visitors, ${H.pct(g.share)} of engaged visitors · ${members.length} persona${members.length === 1 ? "" : "s"}</p>
+        <div class="m3-group-members">${members.map((p: Data) => html`<button type="button" class="m3-member-pill" data-scope=${p.id} style="--gc:${H.gc(g)}">
+          ${p.alias} <span>${H.pct(p.share)}</span></button>`)}</div>
+        <div class="m3-actions"><md-filled-button @click=${() => this.go("journeys")}>Journey map</md-filled-button>
+          <md-text-button @click=${() => this.go("personas")}>Open group in Personas</md-text-button>
+          <md-text-button @click=${() => this.go("overview", "all")}>Show all visitors</md-text-button></div></div>
     </section>`;
   }
 
@@ -72,19 +89,19 @@ export class UxaOverview extends LightView {
   render() {
     const d = this.data;
     if (!d) return nothing;
-    const p = d._persona;
+    const p = d._persona, g = d._group;
     return html`
       ${pageHeader("Overview", periodLine(d), exportMenu(this, "overview", "Print the report or save it as PDF"), filterRow(this, "overview"))}
-      ${p ? this.personaBanner(p) : nothing}
+      ${p ? this.personaBanner(p) : g ? this.groupBanner(d, g) : nothing}
       ${d.has_demo === false && !d.metrics?.visitors && !d.personas?.length ? html`<section class="m3-card m3-banner">${icon("database")}
         <p><strong>No visits for this site yet.</strong> ${legacy()?.can("admin")
           ? "Upload an export from Google Analytics or Mouseflow, or set up a live source. Every page fills in once there is data."
           : "An admin needs to connect a data source first. Every page fills in once there is data."}</p>
         ${legacy()?.can("admin") ? html`<md-text-button @click=${() => this.go("connectors", "all")}>Open connectors</md-text-button>` : nothing}</section>` : nothing}
       ${periodStats(d, (tab) => this.go(tab))}
-      <div class="m3-feed ${p ? "single" : ""}">
+      <div class="m3-feed ${p || g ? "single" : ""}">
         <div class="m3-feed-main">${insightCards(d.insights)}</div>
-        ${p ? nothing : html`<aside class="m3-feed-side" aria-label="Persona groups">${this.groupsPane(d)}</aside>`}
+        ${p || g ? nothing : html`<aside class="m3-feed-side" aria-label="Persona groups">${this.groupsPane(d)}</aside>`}
       </div>
       <h2 class="m3-section-title">Who they are</h2>
       ${raw(h().whoCards(d, p))}`;

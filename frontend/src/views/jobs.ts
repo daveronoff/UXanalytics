@@ -35,19 +35,19 @@ export class UxaJobs extends LightView {
           <div class="m3-list-text">
             <div class="m3-list-headline"><a class="m3-link" href=${`/jobs/${t.id}`} data-tab-link="jobs" data-item=${t.id}>${t.label}</a></div>
             <div class="m3-list-supporting">${t.job.text} ${raw(H.ev(t.claims.job, { compact: true }))}</div>
-            <div class="m3-chips-inline">
-              <span class="m3-assist">${icon(H.DIM_ICON[t.job_dimension] || "wrench", "sm")}${H.cap(t.job_dimension)}</span>
-              <span class="m3-assist plain zone-${zoneOf(t)}">${icon(zoneOf(t) === "underserved" ? "target" : zoneOf(t) === "overserved" ? "trending-down" : "circle-check", "sm")}${ZONE_LABEL[zoneOf(t)]}</span>
-              ${t.success_drivers.length ? html`<span class="m3-assist plain" data-tip=${`Success more likely after: ${t.success_drivers.map((s: Data) => s.topic).join(", ")}`}>${icon("lightbulb", "sm")}Success after ${t.success_drivers[0].topic}${t.success_drivers.length > 1 ? ` +${t.success_drivers.length - 1}` : ""}</span>` : nothing}
-              ${t.top_exit_pages.length ? html`<span class="m3-assist plain" data-tip=${`Most leave from: ${t.top_exit_pages.slice(0, 3).map((s: Data) => `${s.name || s.url} (${s.url})`).join(", ")}`}>${icon("log-out", "sm")}Most leave from ${t.top_exit_pages[0].name || t.top_exit_pages[0].url}</span>` : nothing}
-              ${t.failing_visitors ? html`<span class="m3-assist plain" data-tip="Visitors who started the job and didn't succeed in this period. Visitors who reached another goal instead, such as an order, are counted here too but are not a drop-off.">${icon("users", "sm")}${H.num(t.failing_visitors)} don't succeed</span>` : nothing}
-              <span class="m3-assist plain" data-tip=${t.importance_source === "team" ? "Importance rated by your team in Setup › Tasks" : "Not rated yet: counts as 5 of 10"}>${icon("star", "sm")}Importance ${t.importance}${t.importance_source === "team" ? "" : " (not rated)"}</span>
+            <div class="m3-job-meta">
+              <span class="m3-job-tag">${icon(H.DIM_ICON[t.job_dimension] || "wrench", "sm")}${H.cap(t.job_dimension)}</span>
+              <span class="m3-job-tag zone-${zoneOf(t)}">${icon(zoneOf(t) === "underserved" ? "target" : zoneOf(t) === "overserved" ? "trending-down" : "circle-check", "sm")}${ZONE_LABEL[zoneOf(t)]}</span>
+              ${t.success_drivers.length ? html`<span class="m3-job-fact" data-tip=${`Success more likely after: ${t.success_drivers.map((s: Data) => s.topic).join(", ")}`}>Success after <b>${t.success_drivers[0].topic}</b>${t.success_drivers.length > 1 ? ` +${t.success_drivers.length - 1}` : ""}</span>` : nothing}
+              ${t.top_exit_pages.length ? html`<span class="m3-job-fact" data-tip=${`Most leave from: ${t.top_exit_pages.slice(0, 3).map((s: Data) => `${s.name || s.url} (${s.url})`).join(", ")}`}>Top exit: <b>${t.top_exit_pages[0].name || t.top_exit_pages[0].url}</b></span>` : nothing}
+              ${t.failing_visitors ? html`<span class="m3-job-fact" data-tip="Visitors who started the job and didn't succeed in this period.">${H.num(t.failing_visitors)} didn't succeed</span>` : nothing}
+              <span class="m3-job-fact" data-tip=${t.importance_source === "team" ? "Importance rated by your team in Setup › Tasks" : "Not rated yet: counts as 5 of 10"}>Importance ${t.importance}${t.importance_source === "team" ? "" : " (default)"}</span>
             </div>
           </div>
           <span class="m3-metric" data-label="Visitors">${H.num(t.visitors)}</span>
           <span class="m3-metric" data-label="Success">${raw(H.statusFor(t.success_rate))}</span>
           <span class="m3-metric" data-label="Change">${tch[t.id] ? raw(H.delta(tch[t.id].change_points, true, { points: true })) : "–"}</span>
-          <span class="m3-metric strong" data-label="Opportunity">${t.opportunity}</span>
+          <span class="m3-metric strong" data-label="Opportunity">${Number(t.opportunity).toFixed(1)}</span>
         </li>`)}</ul></section>`;
   }
 }

@@ -56,11 +56,18 @@ for (const [path, title] of SECTIONS) {
 
 test("the navigation changes the URL, and Back returns", async ({ page }) => {
   await open(page, "/");
-  if (isCompact(page)) await page.getByRole("button", { name: "Open navigation" }).click();
-  await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: /^Trends$/ }).click();
+  // In-page sub-tab under the active Overview pillar
+  await page.getByRole("navigation", { name: "Overview views" }).getByRole("link", { name: /^Trends$/ }).click();
   await expect(page).toHaveURL(/\/trends$/);
   await expect(page.locator("#app h1")).toHaveText("Trends");
   await expect(page.locator("#app h1")).toBeFocused();   // focus moves to the new section's headline
+  // Top-level UX pillar in the sidebar rail
+  if (isCompact(page)) await page.getByRole("button", { name: "Open navigation" }).click();
+  await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: /^Experience$/ }).click();
+  await expect(page).toHaveURL(/\/journeys$/);
+  await expect(page.locator("#app h1")).toHaveText("Journeys");
+  await page.goBack();
+  await expect(page).toHaveURL(/\/trends$/);
   await page.goBack();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.locator("#app h1")).toHaveText("Overview");
@@ -165,10 +172,10 @@ test("the theme menu switches to dark and remembers it", async ({ page }) => {
 test("a color theme can be chosen and is remembered", async ({ page }) => {
   await open(page, "/");
   await page.getByRole("button", { name: "Theme and contrast" }).click();
-  await page.getByRole("menuitem", { name: "Teal" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-palette", "teal");
+  await page.getByRole("menuitem", { name: /Wireframe/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-palette", "wireframe");
   await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-palette", "teal");
+  await expect(page.locator("html")).toHaveAttribute("data-palette", "wireframe");
 });
 
 test("the signal chip narrows the pains", async ({ page }) => {

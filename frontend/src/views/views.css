@@ -800,7 +800,7 @@ button.jm-key:hover { background: color-mix(in srgb, currentColor 8%, transparen
 .m3-targets-form fieldset { border: 0; padding: 0; margin: 0; }
 .m3-targets-form legend { font-size: var(--md-sys-typescale-label-large-size); color: var(--md-sys-color-on-surface-variant); margin-bottom: 4px; }
 .m3-check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 16px; }
-.m3-check { display: flex; align-items: center; gap: 4px; min-height: 40px; cursor: pointer; }
+.m3-check-grid .m3-check { display: flex; align-items: center; gap: 4px; min-height: 40px; cursor: pointer; }
 .m3-targets-form .m3-actions { margin: 0; }
 .m3-actions.start { justify-content: flex-start; margin-top: 8px; }
 .m3-impact-table td, .m3-impact-table th { vertical-align: middle; }
@@ -882,3 +882,150 @@ button.jm-key:hover { background: color-mix(in srgb, currentColor 8%, transparen
 .m3-link-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .m3-link-row md-outlined-text-field { flex: 1 1 260px; min-width: 0; }
 .m3-link-import .m3-note { display: flex; gap: 8px; align-items: flex-start; margin: 0; }
+
+/* ---------------------------------------------------------------- Lumina Precision Lab Instrument & Wireframe layer */
+.m3-headline { font-family: var(--font-display, var(--md-sys-typescale-headline-large-font)); font-size: clamp(24px, 2.2vw, 30px);
+  line-height: 1.2; font-weight: 700; letter-spacing: -0.025em; }
+.m3-headline-small, .m3-title-large, .m3-section-title { font-family: var(--font-display, var(--md-ref-typeface-brand)); font-weight: 700; letter-spacing: -0.015em; }
+.m3-stat-value { font-family: var(--font-display, var(--md-ref-typeface-brand)); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.025em; }
+
+/* Single calm architectural hairline under the page header (only colored when scoped to a persona group) */
+.m3-page-head { gap: 14px; padding-bottom: 18px; border-bottom: 1px solid var(--scope-color, var(--lumina-border, var(--line))); }
+.m3-page-title { padding-top: 12px; margin-bottom: 12px; }
+:root[data-palette="wireframe"] .m3-page-head { border-bottom: 1px dashed var(--lumina-border); }
+
+/* Flat hairline architectural cards — zero muddy drop shadows */
+.m3-card { border: 1px solid var(--lumina-border, var(--line)); border-radius: 14px; box-shadow: none; padding: 18px 20px; }
+.m3-card.outlined { box-shadow: none; background: transparent; }
+.m3-card-head { flex-wrap: nowrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+.m3-card-head h2 { min-width: 0; overflow-wrap: anywhere; }
+.m3-card-head .m3-hint { flex-shrink: 0; }
+.m3-icon-box { width: 34px; height: 34px; border-radius: 8px; background: var(--inset); }
+.m3-icon-box .ico { width: 18px; height: 18px; }
+:root[data-palette="wireframe"] .m3-card, :root[data-palette="wireframe"] .m3-stat { border-radius: 10px; }
+:root[data-palette="wireframe"] .m3-hero { background: var(--card); border-style: dashed; }
+
+/* Unified KPI strip: equal card heights, aligned numeric baselines, crisp hairline borders */
+.m3-stats { gap: 8px; align-items: stretch; }
+.m3-stats.compact { grid-template-columns: repeat(auto-fit, minmax(min(116px, 100%), 1fr)); }
+@media (min-width: 1100px) {
+  .m3-stats.compact { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .m3-stats.compact .m3-stat { padding: 12px 12px; }
+  .m3-stats.compact .m3-stat-label { font-size: 12px; gap: 5px; }
+  .m3-stats.compact .m3-stat-label .ico { width: 15px; height: 15px; }
+  .m3-stats.compact .m3-stat-value { font-size: 20px; }
+}
+.m3-stat, .m3-stat.interactive { display: flex; flex-direction: column; height: 100%; box-sizing: border-box;
+  border: 1px solid var(--lumina-border, var(--line)); border-top: 2px solid var(--scope-color, var(--lumina-border, var(--line)));
+  border-radius: 12px; box-shadow: none; padding: 14px 16px; gap: 6px; position: relative; overflow: hidden; }
+.m3-stat:first-child, .m3-stat:last-child { border-radius: 12px; }
+.m3-stat-label { min-height: 2.5em; align-items: flex-start; line-height: 1.25; font-size: 13px; }
+.m3-stat-value { margin-top: auto; }
+.m3-stat.interactive:hover { border-color: var(--md-sys-color-primary); }
+:root[data-palette="wireframe"] .m3-stat, :root[data-palette="wireframe"] .m3-stat.interactive { border-top-width: 1px; }
+
+/* Filter row: no dangling vertical divider, clean grouping */
+.m3-filter-row { gap: 8px 10px; min-height: 40px; }
+.m3-filter-controls { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.m3-filter-divider { display: none; }
+
+/* Overview feed: natural card heights (no empty stretched voids) */
+.m3-feed-main { align-items: start; align-content: start; }
+.m3-grid-2, .m3-grid-3 { align-items: start; }
+
+/* Persona hero tinted gently in the persona group's corporate color */
+.m3-hero { border: 1px solid color-mix(in srgb, var(--gc, var(--series-1)) 38%, var(--lumina-border, var(--line)));
+  border-left: 4px solid var(--gc, var(--series-1)); border-radius: 14px; }
+.m3-swatch.lg { width: 52px; height: 52px; }
+.m3-swatch.lg .ico { width: 26px; height: 26px; }
+
+/* Overview persona share ribbon + clickable group headings (zero orphan middot) */
+.m3-share-ribbon { display: flex; gap: 2px; height: 8px; border-radius: 999px; overflow: hidden; margin: 10px 0 4px; background: var(--inset); }
+.m3-share-ribbon > span { display: block; height: 100%; border-radius: 2px; }
+.m3-pgroup-btn { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; padding: 4px 10px 4px 4px; margin: -4px 0 0 -4px;
+  border: 1px solid transparent; border-radius: 999px; background: transparent; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.m3-pgroup-btn:hover { background: color-mix(in srgb, var(--gc) 10%, transparent); }
+.m3-pgroup-btn.selected { background: color-mix(in srgb, var(--gc) 18%, var(--card)); border-color: var(--gc); }
+.m3-pgroup-share::before { content: none; }
+.m3-pgroup-share { font-variant-numeric: tabular-nums; }
+.m3-group-members { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.m3-member-pill { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--gc) 45%, var(--lumina-border)); background: var(--card); color: var(--ink);
+  font: 600 12px / 1 var(--md-ref-typeface-plain); }
+.m3-member-pill:hover { background: color-mix(in srgb, var(--gc) 14%, var(--card)); }
+.m3-member-pill span { opacity: .72; font-variant-numeric: tabular-nums; font-weight: 500; }
+
+/* Crisp secondary instrument button & Personas sort controls */
+.m3-btn-sec { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 8px;
+  border: 1px solid var(--lumina-border, var(--line)); background: var(--card); color: var(--ink);
+  font: 600 13px / 1 var(--md-ref-typeface-plain); cursor: pointer; transition: background-color 140ms ease, border-color 140ms ease; }
+.m3-btn-sec.sm { height: 30px; padding: 0 10px; font-size: 12px; }
+.m3-btn-sec:hover { background: var(--inset); border-color: var(--md-sys-color-outline); }
+.m3-detail-notes { display: grid; gap: 16px; margin-top: 8px; }
+.m3-detail { animation: none; }
+.m3-sort-group { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.m3-sort-pill { height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--lumina-border, var(--line));
+  background: var(--card); color: var(--ink-2); font: 600 12.5px / 1 var(--md-ref-typeface-plain); cursor: pointer; }
+.m3-sort-pill:hover { background: var(--inset); color: var(--ink); }
+.m3-sort-pill[aria-pressed="true"] { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); border-color: transparent; }
+
+/* Journey map: all 6 stages fit cleanly at 1440px without right-edge clipping or header collision */
+.jm { --label: 118px; --col: minmax(134px, 1fr); }
+.jm-row { min-width: calc(var(--label) + var(--n) * 134px); }
+.jm-rowh, .jm-corner { padding: 12px 10px 12px 14px; }
+.jm-cell { padding: 12px 10px; }
+.jm-stage { flex-direction: column; align-items: flex-start; gap: 6px; }
+.jm-step { left: -4px; top: -4px; min-width: 18px; height: 18px; font-size: 11px; }
+.jm-stage-icon { width: 34px; height: 34px; }
+.jm-stage-icon .ico { width: 18px; height: 18px; }
+.jm-stage-name { font-size: 15px; line-height: 1.25; font-weight: 700; }
+.jm-reach { grid-template-columns: 28px 1fr; gap: 8px; }
+.jm-reach-n strong { font-size: 19px; line-height: 1.2; }
+.jm-emo-area { min-height: 124px; }
+.jm-seq { flex-wrap: wrap; gap: 6px; }
+
+/* Jobs: compact scannable metadata strip (eliminates 6-chip pill soup) & plot clearance */
+.jt-zone.over { bottom: 12px; right: 12px; }
+.m3-job-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 6px; font-size: 12.5px; line-height: 1.4; color: var(--ink-2); }
+.m3-job-tag { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 6px;
+  border: 1px solid var(--lumina-border, var(--line)); background: var(--inset); color: var(--ink); font-size: 12px; font-weight: 600; }
+.m3-job-tag .ico { width: 13px; height: 13px; }
+.m3-job-tag.zone-underserved { background: color-mix(in srgb, var(--md-sys-color-error) 10%, var(--card)); border-color: color-mix(in srgb, var(--md-sys-color-error) 35%, transparent); color: var(--md-sys-color-error); }
+.m3-job-tag.zone-served { background: var(--inset); color: var(--ink-2); }
+.m3-job-tag.zone-overserved { background: color-mix(in srgb, var(--md-sys-color-success) 10%, var(--card)); color: var(--md-sys-color-success); }
+.m3-job-fact b { color: var(--ink); font-weight: 600; }
+
+/* Pains: clean inline status & impact alignment */
+.m3-pain-meta { justify-content: space-between; gap: 8px 12px; margin-top: 8px; }
+
+/* Assumptions: collapsible topic accordions + non-interactive How to check callouts */
+.m3-acc { padding: 0; overflow: hidden; }
+.m3-acc-head { display: flex; align-items: center; gap: 10px; padding: 16px 20px; cursor: pointer; list-style: none; user-select: none; }
+.m3-acc-head::-webkit-details-marker { display: none; }
+.m3-acc-head h2 { margin: 0; font-size: var(--md-sys-typescale-title-medium-size); line-height: 1.3; font-weight: 700; min-width: 0; }
+.m3-acc-head:hover { background: color-mix(in srgb, var(--md-sys-color-primary) 4%, transparent); }
+.m3-acc-chev { display: inline-flex; color: var(--ink-2); transition: transform 160ms ease; flex: none; }
+.m3-acc[open] > .m3-acc-head .m3-acc-chev { transform: rotate(180deg); }
+.m3-acc[open] > .m3-acc-head { border-bottom: 1px solid var(--lumina-border, var(--line)); }
+.m3-acc > .m3-list { padding: 4px 20px 14px; }
+.m3-check.shared { margin: 12px 20px 4px; }
+.m3-assumption .m3-check, .m3-check.shared { cursor: default; background: var(--inset); border: 1px solid var(--lumina-border, var(--line));
+  border-radius: 8px; padding: 8px 12px; font-size: 13px; color: var(--ink-2); min-height: 0; }
+.m3-assumption .m3-check strong, .m3-check.shared strong { color: var(--ink); }
+
+/* Big typographic view switcher — replaces standalone H1 for pillar views */
+.m3-head-switcher { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 36px; }
+.m3-head-active { position: relative; padding-bottom: 12px; color: var(--ink, var(--md-sys-color-on-surface)); }
+.m3-head-active::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 999px;
+  background: var(--lumina-tab-accent, var(--md-sys-color-primary)); }
+.m3-head-sibling { position: relative; padding-bottom: 12px; text-decoration: none; cursor: pointer;
+  font-family: var(--font-display, var(--md-sys-typescale-headline-large-font));
+  font-size: clamp(24px, 2.2vw, 30px); line-height: 1.2; font-weight: 500; letter-spacing: -0.025em;
+  color: var(--ink-2, var(--md-sys-color-on-surface-variant));
+  transition: color 140ms ease; }
+.m3-head-sibling::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 999px;
+  background: color-mix(in srgb, var(--lumina-tab-accent, var(--md-sys-color-primary)) 32%, transparent);
+  opacity: 0; transition: opacity 140ms ease; }
+.m3-head-sibling:hover { color: var(--ink, var(--md-sys-color-on-surface)); }
+.m3-head-sibling:hover::after, .m3-head-sibling:focus-visible::after { opacity: 1; }
+@media print { .m3-head-sibling { display: none !important; } }

@@ -6,7 +6,7 @@ import type { ViewState } from "./legacy";
 export const DEFAULT_TAB = "overview";
 
 export function parse(loc: Location | URL = location): ViewState {
-  const [, tab = "", item = ""] = loc.pathname.match(/^\/([a-z-]*)\/?([\w-]*)/) || [];
+  const [, tab = "", item = ""] = loc.pathname.match(/^\/([a-z-]*)\/?([\w:-]*)/) || [];
   const qs = new URLSearchParams(loc.search), q = qs.get("persona");
   return { tab: tab || DEFAULT_TAB, scope: (tab === "personas" && item) || q || "all", item: tab !== "personas" ? item : "",
     period: qs.get("period") || "" };

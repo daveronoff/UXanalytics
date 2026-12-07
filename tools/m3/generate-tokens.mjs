@@ -31,15 +31,14 @@ const {
 
 const BRAND = { violet: "#3c1192", orange: "#ff7d00", blue: "#4A96D2", teal: "#4BBECF", lime: "#C8D400",
   magenta: "#DB5197", amber: "#F7A600", yellow: "#FFDD00" };
-// Color rule (David, 2026-12-01): only clickable elements carry the brand violet #3c1192. Everything
-// else is calm and neutral (near-grey surfaces, icons and text); the other brand colors appear only
-// where color carries data meaning (persona groups, chart series, opportunity zones). That is the Brand
-// theme. The other themes are plain tonal-spot schemes from one brand color each, kept for now.
-// name: [label, seed]; the first one is the default
+// Two intentional themes:
+//   brand ("Lumina"): Warm editorial corporate branding (Primary Violet #3C1192 + Orange #FF7D00 for chrome;
+//                     corporate colors exclusively for persona groups and persona data lines).
+//   wireframe ("Wireframe"): Low-fi neutral greyscale theme for discussing features with stakeholders
+//                            without design/color distraction (supports Light and Dark modes).
 const THEMES = {
-  brand: ["Brand", BRAND.violet],
-  blue: ["Blue", BRAND.blue], teal: ["Teal", BRAND.teal], magenta: ["Magenta", BRAND.magenta],
-  orange: ["Orange", BRAND.orange], lime: ["Lime", BRAND.lime],
+  brand: ["Lumina", BRAND.violet, BRAND.orange],
+  wireframe: ["Wireframe", "#57606a", "#8c959f"],
 };
 const SEED = BRAND.violet;
 const OUT = fileURLToPath(new URL("../../uxa/web/m3-tokens.css", import.meta.url));
@@ -66,13 +65,22 @@ function scheme(theme, isDark, contrast = 0) {
   const base = new SchemeTonalSpot(Hct.fromInt(argbFromHex(KEY)), isDark, contrast, "2025");
   const hue = Hct.fromInt(argbFromHex(SEED)).hue;
   const brand = theme === "brand";
-  const s = !brand ? base : new DynamicScheme({
+  const wire = theme === "wireframe";
+  const s = wire ? new DynamicScheme({
+    sourceColorHct: Hct.fromInt(argbFromHex(KEY)), variant: Variant.TONAL_SPOT, contrastLevel: contrast, isDark, specVersion: "2025",
+    primaryPalette: TonalPalette.fromHueAndChroma(220, 4),
+    secondaryPalette: TonalPalette.fromHueAndChroma(220, 3),
+    tertiaryPalette: TonalPalette.fromHueAndChroma(220, 3),
+    neutralPalette: TonalPalette.fromHueAndChroma(220, 2),
+    neutralVariantPalette: TonalPalette.fromHueAndChroma(220, 3),
+    errorPalette: TonalPalette.fromHueAndChroma(220, 6),
+  }) : !brand ? base : new DynamicScheme({
     sourceColorHct: Hct.fromInt(argbFromHex(SEED)), variant: Variant.TONAL_SPOT, contrastLevel: contrast, isDark, specVersion: "2025",
     primaryPalette: TonalPalette.fromInt(argbFromHex(SEED)),       // clickable: the brand violet
     secondaryPalette: TonalPalette.fromInt(argbFromHex(SEED)),     // selection is clickable too
-    tertiaryPalette: TonalPalette.fromInt(argbFromHex(BRAND.orange)), // data meaning only (zones, confidence)
-    neutralPalette: TonalPalette.fromHueAndChroma(hue, 2),         // near-grey surfaces and text
-    neutralVariantPalette: TonalPalette.fromHueAndChroma(hue, 4), errorPalette: base.errorPalette,
+    tertiaryPalette: TonalPalette.fromInt(argbFromHex(BRAND.orange)), // brand highlight accent
+    neutralPalette: TonalPalette.fromHueAndChroma(hue, 3),         // warm-plum tinted neutrals
+    neutralVariantPalette: TonalPalette.fromHueAndChroma(hue, 5), errorPalette: base.errorPalette,
   });
   const out = {};
   for (const r of ROLES) {
@@ -88,9 +96,19 @@ function scheme(theme, isDark, contrast = 0) {
     if (!isDark && contrast < 1) { out["--md-sys-color-primary"] = SEED; out["--md-sys-color-on-primary"] = "#ffffff"; }
     out["--md-sys-color-secondary-container"] = SEED; out["--md-sys-color-on-secondary-container"] = "#ffffff";
   }
+  if (wire) {
+    if (!isDark && contrast < 1) {
+      out["--md-sys-color-primary"] = "#2d333b"; out["--md-sys-color-on-primary"] = "#ffffff";
+      out["--md-sys-color-secondary-container"] = "#2d333b"; out["--md-sys-color-on-secondary-container"] = "#ffffff";
+    } else if (isDark && contrast < 1) {
+      out["--md-sys-color-primary"] = "#d0d7de"; out["--md-sys-color-on-primary"] = "#14171c";
+      out["--md-sys-color-secondary-container"] = "#d0d7de"; out["--md-sys-color-on-secondary-container"] = "#14171c";
+    }
+  }
   // Custom colors (M3 "custom color groups"), harmonized toward the seed so they sit in the scheme.
-  for (const [name, hex] of [["success", "#1e8e3e"], ["warning", "#b26a00"]]) {
-    const pal = TonalPalette.fromInt(Blend.harmonize(argbFromHex(hex), argbFromHex(KEY)));
+  // In wireframe mode these stay monochrome greyscale so no color distracts from feature discussions.
+  for (const [name, hex] of [["success", wire ? "#57606a" : "#1e8e3e"], ["warning", wire ? "#6e7781" : "#b26a00"]]) {
+    const pal = wire ? TonalPalette.fromHueAndChroma(220, 4) : TonalPalette.fromInt(Blend.harmonize(argbFromHex(hex), argbFromHex(KEY)));
     const t = isDark ? [80, 20, 30, 90] : [40, 100, 90, 10];
     out[`--md-sys-color-${name}`] = hexFromArgb(pal.tone(t[0]));
     out[`--md-sys-color-on-${name}`] = hexFromArgb(pal.tone(t[1]));
@@ -228,15 +246,31 @@ function onCard(hex, card, dark, min = 3) {
   return hexFromArgb(Hct.from(h.hue, h.chroma, tone).toInt());
 }
 const B = BRAND;
-const DATA = { // persona groups, chart series, and the persona lines of the emotion curve; no violet,
-  // which is kept for what can be clicked
-  g1: B.blue, g2: B.orange, g3: B.teal, g4: B.magenta, "series-1": B.blue, "series-2": B.orange,
-  "emo-1": B.blue, "emo-2": B.orange, "emo-3": B.teal, "emo-4": B.magenta, "emo-5": B.lime,
-  "emo-6": B.amber, "emo-7": "#6f7a85", "emo-8": "#9c5a1c", "emo-9": "#2b3a9e", "emo-10": B.yellow,
+const DATA = { // Persona groups use the corporate palette exclusively (Primary Violet & Orange stay for brand chrome).
+  g1: B.blue, g2: B.magenta, g3: B.teal, g4: B.amber, g5: B.lime, g6: B.yellow,
+  "series-1": B.violet, "series-2": B.orange,
+  "emo-1": B.blue, "emo-2": B.magenta, "emo-3": B.teal, "emo-4": B.amber, "emo-5": B.lime,
+  "emo-6": B.orange, "emo-7": "#6f7a85", "emo-8": "#9c5a1c", "emo-9": "#2b3a9e", "emo-10": B.yellow,
+};
+const WIRE_DATA_LIGHT = {
+  g1: "#2d333b", g2: "#57606a", g3: "#6e7781", g4: "#424a53", g5: "#3b434b", g6: "#768390",
+  "series-1": "#2d333b", "series-2": "#6e7781",
+  "emo-1": "#24292f", "emo-2": "#424a53", "emo-3": "#57606a", "emo-4": "#6e7781", "emo-5": "#32383f",
+  "emo-6": "#4b5563", "emo-7": "#64748b", "emo-8": "#374151", "emo-9": "#1f2937", "emo-10": "#52525b",
+};
+const WIRE_DATA_DARK = {
+  g1: "#e6edf3", g2: "#b1bac4", g3: "#8b949e", g4: "#cdd9e5", g5: "#adbac7", g6: "#9ca3af",
+  "series-1": "#e6edf3", "series-2": "#9ca3af",
+  "emo-1": "#f0f6fc", "emo-2": "#c9d1d9", "emo-3": "#b1bac4", "emo-4": "#8b949e", "emo-5": "#d0d7de",
+  "emo-6": "#adbac7", "emo-7": "#9ca3af", "emo-8": "#e5e7eb", "emo-9": "#cbd5e1", "emo-10": "#a1a1aa",
 };
 function dataColors(dark) {
   const card = scheme("brand", dark)[dark ? "--md-sys-color-surface-container" : "--md-sys-color-surface-container-lowest"];
   return Object.fromEntries(Object.entries(DATA).map(([k, hex]) => [`--${k}`, onCard(hex, card, dark)]));
+}
+function wireDataColors(dark) {
+  const src = dark ? WIRE_DATA_DARK : WIRE_DATA_LIGHT;
+  return Object.fromEntries(Object.entries(src).map(([k, hex]) => [`--${k}`, hex]));
 }
 
 // ---------------------------------------------------------------- write
@@ -266,19 +300,25 @@ ${darkC(`${r}[data-theme="dark"]`)}`;
 }
 const names = Object.keys(THEMES);
 const themesJs = `/* The color themes in m3-tokens.css, for the theme menu. GENERATED by tools/m3/generate-tokens.mjs. */
-export const THEMES = ${JSON.stringify(names.map((n) => ({ id: n, label: THEMES[n][0], colors: [THEMES[n][1]] })), null, 2)};
+export const THEMES = ${JSON.stringify(names.map((n) => ({ id: n, label: THEMES[n][0], colors: THEMES[n].slice(1) })), null, 2)};
 `;
 const css = `/* Material 3 Expressive design tokens. GENERATED by tools/m3/generate-tokens.mjs, do not edit by hand.
    Color themes from the brand colors (${names.join(", ")}), dynamic color spec 2025, light and dark,
    standard, medium and high contrast. */
 
 ${block(":root", { ...shape, ...type, ...motion, ...elevation })}
-/* data colors: brand colors at 3:1 or more against the cards */
+/* data colors: corporate persona group colors at 3:1 or more against the cards */
 ${block(":root", dataColors(false))}
 @media (prefers-color-scheme: dark) {
 ${indent(block(':root:not([data-theme="light"])', dataColors(true)))}
 }
 ${block(':root[data-theme="dark"]', dataColors(true))}
+/* wireframe data colors: monochrome greyscale so feature discussions stay distraction-free */
+${block(':root[data-palette="wireframe"]', wireDataColors(false))}
+@media (prefers-color-scheme: dark) {
+${indent(block(':root[data-palette="wireframe"]:not([data-theme="light"])', wireDataColors(true)))}
+}
+${block(':root[data-palette="wireframe"][data-theme="dark"]', wireDataColors(true))}
 ${names.map((n, i) => themeCss(n, i === 0)).join("\n")}
 ${block(":root", shapeVars)}
 ${loadingKeyframes}`;
