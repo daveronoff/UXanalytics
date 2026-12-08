@@ -4811,12 +4811,18 @@ var Fi = [
     </article>`;
 	}
 	empty(e) {
-		let t = z();
+		let t = z(), n = e.cards?.uploaded || 0, r = R()?.can("editor");
 		return _`<div class="m3-detail-empty">
       <section class="m3-card m3-empty">${V("users", "lg")}
         <h2 class="m3-title-large">Choose a persona</h2>
         <p class="m3-supporting">Personas start as written hypotheses about who uses the site. Visitors are grouped by behaviour, and each group is
-          matched to the hypothesis it fits best. The marker next to each name shows how sure that match is.</p></section>
+          matched to the hypothesis it fits best. The marker next to each name shows how sure that match is.</p>
+        ${n ? _`<div class="m3-actions" style="justify-content:center;margin-top:12px">
+          <md-filled-tonal-button @click=${() => Pi()}>
+            <span slot="icon">${V(r ? "pencil" : "eye", "", !1)}</span>${r ? "View & edit" : "View"} uploaded personas (${n})
+          </md-filled-tonal-button>
+        </div>` : y}
+      </section>
       ${e.unsupported_hypotheses.length ? _`<section class="m3-card outlined">${W("circle-x", "Hypotheses without their own behaviour group")}
         <p class="m3-supporting">These audiences did not form a separate behaviour group in this period—either because they are too small, land on a single page, or overlap with a larger persona.</p>
         <ul class="m3-list">${e.unsupported_hypotheses.map((e) => _`<li class="m3-list-item"><span class="m3-lead tone-neutral">${V("user")}</span>
@@ -4832,35 +4838,35 @@ var Fi = [
         <a href="/connectors" data-tab-link="connectors" data-anchor="sedcards">Connectors</a>.</p>
     </div>`;
 	}
-	detail(e, t, n = !0) {
-		let r = z(), i = window.uxa, a = r.gc(t.group), o = t.trend && t.trend.change, s = t.identity_source === "team" ? ", named from your sedcard" : t.identity_source === "unexplained" ? ", not explained by any hypothesis" : "";
-		return _`<article class="m3-detail" aria-label=${`Persona ${t.alias}`} style="--gc:${a};--gshape:var(--md-shape-${r.gshape(t.group)})">
+	detail(e, t) {
+		let n = z(), r = window.uxa, i = n.gc(t.group), a = t.trend && t.trend.change, o = t.identity_source === "team" ? ", named from your sedcard" : t.identity_source === "unexplained" ? ", not explained by any hypothesis" : "";
+		return _`<article class="m3-detail" aria-label=${`Persona ${t.alias}`} style="--gc:${i};--gshape:var(--md-shape-${n.gshape(t.group)})">
       <div class="m3-detail-top">
         <md-icon-button class="m3-back" aria-label="All personas" @click=${() => this.go("personas", "all")}>${V("arrow-back")}</md-icon-button>
       </div>
       <section class="m3-card m3-hero">
-        ${B(i.avatar(t, 84))}
+        ${B(r.avatar(t, 84))}
         <div class="m3-hero-text">
-          <h2 class="m3-headline-small">${t.alias}, ${t.title} ${B(r.ev(t.claims.identity))}</h2>
-          <p class="m3-supporting">${V(t.group.icon, "sm")} ${t.group.label}, ${r.num(t.visitors)} visitors, ${r.pct(t.share)} of engaged visitors${s}</p>
+          <h2 class="m3-headline-small">${t.alias}, ${t.title} ${B(n.ev(t.claims.identity))}</h2>
+          <p class="m3-supporting">${V(t.group.icon, "sm")} ${t.group.label}, ${n.num(t.visitors)} visitors, ${n.pct(t.share)} of engaged visitors${o}</p>
           <p class="m3-body-large">${t.summary}</p>
           <div class="m3-actions">
             <md-filled-button @click=${() => this.go("journeys", t.id)}>Journey map</md-filled-button>
             <button type="button" class="m3-btn-sec" @click=${() => this.go("jobs", t.id)}>Jobs</button>
             <button type="button" class="m3-btn-sec" @click=${() => this.go("pains", t.id)}>Pains</button>
-            ${n ? _`<md-text-button @click=${() => this.go("personas", "all")}>Show all visitors</md-text-button>` : y}</div>
+            <md-text-button @click=${() => this.go("personas", "all")}>Show all visitors</md-text-button></div>
         </div>
       </section>
       ${G([
 			{
 				icon: "target",
 				label: "Converts",
-				value: r.pct(t.metrics.conversion_rate)
+				value: n.pct(t.metrics.conversion_rate)
 			},
 			{
 				icon: "circle-check",
 				label: "Task success",
-				value: r.pct(t.metrics.task_success_rate)
+				value: n.pct(t.metrics.task_success_rate)
 			},
 			{
 				icon: "triangle-alert",
@@ -4875,7 +4881,7 @@ var Fi = [
 			{
 				icon: "trending-up",
 				label: "30-day change",
-				value: o == null ? "–" : `${o > 0 ? "+" : ""}${Math.round(100 * o)}%`
+				value: a == null ? "–" : `${a > 0 ? "+" : ""}${Math.round(100 * a)}%`
 			}
 		], "compact")}
       <md-tabs aria-label="Persona details" .activeTabIndex=${this.tab} @change=${(e) => {
@@ -4955,29 +4961,11 @@ var Fi = [
       </div>`;
 		}
 	}
-	overviewNotes(e) {
-		let t = z();
-		return _`<div class="m3-detail-notes">
-      ${e.unsupported_hypotheses.length ? _`<section class="m3-card outlined">${W("circle-x", "Hypotheses without their own behaviour group")}
-        <p class="m3-supporting">These audiences did not form a separate behaviour group in this period—either because they are too small, land on a single page, or overlap with a larger persona.</p>
-        <ul class="m3-list">${e.unsupported_hypotheses.map((e) => _`<li class="m3-list-item"><span class="m3-lead tone-neutral">${V("user")}</span>
-          <div class="m3-list-text"><div class="m3-list-headline">${e.alias}, ${e.title} ${B(t.ev({
-			basis: "assumption",
-			confidence: "low",
-			why: e.rationale,
-			validate: e.validate
-		}))}</div>
-          <div class="m3-list-supporting">${e.summary || ""} ${Ri(e, t)}</div></div></li>`)}</ul></section>` : y}
-      ${B(t.continuityCard(e))}
-      <p class="m3-supporting">${V("id-card", "sm")} Upload your team's own persona sedcards in
-        <a href="/connectors" data-tab-link="connectors" data-anchor="sedcards">Connectors</a>.</p>
-    </div>`;
-	}
 	render() {
 		let e = this.data;
 		if (!e) return y;
 		if (!e.personas.length) return _`${U("Personas", Ur(e, !1), void 0, Hr(this, "personas"))}<p class="m3-supporting">Not enough active personas in this period.</p>`;
-		let t = z(), n = e._persona, r = e._group, i = !n && !r ? e.personas[0] : null, a = e.cards?.uploaded || 0, o = R()?.can("editor"), s = _`<div class="m3-filter-row" role="group" aria-label="Filters">
+		let t = z(), n = e._persona, r = e._group, i = e.cards?.uploaded || 0, a = R()?.can("editor"), o = _`<div class="m3-filter-row" role="group" aria-label="Filters">
       <uxa-period-filter .data=${e} period=${R()?.state().period || ""} tab="personas"></uxa-period-filter>
       <span class="m3-sort-group" role="group" aria-label="Sort persona groups">
         ${[
@@ -4989,16 +4977,16 @@ var Fi = [
 			this.sortBy = e;
 		}}>${t}</button>`)}
       </span>
-      ${a ? _`<button type="button" class="m3-assist" @click=${() => Pi()}>
-        ${V("id-card", "sm")} ${o ? "Edit" : "View"} uploaded personas (${a})
+      ${i ? _`<button type="button" class="m3-assist" @click=${() => Pi()}>
+        ${V("id-card", "sm")} ${a ? "Edit" : "View"} uploaded personas (${i})
       </button>` : y}
     </div>`;
 		return _`
-      ${U("Personas", `${Ur(e, !1)}. ${e.personas.length} personas in ${e.groups.length} groups, from behaviour tested against our hypotheses.` + (e.metrics?.bounced_visitors ? ` ${t.num(e.metrics.engaged_visitors)} engaged visitors (${t.num(e.metrics.bounced_visitors)} single-page visits excluded).` : "") + (e.inactive_personas?.length ? ` Not active in this period: ${e.inactive_personas.map((e) => e.alias).join(", ")}.` : ""), Wr(this, "personas", n ? `Print ${n.alias}'s brief or save it as PDF` : "Print or save as PDF"), s)}
+      ${U("Personas", `${Ur(e, !1)}. ${e.personas.length} personas in ${e.groups.length} groups, from behaviour tested against our hypotheses.` + (e.metrics?.bounced_visitors ? ` ${t.num(e.metrics.engaged_visitors)} engaged visitors (${t.num(e.metrics.bounced_visitors)} single-page visits excluded).` : "") + (e.inactive_personas?.length ? ` Not active in this period: ${e.inactive_personas.map((e) => e.alias).join(", ")}.` : ""), Wr(this, "personas", n ? `Print ${n.alias}'s brief or save it as PDF` : "Print or save as PDF"), o)}
       <div class="m3-list-detail ${n || r ? "has-detail" : ""}">
         ${this.list(e)}
         <div class="m3-detail-pane">
-          ${n ? this.detail(e, n, !0) : r ? this.groupDetail(e, r) : i ? _`${this.detail(e, i, !1)}${this.overviewNotes(e)}` : this.empty(e)}
+          ${n ? this.detail(e, n) : r ? this.groupDetail(e, r) : this.empty(e)}
         </div>
       </div>`;
 	}

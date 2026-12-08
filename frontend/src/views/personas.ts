@@ -100,11 +100,19 @@ export class UxaPersonas extends LightView {
 
   private empty(d: Data) {
     const H = h();
+    const uploadedCount = d.cards?.uploaded || 0;
+    const canEdit = legacy()?.can("editor");
     return html`<div class="m3-detail-empty">
       <section class="m3-card m3-empty">${icon("users", "lg")}
         <h2 class="m3-title-large">Choose a persona</h2>
         <p class="m3-supporting">Personas start as written hypotheses about who uses the site. Visitors are grouped by behaviour, and each group is
-          matched to the hypothesis it fits best. The marker next to each name shows how sure that match is.</p></section>
+          matched to the hypothesis it fits best. The marker next to each name shows how sure that match is.</p>
+        ${uploadedCount ? html`<div class="m3-actions" style="justify-content:center;margin-top:12px">
+          <md-filled-tonal-button @click=${() => openSedcardManager()}>
+            <span slot="icon">${icon(canEdit ? "pencil" : "eye", "", false)}</span>${canEdit ? "View & edit" : "View"} uploaded personas (${uploadedCount})
+          </md-filled-tonal-button>
+        </div>` : nothing}
+      </section>
       ${d.unsupported_hypotheses.length ? html`<section class="m3-card outlined">${cardHead("circle-x", "Hypotheses without their own behaviour group")}
         <p class="m3-supporting">These audiences did not form a separate behaviour group in this period—either because they are too small, land on a single page, or overlap with a larger persona.</p>
         <ul class="m3-list">${d.unsupported_hypotheses.map((x: Data) => html`<li class="m3-list-item"><span class="m3-lead tone-neutral">${icon("user")}</span>
@@ -116,7 +124,7 @@ export class UxaPersonas extends LightView {
     </div>`;
   }
 
-  private detail(d: Data, p: Data, isScoped = true) {
+  private detail(d: Data, p: Data) {
     const H = h(), u = window.uxa!, col = H.gc(p.group);
     const chg = p.trend && p.trend.change;
     const source = p.identity_source === "team" ? ", named from your sedcard" : p.identity_source === "unexplained" ? ", not explained by any hypothesis" : "";
@@ -134,7 +142,7 @@ export class UxaPersonas extends LightView {
             <md-filled-button @click=${() => this.go("journeys", p.id)}>Journey map</md-filled-button>
             <button type="button" class="m3-btn-sec" @click=${() => this.go("jobs", p.id)}>Jobs</button>
             <button type="button" class="m3-btn-sec" @click=${() => this.go("pains", p.id)}>Pains</button>
-            ${isScoped ? html`<md-text-button @click=${() => this.go("personas", "all")}>Show all visitors</md-text-button>` : nothing}</div>
+            <md-text-button @click=${() => this.go("personas", "all")}>Show all visitors</md-text-button></div>
         </div>
       </section>
       ${statRow([
@@ -207,26 +215,11 @@ export class UxaPersonas extends LightView {
     }
   }
 
-  private overviewNotes(d: Data) {
-    const H = h();
-    return html`<div class="m3-detail-notes">
-      ${d.unsupported_hypotheses.length ? html`<section class="m3-card outlined">${cardHead("circle-x", "Hypotheses without their own behaviour group")}
-        <p class="m3-supporting">These audiences did not form a separate behaviour group in this period—either because they are too small, land on a single page, or overlap with a larger persona.</p>
-        <ul class="m3-list">${d.unsupported_hypotheses.map((x: Data) => html`<li class="m3-list-item"><span class="m3-lead tone-neutral">${icon("user")}</span>
-          <div class="m3-list-text"><div class="m3-list-headline">${x.alias}, ${x.title} ${raw(H.ev({ basis: "assumption", confidence: "low", why: x.rationale, validate: x.validate }))}</div>
-          <div class="m3-list-supporting">${x.summary || ""} ${unmatchedNote(x, H)}</div></div></li>`)}</ul></section>` : nothing}
-      ${raw(H.continuityCard(d))}
-      <p class="m3-supporting">${icon("id-card", "sm")} Upload your team's own persona sedcards in
-        <a href="/connectors" data-tab-link="connectors" data-anchor="sedcards">Connectors</a>.</p>
-    </div>`;
-  }
-
   render() {
     const d = this.data;
     if (!d) return nothing;
     if (!d.personas.length) return html`${pageHeader("Personas", periodLine(d, false), undefined, periodRow(this, "personas"))}<p class="m3-supporting">Not enough active personas in this period.</p>`;
     const H = h(), p = d._persona, g = d._group;
-    const preview = !p && !g ? d.personas[0] : null;
     const uploadedCount = d.cards?.uploaded || 0;
     const canEdit = legacy()?.can("editor");
     const sortBar = html`<div class="m3-filter-row" role="group" aria-label="Filters">
@@ -247,7 +240,7 @@ export class UxaPersonas extends LightView {
       <div class="m3-list-detail ${p || g ? "has-detail" : ""}">
         ${this.list(d)}
         <div class="m3-detail-pane">
-          ${p ? this.detail(d, p, true) : g ? this.groupDetail(d, g) : preview ? html`${this.detail(d, preview, false)}${this.overviewNotes(d)}` : this.empty(d)}
+          ${p ? this.detail(d, p) : g ? this.groupDetail(d, g) : this.empty(d)}
         </div>
       </div>`;
   }
