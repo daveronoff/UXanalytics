@@ -80,12 +80,6 @@ function S() {
 const TAB_ROLE = { sites: "admin", connectors: "admin", privacy: "admin", users: "admin", alerts: "admin", tracker: "admin", goals: "editor", "page-mapping": "editor", "tasks-setup": "editor" };
 const UNSCOPED_TABS = new Set(["overview", "orgs", "connectors", "privacy", "goals", "page-mapping", "tasks-setup", "users", "alerts", "releases", "tracker"]);
 const scoped = () => !UNSCOPED_TABS.has(currentTab);
-function scopeName() {
-  const g = scope !== "all" && personaGroup(scope);
-  if (g) return `${g.label} (group)`;
-  const p = scope !== "all" && persona(scope);
-  return p ? `${p.alias}, ${p.title}` : "All visitors";
-}
 
 // ---------------------------------------------------------------- evidence markers
 const BASIS_LABEL = { measured: "Measured", derived: "Derived", assumption: "Assumed", validated: "Validated", google: "Google estimate" };
@@ -925,8 +919,8 @@ window.uxa = {
   async refresh(text) { busy(text); try { await load(); render(); } finally { busy(null); } },
   // building blocks the Lit views reuse (charts and evidence markers stay one implementation)
   h: { ev, bars, dist, sparkline, delta, whoCards, journeyMap, draftPanel, historyPanel, teamCardPanel, continuityCard,
-    lineChart, statusFor, dedupeTerms, connectorName, short, pct, num, cap, fmtDate, fmtDateTime, gc, gshape, scopeName,
-    uploadSummary, persona, personaGroup,
+    lineChart, statusFor, dedupeTerms, connectorName, short, pct, num, cap, fmtDate, fmtDateTime, gc, gshape,
+    uploadSummary, persona,
     SIGNAL_ICON, STAGE_ICON, FEEL_ICON, TONE_ICON, CHANNEL_ICON, KIND_ICON, DIM_ICON, AREA_LABEL },
 };
 // The URL says where to start: /trends?persona=charlie, /trends?persona=group:research, or /personas/charlie

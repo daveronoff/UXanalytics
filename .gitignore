@@ -9,3 +9,4 @@ playwright-report/
 _resources/
 _dataexport/
 _dataexports/
+.DS_Store
