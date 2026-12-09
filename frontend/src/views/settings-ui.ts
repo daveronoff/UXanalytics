@@ -4,23 +4,14 @@ import { html, nothing } from "lit";
 import "@material/web/button/filled-button.js";
 import "@material/web/button/text-button.js";
 import { legacy } from "../legacy";
+import { getJson, send } from "../api";
 import { LightView, icon, type Data } from "./ui";
 
-export async function getJson(url: string): Promise<Data> {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`Something went wrong on the server (${r.status}). Try again`);
-  return r.json();
-}
+export { getJson, send };
 
 /** PUT the changes, then rebuild the analysis so every page uses them. Returns the new settings. */
 export async function saveSettings(url: string, body: Data, busyText: string, done: string): Promise<Data> {
-  const r = await fetch(url, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  if (!r.ok) {
-    let msg = `Something went wrong on the server (${r.status}). Try again`;
-    try { msg = (await r.json()).detail || msg; } catch { /* not JSON */ }
-    throw new Error(msg);
-  }
-  const fresh = await r.json();
+  const fresh = await send("PUT", url, body);
   await legacy()?.refresh(busyText);
   window.uxaUI?.snackbar(done);
   return fresh;

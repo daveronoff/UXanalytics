@@ -175,11 +175,13 @@ def claude_draft(profile: dict, tax: Taxonomy, existing: list[str], used_aliases
     }
 
 
+from ._utils import free_alias as _pick_alias
+
+_DRAFT_ALIASES = ("Noor", "Ezra", "Mika", "Rene", "Toni", "Kai", "Remy", "Sky", "Ari", "Jules", "Emery", "Rowan")
+
+
 def _free_alias(used: set[str]) -> str:
-    for name in ["Noor", "Ezra", "Mika", "Rene", "Toni", "Kai", "Remy", "Sky", "Ari", "Jules", "Emery", "Rowan"]:
-        if name not in used:
-            return name
-    return "New persona"
+    return _pick_alias(used, _DRAFT_ALIASES, fallback="New persona")
 
 
 def draft(p: dict, tax: Taxonomy, existing: list[str], used_aliases: set[str]) -> dict:

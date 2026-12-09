@@ -14,8 +14,7 @@ GROUPS = [
 ]
 
 
-def _pct(x: float) -> str:
-    return f"{round(100 * x)}%"
+from ._utils import pct as _pct
 
 
 def _signed(x: float) -> str:

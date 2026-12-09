@@ -10,7 +10,7 @@ import "@material/web/checkbox/checkbox.js";
 import "@material/web/iconbutton/icon-button.js";
 import { legacy } from "../legacy";
 import { LightView, cardHead, h, icon, pageHeader, statRow, type Data } from "./ui";
-import { failed, getJson, val } from "./settings-ui";
+import { failed, getJson, send, val } from "./settings-ui";
 
 const KIND_LABEL: Record<string, string> = { campaign: "Campaign", release: "Release", other: "Other", season: "Season", event: "Event" };
 export const VERDICT: Record<string, { label: string; icon: string; tone: string }> = {
@@ -24,13 +24,6 @@ export const VERDICT: Record<string, { label: string; icon: string; tone: string
 };
 
 interface LoggedEvent { id?: string; label: string; kind: string; start: string; end?: string | null; editable?: boolean }
-
-async function send(method: string, url: string, body: Data): Promise<Data> {
-  const r = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(d.detail || `Something went wrong on the server (${r.status}). Try again`);
-  return d;
-}
 
 export class UxaReleases extends LightView {
   static properties = { ...LightView.properties, view: { state: true }, events: { state: true }, draft: { state: true },

@@ -282,8 +282,7 @@ def _alias(title: str, used: set[str]) -> str:
     return "Persona"
 
 
-def _pct(x: float | None) -> str:
-    return "n/a" if x is None else f"{round(100 * x)}%"
+from ._utils import pct as _pct
 
 
 def summarize(p: dict, tax: Taxonomy) -> str:

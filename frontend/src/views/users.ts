@@ -7,7 +7,7 @@ import "@material/web/button/filled-tonal-button.js";
 import "@material/web/iconbutton/icon-button.js";
 import { legacy } from "../legacy";
 import { LightView, cardHead, h, icon, pageHeader, type Data } from "./ui";
-import { failed, getJson, val } from "./settings-ui";
+import { failed, getJson, send, val } from "./settings-ui";
 
 const ROLE_LABEL: Record<string, string> = { viewer: "Viewer", editor: "Editor", admin: "Admin" };
 type SiteMap = Record<string, string> | null;
@@ -33,13 +33,6 @@ function siteSummary(sites: Data[], u: Data): string {
   if (u.role === "admin" || !u.sites) return "every site";
   const name = (id: string) => sites.find((s) => s.id === id)?.name || id;
   return Object.entries(u.sites as Record<string, string>).map(([id, r]) => `${name(id)} (${ROLE_LABEL[r].toLowerCase()})`).join(", ");
-}
-
-async function send(method: string, url: string, body?: Data): Promise<Data> {
-  const r = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(d.detail || `Something went wrong on the server (${r.status}). Try again`);
-  return d;
 }
 
 export class UxaUsers extends LightView {

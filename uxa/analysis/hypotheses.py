@@ -97,12 +97,7 @@ def parse_cards(data: Any) -> list[dict]:
 
 # ------------------------------------------------------------------ scoring
 
-def _cos(a: dict, b: dict) -> float:
-    keys = set(a) | set(b)
-    dot = sum(a.get(k, 0) * b.get(k, 0) for k in keys)
-    na = math.sqrt(sum(v * v for v in a.values()))
-    nb = math.sqrt(sum(v * v for v in b.values()))
-    return dot / (na * nb) if na and nb else 0.0
+from ._utils import cos as _cos
 
 
 def group_signature(members: list[Profile]) -> dict:

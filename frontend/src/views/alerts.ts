@@ -9,14 +9,7 @@ import "@material/web/button/text-button.js";
 import "@material/web/checkbox/checkbox.js";
 import "@material/web/switch/switch.js";
 import { LightView, cardHead, h, icon, pageHeader, type Data } from "./ui";
-import { failed, getJson, val } from "./settings-ui";
-
-async function send(method: string, url: string, body?: Data): Promise<Data> {
-  const r = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(d.detail || `Something went wrong on the server (${r.status}). Try again`);
-  return d;
-}
+import { failed, getJson, send, val } from "./settings-ui";
 
 const RULE_HINT: Record<string, string> = {
   new_pain: "A pain with at least 5 visitors in the last 7 days that wasn't there the week before.",

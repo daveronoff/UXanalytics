@@ -15,22 +15,11 @@ import "@material/web/button/filled-button.js";
 import "@material/web/button/filled-tonal-button.js";
 import { legacy, type SiteRef } from "../legacy";
 import { LightView, cardHead, h, icon, pageHeader, type Data } from "./ui";
-import { failed, getJson, val } from "./settings-ui";
+import { failed, getJson, send, val } from "./settings-ui";
 
 export function openSite(id: string, tab = "overview") {
   document.cookie = `uxa_site=${encodeURIComponent(id)}; path=/; max-age=${400 * 86400}; samesite=lax`;
   location.assign(`/${tab === "overview" ? "" : tab}`);
-}
-
-async function send(method: string, url: string, body?: Data): Promise<Data> {
-  const r = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) {
-    const e = new Error(typeof d.detail === "string" ? d.detail : d.detail?.message || `Something went wrong on the server (${r.status}). Try again`);
-    (e as Data).check = d.detail?.check;
-    throw e;
-  }
-  return d;
 }
 
 function download(url: string) { const a = document.createElement("a"); a.href = url; a.download = ""; document.body.append(a); a.click(); a.remove(); }

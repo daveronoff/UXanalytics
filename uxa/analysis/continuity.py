@@ -18,6 +18,8 @@ import math
 from datetime import date
 from typing import Optional
 
+from ._utils import cos as _cos, free_alias as _pick_alias
+
 MATCH_MIN = 0.55
 EMERGING_DAYS = 21
 FALLBACK_ALIASES = ("Alex", "Sam", "Robin", "Kim", "Jordan", "Taylor", "Charlie", "Morgan", "Avery",
@@ -25,21 +27,7 @@ FALLBACK_ALIASES = ("Alex", "Sam", "Robin", "Kim", "Jordan", "Taylor", "Charlie"
 
 
 def _free_alias(taken: set[str]) -> str:
-    for name in FALLBACK_ALIASES:
-        if name not in taken:
-            return name
-    i = 2
-    while f"Group {i}" in taken:
-        i += 1
-    return f"Group {i}"
-
-
-def _cos(a: dict, b: dict) -> float:
-    keys = set(a) | set(b)
-    dot = sum(a.get(k, 0) * b.get(k, 0) for k in keys)
-    na = math.sqrt(sum(v * v for v in a.values()))
-    nb = math.sqrt(sum(v * v for v in b.values()))
-    return dot / (na * nb) if na and nb else 0.0
+    return _pick_alias(taken, FALLBACK_ALIASES)
 
 
 def fingerprint(sig: dict) -> dict:
