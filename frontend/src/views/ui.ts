@@ -35,13 +35,16 @@ export class LightView extends LitElement {
   }
 }
 
+const OVERLAY_TABS = new Set(["overview", "pains", "pages", "connectors"]);
+
 /** Page header: big editorial typographic view switcher (replaces duplicate H1 for pillar views),
  *  followed by the filter row and supporting text. */
 export function pageHeader(title: string, supporting?: TemplateResult | string, trailing?: TemplateResult | string, filters?: unknown) {
   const b = legacy();
   const st = b?.state?.();
   const tab = st?.tab || "";
-  const hasOrgs = !!b?.data?.()?.available?.organizations;
+  const data = b?.data?.() as Data;
+  const hasOrgs = !!data?.available?.organizations;
   const pillar = !st?.item ? pillarFor(tab, hasOrgs) : undefined;
   const showSwitcher = !!(pillar && pillar.items.length > 1 && pillar.items.some((i) => i.id === tab));
   const heading = showSwitcher && pillar
@@ -55,11 +58,17 @@ export function pageHeader(title: string, supporting?: TemplateResult | string, 
               window.scrollTo(0, 0);
             }}>${item.label}</a>`)}</nav>`
     : html`<h1 class="m3-headline">${title}</h1>`;
+  const share = data?.sampling?.sampled_share;
+  const sampleNote = share && share < 1 ? ` · Based on a ${Math.round(share * 100)}% sample of visitors.` : "";
+  const showMfOverlay = data?.available?.unlinked_mouseflow_mode === "overlay" && OVERLAY_TABS.has(tab);
   return html`<header class="m3-page-head">
     <div class="m3-page-title">${heading}${trailing ? html`<div class="m3-page-trailing">${trailing}</div>` : nothing}</div>
     ${filters ?? nothing}
-    ${supporting ? html`<p class="m3-supporting">${supporting}</p>` : nothing}
-  </header>`;
+    ${supporting ? html`<p class="m3-supporting">${supporting}${sampleNote}</p>` : nothing}
+  </header>${showMfOverlay ? html`<section class="m3-card m3-banner" data-uxa-notice="mf-overlay">
+    ${icon("info")}<p><strong>Mouseflow page-level overlay active</strong> (${h().num(data.available.unlinked_mouseflow_sessions || 0)} recordings). Click friction (rage clicks, dead clicks, form errors) is shown per page without mixing into GA4 visitor counts or conversion rates. Optional: link via <code>ga_client_id</code> for per-persona friction and conversion-loss estimates.</p>
+    ${tab !== "connectors" && b?.can?.("admin") ? html`<md-text-button data-tab-link="connectors" data-anchor="conn-mouseflow">Linking details</md-text-button>` : nothing}
+  </section>` : nothing}`;
 }
 
 /** The filter row under the headline: persona scope pills first, then period and view-specific controls without dangling dividers. */

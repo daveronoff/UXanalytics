@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, Literal, Optional
 
 from fastapi import Body, Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from urllib.parse import quote, urlsplit
 from fastapi.staticfiles import StaticFiles
@@ -174,6 +175,7 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
     admin_token = os.environ.get("UXA_ADMIN_TOKEN")
     app = FastAPI(title="UX Analytics", version="0.1.0",
                   description="User-centred, GDPR-first analytics: personas, journeys, JTBD, pains.")
+    app.add_middleware(GZipMiddleware, minimum_size=1000)
     app.state.engine = default_eng
     app.state.sites = sites
 
@@ -1051,7 +1053,17 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
 
     # ------------------------------------------------------------------ UI
 
-    app.mount("/static", StaticFiles(directory=WEB), name="static")
+    class _CachedStaticFiles(StaticFiles):
+        async def get_response(self, path: str, scope) -> Response:
+            response = await super().get_response(path, scope)
+            if response.status_code == 200 and "cache-control" not in response.headers:
+                if path.startswith("fonts/"):
+                    response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+                else:
+                    response.headers["Cache-Control"] = "public, no-cache"
+            return response
+
+    app.mount("/static", _CachedStaticFiles(directory=WEB), name="static")
 
     @app.get("/favicon.ico", include_in_schema=False)
     def favicon() -> Response:

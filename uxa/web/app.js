@@ -613,63 +613,27 @@ function render(tab = currentTab) {
     document.documentElement.style.removeProperty("--scope-color");
     delete document.documentElement.dataset.scoped;
   }
-  const el = document.createElement(window.uxaViews[tab]); el.data = sliced; el.scope = scope; el.item = currentItem;
+  const tag = window.uxaViews[tab];
+  const existing = $app.firstElementChild;
+  const sameTag = !!(existing && existing.tagName.toLowerCase() === tag);
+  const el = sameTag ? existing : document.createElement(tag);
+  el.data = sliced; el.scope = scope; el.item = currentItem;
   const drawn = `${tab}/${currentItem}`;
   const newSection = drawnTab !== null && drawnTab !== drawn;
   // Material 3 fade through between sections; on a new section, focus moves to its headline so that
   // keyboard and screen reader users start reading there (no focus ring after a pointer click)
-  if (newSection) el.classList.add("m3-fade-through");
-  $app.replaceChildren(el);
+  if (newSection) {
+    if (sameTag) { el.classList.remove("m3-fade-through"); void el.offsetWidth; }
+    el.classList.add("m3-fade-through");
+  }
+  if (!sameTag) $app.replaceChildren(el);
   if (newSection) afterRender(() => { const hd = $app.querySelector(".m3-headline"); if (hd) { hd.tabIndex = -1; hd.focus({ preventScroll: true }); } });
-  afterRender(() => polishRenderedView(tab));
   if (DATA?.sync?.running) afterRender(() => {
     const btn = document.querySelector("[data-sync-now]");
     if (btn) { btn.disabled = true; btn.textContent = "Syncing…"; }
   });
   drawnTab = drawn;
   window.dispatchEvent(new CustomEvent("uxa:render", { detail: { tab: currentTab, scope, item: currentItem } }));
-}
-
-function polishRenderedView(tab) {
-  if (!DATA) return;
-  const head = $app.querySelector(".m3-page-head");
-  const sub = head?.querySelector(".m3-supporting");
-  if (sub) {
-    if (tab === "pains") {
-      sub.textContent = sub.textContent.replace(
-        /Together these pains likely cost about [\d,]+ key conversions\.?/,
-        "Per-pain conversion gaps are shown individually (not summed, since one visitor can hit multiple pains)."
-      );
-    }
-    if (tab === "personas" && scope === "all" && DATA.metrics?.bounced_visitors) {
-      const m = DATA.metrics;
-      if (!sub.textContent.includes("single-page")) {
-        sub.textContent += ` ${num(m.engaged_visitors)} engaged visitors (${num(m.bounced_visitors)} single-page visits excluded).`;
-      }
-    }
-    const share = DATA.sampling?.sampled_share;
-    if (share && share < 1 && !sub.textContent.includes("% sample")) {
-      sub.textContent += ` · Based on a ${Math.round(share * 100)}% sample of visitors.`;
-    }
-  }
-  if (tab === "overview" && scope === "all" && DATA.metrics?.bounced_visitors) {
-    const paneSub = $app.querySelector(".m3-pane .m3-supporting");
-    if (paneSub && !paneSub.textContent.includes("single-page")) {
-      const m = DATA.metrics;
-      paneSub.textContent += ` Shows ${num(m.engaged_visitors)} engaged visitors (${num(m.bounced_visitors)} single-page exits excluded).`;
-    }
-  }
-  if (DATA.available?.unlinked_mouseflow_mode === "overlay" && (tab === "overview" || tab === "pains" || tab === "pages" || tab === "connectors")) {
-    if (head && !$app.querySelector('[data-uxa-notice="mf-overlay"]')) {
-      const n = DATA.available.unlinked_mouseflow_sessions || 0;
-      const b = document.createElement("section");
-      b.className = "m3-card m3-banner";
-      b.dataset.uxaNotice = "mf-overlay";
-      b.innerHTML = `${ICON("info")}<p><strong>Mouseflow page-level overlay active</strong> (${num(n)} recordings). Click friction (rage clicks, dead clicks, form errors) is shown per page without mixing into GA4 visitor counts or conversion rates. Optional: link via <code>ga_client_id</code> for per-persona friction and conversion-loss estimates.</p>` +
-        (tab !== "connectors" && window.uxa?.can?.("admin") ? `<md-text-button data-tab-link="connectors" data-anchor="conn-mouseflow">Linking details</md-text-button>` : "");
-      head.insertAdjacentElement("afterend", b);
-    }
-  }
 }
 
 // the Lit views draw asynchronously: run fn once the current section has drawn
@@ -871,21 +835,47 @@ document.addEventListener("change", (e) => {
   if (e.target.dataset.uploadConnector && e.target.files[0]) uploadExport(e.target.dataset.uploadConnector, e.target.files[0], e.target);
 });
 
-function showTip(el, x, y) {
-  $tip.textContent = el.dataset.tip; $tip.hidden = false;
-  const r = $tip.getBoundingClientRect();
-  $tip.style.left = `${Math.max(8, Math.min(window.innerWidth - r.width - 8, x + 12))}px`;
-  $tip.style.top = `${y - r.height - 10 < 8 ? y + 18 : y - r.height - 10}px`;
+let tipEl = null, tipW = 0, tipH = 0, tipX = 0, tipY = 0, tipRaf = 0;
+function placeTip(x, y) {
+  $tip.style.left = `${Math.max(8, Math.min(window.innerWidth - tipW - 8, x + 12))}px`;
+  $tip.style.top = `${y - tipH - 10 < 8 ? y + 18 : y - tipH - 10}px`;
 }
-document.addEventListener("pointermove", (e) => {
+function showTip(el, x, y) {
+  if (tipEl !== el || $tip.hidden) {
+    tipEl = el;
+    $tip.textContent = el.dataset.tip;
+    $tip.hidden = false;
+    const r = $tip.getBoundingClientRect();
+    tipW = r.width;
+    tipH = r.height;
+  }
+  placeTip(x, y);
+}
+function hideTip() {
+  tipEl = null;
+  if (tipRaf) { cancelAnimationFrame(tipRaf); tipRaf = 0; }
+  $tip.hidden = true;
+}
+document.addEventListener("pointerover", (e) => {
   const el = e.target.closest?.("[data-tip]");
-  if (el) showTip(el, e.clientX, e.clientY); else $tip.hidden = true;
+  if (el) showTip(el, e.clientX, e.clientY);
+  else if (tipEl) hideTip();
+});
+document.addEventListener("pointermove", (e) => {
+  if (!tipEl) return;
+  tipX = e.clientX; tipY = e.clientY;
+  if (!tipRaf) tipRaf = requestAnimationFrame(() => { tipRaf = 0; if (tipEl) placeTip(tipX, tipY); });
+});
+document.addEventListener("pointerout", (e) => {
+  if (!tipEl) return;
+  const next = e.relatedTarget?.closest?.("[data-tip]");
+  if (!next) hideTip();
 });
 document.addEventListener("focusin", (e) => {
   const el = e.target.closest?.("[data-tip]");
   if (el) { const r = el.getBoundingClientRect(); showTip(el, r.left, r.bottom + 4); }
 });
-document.addEventListener("focusout", () => { $tip.hidden = true; });
+document.addEventListener("focusout", hideTip);
 // Emotion curve: hovering a legend entry or a dot highlights that persona's line.
 document.addEventListener("pointerover", (e) => {
   const k = e.target.closest?.(".emo-cell [data-line]"), cell = e.target.closest?.(".emo-cell");
@@ -897,7 +887,7 @@ document.addEventListener("pointerout", (e) => {
   const cell = e.target.closest?.(".emo-cell");
   if (cell && !cell.contains(e.relatedTarget)) { delete cell.dataset.hl; cell.querySelectorAll(".hl").forEach((x) => x.classList.remove("hl")); }
 });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") $tip.hidden = true; });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") hideTip(); });
 
 // Bridge for the app shell: it navigates through here and learns about every render from "uxa:render".
 window.uxa = {
