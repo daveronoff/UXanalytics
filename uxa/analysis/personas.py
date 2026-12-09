@@ -11,13 +11,11 @@ import math
 from collections import Counter
 
 import numpy as np
-from sklearn.cluster import KMeans
-from sklearn.metrics import silhouette_score
-from sklearn.preprocessing import StandardScaler
 
 from ..privacy.policy import SuppressionLog
 from ..taxonomy import STAGES, Taxonomy
 from . import aggregate as agg
+from ._clustering import kmeans, silhouette_score, standardize
 from .profiles import Profile
 
 # A job or need that does not fit the persona's role still counts as its own when at least this
@@ -55,18 +53,18 @@ def _feature_matrix(plist: list[Profile], tax: Taxonomy, topics: list[str], role
         sess = len(p.sessions)
         cont[i] = (math.log1p(sess), math.log1p(p.pageviews), sum(p.friction.values()) / sess)
         flags[i] = (0.25 if p.converted else 0.0, 0.25 * (p.intent / 100.0), 0.20 if p.device == "mobile" else 0.0)
-    cont_scaled = np.clip(StandardScaler().fit_transform(cont), -2.5, 2.5) * 0.18
+    cont_scaled = np.clip(standardize(cont), -2.5, 2.5) * 0.18
     return np.hstack([r_mat * 2.5, t_mat * 1.2, s_mat * 0.35, cont_scaled, flags])
 
 
 def _choose_k(X: np.ndarray, kmin: int, kmax: int, seed: int) -> tuple[int, np.ndarray]:
-    best = (-1.0, kmin, None)
+    best: tuple[float, int, np.ndarray | None] = (-2.0, kmin, None)
     for k in range(kmin, min(kmax, len(X) - 1) + 1):
-        km = KMeans(n_clusters=k, n_init=10, random_state=seed).fit(X)
+        labels = kmeans(X, k=k, n_init=10, seed=seed)
         sample = min(len(X), 3000)
-        score = silhouette_score(X, km.labels_, sample_size=sample, random_state=seed)
+        score = silhouette_score(X, labels, sample_size=sample, seed=seed)
         if score > best[0]:
-            best = (score, k, km.labels_)
+            best = (score, k, labels)
     return best[1], best[2]
 
 

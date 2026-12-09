@@ -2,10 +2,8 @@ fastapi>=0.110
 uvicorn>=0.29
 pydantic>=2.6
 numpy>=1.26
-scikit-learn>=1.4
 pyyaml>=6.0
 httpx>=0.27
-pytest>=8.0
 google-cloud-bigquery>=3.20  # GA4 BigQuery export (live sync)
 # optional, per connector:
 # google-analytics-data      # GA4 Data API demographics

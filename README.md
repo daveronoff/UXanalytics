@@ -13,7 +13,7 @@ about a cohort of people, never about one person.
 ## Quick start
 
 ```bash
-pip install -r requirements.txt     # Python 3.9+
+pip install -r requirements-dev.txt # Python 3.9+ (or requirements.txt for production)
 python -m uxa serve                 # http://127.0.0.1:8000; builds demo data on first start (about 30 s)
 python -m pytest                    # privacy, analysis and API tests
 ```
