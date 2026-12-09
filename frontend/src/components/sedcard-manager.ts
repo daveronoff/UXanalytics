@@ -12,62 +12,13 @@ import type { MdDialog } from "@material/web/dialog/dialog.js";
 import { legacy } from "../legacy";
 import { h, icon, type Data } from "../views/ui";
 import { fitPct, fitStrength } from "../views/fit";
-import { failed, getJson, val } from "../views/settings-ui";
+import { failed, val } from "../views/settings-ui";
+import {
+  CORE_KEYS, asList, asStr, blankCard, cardIndexFromId, cloneCards, downloadSedcardsJson,
+  fetchSedcards, niceLabel, normalizeCard, saveSedcards, type Sedcard,
+} from "./sedcard-service";
 
-export type Sedcard = Record<string, unknown>;
-
-const CORE_KEYS = new Set([
-  "name", "title", "role", "description", "goals", "key_pages", "channels", "devices", "age", "gender",
-]);
-
-function cloneCards(cards: Sedcard[]): Sedcard[] {
-  return JSON.parse(JSON.stringify(cards || []));
-}
-
-function asStr(v: unknown): string {
-  return v == null ? "" : String(v);
-}
-
-function asList(v: unknown): string[] {
-  if (Array.isArray(v)) return v.map((x) => String(x));
-  if (typeof v === "string" && v.trim()) return [v.trim()];
-  return [];
-}
-
-function niceLabel(key: string): string {
-  const spaced = key.replace(/_/g, " ").trim();
-  return spaced ? spaced[0].toUpperCase() + spaced.slice(1) : key;
-}
-
-function cardIndexFromId(cardId?: string | number | null): number {
-  if (typeof cardId === "number") return cardId;
-  if (!cardId) return 0;
-  const m = String(cardId).match(/^team_(\d+)$/);
-  return m ? Number(m[1]) : 0;
-}
-
-/** Normalize a draft card before saving: trim strings, drop empty lines, keep unknown fields intact. */
-function normalizeCard(c: Sedcard): Sedcard {
-  const out: Sedcard = {};
-  for (const [k, v] of Object.entries(c)) {
-    if (k === "goals" || k === "key_pages" || k === "channels" || k === "devices") {
-      const list = Array.isArray(v) ? v.map((x) => String(x).trim()).filter(Boolean) : [];
-      if (list.length) out[k] = list;
-    } else if (CORE_KEYS.has(k)) {
-      const s = asStr(v).trim();
-      if (s) out[k] = s;
-    } else if (Array.isArray(v) && v.every((x) => typeof x === "string")) {
-      const list = v.map((x) => x.trim()).filter(Boolean);
-      if (list.length) out[k] = list;
-    } else if (typeof v === "string") {
-      const s = v.trim();
-      if (s) out[k] = s;
-    } else if (v !== undefined && v !== null) {
-      out[k] = v;
-    }
-  }
-  return out;
-}
+export type { Sedcard };
 
 export class UxaSedcardManager extends LitElement {
   static properties = {
@@ -113,7 +64,7 @@ export class UxaSedcardManager extends LitElement {
     const dlg = this.querySelector<MdDialog>("md-dialog");
     if (dlg) dlg.open = true;
     try {
-      const list = (await getJson("/api/persona-cards")) as Sedcard[];
+      const list = await fetchSedcards();
       this.original = cloneCards(list);
       this.cards = cloneCards(list);
       const idx = cardIndexFromId(opts?.cardId);
@@ -170,17 +121,7 @@ export class UxaSedcardManager extends LitElement {
       window.uxaUI?.snackbar("You can store up to 30 persona sedcards.");
       return;
     }
-    const blank: Sedcard = {
-      name: "",
-      title: "",
-      role: "",
-      description: "",
-      goals: [],
-      key_pages: [],
-      channels: [],
-      devices: [],
-    };
-    this.cards = [...this.cards, blank];
+    this.cards = [...this.cards, blankCard()];
     this.selected = this.cards.length - 1;
     this.editing = true;
   }
@@ -193,14 +134,7 @@ export class UxaSedcardManager extends LitElement {
   }
 
   private downloadJson() {
-    const payload = { personas: this.cards.map(normalizeCard) };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = Object.assign(document.createElement("a"), { href: url, download: "persona-sedcards.json" });
-    document.body.append(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    downloadSedcardsJson(this.cards);
   }
 
   private async save() {
@@ -215,17 +149,7 @@ export class UxaSedcardManager extends LitElement {
     }
     this.saving = true;
     try {
-      const r = await fetch("/api/persona-cards", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ personas: cleaned }),
-      });
-      if (!r.ok) {
-        let msg = `Something went wrong on the server (${r.status}). Try again`;
-        try { msg = (await r.json()).detail || msg; } catch { /* not JSON */ }
-        throw new Error(msg);
-      }
-      const res = await r.json();
+      const res = await saveSedcards(cleaned);
       this.original = cloneCards(res.personas ?? cleaned);
       this.cards = cloneCards(res.personas ?? cleaned);
       this.editing = false;
