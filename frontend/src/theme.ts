@@ -18,10 +18,18 @@ export const theme = {
   setContrast(c: Contrast) { set("uxa-contrast", c); apply(); },
 };
 
+const darkQuery = typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: dark)") : null;
+let listening = false;
+
 export function apply() {
   const root = document.documentElement;
   const m = theme.mode(), c = theme.contrast(), p = theme.palette();
   if (p === THEMES[0].id) root.removeAttribute("data-palette"); else root.dataset.palette = p;
-  if (m === "system") root.removeAttribute("data-theme"); else root.dataset.theme = m;
+  const dark = m === "dark" || (m === "system" && !!darkQuery?.matches);
+  root.dataset.theme = dark ? "dark" : "light";
   if (c === "standard") root.removeAttribute("data-contrast"); else root.dataset.contrast = c;
+  if (!listening && darkQuery) {
+    listening = true;
+    darkQuery.addEventListener("change", () => { if (theme.mode() === "system") apply(); });
+  }
 }

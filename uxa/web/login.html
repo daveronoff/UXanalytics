@@ -9,7 +9,8 @@
   try {
     const t = localStorage.getItem("uxa-theme"), c = localStorage.getItem("uxa-contrast"), p = localStorage.getItem("uxa-palette");
     if (p === "wireframe") document.documentElement.dataset.palette = "wireframe";
-    if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+    const dark = t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
     if (c === "medium" || c === "high") document.documentElement.dataset.contrast = c;
   } catch (_) { /* storage blocked */ }
 </script>
