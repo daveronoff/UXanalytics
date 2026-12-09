@@ -175,11 +175,6 @@ class Engine(EngineSyncMixin, EngineSettingsMixin):
             self.backfill_continuity()
         return out
 
-    # ------------------------------------------------------------------ uploaded exports
-
-    @property
-
-
     # ------------------------------------------------------------------ analysis
 
     def period(self, start: Optional[date] = None, end: Optional[date] = None) -> tuple[date, date]:

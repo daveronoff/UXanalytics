@@ -50,7 +50,8 @@ def _locs(xml: bytes) -> tuple[list[str], list[str]]:
 
 def fetch_sitemap(url: str, get=None) -> dict:
     """Read a sitemap (or sitemap index, gzipped or not) from the web. Returns {urls, sitemaps, note}."""
-    get = get or _get
+    import sys
+    get = get or getattr(sys.modules.get("uxa.site_setup"), "_get", _get)
     url = (url or "").strip()
     if not re.match(r"^https?://[^/\s]+", url):
         raise SetupError("Enter the full address of the sitemap, starting with https://.")

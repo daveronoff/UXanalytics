@@ -21,6 +21,7 @@ from .privacy.policy import SuppressionLog
 
 
 class EngineSyncMixin:
+    @property
     def data_mode(self) -> str:
         """"demo" (synthetic visitors) or "uploaded" (visits from files the user uploaded)."""
         default = "demo" if self.settings.has_demo else "uploaded"   # a site without demo data starts empty
