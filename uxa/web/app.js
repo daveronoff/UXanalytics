@@ -595,6 +595,8 @@ function renderShell() {
 // Every section is a Material 3 Lit view (frontend/src/views), registered on window.uxaViews by the
 // module script. If the data arrives before the module, the module draws the section once it has loaded.
 let drawnTab = null;   // the section on screen, to tell a change of section from a re-draw
+let renderSeq = 0;     // guards against stale async view loads when switching tabs quickly
+let pendingView = Promise.resolve();
 function render(tab = currentTab) {
   currentTab = tab;
   if (!window.uxaViews) return;
@@ -603,6 +605,16 @@ function render(tab = currentTab) {
     : TAB_ROLE[tab] && !window.uxa.can(TAB_ROLE[tab]) ? `Only ${TAB_ROLE[tab]}s can open that page, so the Overview is shown instead.` : null;
   if (why !== null) { if (why) setTimeout(() => window.uxaUI?.snackbar(why), 300); tab = "overview"; }
   currentTab = tab;
+  const tag = window.uxaViews[tab];
+  const seq = ++renderSeq;
+  if (!customElements.get(tag) && window.uxaLoadView) {
+    pendingView = window.uxaLoadView(tab).then(() => {
+      if (seq === renderSeq) render(tab);
+    }).catch((err) => {
+      if (seq === renderSeq) ui.alert("Could not load this view", err?.message || "Try reloading the page.");
+    });
+    return;
+  }
   renderShell();
   const sliced = S();
   const activeGroup = sliced._group || sliced._persona?.group || null;
@@ -613,7 +625,6 @@ function render(tab = currentTab) {
     document.documentElement.style.removeProperty("--scope-color");
     delete document.documentElement.dataset.scoped;
   }
-  const tag = window.uxaViews[tab];
   const existing = $app.firstElementChild;
   const sameTag = !!(existing && existing.tagName.toLowerCase() === tag);
   const el = sameTag ? existing : document.createElement(tag);
@@ -636,8 +647,8 @@ function render(tab = currentTab) {
   window.dispatchEvent(new CustomEvent("uxa:render", { detail: { tab: currentTab, scope, item: currentItem } }));
 }
 
-// the Lit views draw asynchronously: run fn once the current section has drawn
-const afterRender = (fn) => Promise.resolve($app.firstElementChild && $app.firstElementChild.updateComplete).then(fn);
+// the Lit views draw asynchronously (and may lazy-load first): run fn once the current section has drawn
+const afterRender = (fn) => pendingView.then(() => $app.firstElementChild && $app.firstElementChild.updateComplete).then(fn);
 
 function setScope(id) {
   scope = id;

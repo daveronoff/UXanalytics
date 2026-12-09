@@ -1,30 +1,40 @@
-// Sections rebuilt as Material 3 views. The plain-JS dashboard renders these elements instead of its
-// own markup for the sections listed here (see render() in uxa/web/app.js).
+// Sections rebuilt as Material 3 views. Each view is code-split and loaded on demand when navigated to
+// (see render() in uxa/web/app.js).
 import "./views.css";
-import "./overview";
-import "./personas";
-import "./journeys";
-import "./jobs";
-import "./pains";
-import "./trends";
-import "./assumptions";
-import "./orgs";
-import "./connectors";
-import "./privacy";
-import "./goals";
-import "./page-mapping";
-import "./conversions";
-import "./task-setup";
-import "./marketing";
-import "./users";
-import "./pages";
-import "./alerts";
-import "./releases";
-import "./backlog";
-import "./tracker";
-import "./sites";
 
-declare global { interface Window { uxaViews?: Record<string, string> } }
+declare global {
+  interface Window {
+    uxaViews?: Record<string, string>;
+    uxaLoadView?: (tab: string) => Promise<void>;
+  }
+}
+
+const LOADERS: Record<string, () => Promise<unknown>> = {
+  overview: () => import("./overview"),
+  personas: () => import("./personas"),
+  journeys: () => import("./journeys"),
+  jobs: () => import("./jobs"),
+  pains: () => import("./pains"),
+  trends: () => import("./trends"),
+  assumptions: () => import("./assumptions"),
+  orgs: () => import("./orgs"),
+  connectors: () => import("./connectors"),
+  privacy: () => import("./privacy"),
+  goals: () => import("./goals"),
+  "page-mapping": () => import("./page-mapping"),
+  "tasks-setup": () => import("./task-setup"),
+  conversions: () => import("./conversions"),
+  marketing: () => import("./marketing"),
+  users: () => import("./users"),
+  pages: () => import("./pages"),
+  alerts: () => import("./alerts"),
+  releases: () => import("./releases"),
+  backlog: () => import("./backlog"),
+  tracker: () => import("./tracker"),
+  sites: () => import("./sites"),
+};
+
+const pending = new Map<string, Promise<void>>();
 
 window.uxaViews = { overview: "uxa-overview", personas: "uxa-personas", journeys: "uxa-journeys",
   jobs: "uxa-jobs", pains: "uxa-pains", trends: "uxa-trends", assumptions: "uxa-assumptions",
@@ -32,6 +42,19 @@ window.uxaViews = { overview: "uxa-overview", personas: "uxa-personas", journeys
   goals: "uxa-goals", "page-mapping": "uxa-page-mapping", "tasks-setup": "uxa-task-setup", conversions: "uxa-conversions",
   marketing: "uxa-marketing", users: "uxa-users", pages: "uxa-pages", alerts: "uxa-alerts",
   releases: "uxa-releases", backlog: "uxa-backlog", tracker: "uxa-tracker", sites: "uxa-sites" };
-// the dashboard may already have drawn its own version of the current section: draw it again
+
+window.uxaLoadView = (tab: string): Promise<void> => {
+  const tag = window.uxaViews?.[tab];
+  if (!tag || customElements.get(tag)) return Promise.resolve();
+  let p = pending.get(tab);
+  if (!p) {
+    const load = LOADERS[tab];
+    p = load ? load().then(() => {}) : Promise.resolve();
+    pending.set(tab, p);
+  }
+  return p;
+};
+
+// the dashboard may already have data ready before the shell module loads: draw the current section now
 const b = window.uxa;
-if (b && b.data()) { const s = b.state(); b.navigate(s.tab, s.scope); }
+if (b && b.data()) { const s = b.state(); b.navigate(s.tab, s.scope, s.item, s.period); }

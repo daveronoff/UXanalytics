@@ -1057,7 +1057,7 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
         async def get_response(self, path: str, scope) -> Response:
             response = await super().get_response(path, scope)
             if response.status_code == 200 and "cache-control" not in response.headers:
-                if path.startswith("fonts/"):
+                if path.startswith(("fonts/", "app/chunks/")):
                     response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
                 else:
                     response.headers["Cache-Control"] = "public, no-cache"

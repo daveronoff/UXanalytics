@@ -1,0 +1,173 @@
+import{A as e,B as t,D as n,F as r,M as i,N as a,O as o,P as s,V as c,W as l,j as u,k as d,q as f,t as p}from"../shell.js";import{t as m}from"./focusable-C5Ktszti.js";import"./settings-ui-B12Dzgu8.js";import"./filled-tonal-button-0xZr_KlW.js";import"./outlined-button-C7Of4RF0.js";import{a as h,i as g,n as _,r as v,t as y}from"./sedcard-manager-C8s0oCpx.js";import{a as b,c as x,d as S,l as C,n as w,o as T,r as E,s as D,t as O,u as k}from"./ui-Dnpnz99r.js";var A=Symbol(`animateIndicator`),j=m(t),M=class extends j{get selected(){return this.active}set selected(e){this.active=e}constructor(){super(),this.isTab=!0,this.active=!1,this.hasIcon=!1,this.iconOnly=!1,this.fullWidthIndicator=!1,this.internals=this.attachInternals(),this.internals.role=`tab`,this.addEventListener(`keydown`,this.handleKeydown.bind(this))}render(){let e=l`<div class="indicator"></div>`;return l`<div
+      class="button"
+      role="presentation"
+      @click=${this.handleContentClick}>
+      <md-focus-ring part="focus-ring" inward .control=${this}></md-focus-ring>
+      <md-elevation part="elevation"></md-elevation>
+      <md-ripple .control=${this}></md-ripple>
+      <div
+        class="content ${o(this.getContentClasses())}"
+        role="presentation">
+        <slot name="icon" @slotchange=${this.handleIconSlotChange}></slot>
+        <slot @slotchange=${this.handleSlotChange}></slot>
+        ${this.fullWidthIndicator?c:e}
+      </div>
+      ${this.fullWidthIndicator?e:c}
+    </div>`}getContentClasses(){return{"has-icon":this.hasIcon,"has-label":!this.iconOnly}}updated(){this.internals.ariaSelected=String(this.active)}async handleKeydown(e){await 0,e.defaultPrevented||(e.key===`Enter`||e.key===` `)&&(e.preventDefault(),this.click())}handleContentClick(e){e.stopPropagation(),this.click()}[A](e){if(!this.indicator)return;this.indicator.getAnimations().forEach(e=>{e.cancel()});let t=this.getKeyframes(e);t!==null&&this.indicator.animate(t,{duration:250,easing:n.EMPHASIZED})}getKeyframes(e){let t=N();if(!this.active)return t?[{opacity:1},{transform:`none`}]:null;let n={},r=e.indicator?.getBoundingClientRect()??{},i=r.left,a=r.width,o=this.indicator.getBoundingClientRect(),s=o.left,c=a/o.width;return!t&&i!==void 0&&s!==void 0&&!isNaN(c)?n.transform=`translateX(${(i-s).toFixed(4)}px) scaleX(${c.toFixed(4)})`:n.opacity=0,[n,{transform:`none`}]}handleSlotChange(){this.iconOnly=!1;for(let e of this.assignedDefaultNodes){let t=e.nodeType===Node.TEXT_NODE&&!!e.wholeText.match(/\S/);if(e.nodeType===Node.ELEMENT_NODE||t)return}this.iconOnly=!0}handleIconSlotChange(){this.hasIcon=this.assignedIcons.length>0}};r([a({type:Boolean,reflect:!0,attribute:`md-tab`})],M.prototype,`isTab`,void 0),r([a({type:Boolean,reflect:!0})],M.prototype,`active`,void 0),r([a({type:Boolean})],M.prototype,`selected`,null),r([a({type:Boolean,attribute:`has-icon`})],M.prototype,`hasIcon`,void 0),r([a({type:Boolean,attribute:`icon-only`})],M.prototype,`iconOnly`,void 0),r([u(`.indicator`)],M.prototype,`indicator`,void 0),r([i()],M.prototype,`fullWidthIndicator`,void 0),r([d({flatten:!0})],M.prototype,`assignedDefaultNodes`,void 0),r([e({slot:`icon`,flatten:!0})],M.prototype,`assignedIcons`,void 0);function N(){return window.matchMedia(`(prefers-reduced-motion: reduce)`).matches}var P=class extends t{get activeTab(){return this.tabs.find(e=>e.active)??null}set activeTab(e){e&&this.activateTab(e)}get activeTabIndex(){return this.tabs.findIndex(e=>e.active)}set activeTabIndex(e){let t=()=>{let t=this.tabs[e];t&&this.activateTab(t)};this.slotElement?t():this.updateComplete.then(t)}get focusedTab(){return this.tabs.find(e=>e.matches(`:focus-within`))}constructor(){super(),this.autoActivate=!1,this.internals=this.attachInternals(),this.internals.role=`tablist`,this.addEventListener(`keydown`,this.handleKeydown.bind(this)),this.addEventListener(`keyup`,this.handleKeyup.bind(this)),this.addEventListener(`focusout`,this.handleFocusout.bind(this))}async scrollToTab(e){await this.updateComplete;let{tabs:t}=this;if(e??=this.activeTab,!e||!t.includes(e)||!this.tabsScrollerElement)return;for(let e of this.tabs)await e.updateComplete;let n=e.offsetLeft,r=e.offsetWidth,i=this.scrollLeft,a=this.offsetWidth,o=n-48,s=n+r-a+48,c=Math.min(o,Math.max(s,i)),l=this.focusedTab?`auto`:`instant`;this.tabsScrollerElement.scrollTo({behavior:l,top:0,left:c})}render(){return l`
+      <div class="tabs">
+        <slot
+          @slotchange=${this.handleSlotChange}
+          @click=${this.handleTabClick}></slot>
+      </div>
+      <md-divider part="divider"></md-divider>
+    `}async handleTabClick(e){let t=e.target;await 0,e.defaultPrevented||!F(t)||t.active||this.activateTab(t)}activateTab(e){let{tabs:t}=this,n=this.activeTab;if(t.includes(e)&&n!==e){for(let n of t)n.active=n===e;if(n){if(!this.dispatchEvent(new Event(`change`,{bubbles:!0,cancelable:!0}))){for(let e of t)e.active=e===n;return}e[A](n)}this.updateFocusableTab(e),this.scrollToTab(e)}}updateFocusableTab(e){for(let t of this.tabs)t.tabIndex=t===e?0:-1}async handleKeydown(e){await 0;let t=e.key===`ArrowLeft`,n=e.key===`ArrowRight`,r=e.key===`Home`,i=e.key===`End`;if(e.defaultPrevented||!t&&!n&&!r&&!i)return;let{tabs:a}=this;if(a.length<2)return;e.preventDefault();let o;if(r||i)o=r?0:a.length-1;else{let e=getComputedStyle(this).direction===`rtl`?t:n,{focusedTab:r}=this;if(!r)o=e?0:a.length-1;else{let t=this.tabs.indexOf(r);o=e?t+1:t-1,o>=a.length?o=0:o<0&&(o=a.length-1)}}let s=a[o];s.focus(),this.autoActivate?this.activateTab(s):this.updateFocusableTab(s)}handleKeyup(){this.scrollToTab(this.focusedTab??this.activeTab)}handleFocusout(){if(this.matches(`:focus-within`))return;let{activeTab:e}=this;e&&this.updateFocusableTab(e)}handleSlotChange(){let e=this.tabs[0];!this.activeTab&&e&&this.activateTab(e),this.scrollToTab(this.activeTab)}};r([e({flatten:!0,selector:`[md-tab]`})],P.prototype,`tabs`,void 0),r([a({type:Number,attribute:`active-tab-index`})],P.prototype,`activeTabIndex`,null),r([a({type:Boolean,attribute:`auto-activate`})],P.prototype,`autoActivate`,void 0),r([u(`.tabs`)],P.prototype,`tabsScrollerElement`,void 0),r([u(`slot`)],P.prototype,`slotElement`,void 0);function F(e){return e instanceof HTMLElement&&e.hasAttribute(`md-tab`)}var I=f`:host{box-sizing:border-box;display:flex;flex-direction:column;overflow:auto;scroll-behavior:smooth;scrollbar-width:none;position:relative}:host([hidden]){display:none}:host::-webkit-scrollbar{display:none}.tabs{align-items:end;display:flex;height:100%;overflow:inherit;scroll-behavior:inherit;scrollbar-width:inherit;justify-content:space-between;width:100%}::slotted(*){flex:1}::slotted([active]){z-index:1}
+`;I.styleSheet;var L=class extends P{};L.styles=[I],L=r([s(`md-tabs`)],L);var R=class extends M{constructor(){super(...arguments),this.fullWidthIndicator=!0}},z=f`:host{--_active-indicator-color: var(--md-secondary-tab-active-indicator-color, var(--md-sys-color-primary, #6750a4));--_active-indicator-height: var(--md-secondary-tab-active-indicator-height, 2px);--_active-label-text-color: var(--md-secondary-tab-active-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_container-color: var(--md-secondary-tab-container-color, var(--md-sys-color-surface, #fef7ff));--_container-elevation: var(--md-secondary-tab-container-elevation, 0);--_container-height: var(--md-secondary-tab-container-height, 48px);--_focus-label-text-color: var(--md-secondary-tab-focus-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-label-text-color: var(--md-secondary-tab-hover-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-state-layer-color: var(--md-secondary-tab-hover-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-state-layer-opacity: var(--md-secondary-tab-hover-state-layer-opacity, 0.08);--_label-text-font: var(--md-secondary-tab-label-text-font, var(--md-sys-typescale-title-small-font, var(--md-ref-typeface-plain, Roboto)));--_label-text-line-height: var(--md-secondary-tab-label-text-line-height, var(--md-sys-typescale-title-small-line-height, 1.25rem));--_label-text-size: var(--md-secondary-tab-label-text-size, var(--md-sys-typescale-title-small-size, 0.875rem));--_label-text-weight: var(--md-secondary-tab-label-text-weight, var(--md-sys-typescale-title-small-weight, var(--md-ref-typeface-weight-medium, 500)));--_pressed-label-text-color: var(--md-secondary-tab-pressed-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_pressed-state-layer-color: var(--md-secondary-tab-pressed-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--_pressed-state-layer-opacity: var(--md-secondary-tab-pressed-state-layer-opacity, 0.12);--_active-focus-icon-color: var(--md-secondary-tab-active-focus-icon-color, );--_active-focus-label-text-color: var(--md-secondary-tab-active-focus-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_active-hover-icon-color: var(--md-secondary-tab-active-hover-icon-color, );--_active-hover-label-text-color: var(--md-secondary-tab-active-hover-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_active-hover-state-layer-color: var(--md-secondary-tab-active-hover-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--_active-hover-state-layer-opacity: var(--md-secondary-tab-active-hover-state-layer-opacity, 0.08);--_active-icon-color: var(--md-secondary-tab-active-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_active-indicator-shape: var(--md-secondary-tab-active-indicator-shape, 0);--_active-pressed-icon-color: var(--md-secondary-tab-active-pressed-icon-color, );--_active-pressed-label-text-color: var(--md-secondary-tab-active-pressed-label-text-color, var(--md-sys-color-on-surface, #1d1b20));--_active-pressed-state-layer-color: var(--md-secondary-tab-active-pressed-state-layer-color, var(--md-sys-color-on-surface, #1d1b20));--_active-pressed-state-layer-opacity: var(--md-secondary-tab-active-pressed-state-layer-opacity, 0.12);--_label-text-color: var(--md-secondary-tab-label-text-color, var(--md-sys-color-on-surface-variant, #49454f));--_focus-icon-color: var(--md-secondary-tab-focus-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_hover-icon-color: var(--md-secondary-tab-hover-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_icon-size: var(--md-secondary-tab-icon-size, 24px);--_icon-color: var(--md-secondary-tab-icon-color, var(--md-sys-color-on-surface-variant, #49454f));--_pressed-icon-color: var(--md-secondary-tab-pressed-icon-color, var(--md-sys-color-on-surface, #1d1b20));--_container-shape-start-start: var(--md-secondary-tab-container-shape-start-start, var(--md-secondary-tab-container-shape, var(--md-sys-shape-corner-none, 0px)));--_container-shape-start-end: var(--md-secondary-tab-container-shape-start-end, var(--md-secondary-tab-container-shape, var(--md-sys-shape-corner-none, 0px)));--_container-shape-end-end: var(--md-secondary-tab-container-shape-end-end, var(--md-secondary-tab-container-shape, var(--md-sys-shape-corner-none, 0px)));--_container-shape-end-start: var(--md-secondary-tab-container-shape-end-start, var(--md-secondary-tab-container-shape, var(--md-sys-shape-corner-none, 0px)))}
+`;z.styleSheet;var B=f`:host{display:inline-flex;align-items:center;justify-content:center;outline:none;padding:0 16px;position:relative;-webkit-tap-highlight-color:rgba(0,0,0,0);vertical-align:middle;user-select:none;font-family:var(--_label-text-font);font-size:var(--_label-text-size);line-height:var(--_label-text-line-height);font-weight:var(--_label-text-weight);color:var(--_label-text-color);z-index:0;--md-ripple-hover-color: var(--_hover-state-layer-color);--md-ripple-hover-opacity: var(--_hover-state-layer-opacity);--md-ripple-pressed-color: var(--_pressed-state-layer-color);--md-ripple-pressed-opacity: var(--_pressed-state-layer-opacity);--md-elevation-level: var(--_container-elevation)}md-focus-ring{--md-focus-ring-shape: 8px}:host([active]) md-focus-ring{margin-bottom:calc(var(--_active-indicator-height) + 1px)}.button::before{background:var(--_container-color);content:"";inset:0;position:absolute;z-index:-1}.button::before,md-ripple,md-elevation{border-start-start-radius:var(--_container-shape-start-start);border-start-end-radius:var(--_container-shape-start-end);border-end-end-radius:var(--_container-shape-end-end);border-end-start-radius:var(--_container-shape-end-start)}.content{position:relative;box-sizing:border-box;display:inline-flex;flex-direction:row;align-items:center;justify-content:center;height:var(--_container-height);gap:8px}.indicator{position:absolute;box-sizing:border-box;z-index:-1;transform-origin:bottom left;background:var(--_active-indicator-color);border-radius:var(--_active-indicator-shape);height:var(--_active-indicator-height);inset:auto 0 0 0;opacity:0}::slotted([slot=icon]){display:inline-flex;position:relative;writing-mode:horizontal-tb;fill:currentColor;color:var(--_icon-color);font-size:var(--_icon-size);width:var(--_icon-size);height:var(--_icon-size)}:host(:hover){color:var(--_hover-label-text-color);cursor:pointer}:host(:hover) ::slotted([slot=icon]){color:var(--_hover-icon-color)}:host(:focus){color:var(--_focus-label-text-color)}:host(:focus) ::slotted([slot=icon]){color:var(--_focus-icon-color)}:host(:active){color:var(--_pressed-label-text-color)}:host(:active) ::slotted([slot=icon]){color:var(--_pressed-icon-color)}:host([active]) .indicator{opacity:1}:host([active]){color:var(--_active-label-text-color);--md-ripple-hover-color: var(--_active-hover-state-layer-color);--md-ripple-hover-opacity: var(--_active-hover-state-layer-opacity);--md-ripple-pressed-color: var(--_active-pressed-state-layer-color);--md-ripple-pressed-opacity: var(--_active-pressed-state-layer-opacity)}:host([active]) ::slotted([slot=icon]){color:var(--_active-icon-color)}:host([active]:hover){color:var(--_active-hover-label-text-color)}:host([active]:hover) ::slotted([slot=icon]){color:var(--_active-hover-icon-color)}:host([active]:focus){color:var(--_active-focus-label-text-color)}:host([active]:focus) ::slotted([slot=icon]){color:var(--_active-focus-icon-color)}:host([active]:active){color:var(--_active-pressed-label-text-color)}:host([active]:active) ::slotted([slot=icon]){color:var(--_active-pressed-icon-color)}:host,::slotted(*){white-space:nowrap}@media(forced-colors: active){.indicator{background:CanvasText}}
+`;B.styleSheet;var V=class extends R{};V.styles=[B,z],V=r([s(`md-secondary-tab`)],V);var H=[`Profile`,`Jobs and pains`,`Journey`,`Evidence`],U=class extends O{constructor(...e){super(...e),this.tab=0,this.sortBy=`share`}static{this.properties={...O.properties,tab:{state:!0},sortBy:{state:!0}}}sortedGroups(e){let t=[...e.groups||[]];return this.sortBy===`conv`?t.sort((e,t)=>(t.metrics?.conversion_rate||0)-(e.metrics?.conversion_rate||0)):this.sortBy===`friction`?t.sort((e,t)=>(t.metrics?.friction_per_session||0)-(e.metrics?.friction_per_session||0)):t.sort((e,t)=>(t.share||0)-(e.share||0))}list(e){let t=b(),n=window.uxa;return l`<nav class="m3-card m3-list-pane" aria-label="Personas">
+      ${this.sortedGroups(e).map(r=>{let i=`group:${r.id}`,a=this.scope===i;return l`<section class="m3-pgroup" aria-labelledby=${`pg-${r.id}`}>
+        <h2 class="m3-pgroup-head" id=${`pg-${r.id}`} style="--gc:${t.gc(r)};--gshape:var(--md-shape-${t.gshape(r)})">
+          <button type="button" class="m3-pgroup-btn ${a?`selected`:``}" aria-current=${a?`true`:`false`}
+            @click=${e=>{this.tab=0,this.go(`personas`,a?`all`:i,a?null:e.currentTarget)}}>
+            <span class="m3-swatch sm">${T(r.icon)}</span><span class="m3-pgroup-name">${r.label}</span>
+            <span class="m3-pgroup-share">${t.pct(r.share)} of engaged visitors</span></button></h2>
+        <ul class="m3-list m3-pgroup-list">${r.personas.map(r=>{let i=e.personas.find(e=>e.id===r),a=r===this.scope;return l`<li><button class="m3-list-item interactive ${a?`selected`:``}" aria-current=${a?`true`:`false`}
+              style="--gc:${t.gc(i.group)}" @click=${e=>{this.tab=0,this.go(`personas`,a?`all`:i.id,a?null:e.currentTarget)}}>
+            <span class="m3-lead">${k(n.avatar(i,40))}</span>
+            <span class="m3-list-text"><span class="m3-list-headline">${i.alias}
+              ${i.continuity&&i.continuity.emerging?l`<span class="m3-badge-new">New</span>`:c}</span>
+              <span class="m3-list-supporting">${i.title}</span></span>
+            <span class="m3-trailing">${t.pct(i.share)}</span></button></li>`})}</ul></section>`})}
+    </nav>`}groupDetail(e,t){let n=b(),r=window.uxa,i=n.gc(t),a=t.personas.map(t=>e.personas.find(e=>e.id===t)).filter(Boolean);return l`<article class="m3-detail" aria-label=${`Persona group ${t.label}`} style="--gc:${i};--gshape:var(--md-shape-${n.gshape(t)})">
+      <div class="m3-detail-top">
+        <md-icon-button class="m3-back" aria-label="All personas" @click=${()=>this.go(`personas`,`all`)}>${T(`arrow-back`)}</md-icon-button>
+      </div>
+      <section class="m3-card m3-hero">
+        <span class="m3-swatch lg">${T(t.icon)}</span>
+        <div class="m3-hero-text">
+          <h2 class="m3-headline-small">${t.label}</h2>
+          <p class="m3-supporting">${n.num(t.visitors)} visitors, ${n.pct(t.share)} of engaged visitors · ${a.length} persona${a.length===1?``:`s`}</p>
+          <p class="m3-body-large">Aggregated behaviour for all personas in ${t.label}. Choose any persona below to inspect their individual journeys, jobs and pains.</p>
+          <div class="m3-actions">
+            <md-filled-button @click=${()=>this.go(`journeys`)}>Group journey map</md-filled-button>
+            <md-text-button @click=${()=>this.go(`jobs`)}>Jobs to be done</md-text-button>
+            <md-text-button @click=${()=>this.go(`pains`)}>Pains and needs</md-text-button>
+            <md-text-button @click=${()=>this.go(`personas`,`all`)}>Show all visitors</md-text-button></div>
+        </div>
+      </section>
+      ${t.metrics?S([{icon:`target`,label:`Converts`,value:n.pct(t.metrics.conversion_rate)},{icon:`circle-check`,label:`Task success`,value:n.pct(t.metrics.task_success_rate)},{icon:`triangle-alert`,label:`Friction per visit`,value:(t.metrics.friction_per_session??0).toFixed(2)},{icon:`layers`,label:`Pages per visit`,value:(t.metrics.pages_per_session??0).toFixed(1)}],`compact`):c}
+      <section class="m3-card">${w(`users`,`Personas in ${t.label}`)}
+        <ul class="m3-list divided">${a.map(e=>l`<li class="m3-list-item">
+          <span class="m3-lead">${k(r.avatar(e,44))}</span>
+          <div class="m3-list-text">
+            <div class="m3-list-headline">${e.alias}, ${e.title}</div>
+            <div class="m3-list-supporting">${n.num(e.visitors)} visitors (${n.pct(e.share)}) · Converts ${n.pct(e.metrics.conversion_rate)} · Task success ${n.pct(e.metrics.task_success_rate)}</div>
+            <div class="m3-actions" style="margin-top:8px">
+              <md-text-button @click=${()=>this.go(`personas`,e.id)}>Open profile</md-text-button>
+              <md-text-button @click=${()=>this.go(`journeys`,e.id)}>Journey</md-text-button>
+              <md-text-button @click=${()=>this.go(`jobs`,e.id)}>Jobs</md-text-button>
+              <md-text-button @click=${()=>this.go(`pains`,e.id)}>Pains</md-text-button>
+            </div>
+          </div>
+          <span class="m3-trailing">${n.pct(e.share)}</span>
+        </li>`)}</ul>
+      </section>
+    </article>`}empty(e){let t=b(),n=e.cards?.uploaded||0,r=p()?.can(`editor`);return l`<div class="m3-detail-empty">
+      <section class="m3-card m3-empty">${T(`users`,`lg`)}
+        <h2 class="m3-title-large">Choose a persona</h2>
+        <p class="m3-supporting">Personas start as written hypotheses about who uses the site. Visitors are grouped by behaviour, and each group is
+          matched to the hypothesis it fits best. The marker next to each name shows how sure that match is.</p>
+        ${n?l`<div class="m3-actions" style="justify-content:center;margin-top:12px">
+          <md-filled-tonal-button @click=${()=>y()}>
+            <span slot="icon">${T(r?`pencil`:`eye`,``,!1)}</span>${r?`View & edit`:`View`} uploaded personas (${n})
+          </md-filled-tonal-button>
+        </div>`:c}
+      </section>
+      ${e.unsupported_hypotheses.length?l`<section class="m3-card outlined">${w(`circle-x`,`Hypotheses without their own behaviour group`)}
+        <p class="m3-supporting">These audiences did not form a separate behaviour group in this period—either because they are too small, land on a single page, or overlap with a larger persona.</p>
+        <ul class="m3-list">${e.unsupported_hypotheses.map(e=>l`<li class="m3-list-item"><span class="m3-lead tone-neutral">${T(`user`)}</span>
+          <div class="m3-list-text"><div class="m3-list-headline">${e.alias}, ${e.title} ${k(t.ev({basis:`assumption`,confidence:`low`,why:e.rationale,validate:e.validate}))}</div>
+          <div class="m3-list-supporting">${e.summary||``} ${G(e,t)}</div></div></li>`)}</ul></section>`:c}
+      ${k(t.continuityCard(e))}
+      <p class="m3-supporting">${T(`id-card`,`sm`)} Upload your team's own persona sedcards in
+        <a href="/connectors" data-tab-link="connectors" data-anchor="sedcards">Connectors</a>.</p>
+    </div>`}detail(e,t){let n=b(),r=window.uxa,i=n.gc(t.group),a=t.trend&&t.trend.change,o=t.identity_source===`team`?`, named from your sedcard`:t.identity_source===`unexplained`?`, not explained by any hypothesis`:``;return l`<article class="m3-detail" aria-label=${`Persona ${t.alias}`} style="--gc:${i};--gshape:var(--md-shape-${n.gshape(t.group)})">
+      <div class="m3-detail-top">
+        <md-icon-button class="m3-back" aria-label="All personas" @click=${()=>this.go(`personas`,`all`)}>${T(`arrow-back`)}</md-icon-button>
+      </div>
+      <section class="m3-card m3-hero">
+        ${k(r.avatar(t,84))}
+        <div class="m3-hero-text">
+          <h2 class="m3-headline-small">${t.alias}, ${t.title} ${k(n.ev(t.claims.identity))}</h2>
+          <p class="m3-supporting">${T(t.group.icon,`sm`)} ${t.group.label}, ${n.num(t.visitors)} visitors, ${n.pct(t.share)} of engaged visitors${o}</p>
+          <p class="m3-body-large">${t.summary}</p>
+          <div class="m3-actions">
+            <md-filled-button @click=${()=>this.go(`journeys`,t.id)}>Journey map</md-filled-button>
+            <button type="button" class="m3-btn-sec" @click=${()=>this.go(`jobs`,t.id)}>Jobs</button>
+            <button type="button" class="m3-btn-sec" @click=${()=>this.go(`pains`,t.id)}>Pains</button>
+            <md-text-button @click=${()=>this.go(`personas`,`all`)}>Show all visitors</md-text-button></div>
+        </div>
+      </section>
+      ${S([{icon:`target`,label:`Converts`,value:n.pct(t.metrics.conversion_rate)},{icon:`circle-check`,label:`Task success`,value:n.pct(t.metrics.task_success_rate)},{icon:`triangle-alert`,label:`Friction / visit`,value:t.metrics.friction_per_session},{icon:`gauge`,label:`Intent (0–100)`,value:t.metrics.avg_intent},{icon:`trending-up`,label:`30-day change`,value:a==null?`–`:`${a>0?`+`:``}${Math.round(100*a)}%`}],`compact`)}
+      <md-tabs aria-label="Persona details" .activeTabIndex=${this.tab} @change=${e=>{this.tab=e.target.activeTabIndex}}>
+        ${H.map(e=>l`<md-secondary-tab>${e}</md-secondary-tab>`)}
+      </md-tabs>
+      <div class="m3-tab-panel" role="tabpanel" aria-label=${H[this.tab]}>${this.panel(e,t)}</div>
+    </article>`}panel(e,t){let n=b(),r=n.gc(t.group);switch(this.tab){case 0:return k(n.whoCards(e,t));case 1:return l`<div class="m3-grid-2">
+        <section class="m3-card">${w(`target`,`Jobs to be done`,k(n.ev(t.claims.jobs)))}${t.jobs.length?l`<ol class="m3-numbered">${t.jobs.map(e=>l`<li>${e}</li>`)}</ol>`:l`<p class="m3-supporting">No task fits this role yet or reaches 10% of this persona.</p>`}
+          ${W(t.jobs_also_seen,n)}</section>
+        <section class="m3-card">${w(`list-checks`,`Tasks and how well they go`,t.tasks[0]?k(n.ev(t.tasks[0].claims.success)):c)}
+          ${k(n.bars(t.goals,{label:`task`,value:`success_rate`,fmt:e=>n.pct(e),max:1,color:r,tip:e=>`${e.task}: ${n.pct(e.success_rate)} success across ${n.num(e.visitors)} visitors`}))}<p class="m3-note">Bar = task success rate.</p></section>
+        <section class="m3-card">${w(`triangle-alert`,`Pains`)}
+          ${t.pains.length?l`<ul class="m3-list">${t.pains.slice(0,5).map(e=>l`<li class="m3-list-item"><span class="m3-lead tone-negative">${T(n.SIGNAL_ICON[e.signal]||`triangle-alert`)}</span>
+            <div class="m3-list-text"><div class="m3-list-headline wrap">${e.statement}</div><div class="m3-list-supporting">${n.pct(e.share)} of this persona ${k(n.ev(e.claims.cause,{compact:!0}))}</div></div></li>`)}</ul>`:l`<p class="m3-supporting">No pain clears the threshold.</p>`}</section>
+        <section class="m3-card">${w(`book-open`,`Needs`,k(n.ev(t.claims.needs)))}${k(n.bars(t.needs.content_needs.filter(e=>e.core!==!1).slice(0,6),{value:`share`,fmt:e=>n.pct(e),max:1,color:r}))}
+          ${W(t.needs.content_needs.filter(e=>e.core===!1).slice(0,3),n)}
+          ${t.needs.content_gaps.length?l`<p class="m3-note">${T(`search-x`,`sm`)} ${t.needs.content_gaps_basis===`measured`?`Searches that find nothing`:`Searches they struggle with`}: ${t.needs.content_gaps.slice(0,4).map(e=>`“${e.label||e.query}”`).join(`, `)}</p>`:c}</section>
+      </div>`;case 2:return l`<section class="m3-card">${w(`route`,`Journey at a glance`)}
+        <ol class="m3-stage-chain">${t.journey_map.stages.map(e=>l`<li class="m3-stage">
+          <span class="m3-stage-icon">${T(n.STAGE_ICON[e.stage]||`flag`)}</span>
+          <span class="m3-list-headline">${n.cap(e.stage)}</span>
+          <span class="m3-list-supporting">${n.pct(e.share)} reach it</span>
+          <span class="feel ${e.feeling}">${T(n.FEEL_ICON[e.feeling],`sm`)} ${n.cap(e.feeling)}</span></li>`)}</ol>
+        <div class="m3-actions"><md-filled-button @click=${()=>this.go(`journeys`)}>Open ${t.alias}'s journey map</md-filled-button></div></section>`;default:return l`<div class="m3-stack">
+        ${t.hypothesis?l`<section class="m3-card">${w(`lightbulb`,t.identity_source===`team`?`Original hypothesis: ${t.hypothesis.alias}, ${t.hypothesis.title}`:`Our hypothesis: ${t.hypothesis.alias}, ${t.hypothesis.title}`)}
+          ${t.identity_source===`team`?l`<p class="m3-supporting">Your sedcard's name is used instead.</p>`:c}
+          <p>${t.hypothesis.summary||``}</p>
+          <dl class="m3-defs">
+            <dt>Why we assumed it</dt><dd>${t.hypothesis.rationale||``}</dd>
+            <dt>How to check</dt><dd>${t.hypothesis.validate||``}</dd>
+            <dt>Match with the data</dt><dd>${g(t.hypothesis.fit.score)}, ${h(t.hypothesis.fit.score).toLowerCase()} (${v(t.hypothesis.fit).toLowerCase()})</dd>
+            <dt>Origin</dt><dd>${t.hypothesis.origin||``}</dd></dl>
+          <div class="m3-expanders">${_()}</div>
+          ${String(t.hypothesis.id).startsWith(`draft_`)?l`<div class="m3-actions"><md-text-button data-remove-hyp=${t.hypothesis.id}>Remove this accepted draft</md-text-button></div>`:c}
+        </section>`:c}
+        ${t.draft?k(n.draftPanel(t)):c}
+        ${t.team_card?l`<section class="m3-card">
+          ${k(n.teamCardPanel(t))}
+          <div class="m3-actions" style="margin-top:16px">
+            <md-outlined-button @click=${()=>y({cardId:t.team_card.card_id,edit:!1})}>
+              <span slot="icon">${T(`eye`,``,!1)}</span>View sedcard
+            </md-outlined-button>
+            ${p()?.can(`editor`)?l`<md-filled-tonal-button @click=${()=>y({cardId:t.team_card.card_id,edit:!0})}>
+              <span slot="icon">${T(`pencil`,``,!1)}</span>Edit sedcard
+            </md-filled-tonal-button>`:c}
+          </div>
+        </section>`:c}
+        <section class="m3-card">${k(n.historyPanel(t))}</section>
+      </div>`}}render(){let e=this.data;if(!e)return c;if(!e.personas.length)return l`${D(`Personas`,x(e,!1),void 0,C(this,`personas`))}<p class="m3-supporting">Not enough active personas in this period.</p>`;let t=b(),n=e._persona,r=e._group,i=e.cards?.uploaded||0,a=p()?.can(`editor`),o=l`<div class="m3-filter-row" role="group" aria-label="Filters">
+      <uxa-period-filter .data=${e} period=${p()?.state().period||``} tab="personas"></uxa-period-filter>
+      <span class="m3-sort-group" role="group" aria-label="Sort persona groups">
+        ${[[`share`,`By share`],[`conv`,`By conversion`],[`friction`,`By friction`]].map(([e,t])=>l`
+          <button type="button" class="m3-sort-pill" aria-pressed=${this.sortBy===e?`true`:`false`} @click=${()=>{this.sortBy=e}}>${t}</button>`)}
+      </span>
+      ${i?l`<button type="button" class="m3-assist" @click=${()=>y()}>
+        ${T(`id-card`,`sm`)} ${a?`Edit`:`View`} uploaded personas (${i})
+      </button>`:c}
+    </div>`;return l`
+      ${D(`Personas`,`${x(e,!1)}. ${e.personas.length} personas in ${e.groups.length} groups, from behaviour tested against our hypotheses.`+(e.metrics?.bounced_visitors?` ${t.num(e.metrics.engaged_visitors)} engaged visitors (${t.num(e.metrics.bounced_visitors)} single-page visits excluded).`:``)+(e.inactive_personas?.length?` Not active in this period: ${e.inactive_personas.map(e=>e.alias).join(`, `)}.`:``),E(this,`personas`,n?`Print ${n.alias}'s brief or save it as PDF`:`Print or save as PDF`),o)}
+      <div class="m3-list-detail ${n||r?`has-detail`:``}">
+        ${this.list(e)}
+        <div class="m3-detail-pane">
+          ${n?this.detail(e,n):r?this.groupDetail(e,r):this.empty(e)}
+        </div>
+      </div>`}};customElements.define(`uxa-personas`,U);function W(e,t){return e?.length?l`<p class="m3-note">Also seen, but not typical for this persona: ${e.map(e=>`${e.label} (${t.pct(e.share)})`).join(`; `)}</p>`:c}function G(e,t){let n=e.overlaps_with?`, overlapping with ${e.overlaps_with}.`:`, but they did not form a separate group.`;return e.observed_visitors?`${t.num(e.observed_visitors)} visitors (${t.pct(e.observed_share)}) showed this role's behaviour${n}`:e.topic_visitors?`${t.num(e.topic_visitors)} visitors read related pages${n}`:e.overlaps_with?`Its expected behaviour overlaps with ${e.overlaps_with}, who explains that group better.`:`Too few visitors matched this behaviour in this period.`}export{U as UxaPersonas};
