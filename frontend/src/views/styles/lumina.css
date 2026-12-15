@@ -110,8 +110,8 @@
 .m3-job-tag.zone-overserved { background: color-mix(in srgb, var(--md-sys-color-success) 10%, var(--card)); color: var(--md-sys-color-success); }
 .m3-job-fact b { color: var(--ink); font-weight: 600; }
 
-/* Pains: clean inline status & impact alignment */
-.m3-pain-meta { justify-content: space-between; gap: 8px 12px; margin-top: 8px; }
+/* Pains: clean inline impact & recordings alignment */
+.m3-pain-meta { justify-content: space-between; gap: 6px 12px; margin-top: 8px; }
 
 /* Assumptions: collapsible topic accordions + non-interactive How to check callouts */
 .m3-acc { padding: 0; overflow: hidden; }
