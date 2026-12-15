@@ -157,9 +157,23 @@
 .m3-pain-meta-left { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .m3-impact { font-size: var(--md-sys-typescale-label-large-size); font-weight: var(--md-sys-typescale-label-large-weight); color: var(--md-sys-color-on-surface); }
 .m3-impact.none { font-weight: 400; color: var(--md-sys-color-on-surface-variant); }
-.m3-pain-severity { display: grid; justify-items: end; align-self: start; gap: 2px; padding-top: 2px; min-width: 56px; }
-.m3-pain-severity strong { line-height: 1.1; }
-.m3-pain-severity .m3-hint { margin: 0; font-weight: 500; font-size: var(--md-sys-typescale-label-small-size); letter-spacing: 0.02em; }
+.m3-pain-severity { display: grid; justify-items: end; align-self: start; gap: 4px; padding-top: 2px; min-width: 60px; }
+.m3-pain-severity strong { line-height: 1.05; }
+.m3-sev-bar { display: block; width: 48px; height: 4px; border-radius: 999px; background: var(--md-sys-color-surface-container-highest); overflow: hidden; }
+.m3-sev-bar > span { display: block; height: 100%; border-radius: inherit; }
+.m3-sev-tier { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; line-height: 1; }
+.m3-pain-severity.sev-critical strong { color: var(--md-sys-color-error); }
+.m3-pain-severity.sev-critical .m3-sev-bar > span { background: var(--md-sys-color-error); }
+.m3-pain-severity.sev-critical .m3-sev-tier { background: var(--md-sys-color-error); color: var(--md-sys-color-on-error); }
+.m3-pain-severity.sev-high strong { color: var(--md-sys-color-error); }
+.m3-pain-severity.sev-high .m3-sev-bar > span { background: var(--md-sys-color-error); }
+.m3-pain-severity.sev-high .m3-sev-tier { background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
+.m3-pain-severity.sev-medium strong { color: var(--md-sys-color-on-surface); }
+.m3-pain-severity.sev-medium .m3-sev-bar > span { background: var(--warn); }
+.m3-pain-severity.sev-medium .m3-sev-tier { background: color-mix(in srgb, var(--warn) 16%, var(--card)); color: var(--warn); }
+.m3-pain-severity.sev-low strong { color: var(--md-sys-color-on-surface-variant); }
+.m3-pain-severity.sev-low .m3-sev-bar > span { background: var(--md-sys-color-outline); }
+.m3-pain-severity.sev-low .m3-sev-tier { background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface-variant); }
 .m3-why-btn { margin-right: -12px; }
 .m3-why { display: grid; gap: 8px; margin-top: 8px; padding: 12px 16px; border-radius: var(--md-sys-shape-corner-medium); background: var(--md-sys-color-surface-container); }
 .m3-why .m3-supporting { margin: 0; }

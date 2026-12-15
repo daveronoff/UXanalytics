@@ -10,6 +10,27 @@ import { getJson } from "./settings-ui";
 
 let signalFilter = "all";   // kept across re-renders (changing the persona focus redraws the view)
 
+/** Map a numeric severity score (% of visitors × signal weight, higher = worse) to a human tier. */
+export function severityTier(score: number): { id: "critical" | "high" | "medium" | "low"; label: string } {
+  if (score >= 10) return { id: "critical", label: "Critical" };
+  if (score >= 5) return { id: "high", label: "High" };
+  if (score >= 2) return { id: "medium", label: "Medium" };
+  return { id: "low", label: "Low" };
+}
+
+/** Right-aligned severity score with a proportional micro-bar and accessible text tier. */
+export function severityBadge(score: number, maxScore: number) {
+  const n = Number(score) || 0;
+  const tier = severityTier(n);
+  const pct = Math.min(100, Math.max(8, Math.round((100 * n) / Math.max(maxScore, 1))));
+  const tip = `Severity ${n.toFixed(1)} (${tier.label}) — % of visitors affected × signal weight. Higher is worse: Low < 2, Medium 2–5, High 5–10, Critical 10+.`;
+  return html`<span class="m3-metric strong m3-pain-severity sev-${tier.id}" title=${tip} aria-label=${`Severity ${n.toFixed(1)}, ${tier.label} (higher is worse)`}>
+    <strong>${n.toFixed(1)}</strong>
+    <span class="m3-sev-bar" aria-hidden="true"><span style=${`width:${pct}%`}></span></span>
+    <span class="m3-sev-tier">${tier.label}</span>
+  </span>`;
+}
+
 const SIGNAL_DESC: Record<string, string> = {
   rage_click: "Repeated clicks on elements that didn't respond as expected",
   dead_click: "Clicks on elements that aren't interactive",
@@ -124,9 +145,10 @@ export class UxaPains extends LightView {
     const trend = Object.fromEntries(d.trends.pains.map((p: Data) => [p.signal + p.where, p]));
     const visible = Object.entries(bySignal).filter(([s]) => this.filter === "all" || s === this.filter);
     const lost = d.pains.reduce((a: number, p: Data) => a + (p.impact?.lost_conversions || 0), 0);
+    const maxSev = d.pains.reduce((m: number, p: Data) => Math.max(m, Number(p.severity) || 0), 1);
     const mfLive = !!(d.connectors || []).find((c: Data) => c.id === "mouseflow")?.live?.configured;
     return html`
-      ${pageHeader("Pains and needs", `${periodLine(d, false)}. Severity = share of visitors affected × signal weight.${lost ? " Per-pain conversion gaps are shown individually (not summed, since one visitor can hit multiple pains)." : ""}`,
+      ${pageHeader("Pains and needs", `${periodLine(d, false)}. Severity = % of visitors affected × signal weight (higher is worse: Low < 2, Medium 2–5, High 5–10, Critical 10+).${lost ? " Per-pain conversion gaps are shown individually (not summed, since one visitor can hit multiple pains)." : ""}`,
         exportMenu(this, "pains"), filterRow(this, "pains", html`
         ${Object.keys(bySignal).length > 1 ? html`<uxa-select-chip label="Signal" icon="triangle-alert" .value=${this.filter}
           .options=${Object.entries(bySignal).map(([s, rows]) => ({ value: s, label: H.short(rows[0].signal_label), count: rows.length, icon: H.SIGNAL_ICON[s] || "triangle-alert" }))}
@@ -157,7 +179,7 @@ export class UxaPains extends LightView {
                 </div>
                 ${this.whyPanel(p)}
               </div>
-              <span class="m3-metric strong m3-pain-severity"><strong>${Number(p.severity).toFixed(1)}</strong><span class="m3-hint">Severity</span></span>
+              ${severityBadge(p.severity, maxSev)}
             </li>`;
           })}</ul></section>`;
       })}</div>
