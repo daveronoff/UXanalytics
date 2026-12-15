@@ -6,9 +6,21 @@ types *before* anything is stored. Only the privacy pipeline may turn a
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any
+from sys import intern
+from types import MappingProxyType
+from typing import Any, Mapping
+
+_EMPTY_MAP: Mapping[str, Any] = MappingProxyType({})
+_INTERN_PROP_VALUES = frozenset({"source", "rule", "goal", "action", "kind", "variant"})
+
+
+def _intern_props(p: dict[str, Any] | None) -> Mapping[str, Any]:
+    if not p:
+        return _EMPTY_MAP
+    return {intern(k): (intern(v) if isinstance(v, str) and k in _INTERN_PROP_VALUES else v)
+            for k, v in p.items()}
 
 # Event types understood by the analysis layer. Connectors map vendor events onto these.
 EVENT_TYPES = {
@@ -100,6 +112,7 @@ class Session:
     org: Organization | None = None
     declared: dict[str, Any] = field(default_factory=dict)
     vendor_scores: dict[str, float] = field(default_factory=dict)
+    _duration_s: float | None = field(default=None, repr=False, compare=False)
 
     @property
     def pageviews(self) -> list[Event]:
@@ -107,35 +120,105 @@ class Session:
 
     @property
     def duration_s(self) -> float:
+        if self._duration_s is not None:
+            return self._duration_s
         if len(self.events) < 2:
             return 0.0
         return (self.events[-1].ts - self.events[0].ts).total_seconds()
 
     def to_dict(self) -> dict[str, Any]:
-        d = asdict(self)
-        d["started_at"] = self.started_at.isoformat()
-        for e in d["events"]:
-            e["ts"] = e["ts"].isoformat()
+        evs = []
+        for e in self.events:
+            ed: dict[str, Any] = {"ts": e.ts.isoformat(), "type": e.type}
+            if e.url:
+                ed["url"] = e.url
+            if e.props:
+                ed["props"] = dict(e.props)
+            evs.append(ed)
+        d: dict[str, Any] = {
+            "session_id": self.session_id,
+            "visitor_id": self.visitor_id,
+            "source": self.source,
+            "started_at": self.started_at.isoformat(),
+            "events": evs,
+            "channel": self.channel,
+            "device": self.device,
+        }
+        if self.referrer_domain is not None:
+            d["referrer_domain"] = self.referrer_domain
+        if self.campaign is not None:
+            d["campaign"] = self.campaign
+        if self.country is not None:
+            d["country"] = self.country
+        if self.language is not None:
+            d["language"] = self.language
+        if self.org is not None:
+            o = self.org
+            d["org"] = {"name": o.name, "domain": o.domain, "industry": o.industry,
+                        "size_band": o.size_band, "country": o.country}
+        if self.declared:
+            d["declared"] = dict(self.declared)
+        if self.vendor_scores:
+            d["vendor_scores"] = dict(self.vendor_scores)
         return d
 
     @classmethod
-    def from_dict(cls, d: dict[str, Any]) -> "Session":
-        from sys import intern
-        d = dict(d)
-        d["started_at"] = datetime.fromisoformat(d["started_at"])
-        d["source"] = intern(d["source"])
-        d["channel"] = intern(d["channel"])
-        d["device"] = intern(d["device"])
-        if d.get("country"):
-            d["country"] = intern(d["country"])
-        if d.get("language"):
-            d["language"] = intern(d["language"])
-        if d.get("referrer_domain"):
-            d["referrer_domain"] = intern(d["referrer_domain"])
-        if d.get("campaign"):
-            d["campaign"] = intern(d["campaign"])
-        d["events"] = [Event(ts=datetime.fromisoformat(e["ts"]), type=intern(e["type"]),
-                             url=intern(e["url"]) if e["url"] else "", props=e["props"])
-                       for e in d["events"]]
-        d["org"] = Organization(**d["org"]) if d.get("org") else None
-        return cls(**d)
+    def from_dict(cls, d: dict[str, Any], *, drop_event_types: frozenset[str] = frozenset(),
+                  strip_pageview_title: bool = False) -> "Session":
+        raw_events = d["events"]
+        dur: float | None = None
+        if drop_event_types and raw_events:
+            if len(raw_events) >= 2:
+                dur = (datetime.fromisoformat(raw_events[-1]["ts"])
+                       - datetime.fromisoformat(raw_events[0]["ts"])).total_seconds()
+            else:
+                dur = 0.0
+        events: list[Event] = []
+        for e in raw_events:
+            et = intern(e["type"])
+            if et in drop_event_types:
+                continue
+            raw_p = e.get("props")
+            if strip_pageview_title and et == "pageview" and raw_p:
+                if len(raw_p) == 1 and "title" in raw_p:
+                    props: Mapping[str, Any] = _EMPTY_MAP
+                elif "title" in raw_p:
+                    props = _intern_props({k: v for k, v in raw_p.items() if k != "title"})
+                else:
+                    props = _intern_props(raw_p)
+            else:
+                props = _intern_props(raw_p)
+            url = e.get("url")
+            events.append(Event(ts=datetime.fromisoformat(e["ts"]), type=et,
+                                url=intern(url) if url else "", props=props))
+        org_d = d.get("org")
+        org = Organization(
+            name=intern(org_d["name"]),
+            domain=intern(org_d["domain"]) if org_d.get("domain") else None,
+            industry=intern(org_d["industry"]) if org_d.get("industry") else None,
+            size_band=intern(org_d["size_band"]) if org_d.get("size_band") else None,
+            country=intern(org_d["country"]) if org_d.get("country") else None,
+        ) if org_d else None
+        ref = d.get("referrer_domain")
+        camp = d.get("campaign")
+        country = d.get("country")
+        lang = d.get("language")
+        declared = d.get("declared")
+        vscores = d.get("vendor_scores")
+        return cls(
+            session_id=d["session_id"],
+            visitor_id=intern(d["visitor_id"]),
+            source=intern(d["source"]),
+            started_at=datetime.fromisoformat(d["started_at"]),
+            events=events,
+            channel=intern(d["channel"]),
+            referrer_domain=intern(ref) if ref else None,
+            campaign=intern(camp) if camp else None,
+            device=intern(d["device"]),
+            country=intern(country) if country else None,
+            language=intern(lang) if lang else None,
+            org=org,
+            declared=declared if declared else _EMPTY_MAP,
+            vendor_scores=vscores if vscores else _EMPTY_MAP,
+            _duration_s=dur,
+        )

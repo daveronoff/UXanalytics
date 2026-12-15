@@ -22,7 +22,7 @@ FRICTION_TYPES = ("rage_click", "dead_click", "u_turn", "form_abandon", "form_er
 SEARCH_SIGNALS = ("search_refine", "search_exit")
 
 
-@dataclass
+@dataclass(slots=True)
 class TaskAttempt:
     task_id: str
     visitor_id: str
@@ -42,7 +42,7 @@ class TaskAttempt:
     other_goal: str | None = None
 
 
-@dataclass
+@dataclass(slots=True)
 class Profile:
     visitor_id: str
     sessions: list[Session] = field(default_factory=list)
@@ -246,7 +246,18 @@ def _session_features(s: Session, tax: Taxonomy):
         if tax.goal(e):
             converted = True
     tasks = detect_tasks(s, tax)
-    return (role_ev, stages, topics, needs, friction, searches, search_problems, converted, tasks, ev_intent)
+    return (
+        role_ev or None,
+        tuple(stages) if stages else None,
+        topics or None,
+        needs or None,
+        friction or None,
+        tuple(searches) if searches else None,
+        tuple(search_problems) if search_problems else None,
+        converted,
+        tuple(tasks) if tasks else None,
+        ev_intent,
+    )
 
 
 def build_profiles(sessions: list[Session], tax: Taxonomy,
@@ -257,7 +268,8 @@ def build_profiles(sessions: list[Session], tax: Taxonomy,
 
     profiles: dict[str, Profile] = {}
     for vid, ss in by_v.items():
-        ss.sort(key=lambda s: s.started_at)
+        if len(ss) > 1:
+            ss.sort(key=lambda s: s.started_at)
         p = Profile(visitor_id=vid, sessions=ss)
         scores: Counter = Counter()
         orgs: Counter = Counter()
@@ -271,19 +283,28 @@ def build_profiles(sessions: list[Session], tax: Taxonomy,
                 feat = _session_features(s, tax)
             role_ev, stages, topics, needs, friction, searches, search_problems, converted, tasks, ev_intent = feat
             ev_intent_total += ev_intent
-            scores.update(role_ev)
-            for stg in stages:
-                if not p.stages or p.stages[-1] != stg:
-                    p.stages.append(stg)
-            p.topics.update(topics)
-            p.needs.update(needs)
-            p.friction.update(friction)
-            p.search_problems.extend(search_problems)
-            p.searches.extend(searches)
+            if role_ev:
+                scores.update(role_ev)
+            if stages:
+                for stg in stages:
+                    if not p.stages or p.stages[-1] != stg:
+                        p.stages.append(stg)
+            if topics:
+                p.topics.update(topics)
+            if needs:
+                p.needs.update(needs)
+            if friction:
+                p.friction.update(friction)
+            if search_problems:
+                p.search_problems.extend(search_problems)
+            if searches:
+                p.searches.extend(searches)
             if converted:
                 p.converted = True
-            p.tasks.extend(tasks)
-            p.declared.update(s.declared)
+            if tasks:
+                p.tasks.extend(tasks)
+            if s.declared:
+                p.declared.update(s.declared)
             if s.org:
                 orgs[(s.org.name, s.org.domain, s.org.industry, s.org.size_band, s.org.country)] += 1
         if orgs:

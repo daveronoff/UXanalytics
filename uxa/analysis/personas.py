@@ -36,11 +36,11 @@ def _feature_matrix(plist: list[Profile], tax: Taxonomy, topics: list[str], role
     high-variance noise, causing K-Means + silhouette to collapse into a few coarse blobs.
     Only unbounded behavioural scalars (sessions, pageviews, friction) are standardised."""
     n = len(plist)
-    r_mat = np.zeros((n, len(roles)), dtype=float)
-    t_mat = np.zeros((n, len(topics)), dtype=float)
-    s_mat = np.zeros((n, len(STAGES)), dtype=float)
-    cont = np.zeros((n, 3), dtype=float)
-    flags = np.zeros((n, 3), dtype=float)
+    r_mat = np.zeros((n, len(roles)), dtype=np.float32)
+    t_mat = np.zeros((n, len(topics)), dtype=np.float32)
+    s_mat = np.zeros((n, len(STAGES)), dtype=np.float32)
+    cont = np.zeros((n, 3), dtype=np.float32)
+    flags = np.zeros((n, 3), dtype=np.float32)
     stage_idx = {st: i for i, st in enumerate(STAGES)}
     topic_idx = {tp: i for i, tp in enumerate(topics)}
     for i, p in enumerate(plist):
@@ -55,15 +55,15 @@ def _feature_matrix(plist: list[Profile], tax: Taxonomy, topics: list[str], role
         sess = len(p.sessions)
         cont[i] = (math.log1p(sess), math.log1p(p.pageviews), sum(p.friction.values()) / sess)
         flags[i] = (0.25 if p.converted else 0.0, 0.25 * (p.intent / 100.0), 0.20 if p.device == "mobile" else 0.0)
-    cont_scaled = np.clip(StandardScaler().fit_transform(cont), -2.5, 2.5) * 0.18
-    return np.hstack([r_mat * 2.5, t_mat * 1.2, s_mat * 0.35, cont_scaled, flags])
+    cont_scaled = (np.clip(StandardScaler().fit_transform(cont), -2.5, 2.5) * 0.18).astype(np.float32, copy=False)
+    return np.hstack([r_mat * np.float32(2.5), t_mat * np.float32(1.2), s_mat * np.float32(0.35), cont_scaled, flags])
 
 
 def _choose_k(X: np.ndarray, kmin: int, kmax: int, seed: int) -> tuple[int, np.ndarray]:
     best: tuple[float, int, np.ndarray | None] = (-2.0, kmin, None)
     for k in range(kmin, min(kmax, len(X) - 1) + 1):
-        km = KMeans(n_clusters=k, n_init=10, random_state=seed).fit(X)
-        sample = min(len(X), 3000)
+        km = KMeans(n_clusters=k, n_init=5, random_state=seed).fit(X)
+        sample = min(len(X), 2000)
         score = silhouette_score(X, km.labels_, sample_size=sample, random_state=seed)
         if score > best[0]:
             best = (score, k, km.labels_)

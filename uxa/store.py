@@ -79,13 +79,15 @@ class Store:
         conn = sqlite3.connect(str(path), check_same_thread=False, timeout=30)
         if str(path) != ":memory:":
             conn.execute("PRAGMA journal_mode=WAL")
+            conn.execute("PRAGMA auto_vacuum=INCREMENTAL")
         self.db = _LockedConnection(conn)
         self.db.executescript(SCHEMA)
 
     def upsert(self, sessions: list[Session]) -> None:
         self.db.executemany(
             "INSERT OR REPLACE INTO sessions VALUES (?,?,?,?,?)",
-            [(s.session_id, s.visitor_id, s.source, s.started_at.isoformat(), json.dumps(s.to_dict()))
+            [(s.session_id, s.visitor_id, s.source, s.started_at.isoformat(),
+              json.dumps(s.to_dict(), separators=(",", ":")))
              for s in sessions])
         self.db.commit()
 
@@ -93,6 +95,14 @@ class Store:
         with self.db.lock:
             cur = self.db._conn.execute("SELECT data FROM sessions ORDER BY started_at")
             return [Session.from_dict(json.loads(r[0])) for r in cur]
+
+    def all_for_analysis(self, *, drop_event_types: frozenset[str] = frozenset(("scroll", "engagement")),
+                         strip_pageview_title: bool = True) -> list[Session]:
+        """Load sessions stripped of analysis-unused events/props to keep memory bounded."""
+        with self.db.lock:
+            cur = self.db._conn.execute("SELECT data FROM sessions ORDER BY started_at")
+            return [Session.from_dict(json.loads(r[0]), drop_event_types=drop_event_types,
+                                      strip_pageview_title=strip_pageview_title) for r in cur]
 
     def count(self) -> int:
         return self.db.execute("SELECT COUNT(*) FROM sessions").fetchone()[0]
@@ -112,11 +122,19 @@ class Store:
         cutoff = ((now or datetime.now(timezone.utc)) - timedelta(days=days)).isoformat()
         cur = self.db.execute("DELETE FROM sessions WHERE started_at < ?", (cutoff,))
         self.db.commit()
+        if cur.rowcount:
+            self._reclaim()
         return cur.rowcount
 
     def clear(self) -> None:
         self.db.execute("DELETE FROM sessions")
         self.db.commit()
+        self._reclaim()
+
+    def _reclaim(self) -> None:
+        with self.db.lock:
+            self.db._conn.execute("PRAGMA incremental_vacuum")
+            self.db._conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
 
     def set_kv(self, key: str, value) -> None:
         self.db.execute("INSERT OR REPLACE INTO kv VALUES (?, ?)", (key, json.dumps(value)))

@@ -50,7 +50,7 @@ from .engine_sync import EngineSyncMixin
 ROOT = Path(__file__).resolve().parent.parent
 DEV_SECRET = "dev-only-secret-change-me-0000"
 DEFAULT_PERIOD_DAYS = 30   # the reporting period when none is chosen
-PERIOD_CACHE = 2           # analysed periods kept in memory
+PERIOD_CACHE = 1           # analysed periods kept in memory (keep RAM bounded on small containers)
 
 
 def utc_now() -> datetime:
@@ -222,8 +222,12 @@ class Engine(EngineSyncMixin, EngineSettingsMixin):
             if key in views:
                 views[key] = views.pop(key)          # most recently used last
             else:
+                evicted = False
                 while len(views) >= PERIOD_CACHE:
                     views.pop(next(iter(views)))
+                    evicted = True
+                if evicted:
+                    gc.collect()
                 views[key] = self._analyze_period(self._cache["base"], start, end)
             result = views[key]["result"]
             # connector state (a running pull, its progress) changes without new data: always fresh
@@ -242,13 +246,25 @@ class Engine(EngineSyncMixin, EngineSettingsMixin):
         k = self.settings.k_anon
         tax = self.taxonomy
         log = SuppressionLog()
-        all_sessions = sorted(self.store.all(), key=lambda s: s.started_at)
+        needed_types = {r.type for r in getattr(tax, "event_rules", ())} | {
+            spec.split(":", 1)[0] for t in tax.tasks for spec in t.success_events
+        }
+        drop_types = frozenset(t for t in ("scroll", "engagement") if t not in needed_types)
+        strip_pv_title = not any(r.type == "pageview" and r.title for r in getattr(tax, "event_rules", ()))
+        all_sessions = self.store.all_for_analysis(drop_event_types=drop_types, strip_pageview_title=strip_pv_title)
+        first_day = all_sessions[0].started_at.date().isoformat() if all_sessions else None
+        last_day = all_sessions[-1].started_at.date().isoformat() if all_sessions else None
+        has_clicks = any(e.props.get("source") == "mouseflow" for s in all_sessions[:3000] for e in s.events)
         has_primary = any(s.source != "mouseflow" for s in all_sessions)
         mf_only = [s for s in all_sessions if s.source == "mouseflow"] if has_primary else []
+        unlinked_mouseflow = len(mf_only)
         sessions = [s for s in all_sessions if s.source != "mouseflow"] if has_primary else all_sessions
+        del all_sessions
         session_cache: dict[str, tuple] = {}
         profiles = build_profiles(sessions, tax, session_cache=session_cache)
+        del sessions
         overlay_profiles = build_profiles(mf_only, tax, session_cache=session_cache) if mf_only else {}
+        del mf_only
         plist = list(profiles.values())
         cards = self.store.get_kv("persona_cards", []) or []
         baseline = agg.struggle_baseline(plist, tax)
@@ -284,18 +300,18 @@ class Engine(EngineSyncMixin, EngineSettingsMixin):
                 h = next((x for x in self.hypotheses if x["id"] == p["hypothesis"]["id"]), {})
                 p["hypothesis"]["origin"] = h.get("origin", "written before looking at the data")
         engaged = {p.visitor_id for p in plist if p.pageviews >= 2}
-        first_day = all_sessions[0].started_at.date().isoformat() if all_sessions else None
-        last_day = all_sessions[-1].started_at.date().isoformat() if all_sessions else None
-        has_clicks = any(e.props.get("source") == "mouseflow" for s in all_sessions[:3000] for e in s.events)
+        has_survey = any(p.declared for p in plist)
+        del plist
+        gc.collect()
         return {
             "now": now, "profiles": profiles, "overlay_profiles": overlay_profiles,
-            "unlinked_mouseflow": len(mf_only), "has_primary": has_primary,
+            "unlinked_mouseflow": unlinked_mouseflow, "has_primary": has_primary,
             "session_cache": session_cache, "personas": personas, "built": built,
             "registry": registry, "log": log, "cards": cards, "engaged": engaged,
             "annotations": self._annotations(),
             "demographics": self.store.get_kv("demographics"),
             "has_clicks": has_clicks,
-            "has_survey": any(p.declared for p in plist),
+            "has_survey": has_survey,
             "first_day": first_day,
             "last_day": last_day,
         }
