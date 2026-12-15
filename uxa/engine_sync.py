@@ -433,7 +433,7 @@ class EngineSyncMixin:
     def backfill_continuity(self, days_back: Iterable[int] = (42, 28, 14)) -> None:
         """Seed the persona registry with snapshots from earlier dates (on a fresh database), so
         persona history and emerging groups are visible from the first day."""
-        sessions = self.store.all()
+        sessions = self.store.all_for_analysis()
         now = self.clock()
         today = now.date()
         for d in sorted(days_back, reverse=True):

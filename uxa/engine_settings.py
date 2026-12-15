@@ -53,11 +53,12 @@ class EngineSettingsMixin:
         return ov
 
     def goals_settings(self) -> dict:
-        return site_settings.goals_view(self.store.all(), self.taxonomy, self.base_taxonomy, self.site_overrides(),
-                                        self.settings.k_anon)
+        return site_settings.goals_view(self._iter_sessions(), self.taxonomy, self.base_taxonomy,
+                                        self.site_overrides(), self.settings.k_anon)
 
     def pages_settings(self) -> dict:
-        return site_settings.pages_view(self.store.all(), self.taxonomy, self.site_overrides(), self.settings.k_anon)
+        return site_settings.pages_view(self._iter_sessions(), self.taxonomy, self.site_overrides(),
+                                        self.settings.k_anon)
 
     def tasks_settings(self) -> dict:
         return site_settings.tasks_view(self.taxonomy, self.base_taxonomy, self.site_overrides(),

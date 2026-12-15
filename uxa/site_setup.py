@@ -348,9 +348,7 @@ def unmatched_from_visits(engine, days: int = 30, top: int = 300) -> list[tuple[
     from datetime import timedelta
     since = engine.clock() - timedelta(days=days)
     tax, c = engine.taxonomy, Counter()
-    for s in engine.store.all():
-        if s.started_at < since:
-            continue
+    for s in engine._iter_sessions(since=since):
         for path in {tax.normalize(e.url) for e in s.pageviews if e.url and tax.page(e.url) is None}:
             c[path] += 1
     return c.most_common(top)

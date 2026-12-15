@@ -240,6 +240,24 @@ class Engine(EngineSyncMixin, EngineSettingsMixin):
         with self._lock:
             return self._cache["periods"][self.period(start, end)]
 
+    def _iter_sessions(self, since: Optional[datetime] = None):
+        """Yield stored sessions without duplicating the DB in RAM: reuses the warm cache when
+        available, otherwise streams from SQLite in small batches."""
+        with self._lock:
+            cache = self._cache
+            base = cache["base"] if cache else None
+        if base is not None:
+            for p in base["profiles"].values():
+                for s in p.sessions:
+                    if since is None or s.started_at >= since:
+                        yield s
+            for p in (base.get("overlay_profiles") or {}).values():
+                for s in p.sessions:
+                    if since is None or s.started_at >= since:
+                        yield s
+            return
+        yield from self.store.iter_for_analysis(since=since)
+
     def _analyze_base(self) -> dict[str, Any]:
         """Everything that needs all stored data: the behaviour groups (personas), their identity,
         continuity and drafts. Periods only change the numbers, never who the personas are."""
@@ -260,10 +278,9 @@ class Engine(EngineSyncMixin, EngineSettingsMixin):
         unlinked_mouseflow = len(mf_only)
         sessions = [s for s in all_sessions if s.source != "mouseflow"] if has_primary else all_sessions
         del all_sessions
-        session_cache: dict[str, tuple] = {}
-        profiles = build_profiles(sessions, tax, session_cache=session_cache)
+        profiles = build_profiles(sessions, tax)
         del sessions
-        overlay_profiles = build_profiles(mf_only, tax, session_cache=session_cache) if mf_only else {}
+        overlay_profiles = build_profiles(mf_only, tax) if mf_only else {}
         del mf_only
         plist = list(profiles.values())
         cards = self.store.get_kv("persona_cards", []) or []
@@ -306,7 +323,7 @@ class Engine(EngineSyncMixin, EngineSettingsMixin):
         return {
             "now": now, "profiles": profiles, "overlay_profiles": overlay_profiles,
             "unlinked_mouseflow": unlinked_mouseflow, "has_primary": has_primary,
-            "session_cache": session_cache, "personas": personas, "built": built,
+            "personas": personas, "built": built,
             "registry": registry, "log": log, "cards": cards, "engaged": engaged,
             "annotations": self._annotations(),
             "demographics": self.store.get_kv("demographics"),

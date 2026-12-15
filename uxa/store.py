@@ -104,6 +104,28 @@ class Store:
             return [Session.from_dict(json.loads(r[0]), drop_event_types=drop_event_types,
                                       strip_pageview_title=strip_pageview_title) for r in cur]
 
+    def iter_for_analysis(self, *, since: datetime | None = None,
+                          drop_event_types: frozenset[str] = frozenset(("scroll", "engagement")),
+                          strip_pageview_title: bool = True, batch_size: int = 500):
+        """Stream sessions in batches without holding the entire database in memory."""
+        last_rowid = 0
+        since_iso = since.isoformat() if since is not None else None
+        while True:
+            if since_iso is not None:
+                rows = self.db.execute(
+                    "SELECT rowid, data FROM sessions WHERE rowid > ? AND started_at >= ? ORDER BY rowid LIMIT ?",
+                    (last_rowid, since_iso, batch_size)).fetchall()
+            else:
+                rows = self.db.execute(
+                    "SELECT rowid, data FROM sessions WHERE rowid > ? ORDER BY rowid LIMIT ?",
+                    (last_rowid, batch_size)).fetchall()
+            if not rows:
+                break
+            last_rowid = rows[-1][0]
+            for _, raw in rows:
+                yield Session.from_dict(json.loads(raw), drop_event_types=drop_event_types,
+                                        strip_pageview_title=strip_pageview_title)
+
     def count(self) -> int:
         return self.db.execute("SELECT COUNT(*) FROM sessions").fetchone()[0]
 
