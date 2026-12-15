@@ -66,6 +66,9 @@ def test_share_link_lifecycle_and_public_payload(app_with_demo):
     assert p["alias"] == personas[0]["alias"]
     assert "kpis" in p and "share" in p["kpis"] and "conversion_rate" in p["kpis"]
     assert "journey_stages" in p
+    if p["journey_stages"]:
+        st0 = p["journey_stages"][0]
+        assert "doing" in st0 and "struggle_share" in st0 and "converted_later" in st0
     assert "touchpoints" in p
     assert "tasks" in p and "needs" in p and "obstacles" in p
     assert "_members" not in p

@@ -251,13 +251,20 @@
     width: 100%;
   }
   .chevron-step {
+    position: relative;
     flex: 1 1 0;
     min-width: 0;
     background: rgba(255, 255, 255, 0.15);
-    padding: 9px 16px 9px 22px;
+    padding: 10px 16px 10px 22px;
     clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%);
+    transition: background 0.15s ease;
+    cursor: default;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+  .chevron-step:hover, .chevron-step:focus-visible {
+    background: rgba(255, 255, 255, 0.24);
+    outline: none;
   }
   .chevron-step:first-child {
     padding-left: 16px;
@@ -269,7 +276,7 @@
   }
   .chevron-name {
     font-size: 13px;
-    font-weight: 500;
+    font-weight: 600;
     color: #ffffff;
     white-space: nowrap;
     overflow: hidden;
@@ -278,13 +285,23 @@
   .chevron-meta {
     margin-top: 2px;
     font-size: 11px;
-    color: rgba(255, 255, 255, 0.78);
+    color: rgba(255, 255, 255, 0.84);
     display: flex;
     align-items: center;
     gap: 5px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  .chevron-desc {
+    margin-top: 4px;
+    font-size: 11px;
+    line-height: 1.32;
+    color: rgba(255, 255, 255, 0.78);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
   .mood-dot {
     width: 6px;
@@ -295,6 +312,50 @@
   }
   .mood-dot.struggled, .mood-dot.frustrated { background: #fca5a5; }
   .mood-dot.hesitant, .mood-dot.mixed { background: #fde047; }
+
+  /* Floating stage detail tooltip (interactive only, hidden on print) */
+  .stage-tip {
+    position: fixed;
+    z-index: 50;
+    max-width: 280px;
+    background: #1b1f2a;
+    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    padding: 12px 14px;
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.34);
+    font-size: 12px;
+    line-height: 1.45;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.14s ease, transform 0.14s ease;
+  }
+  .stage-tip.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .stage-tip-head {
+    font-size: 13px;
+    font-weight: 600;
+    color: #ffffff;
+    margin-bottom: 4px;
+  }
+  .stage-tip-row {
+    margin-top: 6px;
+    color: #cbd5e1;
+  }
+  .stage-tip-row strong {
+    color: #ffffff;
+    font-weight: 500;
+  }
+  .stage-tip-pain {
+    margin-top: 6px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: rgba(248, 113, 113, 0.16);
+    color: #fecaca;
+  }
 
   /* White body canvas */
   .body {
@@ -619,6 +680,63 @@
     );
 
     // Journey chevron ribbon
+    const STAGE_FALLBACK = {
+      awareness: "First discovery & overview",
+      consideration: "Evaluating solutions",
+      decision: "Quotes, pricing & ordering",
+      onboarding: "Getting started & setup",
+      adoption: "Active product & protocol use",
+      support: "Troubleshooting & docs",
+      retention: "Repeat visits & renewals",
+    };
+
+    const tipEl = el("div", { class: "stage-tip no-print", role: "tooltip", "aria-hidden": "true" });
+
+    function showStageTip(st, anchor) {
+      tipEl.textContent = "";
+      const feel = (st.feeling || "calm").toLowerCase();
+      tipEl.appendChild(el("div", { class: "stage-tip-head" },
+        `${cap(st.stage)} · ${pct(st.share)} reach${st.visitors != null ? ` (${num(st.visitors)})` : ""}`
+      ));
+      const parts = [];
+      if (st.struggle_share != null) parts.push(`${pct(st.struggle_share)} struggled`);
+      if (st.converted_later != null) parts.push(`${pct(st.converted_later)} converted later`);
+      if (parts.length) {
+        tipEl.appendChild(el("div", { class: "stage-tip-row" },
+          `Mood: ${cap(feel)} · ${parts.join(" · ")}`
+        ));
+      }
+      if (st.doing && st.doing.length) {
+        tipEl.appendChild(el("div", { class: "stage-tip-row" },
+          el("strong", null, "Top activity: "),
+          st.doing.map((d) => `${d.topic}${d.share != null ? ` (${pct(d.share)})` : ""}`).join(", ")
+        ));
+      }
+      if (st.next && st.next.to) {
+        tipEl.appendChild(el("div", { class: "stage-tip-row" },
+          el("strong", null, "Most common next step: "),
+          `${cap(st.next.to)}${st.next.share != null ? ` (${pct(st.next.share)})` : ""}`
+        ));
+      }
+      if (st.pain) {
+        tipEl.appendChild(el("div", { class: "stage-tip-pain" }, `Main obstacle: ${st.pain}`));
+      }
+
+      const r = anchor.getBoundingClientRect();
+      tipEl.classList.add("visible");
+      tipEl.setAttribute("aria-hidden", "false");
+      const tw = tipEl.offsetWidth || 260;
+      const left = Math.max(12, Math.min(window.innerWidth - tw - 12, r.left + r.width / 2 - tw / 2));
+      const top = r.bottom + 8;
+      tipEl.style.left = `${left}px`;
+      tipEl.style.top = `${top}px`;
+    }
+
+    function hideStageTip() {
+      tipEl.classList.remove("visible");
+      tipEl.setAttribute("aria-hidden", "true");
+    }
+
     const stages = p.journey_stages || [];
     const ribbon = stages.length ? el("div", { class: "chevron-strip", "aria-label": "Journey stages" },
       ...stages.map((st) => {
@@ -627,12 +745,27 @@
         const metaText = feel === "struggled" || feel === "frustrated"
           ? `${reachText} · ${cap(feel)}`
           : `${reachText} reach`;
-        return el("div", { class: "chevron-step" },
+        const topTopic = st.doing && st.doing.length ? st.doing[0].topic : "";
+        const descText = (feel === "frustrated" || feel === "struggled") && st.pain
+          ? st.pain
+          : topTopic
+            ? cap(topTopic)
+            : (STAGE_FALLBACK[(st.stage || "").toLowerCase()] || "");
+
+        return el("div", {
+          class: "chevron-step",
+          tabindex: "0",
+          onmouseenter: (e) => showStageTip(st, e.currentTarget),
+          onmouseleave: hideStageTip,
+          onfocus: (e) => showStageTip(st, e.currentTarget),
+          onblur: hideStageTip,
+        },
           el("div", { class: "chevron-name" }, cap(st.stage)),
           el("div", { class: "chevron-meta" },
             el("span", { class: `mood-dot ${feel}` }),
             metaText
-          )
+          ),
+          descText ? el("div", { class: "chevron-desc" }, descText) : null
         );
       })
     ) : null;
@@ -731,7 +864,7 @@
 
     const root = document.getElementById("root");
     root.textContent = "";
-    root.append(toolbar, sheet, footnote);
+    root.append(toolbar, sheet, footnote, tipEl);
   }
 
   async function init() {

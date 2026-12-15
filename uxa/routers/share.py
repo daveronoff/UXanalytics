@@ -75,10 +75,23 @@ def build_share_payload(report: dict[str, Any], persona: dict[str, Any]) -> dict
     stages = []
     for st in jmap.get("stages") or []:
         reach = st.get("share") if st.get("share") is not None else st.get("reach")
+        doing = [
+            {"topic": d.get("topic") or "", "share": d.get("share")}
+            for d in (st.get("doing") or [])[:3]
+            if d.get("topic")
+        ]
+        nxt = st.get("next") or []
+        pain = st.get("pain") or {}
         stages.append({
             "stage": st.get("stage") or "",
+            "visitors": st.get("visitors"),
             "share": reach,
             "feeling": st.get("feeling") or "calm",
+            "struggle_share": st.get("struggle_share"),
+            "doing": doing,
+            "pain": pain.get("statement") if isinstance(pain, dict) else None,
+            "next": {"to": nxt[0].get("to"), "share": nxt[0].get("share")} if nxt and nxt[0].get("to") else None,
+            "converted_later": st.get("converted_later"),
         })
 
     core_needs = [n for n in (needs.get("content_needs") or []) if n.get("core", True)][:5]
