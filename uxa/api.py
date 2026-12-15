@@ -20,6 +20,7 @@ from .engine import Engine, Settings, start_daily_sync
 from .model import Consent, Event, RawSession
 from .routers.connectors import build_connectors_router
 from .routers.settings import build_settings_router
+from .routers.share import build_share_router
 from .routers.sites import build_sites_router
 from .schemas import (
     CollectRequest,
@@ -129,7 +130,12 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
     open_exact = {"/healthz", "/api/collect", "/login", "/api/auth/login", "/api/auth/me", "/favicon.ico"}
 
     def _is_open(path: str) -> bool:
-        return path in open_exact or path.startswith("/static/")
+        return (
+            path in open_exact
+            or path.startswith("/static/")
+            or path.startswith("/share/p/")
+            or path.startswith("/api/public/share/")
+        )
 
     @app.middleware("http")
     async def sign_in(request: Request, call_next):
@@ -338,7 +344,14 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
 
         @app.middleware("http")
         async def password_lock(request: Request, call_next):
-            if request.url.path in open_paths or accounts.enabled:
+            p = request.url.path
+            if (
+                p in open_paths
+                or p.startswith("/share/p/")
+                or p.startswith("/api/public/share/")
+                or p.startswith("/static/")
+                or accounts.enabled
+            ):
                 return await call_next(request)
             header = request.headers.get("authorization", "")
             if header.startswith("Basic "):
@@ -389,6 +402,7 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
 
     app.include_router(build_connectors_router(eng, need))
     app.include_router(build_settings_router(eng, need, period))
+    app.include_router(build_share_router(eng, sites, default_eng, need))
 
     # ------------------------------------------------------------------ admin
 

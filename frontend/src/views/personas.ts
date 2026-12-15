@@ -10,6 +10,7 @@ import "@material/web/button/outlined-button.js";
 import "@material/web/button/text-button.js";
 import "@material/web/iconbutton/icon-button.js";
 import { legacy } from "../legacy";
+import { openPersonaShareDialog, type SharePeriodContext } from "../components/persona-share-dialog";
 import { openSedcardManager } from "../components/sedcard-manager";
 import { LightView, cardHead, exportMenu, h, icon, pageHeader, periodLine, periodRow, raw, statRow, type Data } from "./ui";
 import { fitExplainer, fitParts, fitPct, fitStrength } from "./fit";
@@ -124,6 +125,16 @@ export class UxaPersonas extends LightView {
     </div>`;
   }
 
+  private sharePeriod(d: Data): SharePeriodContext {
+    const rawPeriod = legacy()?.state().period || "";
+    const label = d.period?.label || "";
+    if (rawPeriod.includes("_")) {
+      const [from, to] = rawPeriod.split("_", 2);
+      return { from, to, label };
+    }
+    return rawPeriod ? { period: rawPeriod, label } : { label };
+  }
+
   private detail(d: Data, p: Data) {
     const H = h(), u = window.uxa!, col = H.gc(p.group);
     const chg = p.trend && p.trend.change;
@@ -140,6 +151,9 @@ export class UxaPersonas extends LightView {
           <p class="m3-body-large">${p.summary}</p>
           <div class="m3-actions">
             <md-filled-button @click=${() => this.go("journeys", p.id)}>Journey map</md-filled-button>
+            <md-filled-tonal-button @click=${() => openPersonaShareDialog(p, this.sharePeriod(d))}>
+              <span slot="icon">${icon("share-2", "", false)}</span>Share brief
+            </md-filled-tonal-button>
             <button type="button" class="m3-btn-sec" @click=${() => this.go("jobs", p.id)}>Jobs</button>
             <button type="button" class="m3-btn-sec" @click=${() => this.go("pains", p.id)}>Pains</button>
             <md-text-button @click=${() => this.go("personas", "all")}>Show all visitors</md-text-button></div>

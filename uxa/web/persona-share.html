@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Persona Brief · Lumina</title>
+<link rel="preload" href="/static/fonts/roboto-flex-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face {
+    font-family: "Roboto Flex";
+    src: url("/static/fonts/roboto-flex-latin-standard-normal.woff2") format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background: #eef1f6;
+    color: #1f2430;
+    font-family: "Roboto Flex", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page-wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 20px 20px 36px;
+  }
+
+  /* Non-printable action toolbar */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    font-size: 13px;
+    color: #526071;
+  }
+  .toolbar-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 1px solid #d9e0ea;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .toolbar-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #16a34a;
+  }
+  .toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn {
+    appearance: none;
+    border: 1px solid #cfd7e3;
+    background: #ffffff;
+    color: #1f2430;
+    border-radius: 8px;
+    padding: 7px 14px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
+  }
+  .btn:hover { background: #f8fafc; border-color: #b5c1d3; }
+  .btn-primary {
+    background: #4e227f;
+    border-color: #4e227f;
+    color: #ffffff;
+  }
+  .btn-primary:hover { background: #3e1968; border-color: #3e1968; }
+
+  /* Executive one-pager sheet */
+  .sheet {
+    background: #ffffff;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 14px 40px rgba(15, 23, 42, 0.12);
+    border: 1px solid rgba(15, 23, 42, 0.08);
+  }
+
+  /* Hero gradient banner */
+  .hero {
+    background: linear-gradient(108deg, #3b1c7a 0%, #5c1e7f 38%, #8f226b 72%, #c92d4a 100%);
+    color: #ffffff;
+    padding: 22px 32px 24px;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 22px;
+    font-size: 12px;
+  }
+  .hero-meta-left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+  .crumb {
+    color: rgba(255, 255, 255, 0.82);
+    letter-spacing: 0.01em;
+  }
+  .crumb .sep { margin: 0 5px; opacity: 0.55; }
+  .crumb strong { color: #ffffff; font-weight: 500; }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #ffffff;
+    background: #d94a38;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  }
+  .status-pill.basis-measured { background: #1f8a5b; }
+  .status-pill.basis-derived { background: #d97706; }
+  .status-pill.basis-assumption { background: #d94a38; }
+
+  .brand-mark {
+    color: rgba(255, 255, 255, 0.78);
+    font-weight: 500;
+    letter-spacing: 0.02em;
+  }
+
+  /* Hero 3-part row */
+  .hero-main {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr) 304px;
+    gap: 24px;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+
+  .avatar-wrap {
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.16);
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.32), inset 0 2px 8px rgba(0, 0, 0, 0.14);
+    flex-shrink: 0;
+  }
+  .avatar-wrap svg { width: 100%; height: 100%; display: block; }
+
+  .identity { min-width: 0; }
+  .name-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 14px;
+    margin: 0 0 10px;
+  }
+  .persona-name {
+    margin: 0;
+    font-size: 38px;
+    line-height: 1.1;
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+  }
+  .persona-role {
+    font-size: 16px;
+    font-weight: 400;
+    color: rgba(255, 255, 255, 0.78);
+  }
+  .primary-jtbd {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.95);
+    max-width: 48ch;
+  }
+
+  /* Right callout box: KPIs */
+  .kpi-box {
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(255, 255, 255, 0.34);
+    border-radius: 6px;
+    padding: 14px 18px;
+  }
+  .kpi-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: rgba(255, 255, 255, 0.72);
+    margin-bottom: 10px;
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 16px;
+  }
+  .kpi-val {
+    font-size: 23px;
+    line-height: 1.05;
+    font-weight: 600;
+    color: #ffffff;
+    font-variant-numeric: tabular-nums;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .kpi-sub {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.76);
+    margin-top: 3px;
+  }
+  .kpi-tag {
+    font-size: 12px;
+    font-weight: 500;
+    color: #fde68a;
+  }
+  .kpi-tag.pos { color: #86efac; }
+  .kpi-tag.neg { color: #fca5a5; }
+
+  /* Journey Chevron Ribbon — tight 4px diagonal gap between chevrons */
+  .chevron-strip {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+  }
+  .chevron-step {
+    flex: 1 1 0;
+    min-width: 0;
+    background: rgba(255, 255, 255, 0.15);
+    padding: 9px 16px 9px 22px;
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .chevron-step:first-child {
+    padding-left: 16px;
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 10px 50%);
+  }
+  /* 12px tip depth minus 8px overlap = 4px visual gap between angled edges */
+  .chevron-step + .chevron-step {
+    margin-left: -8px;
+  }
+  .chevron-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .chevron-meta {
+    margin-top: 2px;
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.78);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mood-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: #86efac;
+  }
+  .mood-dot.struggled, .mood-dot.frustrated { background: #fca5a5; }
+  .mood-dot.hesitant, .mood-dot.mixed { background: #fde047; }
+
+  /* White body canvas */
+  .body {
+    padding: 22px 32px 26px;
+    background: #ffffff;
+  }
+
+  .touchpoints {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 22px;
+  }
+  .tp-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #e07000;
+    margin-right: 4px;
+  }
+  .tp-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 15px;
+    border-radius: 999px;
+    background: #f07d00;
+    color: #ffffff;
+    font-size: 12.5px;
+    font-weight: 500;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+    align-items: stretch;
+  }
+
+  .col {
+    border-radius: 10px;
+    padding: 16px 18px;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .col-tasks {
+    background: transparent;
+    padding-left: 2px;
+    padding-right: 6px;
+  }
+  .col-needs {
+    background: #edf7ef;
+  }
+  .col-obstacles {
+    background: #fdf0ef;
+  }
+
+  .col h2 {
+    margin: 0 0 12px;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .col-tasks h2 { color: #e07000; }
+  .col-needs h2 { color: #2d7a47; }
+  .col-obstacles h2 { color: #b9382c; }
+
+  .col ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .col li {
+    position: relative;
+    padding-left: 14px;
+    font-size: 13.5px;
+    line-height: 1.42;
+    color: #272c38;
+  }
+  .col li::before {
+    content: "•";
+    position: absolute;
+    left: 0;
+    top: 0;
+    font-weight: 700;
+  }
+  .col-tasks li::before { color: #334155; }
+  .col-needs li::before { color: #2d7a47; }
+  .col-obstacles li::before { color: #b9382c; }
+
+  .item-meta {
+    font-size: 12px;
+    color: #64748b;
+    margin-left: 4px;
+  }
+  .col-needs .item-meta { color: #4b7359; }
+  .col-obstacles .item-meta { color: #994b44; }
+
+  .empty-note {
+    margin: 0;
+    font-size: 13px;
+    color: #64748b;
+  }
+
+  .bottom-bar {
+    height: 7px;
+    background: linear-gradient(90deg, #f07d00 0%, #f59e0b 100%);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .footnote {
+    margin-top: 10px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 11.5px;
+    color: #64748b;
+    padding: 0 4px;
+  }
+
+  /* Loading / Error states */
+  .state-card {
+    max-width: 520px;
+    margin: 72px auto;
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 28px 32px;
+    text-align: center;
+    box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
+    border: 1px solid #e2e8f0;
+  }
+  .state-card h1 {
+    margin: 0 0 8px;
+    font-size: 20px;
+    font-weight: 600;
+    color: #1f2430;
+  }
+  .state-card p {
+    margin: 0;
+    font-size: 14px;
+    color: #526071;
+    line-height: 1.5;
+  }
+
+  @media (max-width: 880px) {
+    .hero-main { grid-template-columns: 88px minmax(0, 1fr); }
+    .kpi-box { grid-column: 1 / -1; }
+    .columns { grid-template-columns: 1fr; }
+    .chevron-strip { flex-wrap: wrap; gap: 4px; }
+    .chevron-step { flex: 1 1 30%; }
+    .chevron-step + .chevron-step { margin-left: 0; }
+  }
+
+  @media print {
+    @page { size: landscape; margin: 10mm; }
+    html, body { background: #ffffff; }
+    .page-wrap { max-width: none; padding: 0; }
+    .no-print { display: none !important; }
+    .sheet { box-shadow: none; border: none; border-radius: 0; }
+    .hero { padding: 18px 26px 20px; }
+    .body { padding: 18px 26px 20px; }
+  }
+</style>
+</head>
+<body>
+  <div class="page-wrap" id="root">
+    <div class="state-card">
+      <h1>Loading persona brief…</h1>
+      <p>Preparing the latest cohort-level summary.</p>
+    </div>
+  </div>
+
+<script>
+(function () {
+  const PALETTES = [
+    ["#dbeafe", "#2563eb"], // blue
+    ["#ffedd5", "#ea580c"], // orange
+    ["#dcfce7", "#16a34a"], // green
+    ["#fef3c7", "#d97706"], // amber
+    ["#f3e8ff", "#9333ea"], // purple
+    ["#ffe4e6", "#e11d48"], // rose
+  ];
+
+  const pct = (v) => (v == null || Number.isNaN(v)) ? "–" : `${Math.round(v * 100)}%`;
+  const num = (v) => (v == null || Number.isNaN(v)) ? "–" : Number(v).toLocaleString();
+  const cap = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
+
+  function el(tag, attrs, ...children) {
+    const node = document.createElement(tag);
+    if (attrs) {
+      for (const [k, v] of Object.entries(attrs)) {
+        if (v == null || v === false) continue;
+        if (k === "class") node.className = v;
+        else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2), v);
+        else node.setAttribute(k, String(v));
+      }
+    }
+    for (const c of children) {
+      if (c == null || c === false) continue;
+      node.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+    }
+    return node;
+  }
+
+  function avatarSvg(colorIdx) {
+    const [bg, fg] = PALETTES[Math.abs(Number(colorIdx) || 0) % PALETTES.length];
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 96 96");
+    svg.setAttribute("aria-hidden", "true");
+    const rect = document.createElementNS(ns, "rect");
+    rect.setAttribute("width", "96"); rect.setAttribute("height", "96"); rect.setAttribute("fill", bg);
+    const head = document.createElementNS(ns, "circle");
+    head.setAttribute("cx", "48"); head.setAttribute("cy", "37"); head.setAttribute("r", "16"); head.setAttribute("fill", fg);
+    const body = document.createElementNS(ns, "path");
+    body.setAttribute("d", "M20 86c3-17 14-25 28-25s25 8 28 25"); body.setAttribute("fill", fg);
+    svg.append(rect, head, body);
+    return svg;
+  }
+
+  function warnIcon() {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("width", "13"); svg.setAttribute("height", "13");
+    svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor"); svg.setAttribute("stroke-width", "2.2");
+    svg.setAttribute("stroke-linecap", "round"); svg.setAttribute("stroke-linejoin", "round");
+    const p = document.createElementNS(ns, "path");
+    p.setAttribute("d", "M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z");
+    const l1 = document.createElementNS(ns, "line");
+    l1.setAttribute("x1", "12"); l1.setAttribute("y1", "9"); l1.setAttribute("x2", "12"); l1.setAttribute("y2", "13");
+    const l2 = document.createElementNS(ns, "line");
+    l2.setAttribute("x1", "12"); l2.setAttribute("y1", "17"); l2.setAttribute("x2", "12.01"); l2.setAttribute("y2", "17");
+    svg.append(p, l1, l2);
+    return svg;
+  }
+
+  function renderError(title, msg) {
+    const root = document.getElementById("root");
+    root.textContent = "";
+    root.appendChild(el("div", { class: "state-card" }, el("h1", null, title), el("p", null, msg)));
+  }
+
+  function renderBrief(data) {
+    const p = data.persona;
+    const siteName = data.site?.name || "UX Analytics";
+    const periodLabel = data.period?.label || "";
+    document.title = `${p.alias}${p.title ? " — " + p.title : ""} · Persona Brief`;
+
+    const basis = p.evidence?.basis || "assumption";
+    const basisLabel = basis === "measured" ? "Measured persona" : basis === "derived" ? "Derived persona" : "Assumed persona";
+    const statusText = p.emerging
+      ? `Emerging persona${periodLabel ? " · " + periodLabel : ""}`
+      : `${basisLabel}${periodLabel ? " · " + periodLabel : ""}`;
+
+    // Copy link button
+    const copyBtn = el("button", {
+      type: "button",
+      class: "btn",
+      onclick: async () => {
+        try {
+          await navigator.clipboard.writeText(location.href);
+          copyBtn.textContent = "Link copied!";
+          setTimeout(() => { copyBtn.textContent = "Copy link"; }, 1800);
+        } catch (_) {
+          copyBtn.textContent = "Copy failed";
+          setTimeout(() => { copyBtn.textContent = "Copy link"; }, 1800);
+        }
+      },
+    }, "Copy link");
+
+    const printBtn = el("button", {
+      type: "button",
+      class: "btn btn-primary",
+      onclick: () => window.print(),
+    }, "Print / Save PDF");
+
+    const toolbar = el("div", { class: "toolbar no-print" },
+      el("span", { class: "toolbar-badge" },
+        el("span", { class: "toolbar-dot" }),
+        `Shared persona brief · ${siteName}`
+      ),
+      el("div", { class: "toolbar-actions" }, copyBtn, printBtn)
+    );
+
+    // KPI box
+    const k = p.kpis || {};
+    const chg = k.change_30d;
+    const chgText = chg == null ? "–" : `${chg > 0 ? "+" : ""}${Math.round(chg * 100)}%`;
+    const chgClass = chg == null ? "" : chg > 0 ? "pos" : chg < 0 ? "neg" : "";
+    const fric = k.friction_per_session != null ? Number(k.friction_per_session).toFixed(2) : "–";
+
+    const kpiBox = el("div", { class: "kpi-box", "aria-label": "Key performance indicators" },
+      el("div", { class: "kpi-title" }, periodLabel ? `Snapshot · ${periodLabel}` : "Key Metrics"),
+      el("div", { class: "kpi-grid" },
+        el("div", null,
+          el("div", { class: "kpi-val" }, pct(k.share)),
+          el("div", { class: "kpi-sub" }, `Engaged share (${num(k.visitors)})`)
+        ),
+        el("div", null,
+          el("div", { class: "kpi-val" }, pct(k.conversion_rate)),
+          el("div", { class: "kpi-sub" }, "Conversion rate")
+        ),
+        el("div", null,
+          el("div", { class: "kpi-val" }, pct(k.task_success_rate)),
+          el("div", { class: "kpi-sub" }, "Task success")
+        ),
+        el("div", null,
+          el("div", { class: "kpi-val" },
+            el("span", null, chgText),
+            chg != null ? el("span", { class: `kpi-tag ${chgClass}` }, "30d") : null
+          ),
+          el("div", { class: "kpi-sub" }, `Friction: ${fric} / visit`)
+        )
+      )
+    );
+
+    // Journey chevron ribbon
+    const stages = p.journey_stages || [];
+    const ribbon = stages.length ? el("div", { class: "chevron-strip", "aria-label": "Journey stages" },
+      ...stages.map((st) => {
+        const feel = (st.feeling || "calm").toLowerCase();
+        const reachText = st.share != null ? `${pct(st.share)}` : "";
+        const metaText = feel === "struggled" || feel === "frustrated"
+          ? `${reachText} · ${cap(feel)}`
+          : `${reachText} reach`;
+        return el("div", { class: "chevron-step" },
+          el("div", { class: "chevron-name" }, cap(st.stage)),
+          el("div", { class: "chevron-meta" },
+            el("span", { class: `mood-dot ${feel}` }),
+            metaText
+          )
+        );
+      })
+    ) : null;
+
+    // Hero banner
+    const hero = el("header", { class: "hero" },
+      el("div", { class: "hero-meta" },
+        el("div", { class: "hero-meta-left" },
+          el("span", { class: "crumb" },
+            siteName,
+            el("span", { class: "sep" }, "→"),
+            p.group?.label || "Visitors",
+            el("span", { class: "sep" }, "→"),
+            el("strong", null, p.alias || "Persona")
+          ),
+          el("span", { class: `status-pill basis-${basis}` }, warnIcon(), statusText)
+        ),
+        el("span", { class: "brand-mark" }, "Lumina · UX Analytics")
+      ),
+      el("div", { class: "hero-main" },
+        el("div", { class: "avatar-wrap" }, avatarSvg(p.group?.color)),
+        el("div", { class: "identity" },
+          el("div", { class: "name-row" },
+            el("h1", { class: "persona-name" }, p.alias || "Persona"),
+            p.title ? el("span", { class: "persona-role" }, p.title) : null
+          ),
+          el("p", { class: "primary-jtbd" }, p.primary_jtbd || p.summary || "")
+        ),
+        kpiBox
+      ),
+      ribbon
+    );
+
+    // Touchpoints pill strip
+    const tps = p.touchpoints || [];
+    const touchpointsRow = tps.length ? el("div", { class: "touchpoints" },
+      el("span", { class: "tp-label" }, "Touchpoints"),
+      ...tps.map((tp) => el("span", { class: "tp-pill" },
+        tp.share != null ? `${tp.label} · ${pct(tp.share)}` : tp.label
+      ))
+    ) : null;
+
+    // Column 1: Tasks
+    const tasksList = (p.tasks && p.tasks.length)
+      ? el("ul", null, ...p.tasks.map((t) => el("li", null,
+          t.label,
+          t.success_rate != null ? el("span", { class: "item-meta" }, `(${pct(t.success_rate)} succeed)`) : null
+        )))
+      : (p.jobs && p.jobs.length)
+        ? el("ul", null, ...p.jobs.map((j) => el("li", null, j)))
+        : el("p", { class: "empty-note" }, "No dominant tasks observed in this period.");
+
+    // Column 2: Needs & Content
+    const needsList = (p.needs && p.needs.length)
+      ? el("ul", null, ...p.needs.map((n) => el("li", null,
+          n.label,
+          n.share != null ? el("span", { class: "item-meta" }, `(${pct(n.share)})`) : null
+        )))
+      : el("p", { class: "empty-note" }, "No dominant content needs observed in this period.");
+
+    // Column 3: Obstacles & Pains
+    const obstacleItems = (p.obstacles || []).map((o) => el("li", null,
+      o.statement,
+      o.share != null ? el("span", { class: "item-meta" }, `(${pct(o.share)} affected)`) : null
+    ));
+    if (p.search_gaps && p.search_gaps.length) {
+      const gapPrefix = p.search_gaps_basis === "measured" ? "Zero-result searches: " : "Struggling searches: ";
+      obstacleItems.push(el("li", null,
+        gapPrefix,
+        el("em", null, p.search_gaps.map((g) => `“${g}”`).join(", "))
+      ));
+    }
+    const obstaclesList = obstacleItems.length
+      ? el("ul", null, ...obstacleItems)
+      : el("p", { class: "empty-note" }, "No major obstacles crossed the reporting threshold.");
+
+    const body = el("main", { class: "body" },
+      touchpointsRow,
+      el("div", { class: "columns" },
+        el("section", { class: "col col-tasks" }, el("h2", null, "Tasks"), tasksList),
+        el("section", { class: "col col-needs" }, el("h2", null, "Needs & Content"), needsList),
+        el("section", { class: "col col-obstacles" }, el("h2", null, "Obstacles & Pains"), obstaclesList)
+      )
+    );
+
+    const sheet = el("article", { class: "sheet", "aria-label": `Persona brief for ${p.alias}` },
+      hero,
+      body,
+      el("div", { class: "bottom-bar" })
+    );
+
+    const footnote = el("footer", { class: "footnote" },
+      el("span", null, `Cohort-level data only (k-anonymity ≥ ${data.k_anonymity || 5}).`),
+      el("span", null, periodLabel ? `Reporting period: ${periodLabel}` : "")
+    );
+
+    const root = document.getElementById("root");
+    root.textContent = "";
+    root.append(toolbar, sheet, footnote);
+  }
+
+  async function init() {
+    const m = location.pathname.match(/\/share\/p\/([^/?#]+)/);
+    if (!m) {
+      renderError("Invalid share link", "This URL does not contain a valid persona share token.");
+      return;
+    }
+    const token = decodeURIComponent(m[1]);
+    try {
+      const res = await fetch(`/api/public/share/${encodeURIComponent(token)}`, {
+        headers: { "Accept": "application/json" },
+      });
+      if (!res.ok) {
+        let msg = "This share link is invalid or has been revoked.";
+        try {
+          const err = await res.json();
+          if (err && err.detail) msg = err.detail;
+        } catch (_) {}
+        renderError("Brief unavailable", msg);
+        return;
+      }
+      const data = await res.json();
+      renderBrief(data);
+    } catch (_) {
+      renderError("Could not load brief", "Please check your connection and try again.");
+    }
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
