@@ -31,6 +31,7 @@ export class UxaPersonas extends LightView {
 
   private list(d: Data) {
     const H = h(), u = window.uxa!;
+    const dormant: Data[] = d.dormant_personas || [];
     return html`<nav class="m3-card m3-list-pane" aria-label="Personas">
       ${this.sortedGroups(d).map((g: Data) => {
         const gKey = `group:${g.id}`, gOn = this.scope === gKey;
@@ -51,6 +52,25 @@ export class UxaPersonas extends LightView {
             <span class="m3-trailing">${H.pct(p.share)}</span></button></li>`;
         })}</ul></section>`;
       })}
+      ${dormant.length ? html`<details class="m3-dormant-drawer" ?open=${Boolean(d._dormant)}>
+        <summary class="m3-dormant-head">
+          ${icon("history", "sm")}<span>Dormant &amp; low-volume</span>
+          <span class="m3-count">${dormant.length}</span>
+          ${icon("chevron-down", "sm m3-dormant-chev")}
+        </summary>
+        <ul class="m3-list m3-dormant-list">${dormant.map((dp: Data) => {
+          const on = dp.id === this.scope;
+          return html`<li><button type="button" class="m3-list-item interactive m3-dormant-item ${on ? "selected" : ""}" aria-current=${on ? "true" : "false"}
+              @click=${(e: Event) => { this.tab = 0; this.go("personas", on ? "all" : dp.id, on ? null : (e.currentTarget as Element)); }}>
+            <span class="m3-lead">${raw(u.avatar(dp, 36, { dormant: true }))}</span>
+            <span class="m3-list-text">
+              <span class="m3-list-headline">${dp.alias} <span class="m3-dormant-badge status-${dp.status}">${dp.status_label}</span></span>
+              <span class="m3-list-supporting">${dp.title}</span>
+            </span>
+            <span class="m3-trailing">${dp.last_share != null ? H.pct(dp.last_share) : "–"}</span>
+          </button></li>`;
+        })}</ul>
+      </details>` : nothing}
     </nav>`;
   }
 
@@ -116,9 +136,15 @@ export class UxaPersonas extends LightView {
       </section>
       ${d.unsupported_hypotheses.length ? html`<section class="m3-card outlined">${cardHead("circle-x", "Hypotheses without their own behaviour group")}
         <p class="m3-supporting">These audiences did not form a separate behaviour group in this period—either because they are too small, land on a single page, or overlap with a larger persona.</p>
-        <ul class="m3-list">${d.unsupported_hypotheses.map((x: Data) => html`<li class="m3-list-item"><span class="m3-lead tone-neutral">${icon("user")}</span>
-          <div class="m3-list-text"><div class="m3-list-headline">${x.alias}, ${x.title} ${raw(H.ev({ basis: "assumption", confidence: "low", why: x.rationale, validate: x.validate }))}</div>
-          <div class="m3-list-supporting">${x.summary || ""} ${unmatchedNote(x, H)}</div></div></li>`)}</ul></section>` : nothing}
+        <ul class="m3-list">${d.unsupported_hypotheses.map((x: Data) => {
+          const match = (d.dormant_personas || []).find((dp: Data) => dp.id === `hyp:${x.id}` || (dp.alias === x.alias && dp.title === x.title));
+          const inner = html`<span class="m3-lead tone-neutral">${icon("user")}</span>
+            <div class="m3-list-text"><div class="m3-list-headline">${x.alias}, ${x.title} ${raw(H.ev({ basis: "assumption", confidence: "low", why: x.rationale, validate: x.validate }))}</div>
+            <div class="m3-list-supporting">${x.summary || ""} ${unmatchedNote(x, H)}</div></div>`;
+          return match
+            ? html`<li><button type="button" class="m3-list-item interactive" @click=${() => this.go("personas", match.id)}>${inner}</button></li>`
+            : html`<li class="m3-list-item">${inner}</li>`;
+        })}</ul></section>` : nothing}
       ${raw(H.continuityCard(d))}
       <p class="m3-supporting">${icon("id-card", "sm")} Upload your team's own persona sedcards in
         <a href="/connectors" data-tab-link="connectors" data-anchor="sedcards">Connectors</a>.</p>
@@ -133,6 +159,57 @@ export class UxaPersonas extends LightView {
       return { from, to, label };
     }
     return rawPeriod ? { period: rawPeriod, label } : { label };
+  }
+
+  private dormantDetail(d: Data, dp: Data) {
+    const H = h(), u = window.uxa!;
+    const hist = dp.history || [];
+    const sharePts = hist.map((x: Data) => x.share).filter((v: number | null) => v != null);
+    return html`<article class="m3-detail" aria-label=${`Dormant persona ${dp.alias}`}>
+      <div class="m3-detail-top">
+        <md-icon-button class="m3-back" aria-label="All personas" @click=${() => this.go("personas", "all")}>${icon("arrow-back")}</md-icon-button>
+      </div>
+      <section class="m3-card m3-hero m3-hero-dormant">
+        ${raw(u.avatar(dp, 84, { dormant: true }))}
+        <div class="m3-hero-text">
+          <h2 class="m3-headline-small">${dp.alias}, ${dp.title} <span class="m3-dormant-badge status-${dp.status}">${dp.status_label}</span></h2>
+          <p class="m3-supporting">${dp.group?.icon ? icon(dp.group.icon, "sm") : nothing} ${dp.group?.label || "Unassigned"}${dp.role ? ` · ${dp.role}` : ""}${dp.last_seen ? ` · Last seen ${H.fmtDate(dp.last_seen)}` : ""}${dp.last_share != null ? ` (${H.pct(dp.last_share, 1)})` : ""}</p>
+          ${dp.status_detail ? html`<p class="m3-body-medium">${dp.status_detail}</p>` : nothing}
+          ${dp.summary ? html`<p class="m3-body-large">${dp.summary}</p>` : nothing}
+          <div class="m3-actions">
+            ${dp.status === "low_in_period" && dp.can_expand_period ? html`<md-filled-tonal-button @click=${() => legacy()?.navigate("personas", dp.id, "", "90d")}>
+              <span slot="icon">${icon("calendar", "", false)}</span>Expand period to 90 days</md-filled-tonal-button>` : nothing}
+            ${dp.overlaps_persona ? html`<md-filled-tonal-button @click=${() => this.go("personas", dp.overlaps_persona)}>
+              Open ${dp.overlaps_with || "overlapping persona"}</md-filled-tonal-button>` : nothing}
+            <md-text-button @click=${() => this.go("personas", "all")}>Show all visitors</md-text-button>
+          </div>
+        </div>
+      </section>
+      ${dp.metrics ? statRow([
+        { icon: "target", label: "Last converts", value: dp.metrics.conversion_rate != null ? H.pct(dp.metrics.conversion_rate) : "–" },
+        { icon: "circle-check", label: "Last task success", value: dp.metrics.task_success_rate != null ? H.pct(dp.metrics.task_success_rate) : "–" },
+        { icon: "triangle-alert", label: "Last friction / visit", value: dp.metrics.friction_per_session != null ? dp.metrics.friction_per_session.toFixed(2) : "–" },
+        { icon: "layers", label: "Last pages / visit", value: dp.metrics.pages_per_session != null ? dp.metrics.pages_per_session.toFixed(1) : "–" },
+      ], "compact") : nothing}
+      ${hist.length ? html`<section class="m3-card">${cardHead("clock", "Snapshot history")}
+        <p class="m3-supporting">${dp.first_seen ? `First seen ${H.fmtDate(dp.first_seen)}` : ""}${dp.last_seen ? ` · Last seen ${H.fmtDate(dp.last_seen)}` : ""}</p>
+        ${sharePts.length >= 2 ? html`<div style="margin:8px 0">${raw(H.sparkline(sharePts, "var(--md-sys-color-on-surface-variant)", 260, 40))}</div>` : nothing}
+        <div class="chain" style="margin-top:8px">${hist.map((pt: Data) => html`<span class="pill plain"
+          data-tip=${pt.visitors != null ? `${H.num(pt.visitors)} visitors` : "Below k-anonymity threshold"}>${H.fmtDate(pt.date)}: ${pt.share != null ? H.pct(pt.share, 1) : "–"}</span>`)}</div>
+      </section>` : nothing}
+      ${dp.top_jobs?.length || dp.top_pains?.length ? html`<div class="m3-grid-2">
+        <section class="m3-card">${cardHead("target", "Last known jobs")}${dp.top_jobs?.length ? html`<ol class="m3-numbered">${dp.top_jobs.map((j: string) => html`<li>${j}</li>`)}</ol>` : html`<p class="m3-supporting">No recorded jobs.</p>`}</section>
+        <section class="m3-card">${cardHead("triangle-alert", "Last known pains")}${dp.top_pains?.length ? html`<ul class="m3-list">${dp.top_pains.map((pn: string) => html`<li class="m3-list-item"><span class="m3-lead tone-negative">${icon("triangle-alert")}</span><div class="m3-list-text"><div class="m3-list-headline wrap">${pn}</div></div></li>`)}</ul>` : html`<p class="m3-supporting">No recorded pains.</p>`}</section>
+      </div>` : nothing}
+      ${dp.rationale || dp.validate || dp.observed_visitors || dp.topic_visitors ? html`<section class="m3-card">${cardHead("lightbulb", "Hypothesis & evidence")}
+        <dl class="m3-defs">
+          ${dp.observed_visitors ? html`<dt>Role evidence in window</dt><dd>${H.num(dp.observed_visitors)} visitors (${H.pct(dp.observed_share || 0)})</dd>` : nothing}
+          ${dp.topic_visitors ? html`<dt>Related topic readers</dt><dd>${H.num(dp.topic_visitors)} visitors</dd>` : nothing}
+          ${dp.rationale ? html`<dt>Why we assumed it</dt><dd>${dp.rationale}</dd>` : nothing}
+          ${dp.validate ? html`<dt>How to check</dt><dd>${dp.validate}</dd>` : nothing}
+        </dl>
+      </section>` : nothing}
+    </article>`;
   }
 
   private detail(d: Data, p: Data) {
@@ -232,8 +309,9 @@ export class UxaPersonas extends LightView {
   render() {
     const d = this.data;
     if (!d) return nothing;
-    if (!d.personas.length) return html`${pageHeader("Personas", periodLine(d, false), undefined, periodRow(this, "personas"))}<p class="m3-supporting">Not enough active personas in this period.</p>`;
-    const H = h(), p = d._persona, g = d._group;
+    const dormant: Data[] = d.dormant_personas || [];
+    if (!d.personas.length && !dormant.length) return html`${pageHeader("Personas", periodLine(d, false), undefined, periodRow(this, "personas"))}<p class="m3-supporting">Not enough active personas in this period.</p>`;
+    const H = h(), p = d._persona, g = d._group, dp = d._dormant;
     const uploadedCount = d.cards?.uploaded || 0;
     const canEdit = legacy()?.can("editor");
     const sortBar = html`<div class="m3-filter-row" role="group" aria-label="Filters">
@@ -249,12 +327,12 @@ export class UxaPersonas extends LightView {
     return html`
       ${pageHeader("Personas", `${periodLine(d, false)}. ${d.personas.length} personas in ${d.groups.length} groups, from behaviour tested against our hypotheses.`
         + (d.metrics?.bounced_visitors ? ` ${H.num(d.metrics.engaged_visitors)} engaged visitors (${H.num(d.metrics.bounced_visitors)} single-page visits excluded).` : "")
-        + (d.inactive_personas?.length ? ` Not active in this period: ${d.inactive_personas.map((x: Data) => x.alias).join(", ")}.` : ""),
+        + (dormant.length ? ` ${dormant.length} dormant or low-volume in the drawer below.` : ""),
         exportMenu(this, "personas", p ? `Print ${p.alias}'s brief or save it as PDF` : "Print or save as PDF"), sortBar)}
-      <div class="m3-list-detail ${p || g ? "has-detail" : ""}">
+      <div class="m3-list-detail ${p || g || dp ? "has-detail" : ""}">
         ${this.list(d)}
         <div class="m3-detail-pane">
-          ${p ? this.detail(d, p) : g ? this.groupDetail(d, g) : this.empty(d)}
+          ${p ? this.detail(d, p) : g ? this.groupDetail(d, g) : dp ? this.dormantDetail(d, dp) : this.empty(d)}
         </div>
       </div>`;
   }

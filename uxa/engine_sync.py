@@ -8,7 +8,7 @@ import threading
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable, Iterable, Optional
 
-from .analysis.continuity import faded, fingerprint, update_registry
+from .analysis.continuity import active_registry_identities, faded, fingerprint, hypothesis_fingerprint, migrate_registry, update_registry
 from .analysis.drafting import ai_enabled, draft
 from .analysis.hypotheses import compare_card, group_signature, load_hypotheses
 from .analysis.personas import build_personas, summarize
@@ -436,21 +436,62 @@ class EngineSyncMixin:
         sessions = self.store.all_for_analysis()
         now = self.clock()
         today = now.date()
+        window = timedelta(days=self.settings.active_clustering_days)
+        session_cache: dict[str, tuple] = {}
         for d in sorted(days_back, reverse=True):
             cutoff = now - timedelta(days=d)
-            subset = [s for s in sessions if cutoff - timedelta(days=90) <= s.started_at < cutoff]
-            profiles = build_profiles(subset, self.taxonomy)
-            built = build_personas(profiles, self.taxonomy, self.settings.k_anon, SuppressionLog(), self.hypotheses)
+            subset = [s for s in sessions if cutoff - window <= s.started_at < cutoff]
+            profiles = build_profiles(subset, self.taxonomy, session_cache=session_cache)
+            act_hids, act_cids = active_registry_identities(self.store.get_kv("persona_registry"))
+            built = build_personas(profiles, self.taxonomy, self.settings.k_anon, SuppressionLog(), self.hypotheses,
+                                   active_hypothesis_ids=act_hids, active_card_ids=act_cids)
             self._apply_continuity(built, today - timedelta(days=d))
+
+    def _ensure_registry_migrated(self, cards: list[dict] | None = None) -> Optional[dict]:
+        """Upgrade any pre-v2 continuity registry in-place and audit the migration once."""
+        reg = self.store.get_kv("persona_registry")
+        if cards is None:
+            cards = self.store.get_kv("persona_cards", []) or []
+        reg, info = migrate_registry(reg, self.hypotheses, cards=cards, tax=self.taxonomy)
+        if info.get("migrated"):
+            self.store.set_kv("persona_registry", reg)
+            self.store.audit("registry_migrated", info)
+        return reg
 
     def _apply_continuity(self, built: dict, day: date) -> dict:
         personas = built["personas"]
-        groups = [{"id": p["id"], "fp": fingerprint(p["_sig"]), "alias": p["alias"], "title": p["title"],
-                   "identity_source": p["identity_source"], "visitors": p["visitors"], "share": p["share"]}
-                  for p in personas]
+        h_by_id = {h["id"]: h for h in self.hypotheses}
+        groups = []
+        for p in personas:
+            hid = (p.get("hypothesis") or {}).get("id")
+            cid = (p.get("team_card") or {}).get("card_id")
+            card_h = p["_card"][0] if p.get("_card") else None
+            anchor_obj = card_h or (h_by_id.get(hid) if hid else None)
+            m = p.get("metrics") or {}
+            groups.append({
+                "id": p["id"],
+                "fp": fingerprint(p["_sig"]),
+                "anchor_fp": hypothesis_fingerprint(anchor_obj),
+                "hypothesis_id": hid,
+                "card_id": cid,
+                "alias": p["alias"],
+                "title": p["title"],
+                "identity_source": p["identity_source"],
+                "visitors": p["visitors"],
+                "share": p["share"],
+                "role": p.get("role"),
+                "icon": p.get("icon"),
+                "group": p.get("group"),
+                "summary": p.get("summary"),
+                "top_jobs": list(p.get("jobs") or [])[:3],
+                "top_pains": [x["statement"] for x in (p.get("pains") or [])[:2]],
+                "metrics": {mk: m.get(mk) for mk in ("conversion_rate", "task_success_rate",
+                                                     "friction_per_session", "pages_per_session")},
+            })
         reserved = {h["alias"] for h in self.hypotheses if h.get("alias")}
-        registry, recs = update_registry(self.store.get_kv("persona_registry"), groups, day, reserved=reserved)
-        self.store.set_kv("persona_registry", registry)
+        prev_reg = self._ensure_registry_migrated()
+        registry, recs = update_registry(prev_reg, groups, day, reserved=reserved)
+        entries_by_key = {e["key"]: e for e in registry.get("entries", [])}
         id_map = {}
         for p in personas:
             rec = recs[p["id"]]
@@ -459,8 +500,11 @@ class EngineSyncMixin:
                 p["alias"], p["title"] = rec["alias"], rec["title"]
                 p["name"] = rec["title"][0].upper() + rec["title"][1:]
                 p["summary"] = summarize(p, self.taxonomy)
+                if rec["key"] in entries_by_key:
+                    entries_by_key[rec["key"]]["summary"] = p["summary"]
             p["id"] = rec["key"]
             p["continuity"] = {k: rec[k] for k in ("first_seen", "emerging", "match_score", "history")}
+        self.store.set_kv("persona_registry", registry)
         cards = built["cards"]
         for m in cards["matched"]:
             m["persona"] = id_map.get(m["persona"], m["persona"])

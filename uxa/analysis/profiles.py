@@ -311,19 +311,17 @@ def build_profiles(sessions: list[Session], tax: Taxonomy,
             name, domain, industry, size, country = orgs.most_common(1)[0][0]
             p.org = Organization(name, domain, industry, size, country)
 
-        # ---- role: declared beats inferred
+        # ---- role: consented self-declared role beats inferred heuristics; behaviour fills in the rest
         total = sum(scores.values())
         p.role_scores = {r: round(v / total, 3) for r, v in scores.items()} if total else {}
-        # Behaviour first. A self-declared role only fills in where behaviour is not conclusive.
-        if total >= 2:
+        declared_role = _normalise_role(p.declared.get("role"), tax)
+        if declared_role:
+            p.role, p.role_confidence, p.role_source = declared_role, 1.0, "declared"
+        elif total >= 2:
             role, v = scores.most_common(1)[0]
             conf = v / total
             if conf >= 0.4:
                 p.role, p.role_confidence, p.role_source = role, round(conf, 2), "inferred"
-        if p.role is None:
-            declared_role = _normalise_role(p.declared.get("role"), tax)
-            if declared_role:
-                p.role, p.role_confidence, p.role_source = declared_role, 1.0, "declared"
 
         # ---- buying-committee role (B2B)
         tg = tax.topic_groups

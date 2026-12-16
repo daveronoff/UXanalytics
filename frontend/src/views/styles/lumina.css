@@ -439,3 +439,74 @@
 @media (prefers-reduced-motion: reduce) {
   .ov-bubble, .ov-tile, .ov-table tbody tr { transition: none; }
 }
+
+/* ---------------------------------------------------------------- dormant & low-volume personas */
+.m3-dormant-drawer {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--lumina-border, var(--md-sys-color-outline-variant));
+}
+.m3-dormant-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 8px;
+  border-radius: var(--md-sys-shape-corner-medium);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-sys-typescale-emphasized-label-large-weight, 600);
+  color: var(--md-sys-color-on-surface-variant);
+}
+.m3-dormant-head::-webkit-details-marker { display: none; }
+.m3-dormant-head:hover { background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent); color: var(--md-sys-color-on-surface); }
+.m3-dormant-head .m3-count { margin-left: auto; }
+.m3-dormant-chev { transition: transform 160ms ease; flex: none; }
+.m3-dormant-drawer[open] .m3-dormant-chev { transform: rotate(180deg); }
+.m3-dormant-list { margin-top: 6px; }
+.m3-dormant-item .m3-list-headline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.m3-dormant-item.selected .m3-list-supporting { color: inherit; opacity: 1; }
+.m3-dormant-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: var(--md-sys-shape-corner-full);
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+.m3-dormant-badge.status-low_in_period {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  border-color: transparent;
+}
+.m3-dormant-badge.status-absorbed {
+  background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+  border-color: transparent;
+}
+.m3-dormant-badge.status-faded,
+.m3-dormant-badge.status-unmatched {
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface-variant);
+}
+.m3-hero.m3-hero-dormant {
+  border-color: var(--md-sys-color-outline-variant);
+  border-left: 4px solid var(--md-sys-color-outline);
+}
+.ov-table tbody tr.ov-row-dormant {
+  background: color-mix(in srgb, var(--inset) 65%, var(--card));
+}
+.ov-table tbody tr.ov-row-dormant .ov-row-name {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}

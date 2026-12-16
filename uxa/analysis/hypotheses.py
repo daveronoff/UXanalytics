@@ -23,6 +23,8 @@ from .confidence import claim, size_factor
 from .profiles import Profile, _normalise_role
 
 MIN_FIT = 0.3
+# Retention threshold for hypotheses already established in the continuity registry (hysteresis).
+RETAIN_FIT = 0.22
 # Match strength bands shown in the app (frontend/src/views/fit.ts mirrors these).
 FIT_MODERATE = 0.45
 FIT_STRONG = 0.6
@@ -129,8 +131,46 @@ def fit(h: dict, sig: dict) -> dict:
     return {"score": round(score, 3), "topic": round(topic, 2), "role": round(role, 2), "tasks": round(tasks, 2)}
 
 
-def assign(hyps: list[dict], sigs: dict[str, dict]) -> dict[str, tuple[dict, dict]]:
-    """cluster id -> (hypothesis, fit). Greedy one-to-one."""
+def visitor_fit(h: dict, p: Profile) -> tuple[float, float]:
+    """(score, topic_cos) of a single visitor against a persona hypothesis anchor."""
+    topic = _cos(h.get("topics", {}), p.topics)
+    h_role = h.get("role")
+    if not h_role:
+        role = 0.0
+    elif p.role_source == "declared" and p.role:
+        if p.role_scores:
+            role = (0.75 if p.role == h_role else 0.0) + 0.25 * p.role_scores.get(h_role, 0.0)
+        else:
+            role = 1.0 if p.role == h_role else 0.0
+    else:
+        role = p.role_scores.get(h_role, 0.0)
+    h_tasks = h.get("tasks") or []
+    if h_tasks and p.tasks:
+        tasks = _cos({t: 1.0 for t in h_tasks}, {a.task_id: 1.0 for a in p.tasks})
+    else:
+        tasks = topic
+    return 0.45 * topic + 0.40 * role + 0.15 * tasks, topic
+
+
+def dominant_role(sig: dict) -> Optional[str]:
+    """Most frequent non-null role in a group signature."""
+    known = [(r, sh) for r, sh in sig["roles"].items() if r]
+    return max(known, key=lambda kv: kv[1])[0] if known else None
+
+
+def workflow_similarity(sig_a: dict, sig_b: dict) -> tuple[float, float]:
+    """(workflow_sim, topic_cos) between two behaviour groups across content topics, roles, and tasks."""
+    topic = _cos(sig_a["topics"], sig_b["topics"])
+    roles_a = {str(k): v for k, v in sig_a["roles"].items() if k}
+    roles_b = {str(k): v for k, v in sig_b["roles"].items() if k}
+    role = _cos(roles_a, roles_b)
+    tasks = _cos(sig_a["tasks"], sig_b["tasks"]) if (sig_a["tasks"] and sig_b["tasks"]) else topic
+    return 0.55 * topic + 0.25 * role + 0.20 * tasks, topic
+
+
+def assign(hyps: list[dict], sigs: dict[str, dict],
+           active_ids: Optional[set[str]] = None) -> dict[str, tuple[dict, dict]]:
+    """cluster id -> (hypothesis, fit). Greedy one-to-one with hysteresis for established hypotheses."""
     pairs = sorted(((fit(h, s), h, cid) for h in hyps for cid, s in sigs.items()), key=lambda x: -x[0]["score"])
     used_h, used_c, out = set(), set(), {}
     for f, h, cid in pairs:
@@ -139,6 +179,13 @@ def assign(hyps: list[dict], sigs: dict[str, dict]) -> dict[str, tuple[dict, dic
         used_h.add(h["id"])
         used_c.add(cid)
         out[cid] = (h, f)
+    if active_ids:
+        for f, h, cid in pairs:
+            if h["id"] not in active_ids or f["score"] < RETAIN_FIT or h["id"] in used_h or cid in used_c:
+                continue
+            used_h.add(h["id"])
+            used_c.add(cid)
+            out[cid] = (h, f)
     return out
 
 

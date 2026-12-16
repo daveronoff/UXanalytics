@@ -1,4 +1,4 @@
-import{L as e,P as t,t as n}from"../shell.js";import"./settings-ui-qaVrLp0f.js";import"./filled-tonal-button-DU9JuGHX.js";import"./outlined-button-C1mAYZej.js";import{a as r,i,n as a,r as o,t as s}from"./sedcard-manager-DUqrB5xv.js";import{a as c,n as l,o as u,s as d,t as f,u as p}from"./ui-hraN52Wm.js";import"./outlined-text-field-CD9tkwa6.js";var m=`<script>
+import{L as e,P as t,t as n}from"../shell.js";import"./settings-ui-3WjFNXbd.js";import"./filled-tonal-button-iCWE9JnC.js";import"./outlined-button-C1mAYZej.js";import{a as r,i,n as a,r as o,t as s}from"./sedcard-manager-Cod4ax2Y.js";import{a as c,n as l,o as u,s as d,t as f,u as p}from"./ui-0iSlzbbM.js";import"./outlined-text-field-CD9tkwa6.js";var m=`<script>
 (function () {
   var tries = 0;
   (function setGaClientId() {

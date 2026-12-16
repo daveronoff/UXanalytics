@@ -79,6 +79,8 @@ export class UxaPersonaFilter extends LitElement {
     const isGroup = String(this.scope || "").startsWith("group:");
     const gSel = isGroup ? groups.find((x: any) => `group:${x.id}` === this.scope) : null;
     const p = !isGroup ? d.personas.find((x: any) => x.id === this.scope) : null;
+    const dormant: any[] = d.dormant_personas || [];
+    const dp = !isGroup && !p ? dormant.find((x: any) => x.id === this.scope) : null;
     const activeGroup = gSel || (p ? groups.find((x: any) => x.id === p.group?.id || x.personas?.includes(p.id)) : null);
     const col = gSel ? gSel.color : p ? p.group?.color : null;
     const item = (x: any) => html`<md-menu-item ?selected=${x.id === this.scope} @click=${() => this.pick(x.id)}>
@@ -86,17 +88,18 @@ export class UxaPersonaFilter extends LitElement {
         <div slot="headline">${x.alias}</div><div slot="supporting-text">${x.title}, ${Math.round(100 * x.share)}%</div>
       </md-menu-item>`;
     return html`<span class="anchor">
-      <button id="anchor" class="chip ${p || gSel ? "selected" : ""}" style=${col ? `--gc: var(--g${col})` : ""} aria-haspopup="menu"
-          aria-label=${p ? `Persona: ${p.alias}, ${p.title}. Change` : gSel ? `Persona group: ${gSel.label}. Change` : "Persona: all visitors. Choose a persona"}
+      <button id="anchor" class="chip ${p || gSel || dp ? "selected" : ""}" style=${col ? `--gc: var(--g${col})` : ""} aria-haspopup="menu"
+          aria-label=${p ? `Persona: ${p.alias}, ${p.title}. Change` : gSel ? `Persona group: ${gSel.label}. Change` : dp ? `Dormant persona: ${dp.alias}, ${dp.title}. Change` : "Persona: all visitors. Choose a persona"}
           @click=${() => { const m = this.renderRoot.querySelector<MdMenu>("md-menu"); if (m) m.open = !m.open; }}>
         <md-focus-ring></md-focus-ring><md-ripple></md-ripple>
         ${p ? html`<span class="av">${unsafeHTML(b.avatar(p, 24))}</span>`
+          : dp ? html`<span class="av">${unsafeHTML(b.avatar(dp, 24, { dormant: true }))}</span>`
           : gSel ? html`<span class="gav" style="--gc:var(--g${gSel.color});--gs:var(--md-shape-${shapes[gSel.color] || "circle"})">${unsafeHTML(ICON(gSel.icon))}</span>`
           : unsafeHTML(ICON("users"))}
-        <span class="label">${p ? html`${p.alias}<span class="title">, ${p.title}</span>` : gSel ? html`${gSel.label}<span class="title"> (group)</span>` : "Persona"}</span>
-        ${p || gSel ? nothing : unsafeHTML(ICON("arrow-drop-down"))}
+        <span class="label">${p ? html`${p.alias}<span class="title">, ${p.title}</span>` : dp ? html`${dp.alias}<span class="title"> (${dp.status_label})</span>` : gSel ? html`${gSel.label}<span class="title"> (group)</span>` : "Persona"}</span>
+        ${p || gSel || dp ? nothing : unsafeHTML(ICON("arrow-drop-down"))}
       </button>
-      ${p || gSel ? html`<button class="clear" style=${col ? `--gc: var(--g${col})` : ""} aria-label="Show all visitors" @click=${() => this.pick("all")}>
+      ${p || gSel || dp ? html`<button class="clear" style=${col ? `--gc: var(--g${col})` : ""} aria-label="Show all visitors" @click=${() => this.pick("all")}>
         <md-focus-ring></md-focus-ring><md-ripple></md-ripple>${unsafeHTML(ICON("close"))}</button>` : nothing}
       <md-menu anchor="anchor" positioning="popover" anchor-corner="end-start" menu-corner="start-start">
         <md-menu-item ?selected=${this.scope === "all"} @click=${() => this.pick("all")}>
@@ -110,6 +113,12 @@ export class UxaPersonaFilter extends LitElement {
             </md-menu-item>
             ${g.personas.map((id: string) => d.personas.find((x: any) => x.id === id)).filter(Boolean).map(item)}`)
           : d.personas.map(item)}
+        ${dormant.length ? html`<md-divider role="separator" tabindex="-1"></md-divider>
+          <div class="group">${unsafeHTML(ICON("history"))}<span>Dormant &amp; low-volume</span><span class="share">${dormant.length}</span></div>
+          ${dormant.map((x: any) => html`<md-menu-item ?selected=${x.id === this.scope} @click=${() => b.navigate("personas", x.id)}>
+            <span slot="start" class="av">${unsafeHTML(b.avatar(x, 32, { dormant: true }))}</span>
+            <div slot="headline">${x.alias}</div><div slot="supporting-text">${x.title} · ${x.status_label}</div>
+          </md-menu-item>`)}` : nothing}
       </md-menu></span>
       ${groups.length ? html`<span class="scope-strip" role="group" aria-label="Persona group quick filter">
         ${groups.map((g: any) => {

@@ -100,11 +100,13 @@ export class UxaOverview extends LightView {
     sortKey: { state: true },
     sortDir: { state: true },
     groupFilter: { state: true },
+    showDormant: { state: true },
   };
 
   sortKey: SortKey = "share";
   sortDir: 1 | -1 = -1;
   groupFilter = "all";
+  showDormant = false;
 
   private setSort(key: SortKey) {
     if (this.sortKey === key) this.sortDir = this.sortDir === -1 ? 1 : -1;
@@ -137,16 +139,25 @@ export class UxaOverview extends LightView {
         @click=${() => this.setSort(key)}>${label}${arrow}</button>`;
     };
 
+    const dormant: Data[] = d.dormant_personas || [];
+    const filteredDormant = this.showDormant
+      ? dormant.filter((dp) => this.groupFilter === "all" || dp.group?.id === this.groupFilter)
+      : [];
+
     return html`<section class="m3-card ov-scorecard" aria-labelledby="ov-score-h">
       <div class="ov-card-top">
         <div>
           <h2 id="ov-score-h" class="ov-card-title">Persona Health Scorecard</h2>
           <p class="m3-supporting">Inline weekly sparklines, task-success bullet bars (tick = ${avgTsPct}% avg), friction severity dots, and conversion rings</p>
         </div>
-        ${d.groups?.length > 1 ? html`<div class="ov-group-filters" role="group" aria-label="Filter scorecard by persona group">
-          <button type="button" class="m3-sort-pill ${this.groupFilter === "all" ? "active" : ""}" @click=${() => { this.groupFilter = "all"; }}>All (${personas.length})</button>
-          ${d.groups.map((g: Data) => html`<button type="button" class="m3-sort-pill ${this.groupFilter === g.id ? "active" : ""}"
-            @click=${() => { this.groupFilter = this.groupFilter === g.id ? "all" : g.id; }}>${g.label}</button>`)}
+        ${(d.groups?.length > 1 || dormant.length > 0) ? html`<div class="ov-group-filters" role="group" aria-label="Filter scorecard by persona group">
+          ${d.groups?.length > 1 ? html`
+            <button type="button" class="m3-sort-pill ${this.groupFilter === "all" ? "active" : ""}" @click=${() => { this.groupFilter = "all"; }}>All (${personas.length})</button>
+            ${d.groups.map((g: Data) => html`<button type="button" class="m3-sort-pill ${this.groupFilter === g.id ? "active" : ""}"
+              @click=${() => { this.groupFilter = this.groupFilter === g.id ? "all" : g.id; }}>${g.label}</button>`)}` : nothing}
+          ${dormant.length ? html`<button type="button" class="m3-sort-pill ${this.showDormant ? "active" : ""}"
+            aria-pressed=${this.showDormant ? "true" : "false"}
+            @click=${() => { this.showDormant = !this.showDormant; }}>Dormant (${dormant.length})</button>` : nothing}
         </div>` : nothing}
       </div>
 
@@ -210,6 +221,34 @@ export class UxaOverview extends LightView {
                 </td>
                 <td class="right">
                   <button type="button" class="ov-focus-btn" @click=${() => this.go("personas", p.id)} aria-label=${`Open ${p.alias}'s profile`}>Open</button>
+                </td>
+              </tr>`;
+            })}
+            ${filteredDormant.map((dp) => {
+              const histVals = (dp.history || []).map((x: Data) => x.share).filter((v: number | null): v is number => v != null);
+              const ts = dp.metrics?.task_success_rate;
+              const fr = dp.metrics?.friction_per_session;
+              const cv = dp.metrics?.conversion_rate;
+              return html`<tr class="ov-row-dormant">
+                <td>
+                  <button type="button" class="ov-row-persona" @click=${() => this.go("personas", dp.id)}>
+                    ${raw(u.avatar(dp, 34, { dormant: true }))}
+                    <span class="ov-row-text">
+                      <span class="ov-row-name">${dp.alias} <span class="m3-dormant-badge status-${dp.status}">${dp.status_label}</span></span>
+                      <span class="ov-row-sub">${dp.last_share != null ? `${H.pct(dp.last_share)} last` : dp.title}</span>
+                    </span>
+                  </button>
+                </td>
+                <td>
+                  <div class="ov-cell-flex">
+                    ${histVals.length >= 2 ? miniSparkline(histVals, "var(--md-sys-color-on-surface-variant)") : html`<span class="ov-num">–</span>`}
+                  </div>
+                </td>
+                <td><span class="ov-num">${ts != null ? H.pct(ts) : "–"}</span></td>
+                <td><span class="ov-num">${fr != null ? fr.toFixed(2) : "–"}</span></td>
+                <td class="right"><span class="ov-num">${cv != null ? H.pct(cv, 1) : "–"}</span></td>
+                <td class="right">
+                  <button type="button" class="ov-focus-btn" @click=${() => this.go("personas", dp.id)} aria-label=${`Inspect ${dp.alias}`}>Inspect</button>
                 </td>
               </tr>`;
             })}

@@ -41,19 +41,19 @@ import{B as e,L as t,N as n,P as r,k as i,n as a,r as o,t as s}from"../shell.js"
     .gpill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gc); flex: none; }
     .gpill .pct { opacity: .72; font-variant-numeric: tabular-nums; font-weight: 500; }
     .sub-sep { width: 1px; height: 18px; background: var(--md-sys-color-outline-variant); margin: 0 2px; }
-`,d=class extends n{constructor(...e){super(...e),this.data=null,this.scope=`all`,this.tab=`overview`}static{this.properties={data:{attribute:!1},scope:{},tab:{}}}pick(e){s()?.navigate(this.tab,e,s()?.state().item)}render(){let e=s(),n=this.data;if(!e||!n)return r;let a=n.groups||[],o={1:`cookie-9`,2:`clover-4`,3:`triangle`,4:`pentagon`},c=String(this.scope||``).startsWith(`group:`),l=c?a.find(e=>`group:${e.id}`===this.scope):null,u=c?null:n.personas.find(e=>e.id===this.scope),d=l||(u?a.find(e=>e.id===u.group?.id||e.personas?.includes(u.id)):null),f=l?l.color:u?u.group?.color:null,p=n=>t`<md-menu-item ?selected=${n.id===this.scope} @click=${()=>this.pick(n.id)}>
+`,d=class extends n{constructor(...e){super(...e),this.data=null,this.scope=`all`,this.tab=`overview`}static{this.properties={data:{attribute:!1},scope:{},tab:{}}}pick(e){s()?.navigate(this.tab,e,s()?.state().item)}render(){let e=s(),n=this.data;if(!e||!n)return r;let a=n.groups||[],o={1:`cookie-9`,2:`clover-4`,3:`triangle`,4:`pentagon`},c=String(this.scope||``).startsWith(`group:`),l=c?a.find(e=>`group:${e.id}`===this.scope):null,u=c?null:n.personas.find(e=>e.id===this.scope),d=n.dormant_personas||[],f=!c&&!u?d.find(e=>e.id===this.scope):null,p=l||(u?a.find(e=>e.id===u.group?.id||e.personas?.includes(u.id)):null),m=l?l.color:u?u.group?.color:null,h=n=>t`<md-menu-item ?selected=${n.id===this.scope} @click=${()=>this.pick(n.id)}>
         <span slot="start" class="av">${i(e.avatar(n,32))}</span>
         <div slot="headline">${n.alias}</div><div slot="supporting-text">${n.title}, ${Math.round(100*n.share)}%</div>
       </md-menu-item>`;return t`<span class="anchor">
-      <button id="anchor" class="chip ${u||l?`selected`:``}" style=${f?`--gc: var(--g${f})`:``} aria-haspopup="menu"
-          aria-label=${u?`Persona: ${u.alias}, ${u.title}. Change`:l?`Persona group: ${l.label}. Change`:`Persona: all visitors. Choose a persona`}
+      <button id="anchor" class="chip ${u||l||f?`selected`:``}" style=${m?`--gc: var(--g${m})`:``} aria-haspopup="menu"
+          aria-label=${u?`Persona: ${u.alias}, ${u.title}. Change`:l?`Persona group: ${l.label}. Change`:f?`Dormant persona: ${f.alias}, ${f.title}. Change`:`Persona: all visitors. Choose a persona`}
           @click=${()=>{let e=this.renderRoot.querySelector(`md-menu`);e&&(e.open=!e.open)}}>
         <md-focus-ring></md-focus-ring><md-ripple></md-ripple>
-        ${u?t`<span class="av">${i(e.avatar(u,24))}</span>`:l?t`<span class="gav" style="--gc:var(--g${l.color});--gs:var(--md-shape-${o[l.color]||`circle`})">${i(ICON(l.icon))}</span>`:i(ICON(`users`))}
-        <span class="label">${u?t`${u.alias}<span class="title">, ${u.title}</span>`:l?t`${l.label}<span class="title"> (group)</span>`:`Persona`}</span>
-        ${u||l?r:i(ICON(`arrow-drop-down`))}
+        ${u?t`<span class="av">${i(e.avatar(u,24))}</span>`:f?t`<span class="av">${i(e.avatar(f,24,{dormant:!0}))}</span>`:l?t`<span class="gav" style="--gc:var(--g${l.color});--gs:var(--md-shape-${o[l.color]||`circle`})">${i(ICON(l.icon))}</span>`:i(ICON(`users`))}
+        <span class="label">${u?t`${u.alias}<span class="title">, ${u.title}</span>`:f?t`${f.alias}<span class="title"> (${f.status_label})</span>`:l?t`${l.label}<span class="title"> (group)</span>`:`Persona`}</span>
+        ${u||l||f?r:i(ICON(`arrow-drop-down`))}
       </button>
-      ${u||l?t`<button class="clear" style=${f?`--gc: var(--g${f})`:``} aria-label="Show all visitors" @click=${()=>this.pick(`all`)}>
+      ${u||l||f?t`<button class="clear" style=${m?`--gc: var(--g${m})`:``} aria-label="Show all visitors" @click=${()=>this.pick(`all`)}>
         <md-focus-ring></md-focus-ring><md-ripple></md-ripple>${i(ICON(`close`))}</button>`:r}
       <md-menu anchor="anchor" positioning="popover" anchor-corner="end-start" menu-corner="start-start">
         <md-menu-item ?selected=${this.scope===`all`} @click=${()=>this.pick(`all`)}>
@@ -65,16 +65,22 @@ import{B as e,L as t,N as n,P as r,k as i,n as a,r as o,t as s}from"../shell.js"
               <div slot="headline">${e.label} (group)</div>
               <div slot="supporting-text">${Math.round(100*e.share)}% of engaged visitors · ${e.personas.length} persona${e.personas.length===1?``:`s`}</div>
             </md-menu-item>
-            ${e.personas.map(e=>n.personas.find(t=>t.id===e)).filter(Boolean).map(p)}`):n.personas.map(p)}
+            ${e.personas.map(e=>n.personas.find(t=>t.id===e)).filter(Boolean).map(h)}`):n.personas.map(h)}
+        ${d.length?t`<md-divider role="separator" tabindex="-1"></md-divider>
+          <div class="group">${i(ICON(`history`))}<span>Dormant &amp; low-volume</span><span class="share">${d.length}</span></div>
+          ${d.map(n=>t`<md-menu-item ?selected=${n.id===this.scope} @click=${()=>e.navigate(`personas`,n.id)}>
+            <span slot="start" class="av">${i(e.avatar(n,32,{dormant:!0}))}</span>
+            <div slot="headline">${n.alias}</div><div slot="supporting-text">${n.title} · ${n.status_label}</div>
+          </md-menu-item>`)}`:r}
       </md-menu></span>
       ${a.length?t`<span class="scope-strip" role="group" aria-label="Persona group quick filter">
-        ${a.map(e=>{let n=d?.id===e.id;return t`<button type="button" class="gpill" style="--gc:var(--g${e.color})" aria-pressed=${n?`true`:`false`}
+        ${a.map(e=>{let n=p?.id===e.id;return t`<button type="button" class="gpill" style="--gc:var(--g${e.color})" aria-pressed=${n?`true`:`false`}
             @click=${()=>this.pick(this.scope===`group:${e.id}`?`all`:`group:${e.id}`)}>
             <span class="dot" aria-hidden="true"></span><span>${e.label}</span><span class="pct">${Math.round(100*e.share)}%</span></button>`})}
-        ${d&&d.personas.length>1?t`<span class="sub-sep" aria-hidden="true"></span>
-          ${d.personas.map(e=>n.personas.find(t=>t.id===e)).filter(Boolean).map(e=>t`
-            <button type="button" class="gpill" style="--gc:var(--g${d.color})" aria-pressed=${this.scope===e.id?`true`:`false`}
-              @click=${()=>this.pick(this.scope===e.id?`group:${d.id}`:e.id)}>
+        ${p&&p.personas.length>1?t`<span class="sub-sep" aria-hidden="true"></span>
+          ${p.personas.map(e=>n.personas.find(t=>t.id===e)).filter(Boolean).map(e=>t`
+            <button type="button" class="gpill" style="--gc:var(--g${p.color})" aria-pressed=${this.scope===e.id?`true`:`false`}
+              @click=${()=>this.pick(this.scope===e.id?`group:${p.id}`:e.id)}>
               <span>${e.alias}</span><span class="pct">${Math.round(100*e.share)}%</span></button>`)}`:r}
       </span>`:r}`}static{this.styles=[a,u]}};customElements.define(`uxa-persona-filter`,d);var f=e=>`${e.getFullYear()}-${String(e.getMonth()+1).padStart(2,`0`)}-${String(e.getDate()).padStart(2,`0`)}`;function p(e,t=new Date){let n=[],r=e?new Date(`${e}T00:00:00`):null;for(let e=1;e<=4;e++){let i=new Date(t.getFullYear(),t.getMonth()-e,1),a=new Date(i.getFullYear(),i.getMonth()+1,0);if(r&&a<r)break;n.push({token:`month:${i.getFullYear()}-${String(i.getMonth()+1).padStart(2,`0`)}`,label:i.toLocaleDateString(`en-GB`,{month:`long`,year:`numeric`})})}return n}var m=class extends n{constructor(...e){super(...e),this.data=null,this.period=``,this.tab=`overview`,this.error=``}static{this.properties={data:{attribute:!1},period:{},tab:{},error:{state:!0}}}pick(e){let t=s()?.state();s()?.navigate(this.tab,t?.scope,t?.item,e)}openCustom(){let e=this.renderRoot.querySelector(`md-dialog`),t=this.data?.period,[n,r]=this.renderRoot.querySelectorAll(`input[type=date]`);t&&n&&r&&(n.value=t.from,r.value=t.to),this.error=``,e&&(e.open=!0)}applyCustom(e){e.preventDefault();let[t,n]=this.renderRoot.querySelectorAll(`input[type=date]`);!t.value||!n.value?this.error=`Choose both dates.`:t.value>n.value?this.error=`The first day has to come before the last day.`:(this.renderRoot.querySelector(`md-dialog`).open=!1,this.pick(`${t.value}_${n.value}`))}render(){let e=this.data?.period;if(!e)return r;let n=!!this.period&&!/^(\d+d|month(:\d{4}-\d{2})?)$/.test(this.period),a=!!this.period&&this.period!==`30d`,o=[[`7d`,`Last 7 days`],[``,`Last 30 days`],[`90d`,`Last 90 days`],[`month`,`This month`]],s=(e,n)=>t`<md-menu-item ?selected=${(this.period||``)===e}
         @click=${()=>this.pick(e)}><div slot="headline">${n}</div></md-menu-item>`,c=f(new Date);return t`<span class="anchor">

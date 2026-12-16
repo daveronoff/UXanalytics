@@ -1,22 +1,22 @@
 """Data-driven proto-personas.
 
-Visitors are clustered on *behaviour* (role evidence, content interests, journey depth,
-engagement, friction), never on sensitive attributes. Gender/age are only *described*
-afterwards, from self-declared answers, and only if a cohort clears k-anonymity.
+Visitors are clustered on *intrinsic behavioural identity* (role evidence, content interests,
+and core tasks attempted) over a fixed taxonomy coordinate space — never on sensitive attributes
+and never on transient funnel outcomes (stage reached, conversion, session volume, or friction).
+Gender/age are only *described* afterwards, from self-declared answers, and only if a cohort
+clears k-anonymity.
 """
 from __future__ import annotations
 
 import hashlib
-import math
 from collections import Counter
 
 import numpy as np
 from sklearn.cluster import KMeans
 from sklearn.metrics import silhouette_score
-from sklearn.preprocessing import StandardScaler
 
 from ..privacy.policy import SuppressionLog
-from ..taxonomy import STAGES, Taxonomy
+from ..taxonomy import Taxonomy
 from . import aggregate as agg
 from .profiles import Profile
 
@@ -24,49 +24,114 @@ from .profiles import Profile
 # share of the persona shows it; below that it is a side trip, listed as "also seen".
 CORE_MIN_SHARE = 0.10
 
+# Semi-supervised anchor assignment, residual discovery, and workflow-level merging thresholds.
+ANCHOR_CORE_FIT = 0.48
+ANCHOR_CORE_TOPIC = 0.25
+ANCHOR_RETAIN_FIT = 0.40
+ANCHOR_RETAIN_TOPIC = 0.20
+ANCHOR_BORDER_FIT = 0.35
+ANCHOR_BORDER_TOPIC = 0.20
+RESIDUAL_MIN_COHERENCE = 0.75
+WORKFLOW_MERGE_SAME_ROLE = 0.70
+WORKFLOW_MERGE_TOPIC_MIN = 0.60
+WORKFLOW_MERGE_ANY_ROLE = 0.82
+
 NEUTRAL_NAMES = ["Alex", "Sam", "Robin", "Kim", "Jordan", "Taylor", "Charlie", "Morgan", "Avery",
                  "Jamie", "Riley", "Quinn", "Noa", "Luca", "Sasha", "Andrea"]
 
 
-def _feature_matrix(plist: list[Profile], tax: Taxonomy, topics: list[str], roles: list[str]) -> np.ndarray:
-    """Block-weighted feature matrix for persona clustering.
+def _feature_schema(tax: Taxonomy, plist: list[Profile] | None = None) -> tuple[list[str], list[str], list[str]]:
+    """Fixed coordinate axes from the site taxonomy (plus any synthetic test topics not in tax.pages)."""
+    roles = list(tax.role_ids)
+    known_topics = set(tax.topics)
+    extra_topics = sorted({t for p in (plist or ()) for t in p.topics if t and t not in known_topics})
+    topics = list(tax.topics) + extra_topics
+    task_ids = list(tax.task_ids)
+    return topics, roles, task_ids
 
-    Role scores and topic shares are already bounded distributions in [0, 1]. Passing them
-    through per-column StandardScaler would erase block weights and blow up rare topics into
-    high-variance noise, causing K-Means + silhouette to collapse into a few coarse blobs.
-    Only unbounded behavioural scalars (sessions, pageviews, friction) are standardised."""
+
+def _l2_normalize_rows(mat: np.ndarray) -> np.ndarray:
+    """Row-wise L2 normalisation (zero rows stay zero) so Euclidean distance in K-Means
+    matches the cosine similarity geometry used by hypothesis fit and continuity matching."""
+    if mat.size == 0:
+        return mat
+    norms = np.linalg.norm(mat, axis=1, keepdims=True)
+    norms = np.where(norms > 1e-8, norms, np.float32(1.0))
+    return (mat / norms).astype(np.float32, copy=False)
+
+
+def _feature_matrix(plist: list[Profile], tax: Taxonomy, topics: list[str] | None = None,
+                    roles: list[str] | None = None, task_ids: list[str] | None = None) -> np.ndarray:
+    """Batch-invariant, outcome-free feature matrix for persona clustering.
+
+    Each block (roles, topics, attempted tasks) is row-wise L2-normalised so squared Euclidean
+    distance in K-Means directly optimises weighted cosine similarity — matching `hypotheses.fit`
+    and `continuity.similarity` instead of letting concentrated 9-column role vectors drown out
+    multi-page topic mixes. Every coordinate depends solely on the visitor and the fixed taxonomy,
+    never on batch scalers or transient funnel outcomes (stage, conversion, friction, session count).
+    """
+    if topics is None or roles is None or task_ids is None:
+        s_topics, s_roles, s_tasks = _feature_schema(tax, plist)
+        topics = s_topics if topics is None else topics
+        roles = s_roles if roles is None else roles
+        task_ids = s_tasks if task_ids is None else task_ids
+
     n = len(plist)
     r_mat = np.zeros((n, len(roles)), dtype=np.float32)
     t_mat = np.zeros((n, len(topics)), dtype=np.float32)
-    s_mat = np.zeros((n, len(STAGES)), dtype=np.float32)
-    cont = np.zeros((n, 3), dtype=np.float32)
-    flags = np.zeros((n, 3), dtype=np.float32)
-    stage_idx = {st: i for i, st in enumerate(STAGES)}
-    topic_idx = {tp: i for i, tp in enumerate(topics)}
+    k_mat = np.zeros((n, len(task_ids)), dtype=np.float32)
+    role_idx = {r: j for j, r in enumerate(roles)}
+    topic_idx = {tp: j for j, tp in enumerate(topics)}
+    task_idx = {tid: j for j, tid in enumerate(task_ids)}
+
     for i, p in enumerate(plist):
-        for j, r in enumerate(roles):
-            r_mat[i, j] = 1.0 if (p.role_source == "declared" and p.role == r) else p.role_scores.get(r, 0.0)
+        if p.role_source == "declared" and p.role in role_idx:
+            if p.role_scores:
+                for j, r in enumerate(roles):
+                    r_mat[i, j] = 0.25 * p.role_scores.get(r, 0.0)
+                r_mat[i, role_idx[p.role]] += 0.75
+            else:
+                r_mat[i, role_idx[p.role]] = 1.0
+        else:
+            for j, r in enumerate(roles):
+                r_mat[i, j] = p.role_scores.get(r, 0.0)
+
         tot_topics = sum(p.topics.values()) or 1
         for tp, c in p.topics.items():
             if tp in topic_idx:
                 t_mat[i, topic_idx[tp]] = c / tot_topics
-        if p.furthest_stage in stage_idx:
-            s_mat[i, stage_idx[p.furthest_stage]] = 1.0
-        sess = len(p.sessions)
-        cont[i] = (math.log1p(sess), math.log1p(p.pageviews), sum(p.friction.values()) / sess)
-        flags[i] = (0.25 if p.converted else 0.0, 0.25 * (p.intent / 100.0), 0.20 if p.device == "mobile" else 0.0)
-    cont_scaled = (np.clip(StandardScaler().fit_transform(cont), -2.5, 2.5) * 0.18).astype(np.float32, copy=False)
-    return np.hstack([r_mat * np.float32(2.5), t_mat * np.float32(1.2), s_mat * np.float32(0.35), cont_scaled, flags])
+
+        if task_idx and p.tasks:
+            attempted = {a.task_id for a in p.tasks if a.task_id in task_idx}
+            if attempted:
+                w = 1.0 / len(attempted)
+                for tid in attempted:
+                    k_mat[i, task_idx[tid]] = w
+
+    blocks = [_l2_normalize_rows(r_mat) * np.float32(1.0), _l2_normalize_rows(t_mat) * np.float32(1.3)]
+    if task_ids:
+        blocks.append(_l2_normalize_rows(k_mat) * np.float32(0.4))
+    return np.hstack(blocks)
 
 
 def _choose_k(X: np.ndarray, kmin: int, kmax: int, seed: int) -> tuple[int, np.ndarray]:
-    best: tuple[float, int, np.ndarray | None] = (-2.0, kmin, None)
-    for k in range(kmin, min(kmax, len(X) - 1) + 1):
+    n_unique = int(len(np.unique(X, axis=0)))
+    upper = min(kmax, len(X) - 1, n_unique)
+    if upper < 2:
+        return 1, np.zeros(len(X), dtype=np.int32)
+    low = min(kmin, upper)
+    best: tuple[float, int, np.ndarray | None] = (-2.0, low, None)
+    for k in range(low, upper + 1):
         km = KMeans(n_clusters=k, n_init=5, random_state=seed).fit(X)
+        if len(set(km.labels_)) < 2:
+            continue
         sample = min(len(X), 2000)
         score = silhouette_score(X, km.labels_, sample_size=sample, random_state=seed)
         if score > best[0]:
             best = (score, k, km.labels_)
+    if best[2] is None:
+        km = KMeans(n_clusters=low, n_init=5, random_state=seed).fit(X)
+        return km.n_clusters, km.labels_
     return best[1], best[2]
 
 
@@ -88,33 +153,251 @@ def archetype(profiles: list[Profile]) -> str:
     return "Exploring"
 
 
+def _cluster_coherence(X_rows: np.ndarray) -> float:
+    """Mean cosine similarity of a cluster's members to its unit centroid (0..1)."""
+    if len(X_rows) == 0:
+        return 0.0
+    if len(X_rows) == 1:
+        return 1.0
+    Xn = _l2_normalize_rows(X_rows)
+    c = Xn.mean(axis=0)
+    c_norm = float(np.linalg.norm(c))
+    if c_norm <= 1e-8:
+        return 0.0
+    return float((Xn @ (c / c_norm)).mean())
+
+
+def _should_merge_workflows(role_a: str | None, sig_a: dict, role_b: str | None, sig_b: dict) -> tuple[bool, float]:
+    """True when two behaviour groups represent the same digital workflow rather than distinct personas."""
+    from . import hypotheses as hyp
+    wf_sim, topic_cos = hyp.workflow_similarity(sig_a, sig_b)
+    same_role = bool(role_a and role_b and role_a == role_b)
+    merge = (same_role and wf_sim >= WORKFLOW_MERGE_SAME_ROLE and topic_cos >= WORKFLOW_MERGE_TOPIC_MIN) or (
+        wf_sim >= WORKFLOW_MERGE_ANY_ROLE
+    )
+    return merge, wf_sim
+
+
+def _merge_overlapping_groups(groups: list[dict]) -> list[dict]:
+    """Combine groups in priority order when a later group duplicates an earlier group's role + workflow."""
+    from . import hypotheses as hyp
+    kept: list[dict] = []
+    for g in groups:
+        if not g["members"]:
+            continue
+        sig = hyp.group_signature(g["members"])
+        role = (g.get("anchor") or {}).get("role") or hyp.dominant_role(sig)
+        best_target = None
+        best_sim = -1.0
+        for target in kept:
+            merge, sim = _should_merge_workflows(role, sig, target["role"], target["sig"])
+            if merge and sim > best_sim:
+                best_sim = sim
+                best_target = target
+        if best_target is not None:
+            best_target["members"].extend(g["members"])
+            best_target["rows"].extend(g["rows"])
+            best_target["sig"] = hyp.group_signature(best_target["members"])
+            best_target["role"] = (best_target.get("anchor") or {}).get("role") or hyp.dominant_role(best_target["sig"])
+        else:
+            kept.append({**g, "sig": sig, "role": role})
+    return kept
+
+
+def _unsupervised_groups(plist: list[Profile], X: np.ndarray, kmin: int, kmax: int, seed: int,
+                         min_cluster: int, log: SuppressionLog) -> list[dict]:
+    """Fallback unsupervised partitioning (with workflow-level merging) when no hypotheses match."""
+    _, labels = _choose_k(X, kmin, kmax, seed)
+    by_lab: dict[int, dict] = {}
+    for idx, (p, lab) in enumerate(zip(plist, labels)):
+        g = by_lab.setdefault(int(lab), {"members": [], "rows": [], "anchor": None})
+        g["members"].append(p)
+        g["rows"].append(idx)
+    ordered = sorted(by_lab.values(), key=lambda g: -len(g["members"]))
+    merged = _merge_overlapping_groups(ordered)
+    kept = []
+    for g in merged:
+        if len(g["members"]) < min_cluster:
+            log.add("persona", len(g["members"]))
+        else:
+            kept.append(g)
+    return kept
+
+
+def _partition_visitors(plist: list[Profile], X: np.ndarray, hypotheses: list[dict] | None,
+                        k_anon: int, min_residual: int, kmin: int, kmax: int, seed: int,
+                        log: SuppressionLog, active_ids: set[str] | None = None) -> list[dict]:
+    """Semi-supervised persona partitioning:
+    1. Visitors clearly matching a hypothesis anchor form stable canonical cohorts (surviving down
+       to `k_anon` so niche B2B personas never vanish below the 2% / 40-visitor unsupervised floor).
+    2. Unassigned visitors are clustered solely on the residual pool to surface coherent, genuinely
+       distinct emerging audiences (`coherence >= RESIDUAL_MIN_COHERENCE`).
+    3. Overlapping workflows within the same role are merged, and loose border visitors from
+       non-distinct residual pockets are absorbed into their closest active anchor (or suppressed).
+    """
+    from . import hypotheses as hyp
+    if not hypotheses:
+        return _unsupervised_groups(plist, X, kmin, kmax, seed, min_residual, log)
+
+    h_by_id = {h["id"]: h for h in hypotheses}
+    visitor_fits: list[list[tuple[tuple[float, float], dict]]] = []
+    raw_buckets: dict[str, dict] = {}
+    residual: list[tuple[int, Profile]] = []
+
+    active_ids = active_ids or set()
+    for idx, p in enumerate(plist):
+        fits = [(hyp.visitor_fit(h, p), h) for h in hypotheses]
+        visitor_fits.append(fits)
+        (sc, tc), best_h = max(fits, key=lambda item: (round(item[0][0], 6), round(item[0][1], 6)))
+        established = best_h["id"] in active_ids
+        min_sc = ANCHOR_RETAIN_FIT if established else ANCHOR_CORE_FIT
+        min_tc = ANCHOR_RETAIN_TOPIC if established else ANCHOR_CORE_TOPIC
+        if sc >= min_sc and tc >= min_tc:
+            b = raw_buckets.setdefault(best_h["id"], {"members": [], "rows": [], "anchor": best_h})
+            b["members"].append(p)
+            b["rows"].append(idx)
+        else:
+            residual.append((idx, p))
+
+    # Dissolve sub-k_anon or non-fitting anchor buckets back into the residual pool.
+    candidate_anchors: list[dict] = []
+    for hid, b in raw_buckets.items():
+        if len(b["members"]) < k_anon:
+            residual.extend(zip(b["rows"], b["members"]))
+            continue
+        sig = hyp.group_signature(b["members"])
+        f = hyp.fit(h_by_id[hid], sig)
+        min_fit = hyp.RETAIN_FIT if hid in active_ids else hyp.MIN_FIT
+        if f["score"] < min_fit:
+            residual.extend(zip(b["rows"], b["members"]))
+            continue
+        is_draft = str(h_by_id[hid].get("origin", "")).startswith("accepted draft")
+        b["_priority"] = (0 if is_draft else 1, round(len(b["members"]) * f["score"], 3), len(b["members"]))
+        candidate_anchors.append(b)
+
+    if not candidate_anchors:
+        return _unsupervised_groups(plist, X, kmin, kmax, seed, min_residual, log)
+
+    candidate_anchors.sort(key=lambda b: b["_priority"], reverse=True)
+    anchored = _merge_overlapping_groups(candidate_anchors)
+    active_by_hid = {g["anchor"]["id"]: g for g in anchored if g.get("anchor")}
+
+    # Stage 2: cluster the residual pool to detect coherent, genuinely novel emerging groups.
+    novel: list[dict] = []
+    leftover: list[tuple[int, Profile]] = []
+    if len(residual) >= min_residual:
+        res_rows = [idx for idx, _ in residual]
+        X_res = X[res_rows]
+        kmax_r = min(4, max(2, len(residual) // max(k_anon, min_residual // 2)))
+        if len(residual) < max(2 * k_anon, min_residual) or int(len(np.unique(X_res, axis=0))) < 2:
+            sub_groups = [{"members": [p for _, p in residual], "rows": res_rows, "anchor": None}]
+        else:
+            _, r_labels = _choose_k(X_res, 2, kmax_r, seed)
+            by_rlab: dict[int, dict] = {}
+            for (orig_idx, p), rlab in zip(residual, r_labels):
+                sg = by_rlab.setdefault(int(rlab), {"members": [], "rows": [], "anchor": None})
+                sg["members"].append(p)
+                sg["rows"].append(orig_idx)
+            # Reunite homogeneous residual halves before checking min_residual so K-Means k>=2 never splits one emerging group in two.
+            sub_groups = _merge_overlapping_groups(sorted(by_rlab.values(), key=lambda g: -len(g["members"])))
+
+        for sg in sub_groups:
+            if len(sg["members"]) < min_residual:
+                leftover.extend(zip(sg["rows"], sg["members"]))
+                continue
+            sig = sg.get("sig") or hyp.group_signature(sg["members"])
+            role = sg.get("role") or hyp.dominant_role(sig)
+            best_target = None
+            best_sim = -1.0
+            for ag in anchored:
+                merge, sim = _should_merge_workflows(role, sig, ag["role"], ag["sig"])
+                if merge and sim > best_sim:
+                    best_sim = sim
+                    best_target = ag
+            if best_target is not None:
+                best_target["members"].extend(sg["members"])
+                best_target["rows"].extend(sg["rows"])
+                best_target["sig"] = hyp.group_signature(best_target["members"])
+            elif _cluster_coherence(X[sg["rows"]]) >= RESIDUAL_MIN_COHERENCE:
+                novel.append(sg)
+            else:
+                leftover.extend(zip(sg["rows"], sg["members"]))
+    else:
+        leftover = residual
+
+    # Stage 3: absorb moderate-fit border visitors into active anchors; suppress true noise outliers.
+    noise_count = 0
+    for orig_idx, p in leftover:
+        active_fits = [(ft, h) for ft, h in visitor_fits[orig_idx] if h["id"] in active_by_hid]
+        if active_fits:
+            (sc, tc), best_h = max(active_fits, key=lambda item: (round(item[0][0], 6), round(item[0][1], 6)))
+            if sc >= ANCHOR_BORDER_FIT and tc >= ANCHOR_BORDER_TOPIC:
+                target = active_by_hid[best_h["id"]]
+                target["members"].append(p)
+                target["rows"].append(orig_idx)
+                continue
+        noise_count += 1
+    if noise_count:
+        log.add("persona", noise_count)
+
+    return anchored + novel
+
+
 def build_personas(profiles: dict[str, Profile], tax: Taxonomy, k_anon: int, log: SuppressionLog,
                    hypotheses: list[dict] | None = None, cards: list[dict] | None = None,
-                   kmin: int = 3, kmax: int = 10, seed: int = 7, baseline: float | None = None) -> dict:
-    """Cluster behaviour, then explain each group with a hypothesis (ours) and, if uploaded,
-    the team's sedcards. Returns {"personas", "unsupported", "cards"}."""
+                   kmin: int = 3, kmax: int = 10, seed: int = 7, baseline: float | None = None,
+                   historical_profiles: dict[str, Profile] | None = None,
+                   active_hypothesis_ids: set[str] | None = None,
+                   active_card_ids: set[str] | None = None) -> dict:
+    """Partition visitors on the active window (`profiles`) via anchored prototypes + coherent
+    residual discovery, then explain each group with a hypothesis (ours) and, if uploaded, the
+    team's sedcards. When `historical_profiles` is given, older engaged visitors outside `profiles`
+    are projected onto the nearest surviving centroid so multi-quarter trends stay populated."""
     from . import hypotheses as hyp
     from .confidence import claim
     empty = {"personas": [], "unsupported": [], "cards": {"matched": [], "unmatched": [], "suggested_new": []}}
     plist = [p for p in profiles.values() if p.pageviews >= 2]   # ignore one-page bounces for clustering
     if len(plist) < max(kmin * k_anon, 10):
         return empty
-    topics = sorted({t for p in plist for t in p.topics})
-    roles = sorted(tax.roles)
-    X = _feature_matrix(plist, tax, topics, roles)
-    _, labels = _choose_k(X, kmin, kmax, seed)
+    topics, roles, task_ids = _feature_schema(tax, plist)
+    X = _feature_matrix(plist, tax, topics, roles, task_ids)
 
+    # Unexplained residual cohorts require max(k_anon, min(40, 2%)) to avoid noise; anchored personas survive down to k_anon.
+    min_residual = max(k_anon, min(40, int(0.02 * len(plist))))
+    groups = _partition_visitors(plist, X, hypotheses, k_anon, min_residual, kmin, kmax, seed, log,
+                                 active_ids=active_hypothesis_ids)
+    if not groups:
+        return empty
+
+    groups.sort(key=lambda g: -len(g["members"]))
     clusters: dict[str, list[Profile]] = {}
-    for p, lab in zip(plist, labels):
-        clusters.setdefault(f"p{int(lab)}", []).append(p)
-    # tiny clusters are noise, not personas: require k visitors and at least min(40, 2%) so niche B2B cohorts survive on large sites
-    min_cluster = max(k_anon, min(40, int(0.02 * len(plist))))
-    for cid in [c for c, m in clusters.items() if len(m) < min_cluster]:
-        log.add("persona", len(clusters.pop(cid)))
-    sigs = {cid: hyp.group_signature(m) for cid, m in clusters.items()}
-    mine = hyp.assign(hypotheses or [], sigs)
+    centroids: dict[str, np.ndarray] = {}
+    sigs: dict[str, dict] = {}
+    mine: dict[str, tuple[dict, dict]] = {}
+    claimed_hids: set[str] = set()
+    est_hids = active_hypothesis_ids or set()
+
+    for idx, g in enumerate(groups):
+        cid = f"p{idx}"
+        clusters[cid] = g["members"]
+        centroids[cid] = X[g["rows"]].mean(axis=0)
+        sig = hyp.group_signature(g["members"])
+        sigs[cid] = sig
+        anchor = g.get("anchor")
+        if anchor is not None:
+            f = hyp.fit(anchor, sig)
+            min_fit = hyp.RETAIN_FIT if anchor["id"] in est_hids else hyp.MIN_FIT
+            if f["score"] >= min_fit:
+                mine[cid] = (anchor, f)
+                claimed_hids.add(anchor["id"])
+
+    unclaimed_hyps = [h for h in (hypotheses or []) if h["id"] not in claimed_hids]
+    unclaimed_sigs = {cid: s for cid, s in sigs.items() if cid not in mine}
+    if unclaimed_hyps and unclaimed_sigs:
+        mine.update(hyp.assign(unclaimed_hyps, unclaimed_sigs, active_ids=active_hypothesis_ids))
+
     team_h = [hyp.card_to_hypothesis(c, tax, i) for i, c in enumerate(cards or [])]
-    team = hyp.assign(team_h, sigs) if team_h else {}
+    team = hyp.assign(team_h, sigs, active_ids=active_card_ids) if team_h else {}
 
     personas = []
     # Reserve every hypothesis alias (matched or not) so unexplained groups never share a name with a card on the same screen.
@@ -248,6 +531,15 @@ def build_personas(profiles: dict[str, Profile], tax: Taxonomy, k_anon: int, log
                       for c in team_h if c["id"] not in matched_ids],
         "suggested_new": [p["id"] for p in personas if team_h and "team_card" not in p],
     }
+    if historical_profiles and personas:
+        active_ids = set(profiles)
+        older_plist = [hp for vid, hp in historical_profiles.items() if vid not in active_ids and hp.pageviews >= 2]
+        if older_plist:
+            X_older = _feature_matrix(older_plist, tax, topics, roles, task_ids)
+            C = np.vstack([centroids[p["id"]] for p in personas])
+            nearest = ((X_older[:, None, :] - C[None, :, :]) ** 2).sum(axis=2).argmin(axis=1)
+            for hp, p_idx in zip(older_plist, nearest):
+                personas[int(p_idx)]["_members"].append(hp.visitor_id)
     return {"personas": personas, "unsupported": unsupported, "cards": cards_report}
 
 

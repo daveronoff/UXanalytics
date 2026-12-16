@@ -1,4 +1,4 @@
-import{B as e,C as t,D as n,E as r,L as i,N as a,O as o,P as s,S as c,T as l,b as u,t as d,w as f,x as p}from"../shell.js";import{t as m}from"./focusable-BtV-yuZz.js";import{a as h,o as g}from"./settings-ui-qaVrLp0f.js";import"./filled-tonal-button-DU9JuGHX.js";import"./outlined-button-C1mAYZej.js";import{a as _,c as v,d as y,l as b,n as x,o as S,r as C,s as w,t as T,u as E}from"./ui-hraN52Wm.js";import{a as D,i as O,n as k,r as A,t as j}from"./sedcard-manager-DUqrB5xv.js";var M=Symbol(`animateIndicator`),N=m(a),P=class extends N{get selected(){return this.active}set selected(e){this.active=e}constructor(){super(),this.isTab=!0,this.active=!1,this.hasIcon=!1,this.iconOnly=!1,this.fullWidthIndicator=!1,this.internals=this.attachInternals(),this.internals.role=`tab`,this.addEventListener(`keydown`,this.handleKeydown.bind(this))}render(){let e=i`<div class="indicator"></div>`;return i`<div
+import{B as e,C as t,D as n,E as r,L as i,N as a,O as o,P as s,S as c,T as l,b as u,t as d,w as f,x as p}from"../shell.js";import{t as m}from"./focusable-BtV-yuZz.js";import{a as h,o as g}from"./settings-ui-3WjFNXbd.js";import"./filled-tonal-button-iCWE9JnC.js";import"./outlined-button-C1mAYZej.js";import{a as _,c as v,d as y,l as b,n as x,o as S,r as C,s as w,t as T,u as E}from"./ui-0iSlzbbM.js";import{a as D,i as O,n as k,r as A,t as j}from"./sedcard-manager-Cod4ax2Y.js";var M=Symbol(`animateIndicator`),N=m(a),P=class extends N{get selected(){return this.active}set selected(e){this.active=e}constructor(){super(),this.isTab=!0,this.active=!1,this.hasIcon=!1,this.iconOnly=!1,this.fullWidthIndicator=!1,this.internals=this.attachInternals(),this.internals.role=`tab`,this.addEventListener(`keydown`,this.handleKeydown.bind(this))}render(){let e=i`<div class="indicator"></div>`;return i`<div
       class="button"
       role="presentation"
       @click=${this.handleContentClick}>
@@ -94,7 +94,7 @@ import{B as e,C as t,D as n,E as r,L as i,N as a,O as o,P as s,S as c,T as l,b a
       <div slot="actions">
         <md-text-button @click=${()=>this.close()}>Done</md-text-button>
       </div>
-    </md-dialog>`}};customElements.get(`uxa-persona-share-dialog`)||customElements.define(`uxa-persona-share-dialog`,W);var G=null;function K(e,t={}){return G&&G.isConnected||(G=document.createElement(`uxa-persona-share-dialog`),document.body.appendChild(G)),G.show(e,t)}var q=[`Profile`,`Jobs and pains`,`Journey`,`Evidence`],J=class extends T{constructor(...e){super(...e),this.tab=0,this.sortBy=`share`}static{this.properties={...T.properties,tab:{state:!0},sortBy:{state:!0}}}sortedGroups(e){let t=[...e.groups||[]];return this.sortBy===`conv`?t.sort((e,t)=>(t.metrics?.conversion_rate||0)-(e.metrics?.conversion_rate||0)):this.sortBy===`friction`?t.sort((e,t)=>(t.metrics?.friction_per_session||0)-(e.metrics?.friction_per_session||0)):t.sort((e,t)=>(t.share||0)-(e.share||0))}list(e){let t=_(),n=window.uxa;return i`<nav class="m3-card m3-list-pane" aria-label="Personas">
+    </md-dialog>`}};customElements.get(`uxa-persona-share-dialog`)||customElements.define(`uxa-persona-share-dialog`,W);var G=null;function K(e,t={}){return G&&G.isConnected||(G=document.createElement(`uxa-persona-share-dialog`),document.body.appendChild(G)),G.show(e,t)}var q=[`Profile`,`Jobs and pains`,`Journey`,`Evidence`],J=class extends T{constructor(...e){super(...e),this.tab=0,this.sortBy=`share`}static{this.properties={...T.properties,tab:{state:!0},sortBy:{state:!0}}}sortedGroups(e){let t=[...e.groups||[]];return this.sortBy===`conv`?t.sort((e,t)=>(t.metrics?.conversion_rate||0)-(e.metrics?.conversion_rate||0)):this.sortBy===`friction`?t.sort((e,t)=>(t.metrics?.friction_per_session||0)-(e.metrics?.friction_per_session||0)):t.sort((e,t)=>(t.share||0)-(e.share||0))}list(e){let t=_(),n=window.uxa,r=e.dormant_personas||[];return i`<nav class="m3-card m3-list-pane" aria-label="Personas">
       ${this.sortedGroups(e).map(r=>{let a=`group:${r.id}`,o=this.scope===a;return i`<section class="m3-pgroup" aria-labelledby=${`pg-${r.id}`}>
         <h2 class="m3-pgroup-head" id=${`pg-${r.id}`} style="--gc:${t.gc(r)};--gshape:var(--md-shape-${t.gshape(r)})">
           <button type="button" class="m3-pgroup-btn ${o?`selected`:``}" aria-current=${o?`true`:`false`}
@@ -108,6 +108,22 @@ import{B as e,C as t,D as n,E as r,L as i,N as a,O as o,P as s,S as c,T as l,b a
               ${a.continuity&&a.continuity.emerging?i`<span class="m3-badge-new">New</span>`:s}</span>
               <span class="m3-list-supporting">${a.title}</span></span>
             <span class="m3-trailing">${t.pct(a.share)}</span></button></li>`})}</ul></section>`})}
+      ${r.length?i`<details class="m3-dormant-drawer" ?open=${!!e._dormant}>
+        <summary class="m3-dormant-head">
+          ${S(`history`,`sm`)}<span>Dormant &amp; low-volume</span>
+          <span class="m3-count">${r.length}</span>
+          ${S(`chevron-down`,`sm m3-dormant-chev`)}
+        </summary>
+        <ul class="m3-list m3-dormant-list">${r.map(e=>{let r=e.id===this.scope;return i`<li><button type="button" class="m3-list-item interactive m3-dormant-item ${r?`selected`:``}" aria-current=${r?`true`:`false`}
+              @click=${t=>{this.tab=0,this.go(`personas`,r?`all`:e.id,r?null:t.currentTarget)}}>
+            <span class="m3-lead">${E(n.avatar(e,36,{dormant:!0}))}</span>
+            <span class="m3-list-text">
+              <span class="m3-list-headline">${e.alias} <span class="m3-dormant-badge status-${e.status}">${e.status_label}</span></span>
+              <span class="m3-list-supporting">${e.title}</span>
+            </span>
+            <span class="m3-trailing">${e.last_share==null?`–`:t.pct(e.last_share)}</span>
+          </button></li>`})}</ul>
+      </details>`:s}
     </nav>`}groupDetail(e,t){let n=_(),r=window.uxa,a=n.gc(t),o=t.personas.map(t=>e.personas.find(e=>e.id===t)).filter(Boolean);return i`<article class="m3-detail" aria-label=${`Persona group ${t.label}`} style="--gc:${a};--gshape:var(--md-shape-${n.gshape(t)})">
       <div class="m3-detail-top">
         <md-icon-button class="m3-back" aria-label="All personas" @click=${()=>this.go(`personas`,`all`)}>${S(`arrow-back`)}</md-icon-button>
@@ -155,13 +171,52 @@ import{B as e,C as t,D as n,E as r,L as i,N as a,O as o,P as s,S as c,T as l,b a
       </section>
       ${e.unsupported_hypotheses.length?i`<section class="m3-card outlined">${x(`circle-x`,`Hypotheses without their own behaviour group`)}
         <p class="m3-supporting">These audiences did not form a separate behaviour group in this period—either because they are too small, land on a single page, or overlap with a larger persona.</p>
-        <ul class="m3-list">${e.unsupported_hypotheses.map(e=>i`<li class="m3-list-item"><span class="m3-lead tone-neutral">${S(`user`)}</span>
-          <div class="m3-list-text"><div class="m3-list-headline">${e.alias}, ${e.title} ${E(t.ev({basis:`assumption`,confidence:`low`,why:e.rationale,validate:e.validate}))}</div>
-          <div class="m3-list-supporting">${e.summary||``} ${X(e,t)}</div></div></li>`)}</ul></section>`:s}
+        <ul class="m3-list">${e.unsupported_hypotheses.map(n=>{let r=(e.dormant_personas||[]).find(e=>e.id===`hyp:${n.id}`||e.alias===n.alias&&e.title===n.title),a=i`<span class="m3-lead tone-neutral">${S(`user`)}</span>
+            <div class="m3-list-text"><div class="m3-list-headline">${n.alias}, ${n.title} ${E(t.ev({basis:`assumption`,confidence:`low`,why:n.rationale,validate:n.validate}))}</div>
+            <div class="m3-list-supporting">${n.summary||``} ${X(n,t)}</div></div>`;return r?i`<li><button type="button" class="m3-list-item interactive" @click=${()=>this.go(`personas`,r.id)}>${a}</button></li>`:i`<li class="m3-list-item">${a}</li>`})}</ul></section>`:s}
       ${E(t.continuityCard(e))}
       <p class="m3-supporting">${S(`id-card`,`sm`)} Upload your team's own persona sedcards in
         <a href="/connectors" data-tab-link="connectors" data-anchor="sedcards">Connectors</a>.</p>
-    </div>`}sharePeriod(e){let t=d()?.state().period||``,n=e.period?.label||``;if(t.includes(`_`)){let[e,r]=t.split(`_`,2);return{from:e,to:r,label:n}}return t?{period:t,label:n}:{label:n}}detail(e,t){let n=_(),r=window.uxa,a=n.gc(t.group),o=t.trend&&t.trend.change,s=t.identity_source===`team`?`, named from your sedcard`:t.identity_source===`unexplained`?`, not explained by any hypothesis`:``;return i`<article class="m3-detail" aria-label=${`Persona ${t.alias}`} style="--gc:${a};--gshape:var(--md-shape-${n.gshape(t.group)})">
+    </div>`}sharePeriod(e){let t=d()?.state().period||``,n=e.period?.label||``;if(t.includes(`_`)){let[e,r]=t.split(`_`,2);return{from:e,to:r,label:n}}return t?{period:t,label:n}:{label:n}}dormantDetail(e,t){let n=_(),r=window.uxa,a=t.history||[],o=a.map(e=>e.share).filter(e=>e!=null);return i`<article class="m3-detail" aria-label=${`Dormant persona ${t.alias}`}>
+      <div class="m3-detail-top">
+        <md-icon-button class="m3-back" aria-label="All personas" @click=${()=>this.go(`personas`,`all`)}>${S(`arrow-back`)}</md-icon-button>
+      </div>
+      <section class="m3-card m3-hero m3-hero-dormant">
+        ${E(r.avatar(t,84,{dormant:!0}))}
+        <div class="m3-hero-text">
+          <h2 class="m3-headline-small">${t.alias}, ${t.title} <span class="m3-dormant-badge status-${t.status}">${t.status_label}</span></h2>
+          <p class="m3-supporting">${t.group?.icon?S(t.group.icon,`sm`):s} ${t.group?.label||`Unassigned`}${t.role?` · ${t.role}`:``}${t.last_seen?` · Last seen ${n.fmtDate(t.last_seen)}`:``}${t.last_share==null?``:` (${n.pct(t.last_share,1)})`}</p>
+          ${t.status_detail?i`<p class="m3-body-medium">${t.status_detail}</p>`:s}
+          ${t.summary?i`<p class="m3-body-large">${t.summary}</p>`:s}
+          <div class="m3-actions">
+            ${t.status===`low_in_period`&&t.can_expand_period?i`<md-filled-tonal-button @click=${()=>d()?.navigate(`personas`,t.id,``,`90d`)}>
+              <span slot="icon">${S(`calendar`,``,!1)}</span>Expand period to 90 days</md-filled-tonal-button>`:s}
+            ${t.overlaps_persona?i`<md-filled-tonal-button @click=${()=>this.go(`personas`,t.overlaps_persona)}>
+              Open ${t.overlaps_with||`overlapping persona`}</md-filled-tonal-button>`:s}
+            <md-text-button @click=${()=>this.go(`personas`,`all`)}>Show all visitors</md-text-button>
+          </div>
+        </div>
+      </section>
+      ${t.metrics?y([{icon:`target`,label:`Last converts`,value:t.metrics.conversion_rate==null?`–`:n.pct(t.metrics.conversion_rate)},{icon:`circle-check`,label:`Last task success`,value:t.metrics.task_success_rate==null?`–`:n.pct(t.metrics.task_success_rate)},{icon:`triangle-alert`,label:`Last friction / visit`,value:t.metrics.friction_per_session==null?`–`:t.metrics.friction_per_session.toFixed(2)},{icon:`layers`,label:`Last pages / visit`,value:t.metrics.pages_per_session==null?`–`:t.metrics.pages_per_session.toFixed(1)}],`compact`):s}
+      ${a.length?i`<section class="m3-card">${x(`clock`,`Snapshot history`)}
+        <p class="m3-supporting">${t.first_seen?`First seen ${n.fmtDate(t.first_seen)}`:``}${t.last_seen?` · Last seen ${n.fmtDate(t.last_seen)}`:``}</p>
+        ${o.length>=2?i`<div style="margin:8px 0">${E(n.sparkline(o,`var(--md-sys-color-on-surface-variant)`,260,40))}</div>`:s}
+        <div class="chain" style="margin-top:8px">${a.map(e=>i`<span class="pill plain"
+          data-tip=${e.visitors==null?`Below k-anonymity threshold`:`${n.num(e.visitors)} visitors`}>${n.fmtDate(e.date)}: ${e.share==null?`–`:n.pct(e.share,1)}</span>`)}</div>
+      </section>`:s}
+      ${t.top_jobs?.length||t.top_pains?.length?i`<div class="m3-grid-2">
+        <section class="m3-card">${x(`target`,`Last known jobs`)}${t.top_jobs?.length?i`<ol class="m3-numbered">${t.top_jobs.map(e=>i`<li>${e}</li>`)}</ol>`:i`<p class="m3-supporting">No recorded jobs.</p>`}</section>
+        <section class="m3-card">${x(`triangle-alert`,`Last known pains`)}${t.top_pains?.length?i`<ul class="m3-list">${t.top_pains.map(e=>i`<li class="m3-list-item"><span class="m3-lead tone-negative">${S(`triangle-alert`)}</span><div class="m3-list-text"><div class="m3-list-headline wrap">${e}</div></div></li>`)}</ul>`:i`<p class="m3-supporting">No recorded pains.</p>`}</section>
+      </div>`:s}
+      ${t.rationale||t.validate||t.observed_visitors||t.topic_visitors?i`<section class="m3-card">${x(`lightbulb`,`Hypothesis & evidence`)}
+        <dl class="m3-defs">
+          ${t.observed_visitors?i`<dt>Role evidence in window</dt><dd>${n.num(t.observed_visitors)} visitors (${n.pct(t.observed_share||0)})</dd>`:s}
+          ${t.topic_visitors?i`<dt>Related topic readers</dt><dd>${n.num(t.topic_visitors)} visitors</dd>`:s}
+          ${t.rationale?i`<dt>Why we assumed it</dt><dd>${t.rationale}</dd>`:s}
+          ${t.validate?i`<dt>How to check</dt><dd>${t.validate}</dd>`:s}
+        </dl>
+      </section>`:s}
+    </article>`}detail(e,t){let n=_(),r=window.uxa,a=n.gc(t.group),o=t.trend&&t.trend.change,s=t.identity_source===`team`?`, named from your sedcard`:t.identity_source===`unexplained`?`, not explained by any hypothesis`:``;return i`<article class="m3-detail" aria-label=${`Persona ${t.alias}`} style="--gc:${a};--gshape:var(--md-shape-${n.gshape(t.group)})">
       <div class="m3-detail-top">
         <md-icon-button class="m3-back" aria-label="All personas" @click=${()=>this.go(`personas`,`all`)}>${S(`arrow-back`)}</md-icon-button>
       </div>
@@ -228,20 +283,20 @@ import{B as e,C as t,D as n,E as r,L as i,N as a,O as o,P as s,S as c,T as l,b a
           </div>
         </section>`:s}
         <section class="m3-card">${E(n.historyPanel(t))}</section>
-      </div>`}}render(){let e=this.data;if(!e)return s;if(!e.personas.length)return i`${w(`Personas`,v(e,!1),void 0,b(this,`personas`))}<p class="m3-supporting">Not enough active personas in this period.</p>`;let t=_(),n=e._persona,r=e._group,a=e.cards?.uploaded||0,o=d()?.can(`editor`),c=i`<div class="m3-filter-row" role="group" aria-label="Filters">
+      </div>`}}render(){let e=this.data;if(!e)return s;let t=e.dormant_personas||[];if(!e.personas.length&&!t.length)return i`${w(`Personas`,v(e,!1),void 0,b(this,`personas`))}<p class="m3-supporting">Not enough active personas in this period.</p>`;let n=_(),r=e._persona,a=e._group,o=e._dormant,c=e.cards?.uploaded||0,l=d()?.can(`editor`),u=i`<div class="m3-filter-row" role="group" aria-label="Filters">
       <uxa-period-filter .data=${e} period=${d()?.state().period||``} tab="personas"></uxa-period-filter>
       <span class="m3-sort-group" role="group" aria-label="Sort persona groups">
         ${[[`share`,`By share`],[`conv`,`By conversion`],[`friction`,`By friction`]].map(([e,t])=>i`
           <button type="button" class="m3-sort-pill" aria-pressed=${this.sortBy===e?`true`:`false`} @click=${()=>{this.sortBy=e}}>${t}</button>`)}
       </span>
-      ${a?i`<button type="button" class="m3-assist" @click=${()=>j()}>
-        ${S(`id-card`,`sm`)} ${o?`Edit`:`View`} uploaded personas (${a})
+      ${c?i`<button type="button" class="m3-assist" @click=${()=>j()}>
+        ${S(`id-card`,`sm`)} ${l?`Edit`:`View`} uploaded personas (${c})
       </button>`:s}
     </div>`;return i`
-      ${w(`Personas`,`${v(e,!1)}. ${e.personas.length} personas in ${e.groups.length} groups, from behaviour tested against our hypotheses.`+(e.metrics?.bounced_visitors?` ${t.num(e.metrics.engaged_visitors)} engaged visitors (${t.num(e.metrics.bounced_visitors)} single-page visits excluded).`:``)+(e.inactive_personas?.length?` Not active in this period: ${e.inactive_personas.map(e=>e.alias).join(`, `)}.`:``),C(this,`personas`,n?`Print ${n.alias}'s brief or save it as PDF`:`Print or save as PDF`),c)}
-      <div class="m3-list-detail ${n||r?`has-detail`:``}">
+      ${w(`Personas`,`${v(e,!1)}. ${e.personas.length} personas in ${e.groups.length} groups, from behaviour tested against our hypotheses.`+(e.metrics?.bounced_visitors?` ${n.num(e.metrics.engaged_visitors)} engaged visitors (${n.num(e.metrics.bounced_visitors)} single-page visits excluded).`:``)+(t.length?` ${t.length} dormant or low-volume in the drawer below.`:``),C(this,`personas`,r?`Print ${r.alias}'s brief or save it as PDF`:`Print or save as PDF`),u)}
+      <div class="m3-list-detail ${r||a||o?`has-detail`:``}">
         ${this.list(e)}
         <div class="m3-detail-pane">
-          ${n?this.detail(e,n):r?this.groupDetail(e,r):this.empty(e)}
+          ${r?this.detail(e,r):a?this.groupDetail(e,a):o?this.dormantDetail(e,o):this.empty(e)}
         </div>
       </div>`}};customElements.define(`uxa-personas`,J);function Y(e,t){return e?.length?i`<p class="m3-note">Also seen, but not typical for this persona: ${e.map(e=>`${e.label} (${t.pct(e.share)})`).join(`; `)}</p>`:s}function X(e,t){let n=e.overlaps_with?`, overlapping with ${e.overlaps_with}.`:`, but they did not form a separate group.`;return e.observed_visitors?`${t.num(e.observed_visitors)} visitors (${t.pct(e.observed_share)}) showed this role's behaviour${n}`:e.topic_visitors?`${t.num(e.topic_visitors)} visitors read related pages${n}`:e.overlaps_with?`Its expected behaviour overlaps with ${e.overlaps_with}, who explains that group better.`:`Too few visitors matched this behaviour in this period.`}export{J as UxaPersonas};

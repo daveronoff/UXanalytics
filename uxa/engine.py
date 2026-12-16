@@ -15,7 +15,7 @@ from typing import Any, Callable, Iterable, Optional
 
 from .analysis import aggregate as agg
 from .analysis.confidence import CAUSE_CAP, SIGNAL_RELIABILITY, claim
-from .analysis.continuity import faded, fingerprint, update_registry
+from .analysis.continuity import active_registry_identities, faded, fingerprint, update_registry
 from .analysis.drafting import ai_enabled, draft
 from .analysis.hypotheses import compare_card, group_signature, load_hypotheses
 from .analysis.insights import headline_insights
@@ -63,6 +63,7 @@ class Settings:
     k_anon: int = field(default_factory=lambda: int(os.environ.get("UXA_K_ANON", "5")))
     retention_days: int = field(default_factory=lambda: int(os.environ.get("UXA_RETENTION_DAYS", "395")))
     rotation: str = field(default_factory=lambda: os.environ.get("UXA_PSEUDONYM_ROTATION", "quarterly"))
+    clustering_days: int = field(default_factory=lambda: int(os.environ.get("UXA_CLUSTERING_DAYS", "0")))
     site: str = field(default_factory=lambda: os.environ.get("UXA_SITE", "miltenyi"))
     db_path: str = ""          # default: data/uxa-<site>.sqlite
     taxonomy_path: str = ""    # default: config/sites/<site>/taxonomy.yaml
@@ -87,6 +88,14 @@ class Settings:
     @property
     def using_dev_secret(self) -> bool:
         return self.secret == DEV_SECRET
+
+    @property
+    def active_clustering_days(self) -> int:
+        """Rolling window for fitting persona centroids, aligned with pseudonym rotation so stale
+        rotated-pseudonym profiles from earlier quarters do not distort active cluster geometry."""
+        if self.clustering_days > 0:
+            return self.clustering_days
+        return {"monthly": 31, "quarterly": 90, "yearly": 365}.get(self.rotation, 90)
 
 
 class Engine(EngineSyncMixin, EngineSettingsMixin):
@@ -278,19 +287,29 @@ class Engine(EngineSyncMixin, EngineSettingsMixin):
         unlinked_mouseflow = len(mf_only)
         sessions = [s for s in all_sessions if s.source != "mouseflow"] if has_primary else all_sessions
         del all_sessions
-        profiles = build_profiles(sessions, tax)
-        del sessions
+        window_cutoff = (sessions[-1].started_at - timedelta(days=self.settings.active_clustering_days)) if sessions else None
+        window_sessions = [s for s in sessions if s.started_at >= window_cutoff] if window_cutoff else []
+        use_window = bool(window_sessions) and len(window_sessions) < len(sessions)
+        session_cache: dict[str, tuple] | None = {} if use_window else None
+        profiles = build_profiles(sessions, tax, session_cache=session_cache)
+        clustering_profiles = build_profiles(window_sessions, tax, session_cache=session_cache) if use_window else profiles
+        del sessions, window_sessions, session_cache
+        if use_window and sum(1 for p in clustering_profiles.values() if p.pageviews >= 2) < max(3 * k, 10):
+            clustering_profiles = profiles
         overlay_profiles = build_profiles(mf_only, tax) if mf_only else {}
         del mf_only
         plist = list(profiles.values())
         cards = self.store.get_kv("persona_cards", []) or []
-        baseline = agg.struggle_baseline(plist, tax)
-        built = build_personas(profiles, tax, k, log, self.hypotheses, cards, baseline=baseline)
+        baseline = agg.struggle_baseline(list(clustering_profiles.values()), tax)
+        prev_reg = self._ensure_registry_migrated(cards=cards)
+        act_hids, act_cids = active_registry_identities(prev_reg)
+        built = build_personas(clustering_profiles, tax, k, log, self.hypotheses, cards, baseline=baseline,
+                               historical_profiles=profiles if clustering_profiles is not profiles else None,
+                               active_hypothesis_ids=act_hids, active_card_ids=act_cids)
         now = self.clock()
         registry = self._apply_continuity(built, now.date())
         personas = built["personas"]
         for p in personas:
-            members = [profiles[vid] for vid in p["_members"]]
             sig = p.pop("_sig", None)
             if sig:   # aggregated content mix, used by drafting and shown nowhere per visitor
                 total = sum(sig["topics"].values()) or 1
@@ -298,7 +317,8 @@ class Engine(EngineSyncMixin, EngineSettingsMixin):
                                     for t, v in sorted(sig["topics"].items(), key=lambda kv: -kv[1])[:10]]
             if "_card" in p:
                 card_h, f = p.pop("_card")
-                p["team_card"] = compare_card(card_h, p, group_signature(members), f, tax)
+                card_sig = sig or group_signature([profiles[vid] for vid in p["_members"] if vid in profiles])
+                p["team_card"] = compare_card(card_h, p, card_sig, f, tax)
             p["summary"] = summarize(p, tax)
         # drafted hypotheses for groups nothing explains (cached: drafted once per persona key)
         drafts = self.store.get_kv("drafts", {}) or {}
@@ -376,7 +396,9 @@ class Engine(EngineSyncMixin, EngineSettingsMixin):
         change = {r["id"]: r for r in result["trends"]["personas"]}
         engaged = [v for v in base["engaged"] if v in profiles]
         members_by_persona: dict[str, set] = {}
-        active, inactive = [], []
+        active, inactive, dormant_inactive = [], [], []
+        period_days = result["period"]["days"]
+        window_days = self.settings.active_clustering_days
         for p in personas:
             ids = p.pop("_members")
             role_key, role_tasks = p.pop("_role_key", None), p.pop("_role_tasks", set())
@@ -386,6 +408,41 @@ class Engine(EngineSyncMixin, EngineSettingsMixin):
             p["share"] = round(len(mem) / len(engaged), 3) if engaged else 0
             if len(mem) < k:
                 inactive.append({"id": p["id"], "alias": p["alias"], "title": p["title"]})
+                hist = [
+                    {"date": h["date"],
+                     "visitors": h["visitors"] if isinstance(h.get("visitors"), int) and h["visitors"] >= k else None,
+                     "share": h.get("share")}
+                    for h in ((p.get("continuity") or {}).get("history") or [])
+                ]
+                last_h = hist[-1] if hist else {}
+                pm = p.get("metrics") or {}
+                dormant_inactive.append({
+                    "id": p["id"],
+                    "alias": p["alias"],
+                    "title": p["title"],
+                    "name": p.get("name") or f"{p['alias']}, {p['title']}",
+                    "identity_source": p.get("identity_source", "assumption"),
+                    "status": "low_in_period",
+                    "status_label": f"< {k} in period",
+                    "status_detail": (f"Active in the {window_days}-day rolling window, but fewer than {k} "
+                                      f"visitors appeared in this {period_days}-day period."),
+                    "role": p.get("role"),
+                    "icon": p.get("icon", "user"),
+                    "group": p.get("group"),
+                    "first_seen": (p.get("continuity") or {}).get("first_seen"),
+                    "last_seen": last_h.get("date"),
+                    "last_visitors": last_h.get("visitors"),
+                    "last_share": last_h.get("share"),
+                    "history": hist,
+                    "summary": p.get("summary"),
+                    "top_jobs": list(p.get("jobs") or [])[:3],
+                    "top_pains": [x["statement"] for x in (p.get("pains") or [])[:2]],
+                    "metrics": {mk: pm.get(mk) for mk in ("conversion_rate", "task_success_rate",
+                                                          "friction_per_session", "pages_per_session")},
+                    "overlaps_with": None,
+                    "overlaps_persona": None,
+                    "can_expand_period": period_days < window_days,
+                })
                 continue
             members_by_persona[p["id"]] = {m.visitor_id for m in mem}
             view = self._view(mem, [full[v] for v in ids if v in full], tax, k, log, annotations, demographics,
@@ -408,7 +465,11 @@ class Engine(EngineSyncMixin, EngineSettingsMixin):
         personas = active
         result["personas"] = personas
         result["inactive_personas"] = inactive
-        result["faded_personas"] = faded(base["registry"], base["now"].date(), {p["id"] for p in base["personas"]})
+        faded_list = faded(base["registry"], base["now"].date(), {p["id"] for p in base["personas"]}, k_anon=k)
+        result["faded_personas"] = faded_list
+        result["dormant_personas"] = self._dormant_personas(
+            dormant_inactive, faded_list, base["built"]["unsupported"], personas, tax
+        )
         result["groups"] = _persona_groups(personas)
         p_by_id = {p["id"]: p for p in personas}
         for g in result["groups"]:
@@ -443,6 +504,107 @@ class Engine(EngineSyncMixin, EngineSettingsMixin):
             "sources": sorted(self.sources),
         }
         return {"result": result, "profiles": profiles, "members": members_by_persona, "overlay_profiles": ov_plist}
+
+    def _dormant_personas(self, dormant_inactive: list[dict], faded_list: list[dict],
+                          unsupported: list[dict], active_personas: list[dict], tax: Taxonomy) -> list[dict]:
+        """Unify low-in-period, faded, absorbed, and unmatched personas into one k-anonymous lifecycle list."""
+        out = list(dormant_inactive)
+        seen_keys = {(str(d["alias"]).lower(), str(d["title"]).lower()) for d in out}
+        active_by_id = {p["id"]: p for p in active_personas}
+        unsup_by_key = {(str(u["alias"]).lower(), str(u["title"]).lower()): u for u in unsupported}
+        h_by_id = {h["id"]: h for h in self.hypotheses}
+
+        for f in faded_list:
+            key = (str(f["alias"]).lower(), str(f["title"]).lower())
+            u = unsup_by_key.get(key)
+            ov_id = u.get("overlaps_persona") if u and u.get("overlaps_persona") in active_by_id else None
+            item = {
+                "id": f["key"],
+                "alias": f["alias"],
+                "title": f["title"],
+                "name": f"{f['alias']}, {f['title']}",
+                "identity_source": f.get("identity_source", "assumption"),
+                "status": "faded",
+                "status_label": "Faded",
+                "status_detail": "No longer forms a separate cohort in the active window; preserved with its last k-anonymous snapshot.",
+                "role": f.get("role"),
+                "icon": f.get("icon", "user"),
+                "group": f.get("group"),
+                "first_seen": f.get("first_seen"),
+                "last_seen": f.get("last_seen"),
+                "last_visitors": f.get("last_visitors"),
+                "last_share": f.get("last_share"),
+                "history": list(f.get("history") or []),
+                "summary": f.get("summary") or (u.get("summary") if u else None),
+                "top_jobs": list(f.get("top_jobs") or []),
+                "top_pains": list(f.get("top_pains") or []),
+                "metrics": f.get("metrics"),
+                "overlaps_with": u.get("overlaps_with") if ov_id else None,
+                "overlaps_persona": ov_id,
+                "can_expand_period": False,
+            }
+            if u:
+                item["rationale"] = u.get("rationale")
+                item["validate"] = u.get("validate")
+                item["observed_visitors"] = u.get("observed_visitors", 0)
+                item["observed_share"] = u.get("observed_share", 0.0)
+                item["topic_visitors"] = u.get("topic_visitors", 0)
+            out.append(item)
+            seen_keys.add(key)
+
+        for u in unsupported:
+            key = (str(u["alias"]).lower(), str(u["title"]).lower())
+            if key in seen_keys:
+                continue
+            h_def = h_by_id.get(u["id"]) or {}
+            role_key = h_def.get("role")
+            role_label = tax.roles.get(role_key) if role_key else None
+            icon = tax.role_icons.get(role_label, "user")
+            group = tax.role_groups.get(role_label, {"id": "other", "label": "Other visitors", "color": 4, "icon": "users"})
+            ov_id = u.get("overlaps_persona") if u.get("overlaps_persona") in active_by_id else None
+            if ov_id and (u.get("observed_visitors") or u.get("topic_visitors") or (u.get("best_fit") or 0) >= 0.25):
+                status = "absorbed"
+                status_label = f"Overlaps {active_by_id[ov_id]['alias']}"
+                status_detail = f"Behaviour overlaps with {u['overlaps_with']}; kept unified to avoid redundant persona variations."
+            else:
+                status = "unmatched"
+                status_label = "No group yet"
+                status_detail = "Written hypothesis without enough distinct visitors in this window to form a separate cohort."
+            out.append({
+                "id": f"hyp:{u['id']}",
+                "alias": u["alias"],
+                "title": u["title"],
+                "name": f"{u['alias']}, {u['title']}",
+                "identity_source": "assumption",
+                "status": status,
+                "status_label": status_label,
+                "status_detail": status_detail,
+                "role": role_label,
+                "icon": icon,
+                "group": group,
+                "first_seen": None,
+                "last_seen": None,
+                "last_visitors": None,
+                "last_share": u.get("observed_share") or None,
+                "history": [],
+                "summary": u.get("summary"),
+                "rationale": u.get("rationale"),
+                "validate": u.get("validate"),
+                "observed_visitors": u.get("observed_visitors", 0),
+                "observed_share": u.get("observed_share", 0.0),
+                "topic_visitors": u.get("topic_visitors", 0),
+                "top_jobs": [],
+                "top_pains": [],
+                "metrics": None,
+                "overlaps_with": u.get("overlaps_with") if ov_id else None,
+                "overlaps_persona": ov_id,
+                "can_expand_period": False,
+            })
+            seen_keys.add(key)
+
+        priority = {"low_in_period": 0, "faded": 1, "absorbed": 2, "unmatched": 3}
+        out.sort(key=lambda d: (priority.get(d["status"], 9), -(d.get("last_share") or 0.0), str(d["alias"])))
+        return out
 
     def _view(self, plist: list[Profile], history: list[Profile], tax: Taxonomy, k: int, log: SuppressionLog,
               annotations: list, demographics: Optional[dict], has_clicks: bool, personas: Optional[list] = None,

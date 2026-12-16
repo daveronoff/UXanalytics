@@ -125,6 +125,32 @@ test("choosing a persona in the list opens its detail", async ({ page }) => {
   }
 });
 
+test("dormant personas open from the drawer, deep link, and overview toggle, and pass axe", async ({ page }) => {
+  const errors = await open(page, "/personas");
+  const drawer = page.locator(".m3-dormant-drawer");
+  await expect(drawer).toBeVisible();
+  await drawer.locator("> summary").click();
+  const item = drawer.locator(".m3-dormant-item").first();
+  await expect(item).toBeVisible();
+  await item.click();
+  await expect(page.locator(".m3-detail .m3-hero-dormant")).toBeVisible();
+  await expect(page.locator(".m3-detail .m3-hero-dormant .m3-dormant-badge")).toBeVisible();
+  const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
+  expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(", ")}`)).toEqual([]);
+  const dormantUrl = page.url();
+  await page.reload();
+  await expect(page.locator("#app h1.m3-headline")).toBeVisible();
+  await expect(page).toHaveURL(dormantUrl);
+  await expect(page.locator(".m3-detail .m3-hero-dormant")).toBeVisible();
+
+  await open(page, "/");
+  const toggle = page.locator(".ov-group-filters button", { hasText: /^Dormant \(/ });
+  await expect(toggle).toBeVisible();
+  await toggle.click();
+  await expect(page.locator("tr.ov-row-dormant").first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("filter chips narrow the assumptions", async ({ page }) => {
   await open(page, "/assumptions");
   const items = page.locator("#app .m3-assumption");

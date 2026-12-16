@@ -27,6 +27,7 @@ const gc = (g) => `var(--g${(g && g.color) || 1})`;
 const GROUP_SHAPE = { 1: "cookie-9", 2: "clover-4", 3: "triangle", 4: "pentagon" };
 const gshape = (g) => GROUP_SHAPE[(g && g.color) || 1] || "circle";
 const persona = (id) => DATA.personas.find((p) => p.id === id);
+const dormantPersona = (id) => (DATA?.dormant_personas || []).find((p) => p.id === id);
 const personaGroup = (id) => {
   if (!id || !String(id).startsWith("group:")) return null;
   const gid = String(id).slice(6);
@@ -39,7 +40,9 @@ const resolvePersona = (key) => {
   const g = personaGroup(key);
   if (g) return `group:${g.id}`;
   const p = DATA.personas.find((x) => x.id === key || personaSlug(x) === key);
-  return p ? p.id : "all";
+  if (p) return p.id;
+  const dp = (DATA.dormant_personas || []).find((x) => x.id === key || personaSlug(x) === key);
+  return dp ? dp.id : "all";
 };
 const store = { get(k, d) { try { return localStorage.getItem(k) ?? d; } catch (_) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (_) { /* unavailable */ } } };
 
@@ -71,7 +74,12 @@ function S() {
       insights: g.insights || DATA.insights, marketing: g.marketing || DATA.marketing, _group: g };
   }
   const p = persona(scope);
-  if (!p) { scope = "all"; return DATA; }
+  if (!p) {
+    const dp = dormantPersona(scope);
+    if (dp) return { ...DATA, _dormant: dp };
+    scope = "all";
+    return DATA;
+  }
   return { ...DATA, metrics: p.metrics, who: p.who, tasks: p.tasks, pains: p.pains, needs: p.needs,
     journeys: p.journey, journey_map: p.journey_map, trends: p.trends, insights: p.insights, marketing: p.marketing, _persona: p };
 }
@@ -157,23 +165,31 @@ function statusFor(rate) {
 // ---------------------------------------------------------------- avatars & sedcards
 function hash(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
 
-function avatar(p, size = 56) {
+function avatar(p, size = 56, opts = {}) {
   const col = gc(p.group);
-  const v = hash(p.alias + p.id) % 4;
+  const v = hash((p.alias || "") + (p.id || "")) % 4;
   const extra = ["",
     `<path d="M21 22 C21 12 43 12 43 22 C40 17 24 17 21 22 Z" fill="var(--ink)" opacity=".55"/>`,
     `<circle cx="27.5" cy="25" r="3.6" fill="none" stroke="var(--surface)" stroke-width="1.6"/><circle cx="36.5" cy="25" r="3.6" fill="none" stroke="var(--surface)" stroke-width="1.6"/><path d="M31.1 25h1.8" stroke="var(--surface)" stroke-width="1.6"/>`,
     `<circle cx="32" cy="11" r="5" fill="var(--ink)" opacity=".55"/>`][v];
-  const unexplained = p.identity_source === "unexplained";
-  const id = `av-${p.id}-${size}`;
-  return `<span class="avatar-wrap" style="--gc:${col}">
+  const dormant = Boolean(opts.dormant || p.status);
+  const unexplained = !dormant && p.identity_source === "unexplained";
+  const id = `av-${p.id}-${size}${dormant ? "-d" : ""}`;
+  const bg = dormant ? "var(--md-sys-color-surface-container-highest, var(--inset-high))" : `color-mix(in srgb, ${col} 16%, var(--surface))`;
+  const bodyFill = dormant ? "var(--md-sys-color-on-surface-variant, var(--ink-2))" : unexplained ? "none" : col;
+  const headFill = dormant ? "var(--md-sys-color-on-surface-variant, var(--ink-2))" : unexplained ? "none" : `color-mix(in srgb, ${col} 70%, var(--ink))`;
+  const strokeAttr = dormant
+    ? `stroke="var(--md-sys-color-outline, var(--line))" stroke-width="2"`
+    : unexplained ? `stroke="${col}" stroke-width="3" stroke-dasharray="4 3"` : "";
+  return `<span class="avatar-wrap${dormant ? " dormant" : ""}" style="--gc:${col}">
     <svg width="${size}" height="${size}" viewBox="0 0 64 64" role="img" aria-label="Illustration of ${esc(p.alias)}">
       <defs><clipPath id="${id}"><path d="${M3_SHAPES[unexplained ? "circle" : gshape(p.group)]}"/></clipPath></defs>
       <g clip-path="url(#${id})">
-        <rect width="64" height="64" fill="color-mix(in srgb, ${col} 16%, var(--surface))"/>
-        <path d="M8 66 C8 47 19 40 32 40 C45 40 56 47 56 66 Z" fill="${unexplained ? "none" : col}" ${unexplained ? `stroke="${col}" stroke-width="3" stroke-dasharray="4 3"` : ""}/>
-        <circle cx="32" cy="25" r="11" fill="${unexplained ? "none" : `color-mix(in srgb, ${col} 70%, var(--ink))`}" ${unexplained ? `stroke="${col}" stroke-width="3" stroke-dasharray="4 3"` : ""}/>
-        ${unexplained ? "" : extra}
+        <rect width="64" height="64" fill="${bg}"/>
+        ${dormant ? `<path d="${M3_SHAPES[gshape(p.group)]}" fill="none" ${strokeAttr}/>` : ""}
+        <path d="M8 66 C8 47 19 40 32 40 C45 40 56 47 56 66 Z" fill="${bodyFill}" ${unexplained ? strokeAttr : ""}/>
+        <circle cx="32" cy="25" r="11" fill="${headFill}" ${unexplained ? strokeAttr : ""}/>
+        ${unexplained || dormant ? "" : extra}
       </g></svg>
     <span class="badge">${ICON(p.icon || "user")}</span></span>`;
 }
@@ -356,7 +372,7 @@ function continuityCard(d) {
       New groups are flagged as emerging; groups that disappear are listed as faded.</span></p>
     <div class="grid g2">
       <div><h3>Emerging</h3>${emerging.length ? `<div class="mini-avatars">${emerging.map((p) => `<button class="mini" data-scope="${p.id}" style="--gc:${gc(p.group)}">${avatar(p, 24)}${esc(p.alias)} <span class="muted">since ${fmtDate(p.continuity.first_seen)}, ${pct(p.share)}</span></button>`).join("")}</div>` : `<p class="muted small">No new groups in the last three weeks.</p>`}</div>
-      <div><h3>Faded</h3>${d.faded_personas.length ? `<ul class="ins-list">${d.faded_personas.map((f) => `<li><span class="tone-neutral">${ICON("trending-down", "sm")}</span><div class="x"><strong>${esc(f.alias)}</strong>, ${esc(f.title)}: last seen ${fmtDate(f.last_seen)}${f.last_share != null ? ` at ${pct(f.last_share, 1)}` : ""}</div></li>`).join("")}</ul>` : `<p class="muted small">No persona has disappeared.</p>`}</div>
+      <div><h3>Faded</h3>${d.faded_personas.length ? `<div class="mini-avatars">${d.faded_personas.map((f) => `<button type="button" class="mini" data-scope="${esc(f.key)}" style="--gc:${gc(f.group)}">${avatar({ ...f, id: f.key }, 24, { dormant: true })}<strong>${esc(f.alias)}</strong> <span class="muted">${esc(f.title)} · last seen ${fmtDate(f.last_seen)}${f.last_share != null ? ` (${pct(f.last_share, 1)})` : ""}</span></button>`).join("")}</div>` : `<p class="muted small">No persona has disappeared.</p>`}</div>
     </div></section>`;
 }
 
@@ -912,15 +928,15 @@ window.uxa = {
     }
     scope = resolvePersona(id); currentItem = item || ""; render(tab);
   },
-  slug: (id) => { if (String(id).startsWith("group:")) return id; const p = persona(id); return p ? personaSlug(p) : id; },
+  slug: (id) => { if (String(id).startsWith("group:")) return id; const p = persona(id) || dormantPersona(id); return p ? personaSlug(p) : id; },
   scoped: (tab) => !UNSCOPED_TABS.has(tab),
-  avatar: (p, size) => avatar(p, size),
+  avatar: (p, size, opts) => avatar(p, size, opts),
   /** reload the analysis after a change on the server (e.g. a saved setting) and draw the section again */
   async refresh(text) { busy(text); try { await load(); render(); } finally { busy(null); } },
   // building blocks the Lit views reuse (charts and evidence markers stay one implementation)
   h: { ev, bars, dist, sparkline, delta, whoCards, journeyMap, draftPanel, historyPanel, teamCardPanel, continuityCard,
     lineChart, statusFor, dedupeTerms, connectorName, short, pct, num, cap, fmtDate, fmtDateTime, gc, gshape,
-    uploadSummary, persona,
+    uploadSummary, persona, dormantPersona,
     SIGNAL_ICON, STAGE_ICON, FEEL_ICON, TONE_ICON, CHANNEL_ICON, KIND_ICON, DIM_ICON, AREA_LABEL },
 };
 // The URL says where to start: /trends?persona=charlie, /trends?persona=group:research, or /personas/charlie

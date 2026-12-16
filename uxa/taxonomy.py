@@ -166,6 +166,10 @@ class Taxonomy:
                               t.get("source", "site"),
                               float(t["importance"]) if t.get("importance") is not None else None)
                       for t in data.get("tasks", [])]
+        # Fixed coordinate axes for behavioural feature vectors so dimensionality never shifts across batches.
+        self.role_ids: tuple[str, ...] = tuple(sorted(self.roles))
+        self.topics: tuple[str, ...] = tuple(sorted({p.topic for p in self.pages if p.topic}))
+        self.task_ids: tuple[str, ...] = tuple(sorted(t.id for t in self.tasks))
         self._validate()
 
     def _validate(self) -> None:

@@ -1,4 +1,4 @@
-import{L as e,P as t}from"../shell.js";import{a as n,n as r,o as i,s as a,t as o}from"./ui-hraN52Wm.js";var s=class extends o{render(){let o=this.data;if(!o)return t;let s=n(),c=o.organizations;return e`
+import{L as e,P as t}from"../shell.js";import{a as n,n as r,o as i,s as a,t as o}from"./ui-0iSlzbbM.js";var s=class extends o{render(){let o=this.data;if(!o)return t;let s=n(),c=o.organizations;return e`
       ${a(`Organisations`,`${s.pct(c.coverage)} of visitors on identifiable corporate networks`)}
       <section class="m3-card">${r(`building-2`,`Organisations, most visitors first`)}
         ${c.organizations.length?e`

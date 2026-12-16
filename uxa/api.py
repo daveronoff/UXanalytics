@@ -390,7 +390,7 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
     def analysis(p: dict = Depends(period)) -> dict:
         return eng.analyze(**p)
 
-    for key in ("personas", "groups", "tasks", "pains", "needs", "journeys", "journey_map", "trends", "who",
+    for key in ("personas", "groups", "dormant_personas", "tasks", "pains", "needs", "journeys", "journey_map", "trends", "who",
                 "organizations", "insights", "metrics", "privacy", "assumptions", "unsupported_hypotheses", "period", "marketing"):
         app.add_api_route(f"/api/{key}", (lambda p=Depends(period), k=key: eng.analyze(**p)[k]), methods=["GET"], name=key)
 

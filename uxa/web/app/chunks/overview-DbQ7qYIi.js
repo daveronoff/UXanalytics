@@ -1,4 +1,4 @@
-import{L as e,P as t,t as n,z as r}from"../shell.js";import{a as i,c as a,d as o,l as s,n as c,o as l,r as u,s as d,t as f,u as p}from"./ui-hraN52Wm.js";function m(e,n){let r=e.trends.periods,a=i();if(!r||!r.current)return t;let s=r.current,c=r.previous,l=(e,t,n)=>e==null||t==null?a.delta(null):a.delta(e-t,n,{points:!0});return o([{icon:`users`,label:`Visitors`,value:a.num(s.visitors),delta:a.delta(r.change.visitors,!0)},{icon:`target`,label:`Key conversion rate`,value:a.pct(s.conversion_rate,1),delta:l(s.conversion_rate,c.conversion_rate,!0),open:n&&(()=>n(`conversions`)),hint:`See which goals it counts and how it is defined`},{icon:`circle-check`,label:`Task success rate`,value:a.pct(s.task_success_rate),delta:l(s.task_success_rate,c.task_success_rate,!0)},{icon:`triangle-alert`,label:`Friction signals per visit`,value:(s.friction_per_session??0).toFixed(2),delta:a.delta(r.change.friction_per_session,!1)},{icon:`layers`,label:`Pages per visit`,value:(s.pages_per_session??0).toFixed(1),delta:a.delta(r.change.pages_per_session,null)}])}function h(n){let r=i();return n.groups.map(i=>{let a=n.items.filter(e=>e.group===i.id);return a.length?e`<section class="m3-card">${c(i.icon,i.label)}
+import{L as e,P as t,t as n,z as r}from"../shell.js";import{a as i,c as a,d as o,l as s,n as c,o as l,r as u,s as d,t as f,u as p}from"./ui-0iSlzbbM.js";function m(e,n){let r=e.trends.periods,a=i();if(!r||!r.current)return t;let s=r.current,c=r.previous,l=(e,t,n)=>e==null||t==null?a.delta(null):a.delta(e-t,n,{points:!0});return o([{icon:`users`,label:`Visitors`,value:a.num(s.visitors),delta:a.delta(r.change.visitors,!0)},{icon:`target`,label:`Key conversion rate`,value:a.pct(s.conversion_rate,1),delta:l(s.conversion_rate,c.conversion_rate,!0),open:n&&(()=>n(`conversions`)),hint:`See which goals it counts and how it is defined`},{icon:`circle-check`,label:`Task success rate`,value:a.pct(s.task_success_rate),delta:l(s.task_success_rate,c.task_success_rate,!0)},{icon:`triangle-alert`,label:`Friction signals per visit`,value:(s.friction_per_session??0).toFixed(2),delta:a.delta(r.change.friction_per_session,!1)},{icon:`layers`,label:`Pages per visit`,value:(s.pages_per_session??0).toFixed(1),delta:a.delta(r.change.pages_per_session,null)}])}function h(n){let r=i();return n.groups.map(i=>{let a=n.items.filter(e=>e.group===i.id);return a.length?e`<section class="m3-card">${c(i.icon,i.label)}
       <ul class="m3-list">${a.map(n=>e`<li class="m3-list-item">
         <span class="m3-lead tone-${n.tone}">${l(r.TONE_ICON[n.tone])}</span>
         <div class="m3-list-text"><div class="m3-list-headline">${n.title}</div>
@@ -11,18 +11,22 @@ import{L as e,P as t,t as n,z as r}from"../shell.js";import{a as i,c as a,d as o
     <circle cx="13" cy="13" r=${10} fill="none" stroke=${t} stroke-width="3"
       stroke-dasharray=${n.toFixed(1)} stroke-dashoffset=${i.toFixed(1)}
       transform="rotate(-90 13 13)" stroke-linecap="round"></circle>
-  </svg>`}var S=class extends f{constructor(...e){super(...e),this.sortKey=`share`,this.sortDir=-1,this.groupFilter=`all`}static{this.properties={...f.properties,sortKey:{state:!0},sortDir:{state:!0},groupFilter:{state:!0}}}setSort(e){this.sortKey===e?this.sortDir=this.sortDir===-1?1:-1:(this.sortKey=e,this.sortDir=-1)}scorecardCard(n,r){let a=i(),o=window.uxa,s=Math.round((n.metrics?.task_success_rate??.7)*100),c=Math.max(1.5,...r.map(e=>e.metrics?.friction_per_session||0)),l=(e,t)=>t===`share`?e.share||0:t===`change`?_(e)??-999:t===`taskSuccess`?e.metrics?.task_success_rate??-1:t===`friction`?e.metrics?.friction_per_session??0:e.metrics?.conversion_rate??0,u=r.filter(e=>this.groupFilter===`all`||e.group?.id===this.groupFilter).sort((e,t)=>(l(e,this.sortKey)-l(t,this.sortKey))*this.sortDir),d=(t,n,r=!1)=>{let i=this.sortKey===t,a=i?this.sortDir===-1?` ↓`:` ↑`:``;return e`<button type="button" class="ov-sort-btn ${i?`on`:``} ${r?`right`:``}"
+  </svg>`}var S=class extends f{constructor(...e){super(...e),this.sortKey=`share`,this.sortDir=-1,this.groupFilter=`all`,this.showDormant=!1}static{this.properties={...f.properties,sortKey:{state:!0},sortDir:{state:!0},groupFilter:{state:!0},showDormant:{state:!0}}}setSort(e){this.sortKey===e?this.sortDir=this.sortDir===-1?1:-1:(this.sortKey=e,this.sortDir=-1)}scorecardCard(n,r){let a=i(),o=window.uxa,s=Math.round((n.metrics?.task_success_rate??.7)*100),c=Math.max(1.5,...r.map(e=>e.metrics?.friction_per_session||0)),l=(e,t)=>t===`share`?e.share||0:t===`change`?_(e)??-999:t===`taskSuccess`?e.metrics?.task_success_rate??-1:t===`friction`?e.metrics?.friction_per_session??0:e.metrics?.conversion_rate??0,u=r.filter(e=>this.groupFilter===`all`||e.group?.id===this.groupFilter).sort((e,t)=>(l(e,this.sortKey)-l(t,this.sortKey))*this.sortDir),d=(t,n,r=!1)=>{let i=this.sortKey===t,a=i?this.sortDir===-1?` ↓`:` ↑`:``;return e`<button type="button" class="ov-sort-btn ${i?`on`:``} ${r?`right`:``}"
         aria-sort=${i?this.sortDir===-1?`descending`:`ascending`:`none`}
-        @click=${()=>this.setSort(t)}>${n}${a}</button>`};return e`<section class="m3-card ov-scorecard" aria-labelledby="ov-score-h">
+        @click=${()=>this.setSort(t)}>${n}${a}</button>`},f=n.dormant_personas||[],m=this.showDormant?f.filter(e=>this.groupFilter===`all`||e.group?.id===this.groupFilter):[];return e`<section class="m3-card ov-scorecard" aria-labelledby="ov-score-h">
       <div class="ov-card-top">
         <div>
           <h2 id="ov-score-h" class="ov-card-title">Persona Health Scorecard</h2>
           <p class="m3-supporting">Inline weekly sparklines, task-success bullet bars (tick = ${s}% avg), friction severity dots, and conversion rings</p>
         </div>
-        ${n.groups?.length>1?e`<div class="ov-group-filters" role="group" aria-label="Filter scorecard by persona group">
-          <button type="button" class="m3-sort-pill ${this.groupFilter===`all`?`active`:``}" @click=${()=>{this.groupFilter=`all`}}>All (${r.length})</button>
-          ${n.groups.map(t=>e`<button type="button" class="m3-sort-pill ${this.groupFilter===t.id?`active`:``}"
-            @click=${()=>{this.groupFilter=this.groupFilter===t.id?`all`:t.id}}>${t.label}</button>`)}
+        ${n.groups?.length>1||f.length>0?e`<div class="ov-group-filters" role="group" aria-label="Filter scorecard by persona group">
+          ${n.groups?.length>1?e`
+            <button type="button" class="m3-sort-pill ${this.groupFilter===`all`?`active`:``}" @click=${()=>{this.groupFilter=`all`}}>All (${r.length})</button>
+            ${n.groups.map(t=>e`<button type="button" class="m3-sort-pill ${this.groupFilter===t.id?`active`:``}"
+              @click=${()=>{this.groupFilter=this.groupFilter===t.id?`all`:t.id}}>${t.label}</button>`)}`:t}
+          ${f.length?e`<button type="button" class="m3-sort-pill ${this.showDormant?`active`:``}"
+            aria-pressed=${this.showDormant?`true`:`false`}
+            @click=${()=>{this.showDormant=!this.showDormant}}>Dormant (${f.length})</button>`:t}
         </div>`:t}
       </div>
 
@@ -80,6 +84,28 @@ import{L as e,P as t,t as n,z as r}from"../shell.js";import{a as i,c as a,d as o
                 </td>
                 <td class="right">
                   <button type="button" class="ov-focus-btn" @click=${()=>this.go(`personas`,t.id)} aria-label=${`Open ${t.alias}'s profile`}>Open</button>
+                </td>
+              </tr>`})}
+            ${m.map(t=>{let n=(t.history||[]).map(e=>e.share).filter(e=>e!=null),r=t.metrics?.task_success_rate,i=t.metrics?.friction_per_session,s=t.metrics?.conversion_rate;return e`<tr class="ov-row-dormant">
+                <td>
+                  <button type="button" class="ov-row-persona" @click=${()=>this.go(`personas`,t.id)}>
+                    ${p(o.avatar(t,34,{dormant:!0}))}
+                    <span class="ov-row-text">
+                      <span class="ov-row-name">${t.alias} <span class="m3-dormant-badge status-${t.status}">${t.status_label}</span></span>
+                      <span class="ov-row-sub">${t.last_share==null?t.title:`${a.pct(t.last_share)} last`}</span>
+                    </span>
+                  </button>
+                </td>
+                <td>
+                  <div class="ov-cell-flex">
+                    ${n.length>=2?b(n,`var(--md-sys-color-on-surface-variant)`):e`<span class="ov-num">–</span>`}
+                  </div>
+                </td>
+                <td><span class="ov-num">${r==null?`–`:a.pct(r)}</span></td>
+                <td><span class="ov-num">${i==null?`–`:i.toFixed(2)}</span></td>
+                <td class="right"><span class="ov-num">${s==null?`–`:a.pct(s,1)}</span></td>
+                <td class="right">
+                  <button type="button" class="ov-focus-btn" @click=${()=>this.go(`personas`,t.id)} aria-label=${`Inspect ${t.alias}`}>Inspect</button>
                 </td>
               </tr>`})}
           </tbody>
