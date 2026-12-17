@@ -40,9 +40,12 @@ def goal_breakdown(ss: list, tax: Taxonomy, k: int) -> list[dict]:
     out = []
     for g in dict.fromkeys(names):
         n = len(reached.get(g, ()))
+        completes = [{"id": t.id, "label": t.label} for t in tax.tasks
+                     if g in t.success_goals or f"conversion:{g}" in t.success_events]
         out.append({"goal": g, "kind": "page" if g in page_goals else "event", "pattern": page_goals.get(g),
                     "visitors": n if n >= k or n == 0 else None,
-                    "share": round(n / len(vis), 4) if vis and (n >= k or n == 0) else None})
+                    "share": round(n / len(vis), 4) if vis and (n >= k or n == 0) else None,
+                    "completes_tasks": completes})
     return sorted(out, key=lambda x: -(x["visitors"] or 0))
 
 

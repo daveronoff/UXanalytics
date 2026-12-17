@@ -17,8 +17,8 @@ from .taxonomy import Taxonomy
 # ---------------------------------------------------------------------- helpers
 
 def _annotate(view: dict, has_clicks: bool) -> None:
-    """Attach evidence labels to tasks, pains, journey stages and trend links."""
-    for t in view["tasks"]:
+    """Attach evidence labels to tasks, jobs, pains, journey stages and trend links."""
+    for t in [*view["tasks"], *view.get("jobs", ())]:
         t["claims"] = {
             "success": claim("derived", 0.7, why="A task counts as attempted when someone opens one of its start pages, "
                                                  "and as successful when its success page or key event follows in the same visit.",

@@ -4,17 +4,9 @@ import { html, nothing } from "lit";
 import "@material/web/button/outlined-button.js";
 import "@material/web/button/text-button.js";
 import { LightView, cardHead, filterRow, h, icon, pageHeader, periodLine, raw, statRow, type Data } from "./ui";
-import { getJson } from "./settings-ui";
+import { legacy } from "../legacy";
 
 export class UxaConversions extends LightView {
-  static properties = { ...LightView.properties, tasks: { state: true } };
-  tasks: Data[] = [];
-
-  connectedCallback() {
-    super.connectedCallback();
-    getJson("/api/settings/tasks").then((t) => { this.tasks = t.tasks; }).catch(() => { this.tasks = []; });
-  }
-
   render() {
     const d = this.data;
     if (!d) return nothing;
@@ -22,6 +14,7 @@ export class UxaConversions extends LightView {
     const goals: Data[] = c.goals || [];
     const reached = goals.filter((g) => g.visitors);
     const pageGoals = goals.filter((g) => g.kind === "page").length;
+    const canEdit = !!legacy()?.can("editor");
     return html`
       <md-text-button class="m3-back" @click=${() => this.go("overview")}><span slot="icon">${icon("arrow-back")}</span>Overview</md-text-button>
       ${pageHeader("Key conversion rate", periodLine(d), undefined, filterRow(this, "conversions"))}
@@ -40,16 +33,15 @@ export class UxaConversions extends LightView {
           <li>Each visitor counts once, however many goals they reach. A visitor who reaches several goals appears in each goal below, so the goals can add up to more than the rate.</li>
           <li>The weekly chart uses the same rule per week: visitors that week who reached a goal ÷ visitors that week.</li>
         </ul>
-        <div class="m3-actions"><md-outlined-button @click=${() => this.go("goals")}><span slot="icon">${icon("settings")}</span>Change the goals</md-outlined-button></div>
+        ${canEdit ? html`<div class="m3-actions"><md-outlined-button @click=${() => this.go("goals")}><span slot="icon">${icon("settings")}</span>Change the goals</md-outlined-button></div>` : nothing}
       </section>
-      ${c.visitors && !reached.length ? html`<section class="m3-card m3-banner">${icon("circle-alert")}<p>No visitor reached a goal in this period.
-        Check that the page goals match your confirmation pages, for example by testing an address in Page mapping.</p>
-        <md-text-button @click=${() => this.go("page-mapping")}>Test an address</md-text-button></section>` : nothing}
+      ${c.visitors && !reached.length ? html`<section class="m3-card m3-banner">${icon("circle-alert")}<p>No visitor reached a goal in this period.${canEdit ? " Check that the page goals match your confirmation pages, for example by testing an address in Page mapping." : ""}</p>
+        ${canEdit ? html`<md-text-button @click=${() => this.go("page-mapping")}>Test an address</md-text-button>` : nothing}</section>` : nothing}
       <section class="m3-card">
         ${cardHead("flag", "Goals that make up the rate")}
         ${goals.length ? html`<div class="m3-cols-head" aria-hidden="true"><span>Goal</span><span>Visitors</span><span>Share of visitors</span></div>
         <ul class="m3-list divided">${goals.map((g) => {
-          const used = this.tasks.filter((t) => (t.success_goals || []).includes(g.goal) || (t.success_events || []).includes(`conversion:${g.goal}`));
+          const used: Data[] = g.completes_tasks || [];
           return html`<li class="m3-list-item m3-goal-row">
             <span class="m3-lead">${icon(g.kind === "page" ? "file-check" : "target")}</span>
             <div class="m3-list-text"><div class="m3-list-headline">${g.goal}</div>
@@ -59,7 +51,7 @@ export class UxaConversions extends LightView {
             <span class="m3-metric" data-label="Visitors">${g.visitors == null ? `<${d.k_anonymity}` : H.num(g.visitors)}</span>
             <span class="m3-metric m3-share" data-label="Share">${g.share == null ? "–" : html`<span class="m3-mini-bar"><span style="width:${Math.min(100, (g.share / Math.max(0.0001, ...goals.map((x) => x.share || 0))) * 100)}%"></span></span>${H.pct(g.share, 1)}`}</span>
           </li>`;
-        })}</ul>` : html`<p class="m3-supporting">No goals are set. Add page goals or events in Setup › Goals.</p>`}
+        })}</ul>` : html`<p class="m3-supporting">No goals are set.${canEdit ? " Add page goals or events in Setup › Goals." : ""}</p>`}
         <p class="m3-note">Goals reached by fewer than ${d.k_anonymity} visitors show no exact number.</p>
       </section>
       <section class="m3-card">${cardHead("chart-line", "Per week")}${raw(H.lineChart({ weeks: w, annotations: d.trends.annotations, title: "Conversion rate per week",

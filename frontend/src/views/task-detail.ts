@@ -7,6 +7,7 @@ import "@material/web/button/outlined-button.js";
 import { LightView, cardHead, filterRow, h, icon, pageHeader, raw, statRow, type Data } from "./ui";
 import { legacy } from "../legacy";
 import { getJson } from "./settings-ui";
+import { findJob, jobContext, singleTaskId } from "./job-context";
 
 const secs = (s: number | null | undefined) => (s == null ? "–" : s < 90 ? `${Math.round(s)} s` : `${(s / 60).toFixed(1)} min`);
 
@@ -16,9 +17,13 @@ export class UxaTaskDetail extends LightView {
   error = "";
   private loadedFor = "";
 
+  /** the job this page is about, and the one task behind it (null: a job with several tasks has no task page of its own) */
+  private get job() { return findJob(this.data, this.item); }
+  private get taskId() { return singleTaskId(this.data, this.item, this.job); }
+
   updated() {
     const key = `${this.item}|${this.scope}|${(window.uxa as Data)?.periodQuery?.() || ""}`;
-    if (key !== this.loadedFor) { this.loadedFor = key; this.load(); }
+    if (key !== this.loadedFor) { this.loadedFor = key; if (this.taskId) this.load(); else this.detail = null; }
   }
 
   private async load() {
@@ -30,15 +35,17 @@ export class UxaTaskDetail extends LightView {
   }
 
   render() {
-    const t = (this.data?.tasks as Data[] | undefined)?.find((x) => x.id === this.item);
-    const label = this.detail?.label || t?.label || "Task";
+    const t = (this.data?.tasks as Data[] | undefined)?.find((x) => x.id === this.item) || this.job;
+    const job = this.job, ctx = job ? jobContext(job, this.taskId, (tab, item) => this.go(tab, "all", null, item)) : nothing;
+    const label = this.detail?.label || (this.taskId ? t?.label : job?.label) || "Task";
     const back = html`<md-text-button class="m3-back" @click=${() => this.go("jobs")}><span slot="icon">${icon("arrow-back")}</span>Jobs to be done</md-text-button>`;
-    const head = pageHeader(label, t?.job?.text, undefined, filterRow(this, "jobs"));
+    const head = pageHeader(label, job ? undefined : t?.job?.text, undefined, filterRow(this, "jobs"));
+    if (!this.taskId) return html`${back}${head}${ctx}`;
     if (this.error) return html`${back}${head}<section class="m3-card m3-banner error">${icon("circle-alert")}<p>Could not load this task: ${this.error}</p>
       <md-text-button @click=${() => this.load()}>Try again</md-text-button></section>`;
     const d = this.detail;
     if (!d) return html`${back}${head}<p class="m3-supporting">Loading…</p>`;
-    return html`${back}${head}
+    return html`${back}${head}${ctx}
       ${d.enough ? this.stats(d) : nothing}
       ${this.measured(d)}
       ${d.enough ? html`${this.funnel(d)}${this.who(d)}${this.pages(d)}${this.routes(d)}${this.exits(d)}`
@@ -59,6 +66,7 @@ export class UxaTaskDetail extends LightView {
 
   private measured(d: Data) {
     const def = d.definition;
+    const canEdit = !!legacy()?.can("editor");
     const goalsMissing = (def.success_goals as string[]).filter((g) => !(this.data?.trends?.periods?.current?.goals || []).some((x: Data) => x.goal === g));
     return html`<section class="m3-card">
       ${cardHead("target", "How it's measured", def.source !== "site" ? html`<span class="m3-hint">Changed in Setup</span>` : nothing)}
@@ -69,15 +77,15 @@ export class UxaTaskDetail extends LightView {
         <li><strong>Success.</strong> ${def.text.success}</li>
         <li><strong>Counting.</strong> ${def.text.count}</li>
       </ol>
-      ${legacy()?.can("editor") ? html`<details class="m3-exact-rules"><summary>Exact rules (page patterns)</summary>
+      ${canEdit ? html`<details class="m3-exact-rules"><summary>Exact rules (page patterns)</summary>
         <div class="m3-code-list">${(def.start as string[]).map((p) => html`<span>Start <code>${p}</code></span>`)}
           ${(def.steps as Data[]).map((s, i) => html`<span>${i + 1}. ${s.label} <code>${s.pattern}</code></span>`)}
           ${(def.success_pages as string[]).map((p) => html`<span>Success <code>${p}</code></span>`)}</div></details>` : nothing}
-      ${goalsMissing.length ? html`<p class="m3-note">${icon("info", "sm")} No such goal in Setup > Goals: ${goalsMissing.map((g) => `“${g}”`).join(", ")}. Add it there or change the task.</p>` : nothing}
-      <div class="m3-actions">
+      ${canEdit && goalsMissing.length ? html`<p class="m3-note">${icon("info", "sm")} No such goal in Setup > Goals: ${goalsMissing.map((g) => `“${g}”`).join(", ")}. Add it there or change the task.</p>` : nothing}
+      ${canEdit ? html`<div class="m3-actions">
         <md-outlined-button @click=${() => this.go("tasks-setup", undefined, null, d.id)}><span slot="icon">${icon("settings")}</span>Change how this task is measured</md-outlined-button>
         <md-text-button @click=${() => this.go("goals")}>Goals</md-text-button>
-      </div>
+      </div>` : nothing}
     </section>`;
   }
 
@@ -110,8 +118,7 @@ export class UxaTaskDetail extends LightView {
         </li>`;
       })}</ol>
       <p class="m3-note">Each visitor counts once, at the furthest step reached in order. A visitor who succeeded counts as having passed every step.
-        ${steps.length <= 2 ? html`No steps are defined yet, so the funnel only shows start and success. The pages and routes below show what people actually do;
-        add steps in <a href="/tasks-setup" data-tab-link="tasks-setup" data-item=${d.id}>Setup › Tasks</a>.` : nothing}</p>
+        ${steps.length <= 2 ? html`No steps are defined yet, so the funnel only shows start and success. The pages and routes below show what people actually do${legacy()?.can("editor") ? html`; add steps in <a href="/tasks-setup" data-tab-link="tasks-setup" data-item=${d.id}>Setup › Tasks</a>` : ""}.` : nothing}</p>
     </section>`;
   }
 
@@ -140,8 +147,8 @@ export class UxaTaskDetail extends LightView {
       ${cardHead("file-text", "Pages people use for it")}
       <div class="m3-cols-head" aria-hidden="true"><span>Page</span><span>Visitors</span><span>Success</span><span>Friction</span></div>
       <ul class="m3-list divided">${rows.map((r) => html`<li class="m3-list-item m3-task-page">
-        <div class="m3-list-text"><div class="m3-list-headline"><code class="m3-path-code">${r.path}</code></div>
-          <div class="m3-list-supporting">${[r.step ? (r.step === "Start" ? "Start page" : `Step: ${r.step}`) : null, r.topic].filter(Boolean).join(" · ")}</div>
+        <div class="m3-list-text"><div class="m3-list-headline">${r.name || r.path}</div>
+          <div class="m3-list-supporting">${[r.step ? (r.step === "Start" ? "Start page" : `Step: ${r.step}`) : null, r.topic].filter(Boolean).join(" · ")}${r.name && r.name !== r.path ? html` <code class="m3-path-code m3-hint">${r.path}</code>` : nothing}</div>
           ${r.signals.length ? html`<div class="m3-chips-inline">${(r.signals as Data[]).map((x) => html`<span class="m3-assist plain" data-tip=${x.label}>${icon(H.SIGNAL_ICON[x.signal] || "triangle-alert", "sm")}${H.short ? H.short(x.label) : x.label} (${x.count})</span>`)}${this.mf(d, r.path)}</div>` : nothing}</div>
         <span class="m3-metric" data-label="Visitors">${H.num(r.visitors)}</span>
         <span class="m3-metric" data-label="Success">${raw(H.statusFor(r.success_rate))}</span>
@@ -171,7 +178,7 @@ export class UxaTaskDetail extends LightView {
       ${cardHead("log-out", "Where unsuccessful visits ended")}
       <ul class="m3-list dense">${rows.map((r) => html`<li class="m3-list-item">
         <span class="m3-lead">${icon("log-out", "sm")}</span>
-        <div class="m3-list-text"><code class="m3-path-code">${r.path}</code></div>
+        <div class="m3-list-text"><div class="m3-list-headline">${r.name || r.path}</div>${r.name && r.name !== r.path ? html`<div class="m3-list-supporting"><code class="m3-path-code">${r.path}</code></div>` : nothing}</div>
         <span class="m3-trailing m3-row-actions">${H.num(r.visitors)} visitors${this.mf(d, r.path)}</span></li>`)}</ul>
     </section>`;
   }

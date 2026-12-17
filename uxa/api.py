@@ -390,14 +390,16 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
     def analysis(p: dict = Depends(period)) -> dict:
         return eng.analyze(**p)
 
-    for key in ("personas", "groups", "dormant_personas", "tasks", "pains", "needs", "journeys", "journey_map", "trends", "who",
+    for key in ("personas", "groups", "dormant_personas", "tasks", "jobs", "pains", "needs", "journeys", "journey_map", "trends", "who",
                 "organizations", "insights", "metrics", "privacy", "assumptions", "unsupported_hypotheses", "period", "marketing"):
         app.add_api_route(f"/api/{key}", (lambda p=Depends(period), k=key: eng.analyze(**p)[k]), methods=["GET"], name=key)
 
     @app.get("/api/jtbd")
     def jtbd(p: dict = Depends(period)) -> list[dict]:
-        return [{"task": t["label"], **t["job"], "dimension": t["job_dimension"], "importance": t["importance"],
-                 "satisfaction": t["satisfaction"], "opportunity": t["opportunity"]} for t in eng.analyze(**p)["tasks"]]
+        return [{"id": j["id"], "task": j["label"], **j["job"], "dimension": j["job_dimension"],
+                 "importance": j["importance"], "satisfaction": j["satisfaction"], "opportunity": j["opportunity"],
+                 "task_ids": j["task_ids"]}
+                for j in eng.analyze(**p)["jobs"]]
 
 
     app.include_router(build_connectors_router(eng, need))
@@ -484,7 +486,7 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
     # one item inside a section: a task on /jobs/<task id>, or that task in Setup › Tasks
     @app.get("/{section}/{item}", include_in_schema=False)
     def section_item(section: str, item: str) -> FileResponse:
-        if section not in ("jobs", "tasks-setup", "sites"):
+        if section not in ("jobs", "tasks-setup", "sites", "jtbd-setup"):
             raise HTTPException(status_code=404)
         return FileResponse(WEB / "index.html")
 

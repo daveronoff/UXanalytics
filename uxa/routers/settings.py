@@ -20,7 +20,7 @@ def build_settings_router(eng, need, period) -> APIRouter:
         except site_settings.SettingsError as e:
             raise HTTPException(400, str(e))
 
-    @router.get("/api/settings/goals")
+    @router.get("/api/settings/goals", dependencies=[Depends(need("editor"))])
     def get_goals() -> dict:
         return eng.goals_settings()
 
@@ -30,7 +30,7 @@ def build_settings_router(eng, need, period) -> APIRouter:
         _apply({k: body[k] for k in ("key_conversions", "goal_pages") if k in body})
         return eng.goals_settings()
 
-    @router.get("/api/settings/pages")
+    @router.get("/api/settings/pages", dependencies=[Depends(need("editor"))])
     def get_pages() -> dict:
         return eng.pages_settings()
 
@@ -65,7 +65,7 @@ def build_settings_router(eng, need, period) -> APIRouter:
         except ValueError as e:
             raise HTTPException(400, str(e))
 
-    @router.get("/api/settings/tracker")
+    @router.get("/api/settings/tracker", dependencies=[Depends(need("admin"))])
     def get_tracker() -> dict:
         return eng.tracker()
 
@@ -150,7 +150,7 @@ def build_settings_router(eng, need, period) -> APIRouter:
         return {"releases": eng.release_impacts(), "k_anonymity": eng.settings.k_anon,
                 "tasks": [{"id": t.id, "label": t.label} for t in eng.taxonomy.tasks]}
 
-    @router.get("/api/settings/tasks")
+    @router.get("/api/settings/tasks", dependencies=[Depends(need("editor"))])
     def get_tasks() -> dict:
         return eng.tasks_settings()
 
@@ -160,6 +160,20 @@ def build_settings_router(eng, need, period) -> APIRouter:
         _apply({k: body[k] for k in ("tasks",) if k in body})
         return eng.tasks_settings()
 
+    @router.get("/api/settings/jtbd", dependencies=[Depends(need("editor"))])
+    def get_jtbd() -> dict:
+        return eng.jtbd_settings()
+
+    @router.get("/api/settings/catalog", dependencies=[Depends(need("editor"))])
+    def get_catalog() -> dict:
+        return eng.catalog_settings()
+
+    @router.put("/api/settings/jtbd", dependencies=[Depends(need("editor"))])
+    def put_jtbd(body: dict = Body(...)) -> dict:
+        """{jobs: [...], situations: {...}}; null resets a key to taxonomy.yaml."""
+        _apply({k: body[k] for k in ("jobs", "situations") if k in body})
+        return eng.jtbd_settings()
+
     @router.get("/api/tasks/{task_id}")
     def task(task_id: str, persona: Optional[str] = None, p: dict = Depends(period)) -> dict:
         d = eng.task_detail(task_id, persona, p["start"], p["end"])
@@ -167,9 +181,21 @@ def build_settings_router(eng, need, period) -> APIRouter:
             raise HTTPException(404, "No such task or persona.")
         return d
 
-    @router.get("/api/settings/pages/test")
+    @router.get("/api/settings/pages/test", dependencies=[Depends(need("editor"))])
     def test_page(url: str) -> dict:
         return site_settings.test_url(eng.taxonomy, url[:2000])
+
+    @router.post("/api/settings/pages/test", dependencies=[Depends(need("editor"))])
+    def test_page_draft(body: dict = Body(...)) -> dict:
+        """{url, custom_pages?}: test an address against unsaved rules (Python regex semantics), saving nothing."""
+        ov = dict(eng.site_overrides())
+        try:
+            if body.get("custom_pages") is not None:
+                ov["custom_pages"] = site_settings.clean({"custom_pages": body["custom_pages"]})["custom_pages"]
+            tax = site_settings.build(eng.base_taxonomy, ov)
+        except site_settings.SettingsError as e:
+            raise HTTPException(400, str(e))
+        return site_settings.test_url(tax, str(body.get("url") or "")[:2000])
 
     @router.get("/api/privacy/ropa")
     def ropa() -> dict:
