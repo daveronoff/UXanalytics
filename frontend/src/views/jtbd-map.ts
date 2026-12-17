@@ -1,10 +1,11 @@
 // The opportunity landscape for jobs to be done, redrawn as a Material 3 component.
-//   x = satisfaction (observed task success, 0 to 10), y = importance (the team's 1-10 rating in Setup › Tasks)
+//   x = satisfaction (observed task success, 0 to 10), y = importance (the team's 1-10 rating in Setup › Jobs)
 //   the plot is split into the three opportunity zones of outcome-driven innovation:
 //     underserved            opportunity above 10 (important and badly served)
 //     appropriately served   between
 //     overserved             satisfaction above importance
 //   each job is a bubble: area = visitors, colour = job dimension, number = its rank in the list below.
+//   A bubble is a link: click or Enter opens the job (/jobs/<id>).
 // Zones are drawn in an SVG that stretches with the card; bubbles, numbers and labels are HTML laid over
 // it in percentages, so they stay round and legible at any width. Bubbles that would cover each other are
 // nudged apart, with a thin line back to the exact point.
@@ -79,10 +80,10 @@ export function jtbdMap(tasks: Data[], hl: string | null, onHl: (id: string | nu
       </svg>
       ${[...bs].sort((a, b) => b.r - a.r).map((b) => {
         const t = b.t, tip = `${b.n}. ${t.label}\n${H.cap(t.job_dimension)} job, ${ZONE_LABEL[zoneOf(t)].toLowerCase()}\nImportance ${t.importance}, satisfaction ${t.satisfaction}, opportunity ${t.opportunity}\n${H.num(t.visitors)} visitors`;
-        return html`<span class="jt-bubble ${hl === t.id ? "hl" : ""} ${hl && hl !== t.id ? "dim" : ""}" tabindex="0" role="img"
-          aria-label=${tip.replace(/\n/g, ". ")} data-tip=${tip}
+        return html`<a class="jt-bubble ${hl === t.id ? "hl" : ""} ${hl && hl !== t.id ? "dim" : ""}" href=${`/jobs/${t.id}`} data-tab-link="jobs" data-item=${t.id}
+          aria-label=${`${tip.replace(/\n/g, ". ")}. Open the job`} data-tip=${tip}
           style="left:${pct(b.x, PW)};top:${pct(b.y, PH)};--r:${b.r}px;--c:${DIM_COLOR[t.job_dimension] || "var(--series-1)"}"
-          @pointerenter=${() => onHl(t.id)} @focus=${() => onHl(t.id)} @blur=${() => onHl(null)}>${b.n}</span>`;
+          @pointerenter=${() => onHl(t.id)} @focus=${() => onHl(t.id)} @blur=${() => onHl(null)}>${b.n}</a>`;
       })}
     </div>
     <div class="jt-x-ticks" aria-hidden="true">${ticks.map((v) => html`<span style="left:${pct(v, 10)}">${v}</span>`)}</div>

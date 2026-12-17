@@ -144,7 +144,7 @@ def task_detail(t: TaskDef, scope: list[Profile], personas: list[dict], members:
         rule = tax.page(pth)
         fv = page_fric_vis.get(pth, set())
         pages.append({
-            "path": pth, "topic": rule.topic if rule else None,
+            "path": pth, "name": tax.page_name(pth), "topic": rule.topic if rule else None,
             "step": next((st.label for st in t.steps if st.pattern.search(pth)), "Start" if any(p.search(pth) for p in t.start) else None),
             "visitors": len(v), "share": round(len(v) / n, 3),
             "success_rate": round(len(page_succ.get(pth, set())) / len(v), 3),
@@ -181,7 +181,7 @@ def task_detail(t: TaskDef, scope: list[Profile], personas: list[dict], members:
     for a in atts:
         if not a.success and a.exit_url:
             exits[tax.normalize(a.exit_url)].add(a.visitor_id)
-    out["exits"] = [{"path": p, "visitors": len(v)} for p, v in sorted(exits.items(), key=lambda kv: -len(kv[1]))
+    out["exits"] = [{"path": p, "name": tax.page_name(p), "visitors": len(v)} for p, v in sorted(exits.items(), key=lambda kv: -len(kv[1]))
                     if len(v) >= k][:5]
 
     # ---- who does it: personas (from all visitors, not only the current scope)
