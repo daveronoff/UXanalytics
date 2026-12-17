@@ -85,8 +85,8 @@ function S() {
 }
 // Tabs whose content doesn't change with the persona: the scope bar is hidden there.
 // Setup sections only the roles that may change them can open (the server checks every change too).
-const TAB_ROLE = { sites: "admin", connectors: "admin", privacy: "admin", users: "admin", alerts: "admin", tracker: "admin", goals: "editor", "page-mapping": "editor", "tasks-setup": "editor" };
-const UNSCOPED_TABS = new Set(["overview", "orgs", "connectors", "privacy", "goals", "page-mapping", "tasks-setup", "users", "alerts", "releases", "tracker"]);
+const TAB_ROLE = { sites: "admin", connectors: "admin", privacy: "admin", users: "admin", alerts: "admin", tracker: "admin", goals: "editor", "page-mapping": "editor", "tasks-setup": "editor", "jtbd-setup": "editor" };
+const UNSCOPED_TABS = new Set(["overview", "orgs", "connectors", "privacy", "goals", "page-mapping", "tasks-setup", "jtbd-setup", "users", "alerts", "releases", "tracker"]);
 const scoped = () => !UNSCOPED_TABS.has(currentTab);
 
 // ---------------------------------------------------------------- evidence markers
@@ -819,12 +819,24 @@ async function downloadTemplate() {
   URL.revokeObjectURL(a.href);
 }
 
+// A Setup page with unsaved changes asks before another page replaces it (window.uxaConfirmLeave, settings-ui.ts).
+// If the visitor stays, the address goes back to the page they are on (it may already show the new one after Back).
+let shownUrl = location.href;
+window.addEventListener("uxa:render", () => setTimeout(() => { shownUrl = location.href; }));
+async function mayLeave(tab, item) {
+  if (tab === currentTab && item === currentItem) return true;
+  if (!window.uxaConfirmLeave || await window.uxaConfirmLeave()) return true;
+  if (location.href !== shownUrl) history.pushState(null, "", shownUrl);
+  return false;
+}
+
 document.addEventListener("click", (e) => {
   const s = e.target.closest("[data-scope]");
   if (s) { setScope(s.dataset.scope); return; }
   const l = e.target.closest("[data-tab-link]");
-  if (l) { e.preventDefault(); currentItem = l.dataset.item || ""; render(l.dataset.tabLink); afterRender(() => { const a = l.dataset.anchor && document.getElementById(l.dataset.anchor);
-    if (a) a.scrollIntoView({ block: "start" }); else window.scrollTo(0, 0); }); return; }
+  if (l) { e.preventDefault(); (async () => { if (!(await mayLeave(l.dataset.tabLink, l.dataset.item || ""))) return;
+    currentItem = l.dataset.item || ""; render(l.dataset.tabLink); afterRender(() => { const a = l.dataset.anchor && document.getElementById(l.dataset.anchor);
+    if (a) a.scrollIntoView({ block: "start" }); else window.scrollTo(0, 0); }); })(); return; }
   const dm = e.target.closest("[data-demo]");
   if (dm) { toggleDemo(dm.dataset.demo, dm.dataset.enable === "true"); return; }
   const em = e.target.closest("[data-emo]");
@@ -926,6 +938,7 @@ window.uxa = {
       try { await load(); } catch (err) { period = before; ui.snackbar(`Could not load that period: ${err.message}`); }
       finally { busy(null); }
     }
+    if (!(await mayLeave(tab, item || ""))) return;
     scope = resolvePersona(id); currentItem = item || ""; render(tab);
   },
   slug: (id) => { if (String(id).startsWith("group:")) return id; const p = persona(id) || dormantPersona(id); return p ? personaSlug(p) : id; },

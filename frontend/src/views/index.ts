@@ -23,6 +23,7 @@ const LOADERS: Record<string, () => Promise<unknown>> = {
   goals: () => import("./goals"),
   "page-mapping": () => import("./page-mapping"),
   "tasks-setup": () => import("./task-setup"),
+  "jtbd-setup": () => import("./jtbd-setup"),
   conversions: () => import("./conversions"),
   marketing: () => import("./marketing"),
   users: () => import("./users"),
@@ -39,7 +40,7 @@ const pending = new Map<string, Promise<void>>();
 window.uxaViews = { overview: "uxa-overview", personas: "uxa-personas", journeys: "uxa-journeys",
   jobs: "uxa-jobs", pains: "uxa-pains", trends: "uxa-trends", assumptions: "uxa-assumptions",
   orgs: "uxa-orgs", connectors: "uxa-connectors", privacy: "uxa-privacy",
-  goals: "uxa-goals", "page-mapping": "uxa-page-mapping", "tasks-setup": "uxa-task-setup", conversions: "uxa-conversions",
+  goals: "uxa-goals", "page-mapping": "uxa-page-mapping", "tasks-setup": "uxa-task-setup", "jtbd-setup": "uxa-jtbd-setup", conversions: "uxa-conversions",
   marketing: "uxa-marketing", users: "uxa-users", pages: "uxa-pages", alerts: "uxa-alerts",
   releases: "uxa-releases", backlog: "uxa-backlog", tracker: "uxa-tracker", sites: "uxa-sites" };
 
