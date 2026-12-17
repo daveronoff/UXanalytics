@@ -17,6 +17,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 from collections import defaultdict
 from datetime import datetime, timezone
 from typing import Iterable
@@ -110,6 +111,7 @@ class GA4BigQueryConnector:
     def __init__(self, project: str, dataset: str, key_events: Iterable[str] = ()):
         self.project, self.dataset = project, dataset
         self.key_events = set(key_events)
+        self.raw_events: dict[str, int] = {}
 
     def fetch(self, since: datetime, until: datetime) -> Iterable[RawSession]:
         from google.cloud import bigquery  # optional dependency
@@ -129,10 +131,12 @@ class GA4BigQueryConnector:
                 bigquery.ScalarQueryParameter("start", "STRING", since.strftime("%Y%m%d")),
                 bigquery.ScalarQueryParameter("end", "STRING", until.strftime("%Y%m%d")),
             ]))
-        yield from self.rows_to_sessions((dict(r) for r in job.result()), key_events=self.key_events)
+        yield from self.rows_to_sessions((dict(r) for r in job.result()), key_events=self.key_events,
+                                         unmapped_events=self.raw_events)
 
     @staticmethod
-    def rows_to_sessions(rows: Iterable[dict], key_events: Iterable[str] = ()) -> Iterable[RawSession]:
+    def rows_to_sessions(rows: Iterable[dict], key_events: Iterable[str] = (),
+                         unmapped_events: dict[str, int] | None = None) -> Iterable[RawSession]:
         """Group export rows into visits. `key_events` are the events marked as key events
         (conversions) in GA4 admin, including custom ones."""
         key_events = set(key_events)
@@ -145,6 +149,9 @@ class GA4BigQueryConnector:
             for r in evs:
                 t = "conversion" if r["event_name"] in key_events else EVENT_MAP.get(r["event_name"])
                 if not t:
+                    if unmapped_events is not None and (ev_name := str(r.get("event_name") or "")):
+                        if re.fullmatch(r"[\w.\-:]{1,80}", ev_name) and (ev_name in unmapped_events or len(unmapped_events) < 500):
+                            unmapped_events[ev_name] = unmapped_events.get(ev_name, 0) + 1
                     continue
                 props = {}
                 if t == "pageview" and r.get("page_title"):

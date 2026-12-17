@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -28,6 +29,7 @@ class FileConnector:
     def __init__(self, path: str | Path, name: str = "file"):
         self.path = Path(path)
         self.name = name
+        self.raw_events: dict[str, int] = {}
 
     def _rows(self) -> Iterable[dict]:
         if self.path.suffix in {".jsonl", ".ndjson"}:
@@ -46,7 +48,10 @@ class FileConnector:
         for sid, rows in groups.items():
             evs = []
             for r in rows:
-                if r.get("type") not in EVENT_TYPES:
+                rt = r.get("type")
+                if rt not in EVENT_TYPES:
+                    if rt and re.fullmatch(r"[\w.\-:]{1,80}", str(rt)) and (rt in self.raw_events or len(self.raw_events) < 500):
+                        self.raw_events[rt] = self.raw_events.get(rt, 0) + 1
                     continue
                 ts = datetime.fromisoformat(str(r["ts"]).replace("Z", "+00:00"))
                 ts = ts if ts.tzinfo else ts.replace(tzinfo=timezone.utc)

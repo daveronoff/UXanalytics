@@ -204,7 +204,13 @@ def ga4_sessions(source: Union[Path, Iterable[dict]], key_events: Iterable[str] 
         rows_in += 1
         f = flatten_ga4_row(r)
         uid, name = f.get("user_pseudo_id"), f.get("event_name")
-        if not uid or not name or not f.get("ts") or name not in wanted:
+        if not uid or not name or not f.get("ts"):
+            continue
+        if name not in wanted:
+            if stats is not None and re.fullmatch(r"[\w.\-:]{1,80}", str(name)):
+                raw_ev = stats.setdefault("raw_events", {})
+                if name in raw_ev or len(raw_ev) < 500:
+                    raw_ev[name] = raw_ev.get(name, 0) + 1
             continue
         if name == "teaser" and f.get("action") != "click_cta":
             continue
@@ -368,12 +374,16 @@ def merge_demographics(old: Optional[dict], new: dict) -> dict:
 
 # ---------------------------------------------------------------------------- generic event files
 
-def file_sessions(path: Path) -> list[RawSession]:
+def file_sessions(path: Path, stats: Optional[dict] = None) -> list[RawSession]:
     if path.suffix.lower() not in {".jsonl", ".ndjson", ".csv"}:
         raise UploadError("Use JSONL or CSV for the event import.")
     try:
-        return list(FileConnector(path).fetch(datetime(1970, 1, 1, tzinfo=timezone.utc),
-                                              datetime.now(timezone.utc) + timedelta(days=2)))
+        conn = FileConnector(path)
+        out = list(conn.fetch(datetime(1970, 1, 1, tzinfo=timezone.utc),
+                              datetime.now(timezone.utc) + timedelta(days=2)))
+        if stats is not None and conn.raw_events:
+            stats["raw_events"] = conn.raw_events
+        return out
     except KeyError as e:
         raise UploadError(f"Missing column {e}. Each row needs session_id, visitor_id, ts, type and url.") from None
     except (ValueError, json.JSONDecodeError) as e:

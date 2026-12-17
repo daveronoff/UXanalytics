@@ -150,6 +150,7 @@ class Store:
 
     def clear(self) -> None:
         self.db.execute("DELETE FROM sessions")
+        self.db.execute("DELETE FROM kv WHERE key = 'discovery_catalog'")
         self.db.commit()
         self._reclaim()
 
