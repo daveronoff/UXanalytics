@@ -61,6 +61,7 @@ export function setupSections(role = "admin"): Section[] {
       { id: "tracker", label: "Issue tracker", icon: "bug" },
     ] }] : []),
     ...(editor ? [{ label: "Measurement", items: [
+      { id: "jtbd-setup", label: "Jobs", icon: "target" },
       { id: "goals", label: "Goals", icon: "flag" },
       { id: "page-mapping", label: "Page mapping", icon: "map" },
       { id: "tasks-setup", label: "Tasks", icon: "list-checks" },
@@ -74,6 +75,6 @@ export const SETUP_TABS = new Set(setupSections().flatMap((s) => s.items.map((d)
 /** Short labels for the collapsed rail, where labels sit under the icon. */
 export const SHORT: Record<string, string> = {
   overview: "Overview", personas: "People", journeys: "Experience", pages: "Traffic", backlog: "Action",
-  jobs: "Jobs", pains: "Pains", orgs: "Orgs", "page-mapping": "Mapping", "tasks-setup": "Tasks",
+  jobs: "Jobs", pains: "Pains", orgs: "Orgs", "page-mapping": "Mapping", "tasks-setup": "Tasks", "jtbd-setup": "Jobs",
   marketing: "Marketing", releases: "Releases", tracker: "Tracker",
 };

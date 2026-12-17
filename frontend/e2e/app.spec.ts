@@ -5,7 +5,7 @@ const SECTIONS: [string, string][] = [
   ["/", "Overview"], ["/personas", "Personas"], ["/journeys", "Journeys"], ["/jobs", "Jobs to be done"],
   ["/pains", "Pains and needs"], ["/trends", "Trends"], ["/assumptions", "Assumptions"],
   ["/connectors", "Connectors"], ["/privacy", "Privacy and compliance"],
-  ["/conversions", "Key conversion rate"], ["/tasks-setup", "Tasks"],
+  ["/conversions", "Key conversion rate"], ["/tasks-setup", "Tasks"], ["/jtbd-setup", "Jobs"], ["/goals", "Goals"], ["/page-mapping", "Page mapping"],
   ["/marketing", "Marketing"], ["/pages", "Pages"], ["/alerts", "Alerts"],
 ];
 
@@ -21,7 +21,7 @@ async function open(page: Page, path: string) {
 
 test("a job opens its task page with steps, measurement and personas, and passes axe", async ({ page }) => {
   const errors = await open(page, "/jobs");
-  await page.getByRole("link", { name: "Order through procurement" }).click();
+  await page.locator("#app .m3-job").getByRole("link", { name: "Order through procurement" }).click();
   await expect(page).toHaveURL(/\/jobs\/procurement_order$/);
   await expect(page.locator("#app h1")).toHaveText("Order through procurement");
   await expect(page.getByRole("heading", { name: "Steps from start to success" })).toBeVisible();
@@ -110,7 +110,19 @@ test("the opportunity landscape numbers each job like the list", async ({ page }
   const bubbles = page.locator("#app .jt-bubble"), rows = page.locator("#app .m3-job");
   await expect(bubbles).toHaveCount(await rows.count());
   const first = await rows.first().locator(".m3-list-headline").innerText();
-  await expect(page.getByRole("img", { name: new RegExp(`^1\\. ${first}`) })).toBeVisible();
+  await expect(page.getByRole("link", { name: new RegExp(`^1\\. ${first}`) })).toBeVisible();
+});
+
+test("a bubble in the landscape opens its job, by mouse and by keyboard", async ({ page }) => {
+  await open(page, "/jobs");
+  const bubble = page.locator("#app .jt-bubble").first();
+  const href = await bubble.getAttribute("href");
+  await bubble.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`${href}$`));
+  await expect(page.locator("#app .m3-job-context")).toBeVisible();
+  await page.goBack();
+  await expect(page.locator("#app .jt-bubble").first()).toBeVisible();
 });
 
 test("choosing a persona in the list opens its detail", async ({ page }) => {

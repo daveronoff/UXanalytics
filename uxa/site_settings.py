@@ -24,6 +24,7 @@ from urllib.parse import urlsplit
 
 import yaml
 
+from . import jtbd
 from .model import Session
 from .taxonomy import STAGES, Taxonomy
 
@@ -42,6 +43,13 @@ def load_base(path: str) -> dict:
         return yaml.safe_load(f)
 
 
+def _merge_custom_page(r: dict, by_pat: dict[str, dict]) -> dict:
+    bp = by_pat.get(r["pattern"]) or {}
+    return {**({"roles": dict(bp["roles"])} if "roles" not in r and bp.get("roles") else {}),
+            **({"needs": list(bp["needs"])} if "needs" not in r and bp.get("needs") else {}),
+            **r, "source": "custom"}
+
+
 def merge(base: dict, ov: dict | None) -> dict:
     """The taxonomy data with the app's overrides applied."""
     data = copy.deepcopy(base)
@@ -51,7 +59,9 @@ def merge(base: dict, ov: dict | None) -> dict:
     if ov.get("goal_pages") is not None:
         data["goal_pages"] = [dict(g) for g in ov["goal_pages"]]
     if ov.get("custom_pages"):
-        data["pages"] = [{**r, "source": "custom"} for r in ov["custom_pages"]] + list(data.get("pages", []))
+        base_pages = list(data.get("pages", []))
+        by_pat = {p.get("pattern"): p for p in base_pages if isinstance(p, dict)}
+        data["pages"] = [_merge_custom_page(r, by_pat) for r in ov["custom_pages"]] + base_pages
     if ov.get("feeling"):
         data["feeling"] = {**(data.get("feeling") or {}), **ov["feeling"]}
     if ov.get("tasks") is not None:
@@ -69,6 +79,7 @@ def merge(base: dict, ov: dict | None) -> dict:
                                                            "outcome": "get it done", "dimension": "functional"},
                               "source": "custom"})
         data["tasks"] = tasks
+    jtbd.merge_jobs(data, ov)
     return data
 
 
@@ -83,6 +94,23 @@ def _pattern(p: Any, what: str) -> str:
     except re.error as e:
         raise SettingsError(f"{what}: “{p}” is not a valid pattern ({e}).")
     return p
+
+
+def _clean_custom_page(r: dict, i: int) -> dict[str, Any]:
+    topic = str(r.get("topic") or "").strip()[:80]
+    if not topic:
+        raise SettingsError(f"Rule {i + 1}: give the pages a topic, such as “product page”.")
+    if r.get("stage") not in STAGES:
+        raise SettingsError(f"Rule {i + 1}: choose a journey stage.")
+    item: dict[str, Any] = {"pattern": _pattern(r.get("pattern"), f"Rule {i + 1}"), "topic": topic, "stage": r["stage"]}
+    if r.get("roles") is not None:
+        try:
+            item["roles"] = {str(k).strip(): float(v) for k, v in dict(r["roles"]).items() if str(k).strip()}
+        except (TypeError, ValueError):
+            raise SettingsError(f"Rule {i + 1}: role weights must be numbers.")
+    if r.get("needs") is not None:
+        item["needs"] = [str(n).strip()[:120] for n in r["needs"] if str(n).strip()][:10]
+    return item
 
 
 def clean(ov: dict) -> dict:
@@ -100,19 +128,14 @@ def clean(ov: dict) -> dict:
         gp = []
         for i, g in enumerate(ov["goal_pages"] or []):
             label = str(g.get("label") or "").strip()[:80]
-            gp.append({"pattern": _pattern(g.get("pattern"), f"Page goal {i + 1}"), "label": label or str(g.get("pattern"))})
+            pat = _pattern(g.get("pattern"), f"Page goal {i + 1}")
+            gid = re.sub(r"[^a-z0-9]+", "_", str(g.get("id") or label or pat).lower()).strip("_")[:60]
+            gp.append({"id": gid, "pattern": pat, "label": label or str(g.get("pattern"))})
         if len(gp) > MAX_RULES:
             raise SettingsError(f"At most {MAX_RULES} page goals.")
         out["goal_pages"] = gp
     if "custom_pages" in ov:
-        rules = []
-        for i, r in enumerate(ov["custom_pages"] or []):
-            topic = str(r.get("topic") or "").strip()[:80]
-            if not topic:
-                raise SettingsError(f"Rule {i + 1}: give the pages a topic, such as “product page”.")
-            if r.get("stage") not in STAGES:
-                raise SettingsError(f"Rule {i + 1}: choose a journey stage.")
-            rules.append({"pattern": _pattern(r.get("pattern"), f"Rule {i + 1}"), "topic": topic, "stage": r["stage"]})
+        rules = [_clean_custom_page(r, i) for i, r in enumerate(ov["custom_pages"] or [])]
         if len(rules) > MAX_RULES:
             raise SettingsError(f"At most {MAX_RULES} custom rules.")
         out["custom_pages"] = rules
@@ -124,12 +147,13 @@ def clean(ov: dict) -> dict:
             raise SettingsError("The “How it feels” settings must be numbers.")
         if fe.get("band", 2) <= 1 or fe.get("band", 2) > 4:
             raise SettingsError("“Clearly different” must be between 1% and 300%.")
-        if not 0.1 <= fe.get("struggle_at", 1) <= 10:
-            raise SettingsError("The struggle threshold must be between 0.1 and 10.")
-        if not 0 <= fe.get("floor", 0) <= 0.5:
-            raise SettingsError("The minimum share must be between 0% and 50%.")
-        if not 0.05 <= fe.get("ceiling", 0.25) <= 1.0:
-            raise SettingsError("The ceiling share must be between 5% and 100%.")
+        for key, lo, hi, msg in (
+            ("struggle_at", 0.1, 10.0, "The struggle threshold must be between 0.1 and 10."),
+            ("floor", 0.0, 0.5, "The minimum share must be between 0% and 50%."),
+            ("ceiling", 0.05, 1.0, "The ceiling share must be between 5% and 100%."),
+        ):
+            if not lo <= fe.get(key, lo) <= hi:
+                raise SettingsError(msg)
         out["feeling"] = fe
     if "tasks" in ov:
         out["tasks"] = None if ov["tasks"] is None else [_task(t, i) for i, t in enumerate(ov["tasks"] or [])]
@@ -138,6 +162,10 @@ def clean(ov: dict) -> dict:
         ids = [t["id"] for t in out["tasks"] or []]
         if len(ids) != len(set(ids)):
             raise SettingsError("Two tasks have the same id.")
+    if "jobs" in ov:
+        out["jobs"] = None if ov["jobs"] is None else jtbd.clean_jobs(ov["jobs"] or [], SettingsError)
+    if "situations" in ov:
+        out["situations"] = None if ov["situations"] is None else jtbd.clean_situations(ov["situations"] or {}, SettingsError)
     return out
 
 
@@ -169,19 +197,15 @@ def _task(t: dict, i: int) -> dict:
         raise SettingsError(f"“{label}”: at most 8 steps.")
     out = {"id": tid, "label": label, "start": start, "success_goals": goals, "success_events": events,
            "success_pages": pages, "steps": steps}
-    if t.get("importance") not in (None, ""):
-        try:
-            imp = float(t["importance"])
-        except (TypeError, ValueError):
-            raise SettingsError(f"“{label}”: importance must be a number from 1 to 10.")
-        if not 1 <= imp <= 10:
-            raise SettingsError(f"“{label}”: importance must be from 1 to 10.")
+    if (imp := jtbd.parse_importance(t.get("importance"), label, SettingsError)) is not None:
         out["importance"] = imp
     job = t.get("job") or {}
-    if job.get("motivation") or job.get("outcome") or job.get("situation"):
+    if any(job.get(k) for k in ("motivation", "outcome", "situation", "dimension")):
+        dim = str(job.get("dimension") or "functional").strip().lower()
+        if dim not in jtbd.DIMENSIONS:
+            raise SettingsError(f"“{label}”: job dimension must be functional, emotional or social.")
         out["job"] = {"motivation": str(job.get("motivation") or label).strip()[:160],
-                      "outcome": str(job.get("outcome") or "get it done").strip()[:160],
-                      "dimension": job.get("dimension") if job.get("dimension") in ("functional", "emotional", "social") else "functional"}
+                      "outcome": str(job.get("outcome") or "get it done").strip()[:160], "dimension": dim}
         if str(job.get("situation") or "").strip():
             out["job"]["situation"] = str(job["situation"]).strip().removeprefix("When ").removeprefix("when ")[:160]
     return out
@@ -197,7 +221,8 @@ def build(base: dict, ov: dict | None) -> Taxonomy:
 # ------------------------------------------------------------------ what the settings pages show
 
 def rule_dict(r, i: int) -> dict:
-    return {"index": i, "pattern": r.pattern.pattern, "topic": r.topic, "stage": r.stage, "source": r.source}
+    return {"index": i, "pattern": r.pattern.pattern, "topic": r.topic, "stage": r.stage, "source": r.source,
+            "roles": dict(r.roles), "needs": list(r.needs)}
 
 
 def goals_view(sessions: list[Session], tax: Taxonomy, base: dict, ov: dict, k: int) -> dict:
@@ -219,7 +244,8 @@ def goals_view(sessions: list[Session], tax: Taxonomy, base: dict, ov: dict, k: 
         "events": [{"name": n, "visitors": count(vis.get(n, set())), "seen": n in vis,
                     "selected": selected is None or n in selected} for n in names],
         "all_events_count": selected is None,
-        "goal_pages": [{"pattern": rx.pattern, "label": label, "visitors": count(page_vis.get(label, set()))}
+        "goal_pages": [{"id": re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_")[:60],
+                        "pattern": rx.pattern, "label": label, "visitors": count(page_vis.get(label, set()))}
                        for rx, label in tax.goal_pages],
         "defaults": {"key_conversions": base.get("key_conversions"), "goal_pages": base.get("goal_pages", [])},
         "customised": any(key in ov for key in ("key_conversions", "goal_pages")),

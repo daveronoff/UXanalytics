@@ -97,7 +97,7 @@ class CollectRequest(BaseModel):
 
 
 UI_SECTIONS = {"overview", "personas", "journeys", "jobs", "pains", "trends", "marketing", "pages", "releases", "backlog", "tracker", "alerts", "assumptions", "orgs", "connectors",
-               "privacy", "goals", "page-mapping", "tasks-setup", "conversions", "users", "sites"}
+               "privacy", "goals", "page-mapping", "tasks-setup", "jtbd-setup", "conversions", "users", "sites"}
 
 
 class _CurrentEngine:

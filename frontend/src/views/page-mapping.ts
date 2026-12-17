@@ -6,21 +6,37 @@ import "@material/web/button/outlined-button.js";
 import "@material/web/button/text-button.js";
 import "@material/web/iconbutton/icon-button.js";
 import { h, cardHead, icon, pageHeader, statRow, type Data } from "./ui";
-import { SettingsView, failed, getJson, saveSettings, val } from "./settings-ui";
+import "../components/uxa-autocomplete";
+import { SettingsView, failed, send, saveSettings, val } from "./settings-ui";
+import { smooth, exactPattern, loadCatalog, matchBadge, pageOptions, prefixPattern, topicOptions, validRegex, type Catalog } from "./catalog";
 
-interface Rule { pattern: string; topic: string; stage: string }
-const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** `from`: the unmapped page a new rule was made for, so it can switch between that page and its section */
+interface Rule { pattern: string; topic: string; stage: string; roles?: Record<string, number>; needs?: string[]; from?: string }
 
 export class UxaPageMapping extends SettingsView {
-  static properties = { ...SettingsView.properties, testUrl: { state: true }, tested: { state: true }, filter: { state: true } };
+  static properties = { ...SettingsView.properties, testUrl: { state: true }, tested: { state: true }, filter: { state: true }, cat: { state: true } };
+  cat: Catalog | null = null;
   testUrl = "";
   tested: Data = null;
   filter = "";
   protected url = "/api/settings/pages";
 
+  protected async reload() {
+    await super.reload();
+    loadCatalog().then((c) => { this.cat = c; });
+    // "Map" on an unmapped page in Pages brings its address here as a new rule
+    const path = sessionStorage.getItem("uxa:map-path");
+    if (path && this.draft) { sessionStorage.removeItem("uxa:map-path"); this.addRule(path); }
+  }
+
+  private rulesToSend(): Rule[] {
+    return (this.draft.custom as Rule[]).filter((r) => r.pattern.trim()).map(({ from: _f, ...r }) => r);
+  }
+
   protected toDraft(p: Data) {
     return {
-      custom: (p.rules as Data[]).filter((r) => r.source === "custom").map((r) => ({ pattern: r.pattern, topic: r.topic, stage: r.stage })),
+      custom: (p.rules as Data[]).filter((r) => r.source === "custom").map((r) => ({ pattern: r.pattern, topic: r.topic, stage: r.stage,
+        roles: { ...(r.roles || {}) }, needs: [...(r.needs || [])] })),
       feeling: { ...p.feeling },
     };
   }
@@ -48,19 +64,21 @@ export class UxaPageMapping extends SettingsView {
     const t = this.tested, H = h();
     const run = async () => {
       if (!this.testUrl.trim()) return;
-      try { this.tested = await getJson(`/api/settings/pages/test?url=${encodeURIComponent(this.testUrl)}`); } catch (e) { failed("Could not test the address", e); }
+      // test against the rules as they are on screen, saved or not
+      try { this.tested = { ...(await send("POST", "/api/settings/pages/test", { url: this.testUrl, custom_pages: this.rulesToSend() })), draft: this.dirty }; }
+      catch (e) { failed("Could not test the address", e); }
     };
     return html`<section class="m3-card">
       ${cardHead("search", "Test an address")}
       <div class="m3-inline-form">
-        <label class="m3-field grow"><span>Page address</span>
-          <input type="url" .value=${this.testUrl} @input=${(e: Event) => { this.testUrl = val(e); }} @keydown=${(e: KeyboardEvent) => { if (e.key === "Enter") run(); }}
-            placeholder="https://www.miltenyibiotec.com/DE-en/products/…" spellcheck="false" autocomplete="off"></label>
+        <uxa-autocomplete class="m3-ac-grow" label="Page address" .value=${this.testUrl} .options=${pageOptions(this.cat)} custom-label="Test"
+          placeholder="Paste an address or search pages, such as /products/…" @change=${(e: CustomEvent) => { this.testUrl = e.detail as string; }}
+          @commit=${() => run()}></uxa-autocomplete>
         <md-outlined-button @click=${run} ?disabled=${!this.testUrl.trim()}>Test</md-outlined-button>
       </div>
       ${t ? html`<div class="m3-test-result" aria-live="polite">
         ${t.rule ? html`${icon("circle-check", "sm")}<span><strong>${H.cap(t.rule.stage)}</strong>, topic “${t.rule.topic}”.
-            Matched by ${t.rule.source === "custom" ? "your rule" : "the site file's rule"} <code>${t.rule.pattern}</code>.</span>`
+            Matched by ${t.rule.source === "custom" ? "your rule" : "the site file's rule"} <code>${t.rule.pattern}</code>${t.draft ? ", including your unsaved changes" : ""}.</span>`
           : html`${icon("circle-alert", "sm")}<span>No rule matches <code>${t.path}</code>, so these views are left out of the journey map.
             <md-text-button @click=${() => this.addRule(t.path)}>Add a rule for it</md-text-button></span>`}
         ${t.goal ? html`<span class="m3-test-goal">${icon("flag", "sm")}Counts as the goal “${t.goal}”.</span>` : nothing}
@@ -71,19 +89,30 @@ export class UxaPageMapping extends SettingsView {
   private custom(p: Data) {
     const rows: Rule[] = this.draft.custom;
     const edit = (i: number, patch: Partial<Rule>) => this.set({ custom: rows.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
+    const move = (i: number, by: number) => { if (i + by < 0 || i + by >= rows.length) return; const c = [...rows]; const [x] = c.splice(i, 1); c.splice(i + by, 0, x); this.set({ custom: c }); };
+    const pages = pageOptions(this.cat, true), topics = topicOptions(this.cat, p.topics);
     return html`<section class="m3-card" id="custom-rules">
       ${cardHead("workflow", "Your rules")}
       <p class="m3-body">Your rules are checked before the site file's rules, so they win when both match. The first matching rule decides.</p>
       ${rows.length ? html`<div class="m3-rule-table" role="table" aria-label="Your page rules">
         <div class="m3-rule-row head" role="row"><span role="columnheader">Address pattern</span><span role="columnheader">Topic</span><span role="columnheader">Stage</span><span></span></div>
         ${rows.map((r, i) => html`<div class="m3-rule-row" role="row">
-          <label class="m3-field bare" role="cell"><span class="sr-only">Address pattern</span><input .value=${r.pattern} spellcheck="false" placeholder="^/company/" @input=${(e: Event) => edit(i, { pattern: val(e) })}></label>
-          <label class="m3-field bare" role="cell"><span class="sr-only">Topic</span><input .value=${r.topic} list="uxa-topics" placeholder="product page" @input=${(e: Event) => edit(i, { topic: val(e) })}></label>
+          <div class="m3-field bare m3-ac-field" role="cell"><uxa-autocomplete .value=${r.pattern} .options=${pages} .validate=${validRegex} custom-label="Use pattern"
+            input-label="Address pattern" placeholder="^/company/" @change=${(e: CustomEvent) => edit(i, { pattern: e.detail as string })}></uxa-autocomplete>
+            ${matchBadge(this.cat, r.pattern)}
+            ${r.from ? html`<fieldset class="m3-segmented compact" aria-label=${`What the rule for ${r.from} covers`}>
+              ${([["page", "This page", exactPattern(r.from)], ["section", `Section ${prefixPattern(r.from).slice(1)}*`, prefixPattern(r.from)]] as const).map(([k, l, pat]) =>
+                html`<label class="m3-segment ${r.pattern === pat ? "on" : ""}"><input type="radio" name=${`cover-${i}`} .checked=${r.pattern === pat}
+                  @change=${() => edit(i, { pattern: pat })} data-k=${k}>${icon("check", "sm")}<span>${l}</span></label>`)}</fieldset>` : nothing}</div>
+          <div class="m3-field bare" role="cell"><uxa-autocomplete .value=${r.topic} .options=${topics} custom-label="New topic" input-label="Topic"
+            placeholder="product page" @change=${(e: CustomEvent) => edit(i, { topic: e.detail as string })}></uxa-autocomplete></div>
           <label class="m3-field bare" role="cell"><span class="sr-only">Stage</span><select .value=${r.stage} @change=${(e: Event) => edit(i, { stage: val(e) })}>
             ${(p.stages as string[]).map((s) => html`<option value=${s} ?selected=${s === r.stage}>${h().cap(s)}</option>`)}</select></label>
-          <md-icon-button role="cell" aria-label="Remove this rule" @click=${() => this.set({ custom: rows.filter((_, j) => j !== i) })}>${icon("close")}</md-icon-button>
+          <span role="cell" class="m3-row-actions">
+            <md-icon-button aria-label=${`Move ${r.pattern || "this rule"} up`} aria-disabled=${i === 0 ? "true" : "false"} @click=${() => move(i, -1)}>${icon("chevron-up")}</md-icon-button>
+            <md-icon-button aria-label=${`Move ${r.pattern || "this rule"} down`} aria-disabled=${i === rows.length - 1 ? "true" : "false"} @click=${() => move(i, 1)}>${icon("chevron-down")}</md-icon-button>
+            <md-icon-button aria-label="Remove this rule" @click=${() => this.set({ custom: rows.filter((_, j) => j !== i) })}>${icon("close")}</md-icon-button></span>
         </div>`)}</div>` : html`<p class="m3-supporting">No rules of your own yet. Every page is mapped by the site file.</p>`}
-      <datalist id="uxa-topics">${(p.topics as string[]).map((t) => html`<option value=${t}></option>`)}</datalist>
       <div class="m3-actions"><md-text-button @click=${() => this.addRule("")}><span slot="icon">${icon("add")}</span>Add a rule</md-text-button></div>
       <p class="m3-note">Patterns are matched against the page path without the country prefix (such as /DE-en or /US-en). <code>^/company/</code> matches every
         page under /company; <code>thank-you</code> matches the text anywhere.</p>
@@ -131,31 +160,39 @@ export class UxaPageMapping extends SettingsView {
     return html`<section class="m3-card">
       <details class="m3-expand">
         <summary>${icon("file-text", "sm")}<span>Rules from the site file (${site.length})</span>${icon("arrow-drop-down", "m3-chevron")}</summary>
-        <p class="m3-supporting">From <code>taxonomy.yaml</code>. To change one, add a rule of your own with the same pattern: yours comes first.</p>
+        <p class="m3-supporting">From <code>taxonomy.yaml</code>. Override copies a rule into your rules, with its roles and needs, where you can change it: yours comes first.</p>
         <label class="m3-field"><span>Filter</span><input .value=${this.filter} @input=${(e: Event) => { this.filter = val(e); }} placeholder="product, decision, /shop…"></label>
         <div class="m3-rule-table readonly" role="table" aria-label="Rules from the site file">
-          <div class="m3-rule-row head" role="row"><span role="columnheader">Address pattern</span><span role="columnheader">Topic</span><span role="columnheader">Stage</span></div>
-          ${shown.map((r) => html`<div class="m3-rule-row" role="row"><code role="cell">${r.pattern}</code><span role="cell">${r.topic}</span><span role="cell">${H.cap(r.stage)}</span></div>`)}
+          <div class="m3-rule-row head" role="row"><span role="columnheader">Address pattern</span><span role="columnheader">Topic</span><span role="columnheader">Stage</span><span></span></div>
+          ${shown.map((r) => html`<div class="m3-rule-row" role="row"><code role="cell">${r.pattern}</code><span role="cell">${r.topic}</span><span role="cell">${H.cap(r.stage)}</span>
+            <span role="cell"><md-text-button @click=${() => this.override(r)} aria-label=${`Override the rule ${r.pattern}`}>Override</md-text-button></span></div>`)}
         </div>
       </details>
     </section>`;
   }
 
-  private addRule(path: string) {
-    const pattern = path ? `^${esc(path)}$` : "";
-    this.set({ custom: [...this.draft.custom, { pattern, topic: "", stage: "consideration" }] });
+  private addRule(path: string, rule?: Rule) {
+    const r: Rule = rule || { pattern: path ? exactPattern(path) : "", topic: "", stage: "consideration", ...(path ? { from: path } : {}) };
+    this.set({ custom: [...this.draft.custom, r] });
     this.updateComplete.then(() => {
       const rows = this.querySelectorAll("#custom-rules .m3-rule-row:not(.head)");
       const last = rows[rows.length - 1];
-      last?.scrollIntoView({ block: "center", behavior: "smooth" });
-      (last?.querySelector(path ? "input[list]" : "input") as HTMLInputElement | null)?.focus({ preventScroll: true });
+      last?.scrollIntoView({ block: "center", behavior: smooth() });
+      const fields = last?.querySelectorAll("uxa-autocomplete");
+      const target = fields?.[path ? 1 : 0] as HTMLElement | undefined;
+      (target?.shadowRoot?.querySelector("input") as HTMLInputElement | null)?.focus({ preventScroll: true });
     });
+  }
+
+  private override(r: Data) {
+    if ((this.draft.custom as Rule[]).some((c) => c.pattern === r.pattern)) { window.uxaUI?.snackbar("This rule is already in your rules"); return; }
+    this.addRule("", { pattern: r.pattern, topic: r.topic, stage: r.stage, roles: { ...(r.roles || {}) }, needs: [...(r.needs || [])] });
   }
 
   private async save() {
     const d = this.draft;
     try {
-      const body: Data = { custom_pages: d.custom.filter((r: Rule) => r.pattern.trim()) };
+      const body: Data = { custom_pages: this.rulesToSend() };
       if (JSON.stringify(d.feeling) !== JSON.stringify(this.loaded.feeling)) body.feeling = d.feeling;
       this.loaded = await saveSettings(this.url, body,
         "Saving the page mapping and rebuilding the analysis…", "Page mapping saved");

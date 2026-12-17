@@ -7,7 +7,6 @@ import "@material/web/button/text-button.js";
 import "../components/select-chip";
 import { legacy } from "../legacy";
 import { LightView, cardHead, exportMenu, filterRow, h, icon, pageHeader, periodLine, statRow, type Data } from "./ui";
-import { getJson } from "./settings-ui";
 import { severityBadge, severityTier } from "./pains";
 
 let signalFilter = "all";
@@ -45,14 +44,8 @@ export function trackerUrl(t: Data, title: string, body: string): string | null 
 }
 
 export class UxaBacklog extends LightView {
-  static properties = { ...LightView.properties, tracker: { state: true }, signal: { state: true } };
-  tracker: Data = null;
+  static properties = { ...LightView.properties, signal: { state: true } };
   signal = signalFilter;
-
-  connectedCallback() {
-    super.connectedCallback();
-    getJson("/api/settings/tracker").then((t) => { this.tracker = t; }).catch(() => { this.tracker = { tool: "" }; });
-  }
 
   private async copy(p: Data) {
     const t = issueText(p, this.data, h());
@@ -62,8 +55,8 @@ export class UxaBacklog extends LightView {
 
   private row(p: Data, rank: number, maxSev: number) {
     const H = h(), i = p.impact;
-    const t = issueText(p, this.data, H), url = trackerUrl(this.tracker, t.title, t.body);
-    const toolName = this.tracker?.tool === "jira" ? "Jira" : this.tracker?.tool === "azure" ? "Azure DevOps" : "";
+    const t = issueText(p, this.data, H), tracker = this.data?.tracker || { tool: "" }, url = trackerUrl(tracker, t.title, t.body);
+    const toolName = tracker.tool === "jira" ? "Jira" : tracker.tool === "azure" ? "Azure DevOps" : "";
     const tier = severityTier(Number(p.severity) || 0);
     return html`<li class="m3-list-item m3-backlog-row">
       <span class="m3-backlog-rank" aria-label=${`Rank ${rank}`}>${rank}</span>
@@ -105,7 +98,7 @@ export class UxaBacklog extends LightView {
         { icon: "triangle-alert", label: "Signals", value: Object.keys(bySignal).length },
         { icon: "target", label: "With conversion gap", value: withLoss.length, hint: topLost ? `Largest single gap: ≈ ${H.num(topLost)}` : "No conversion gap estimated" },
       ])}
-      ${this.tracker && !this.tracker.tool ? html`<section class="m3-card m3-banner">${icon("info")}<p>
+      ${this.data?.tracker && !this.data.tracker.tool ? html`<section class="m3-card m3-banner">${icon("info")}<p>
         ${admin ? "Connect Jira or Azure DevOps to open each pain as a pre-filled issue." : "An admin can connect Jira or Azure DevOps so each pain opens as a pre-filled issue."}
         Until then, “Copy as issue text” gives you the evidence to paste.</p>
         ${admin ? html`<md-text-button @click=${() => this.go("tracker")}>Set up the issue tracker</md-text-button>` : nothing}</section>` : nothing}

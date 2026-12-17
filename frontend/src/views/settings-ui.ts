@@ -1,5 +1,5 @@
-// Shared parts of the Setup pages (Goals, Page mapping): loading and saving a settings document,
-// and the bar with Save / Discard that appears once something changed.
+// Shared parts of the Setup pages (Jobs, Goals, Page mapping, Tasks): loading and saving a settings document,
+// the bar with Save / Discard that appears once something changed, and the warning before unsaved changes are lost.
 import { html, nothing } from "lit";
 import "@material/web/button/filled-button.js";
 import "@material/web/button/text-button.js";
@@ -19,6 +19,18 @@ export async function saveSettings(url: string, body: Data, busyText: string, do
 
 export const failed = (title: string, err: unknown) => window.uxaUI?.alert(title, err instanceof Error ? err.message : String(err));
 
+declare global { interface Window { uxaConfirmLeave?: () => Promise<boolean> } }
+
+/** Setup views on screen, to warn before unsaved changes are lost. */
+const open = new Set<SettingsView>();
+const unsaved = () => [...open].some((v) => v.isConnected && v.hasChanges);
+
+/** Ask before leaving a Setup page with unsaved changes; the app calls this before it navigates. */
+window.uxaConfirmLeave = async () => !unsaved() || !!(await window.uxaUI?.confirm({ icon: "triangle-alert", title: "Leave without saving?",
+  text: "Your changes on this page aren't saved yet. If you leave now, they are lost.", confirm: "Leave without saving" }));
+// closing the tab or reloading: the browser shows its own question
+window.addEventListener("beforeunload", (e) => { if (unsaved()) { e.preventDefault(); e.returnValue = ""; } });
+
 /** A view that loads its own settings document and keeps an editable draft of it. */
 export class SettingsView extends LightView {
   static properties = { ...LightView.properties, loaded: { state: true }, draft: { state: true }, error: { state: true } };
@@ -27,7 +39,9 @@ export class SettingsView extends LightView {
   error = "";
   protected url = "";
 
-  connectedCallback() { super.connectedCallback(); this.reload(); }
+  connectedCallback() { super.connectedCallback(); open.add(this); this.reload(); }
+  disconnectedCallback() { super.disconnectedCallback(); open.delete(this); }
+  get hasChanges() { return !!(this.loaded && this.draft) && this.dirty; }
   protected async reload() {
     try { this.loaded = await getJson(this.url); this.draft = this.toDraft(this.loaded); this.error = ""; }
     catch (e) { this.error = e instanceof Error ? e.message : String(e); }

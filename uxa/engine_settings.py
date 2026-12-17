@@ -7,7 +7,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
 
-from . import site_settings
+from . import jtbd, site_settings
 from .analysis.hypotheses import load_hypotheses
 from .analysis.trends import period_bounds
 from .engine_helpers import _public_url
@@ -39,8 +39,15 @@ class EngineSettingsMixin:
 
     def update_site_settings(self, changes: dict) -> dict:
         """Apply changes from the settings pages; a key set to None goes back to taxonomy.yaml."""
+        cur_ov = self.site_overrides()
         cleaned = site_settings.clean({k: v for k, v in changes.items() if v is not None})
-        ov = {**self.site_overrides(), **cleaned}
+        if "goal_pages" in cleaned and cleaned["goal_pages"] is not None and "tasks" not in changes:
+            cascaded = jtbd.cascade_goal_renames(self.base_taxonomy, cur_ov, cleaned["goal_pages"])
+            if cascaded is not None:
+                cleaned["tasks"] = site_settings.clean({"tasks": cascaded})["tasks"]
+        if cleaned.get("tasks") is not None and "jobs" not in changes and cur_ov.get("jobs"):
+            cleaned["jobs"] = jtbd.sync_jobs_from_tasks(cur_ov["jobs"], cleaned["tasks"])
+        ov = {**cur_ov, **cleaned}
         for key, v in changes.items():
             if v is None:
                 ov.pop(key, None)
@@ -64,6 +71,15 @@ class EngineSettingsMixin:
         return site_settings.tasks_view(self.taxonomy, self.base_taxonomy, self.site_overrides(),
                                         self.analyze()["tasks"], self.settings.k_anon)
 
+    def jtbd_settings(self) -> dict:
+        r = self.analyze()
+        return jtbd.jtbd_view(self.taxonomy, self.base_taxonomy, self.site_overrides(),
+                              r["jobs"], r["tasks"], self.settings.k_anon)
+
+    def catalog_settings(self) -> dict:
+        from . import discovery
+        return discovery.catalog_view(self.store, self.taxonomy, self.settings.site_dir, self.settings.k_anon)
+
     def task_detail(self, task_id: str, persona: Optional[str] = None, start: Optional[date] = None,
                     end: Optional[date] = None) -> Optional[dict]:
         """One task in depth, for all visitors or one persona's members, in the chosen period.
@@ -71,6 +87,9 @@ class EngineSettingsMixin:
         from .analysis.task_detail import task_detail
         r = self.analyze(start, end)
         t = self.taxonomy.task(task_id)
+        if t is None:      # a job measured by exactly one task opens that task's page
+            job = next((j for j in getattr(self.taxonomy, "jobs", ()) if j.id == task_id and len(j.task_ids) == 1), None)
+            t = self.taxonomy.task(job.task_ids[0]) if job else None
         if t is None:
             return None
         internals = self._period_internals(start, end)

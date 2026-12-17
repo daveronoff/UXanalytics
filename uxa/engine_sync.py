@@ -108,9 +108,13 @@ class EngineSyncMixin:
             if kind == "visits":
                 sample: dict = {}
                 raws = (up.ga4_sessions(path, self.taxonomy.key_conversions or (), stats=sample) if connector_id == "ga4"
-                        else up.file_sessions(path))
+                        else up.file_sessions(path, stats=sample))
                 self._start_own_data()
                 stats = ingest_counts(raws)
+                if sample.get("raw_events"):
+                    from . import discovery
+                    discovery.record_raw_events(self.store, sample["raw_events"], source=connector_id,
+                                                day=self.clock().date().isoformat())
                 summary = {k: stats.get(k, 0) for k in ("received", "stored", "dropped_no_consent", "dropped_retention")}
                 if connector_id == "ga4":
                     if sample.get("sampled_share", 1) < 1:

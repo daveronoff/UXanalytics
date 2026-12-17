@@ -33,7 +33,7 @@ from .privacy.pipeline import PrivacyPipeline
 from .privacy.policy import SuppressionLog
 from .privacy.ropa import record_of_processing
 from .store import Store
-from . import site_settings
+from . import discovery, jtbd, site_settings
 from .taxonomy import Taxonomy
 from .engine_helpers import (
     _annotate,
@@ -140,8 +140,11 @@ class Engine(EngineSyncMixin, EngineSettingsMixin):
                 stored_here += 1
             if len(batch) >= 1000:
                 self.store.upsert(batch)
+                discovery.index_sessions(self.store, self.taxonomy, batch)
                 batch = []
         self.store.upsert(batch)
+        if batch:
+            discovery.index_sessions(self.store, self.taxonomy, batch)
         purged = self.store.purge_older_than(self.settings.retention_days, now=self.clock())
         self._cache = None
         if stored_here >= 500:
@@ -156,6 +159,9 @@ class Engine(EngineSyncMixin, EngineSettingsMixin):
         if hasattr(connector, "annotations"):
             self.store.set_annotations(connector.name, connector.annotations())
         out = self.ingest(connector.fetch(since, until))
+        if getattr(connector, "raw_events", None):
+            discovery.record_raw_events(self.store, connector.raw_events, source=connector.name,
+                                        day=self.clock().date().isoformat())
         if hasattr(connector, "demographics"):
             self.store.set_kv("demographics", connector.demographics())
         if hasattr(connector, "sources"):
@@ -241,7 +247,7 @@ class Engine(EngineSyncMixin, EngineSettingsMixin):
             result = views[key]["result"]
             # connector state (a running pull, its progress) changes without new data: always fresh
             return {**result, "period": {**result["period"], "name": name or result["period"]["label"]},
-                    "connectors": self.connectors(), "pain_status": self.pain_statuses()}
+                    "connectors": self.connectors(), "pain_status": self.pain_statuses(), "tracker": self.tracker()}
 
     def _period_internals(self, start: Optional[date] = None, end: Optional[date] = None) -> dict:
         """Profiles and persona members of one period (internal only: nothing exposes them)."""
@@ -448,9 +454,12 @@ class Engine(EngineSyncMixin, EngineSettingsMixin):
             view = self._view(mem, [full[v] for v in ids if v in full], tax, k, log, annotations, demographics,
                               has_clicks, baseline=baseline, role=role_key, persona_of=persona_of, **period)
             mark_core(view["tasks"], role_tasks)
+            job_fits = {j.id for j in tax.jobs if (role_key and role_key in j.roles) or (set(j.task_ids) & role_tasks)}
+            mark_core(view["jobs"], job_fits)
             mark_core(view["needs"]["content_needs"], tax.role_needs(role_key), key="label")
             p.update({key: view[key] for key in ("who", "tasks", "pains", "needs", "journey_map", "metrics",
                                                  "trends", "insights", "marketing")})
+            p["jtbd"] = view["jobs"]
             p["journey"] = view["journeys"]
             p["goals"] = [{"task": t["label"], "visitors": t["visitors"], "success_rate": t["success_rate"]}
                           for t in sorted(view["tasks"], key=lambda t: -t["visitors"])[:5]]
@@ -477,7 +486,7 @@ class Engine(EngineSyncMixin, EngineSettingsMixin):
             members_by_persona[f"group:{g['id']}"] = gids
             if len(g["personas"]) == 1 and g["personas"][0] in p_by_id:
                 solo = p_by_id[g["personas"][0]]
-                g.update({key: solo[key] for key in ("who", "tasks", "pains", "needs", "journey_map",
+                g.update({key: solo[key] for key in ("who", "tasks", "jtbd", "pains", "needs", "journey_map",
                                                      "metrics", "trends", "insights", "marketing", "journey") if key in solo})
             else:
                 gmem = [profiles[v] for v in gids if v in profiles]
@@ -486,6 +495,7 @@ class Engine(EngineSyncMixin, EngineSettingsMixin):
                                        demographics, has_clicks, baseline=baseline, persona_of=persona_of, **period)
                     g.update({key: gview[key] for key in ("who", "tasks", "pains", "needs", "journey_map",
                                                           "metrics", "trends", "insights", "marketing")})
+                    g["jtbd"] = gview["jobs"]
                     g["journey"] = gview["journeys"]
         result["insights"] = headline_insights({**result, "personas": personas})
         result["assumptions"] = _assumption_register(result, has_clicks)
@@ -627,6 +637,7 @@ class Engine(EngineSyncMixin, EngineSettingsMixin):
             "metrics": agg.metric_stats(plist, k),
             "who": who,
             "tasks": agg.task_stats(plist, tax, k, log, role=role),
+            "jobs": jtbd.job_stats(plist, tax, k, log, role=role),
             "pains": agg.pain_stats(plist, tax, k, log, overlay_profiles=overlay_profiles),
             "needs": agg.need_stats(plist, k, log, tax=tax),
             "journeys": agg.journey_stats(plist, k, log),

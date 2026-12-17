@@ -8,6 +8,7 @@ from typing import Any
 
 import yaml
 
+from .jtbd import DIMENSIONS, JobDef, hydrate_jobs
 from .model import Session
 from .privacy.policy import validate_taxonomy_tags
 
@@ -166,10 +167,23 @@ class Taxonomy:
                               t.get("source", "site"),
                               float(t["importance"]) if t.get("importance") is not None else None)
                       for t in data.get("tasks", [])]
+        raw_jobs = data.get("jobs") if data.get("jobs") is not None else hydrate_jobs(data)
+        self.jobs: list[JobDef] = [
+            JobDef(
+                id=str(j["id"]), label=str(j["label"]),
+                situation=str(j.get("situation") or ""), motivation=str(j.get("motivation") or ""),
+                outcome=str(j.get("outcome") or ""), dimension=str(j.get("dimension") or "functional"),
+                importance=float(j["importance"]) if j.get("importance") is not None else None,
+                roles=list(j.get("roles") or []), task_ids=list(j.get("task_ids") or []),
+                source=str(j.get("source") or "site"),
+            )
+            for j in raw_jobs
+        ]
         # Fixed coordinate axes for behavioural feature vectors so dimensionality never shifts across batches.
         self.role_ids: tuple[str, ...] = tuple(sorted(self.roles))
         self.topics: tuple[str, ...] = tuple(sorted({p.topic for p in self.pages if p.topic}))
         self.task_ids: tuple[str, ...] = tuple(sorted(t.id for t in self.tasks))
+        self.job_ids: tuple[str, ...] = tuple(sorted(j.id for j in self.jobs))
         self._validate()
 
     def _validate(self) -> None:
@@ -180,6 +194,9 @@ class Taxonomy:
             tags += [*r.roles, *r.needs]
         for t in self.tasks:
             tags += [t.id, t.label, *(str(v) for v in t.job.values()), *(st.label for st in t.steps)]
+        for j in self.jobs:
+            tags += [j.id, j.label, j.situation, j.motivation, j.outcome]
+        tags += list(self.situations.values())
         for sits in self.role_situations.values():
             tags += list(sits.values())
         validate_taxonomy_tags(tags)
@@ -199,6 +216,15 @@ class Taxonomy:
         for r, ts in self.role_tasks.items():
             if ts - task_ids:
                 raise ValueError(f"unknown tasks {ts - task_ids} for role {r}")
+        for j in self.jobs:
+            if j.dimension not in DIMENSIONS:
+                raise ValueError(f"unknown job dimension {j.dimension!r} for {j.id}")
+            unknown_roles = set(j.roles) - set(self.roles)
+            if unknown_roles:
+                raise ValueError(f"unknown roles {unknown_roles} for job {j.id}")
+            unknown_tasks = set(j.task_ids) - task_ids
+            if unknown_tasks:
+                raise ValueError(f"unknown tasks {unknown_tasks} for job {j.id}")
 
     @classmethod
     def load(cls, path: str | Path) -> "Taxonomy":

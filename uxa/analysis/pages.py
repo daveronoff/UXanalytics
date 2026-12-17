@@ -34,6 +34,17 @@ def _session_values(p: Profile, s, first_day_seen: dict[str, object]) -> dict[st
             "visitor": "returning" if s.started_at.date() > first_day_seen[p.visitor_id] else "new"}
 
 
+def _task_roles(tax: Taxonomy, path: str) -> list[dict]:
+    """The tasks this page belongs to: where they start, which step it is, where they succeed."""
+    out = []
+    for t in tax.tasks:
+        role = ("start" if any(rx.search(path) for rx in t.start) else "step" if any(s.pattern.search(path) for s in t.steps)
+                else "success" if any(rx.search(path) for rx in t.success_pages) else None)
+        if role:
+            out.append({"id": t.id, "label": t.label, "role": role})
+    return out
+
+
 def segment_options(profiles: Iterable[Profile], k: int) -> dict[str, list[dict]]:
     """The values each segment dimension can take in this period, with at least k visitors each."""
     plist = list(profiles)
@@ -128,6 +139,8 @@ def page_stats(profiles: Iterable[Profile], tax: Taxonomy, k: int, segment: Opti
         secs = sorted(seconds[path])
         row = {
             "path": path, "name": tax.page_name(path), "topic": rule.topic if rule else None, "stage": rule.stage if rule else None,
+            "goal": next((label for rx, label in tax.goal_pages if rx.search(path)), None),
+            "tasks": _task_roles(tax, path),
             "visitors": len(vis), "views": views[path],
             "entries": entries[path], "exit_rate": round(exits[path] / views[path], 3) if views[path] else None,
             "seconds": round(secs[len(secs) // 2]) if len(secs) >= k else None,

@@ -22,7 +22,10 @@ let remembered: Record<string, string> = {};   // the segment survives a change 
 
 export class UxaPages extends LightView {
   static properties = { ...LightView.properties, pages: { state: true }, segment: { state: true }, sort: { state: true },
-    desc: { state: true }, query: { state: true }, all: { state: true }, error: { state: true } };
+    desc: { state: true }, query: { state: true }, all: { state: true }, error: { state: true }, stage: { state: true }, topic: { state: true } };
+  /** filters on the rows (not segments): journey stage, "unmapped" for pages without one, and topic */
+  stage = "all";
+  topic = "all";
   pages: Data = null;
   segment: Record<string, string> = { ...remembered };
   sort = "visitors";
@@ -76,7 +79,13 @@ export class UxaPages extends LightView {
       { key: "converted_rate", label: "Reached a goal", num: true, fmt: (r) => H.pct(r.converted_rate) },
     ];
     const q = this.query.trim().toLowerCase();
-    const rows: Data[] = (P?.pages || []).filter((r: Data) => !q || r.path.toLowerCase().includes(q) || (r.name || "").toLowerCase().includes(q) || (r.topic || "").toLowerCase().includes(q));
+    const all: Data[] = P?.pages || [];
+    const stageOf = (r: Data) => r.stage || "unmapped";
+    const rows: Data[] = all.filter((r: Data) => (this.stage === "all" || stageOf(r) === this.stage) && (this.topic === "all" || r.topic === this.topic)
+      && (!q || r.path.toLowerCase().includes(q) || (r.name || "").toLowerCase().includes(q) || (r.topic || "").toLowerCase().includes(q)));
+    const tally = (key: (r: Data) => string | null) => { const m = new Map<string, number>(); all.forEach((r) => { const v = key(r); if (v) m.set(v, (m.get(v) || 0) + 1); }); return m; };
+    const stages = tally(stageOf), topics = tally((r) => r.topic);
+    const canMap = !!legacy()?.can("editor");
     const dir = this.desc ? -1 : 1;
     rows.sort((a, b) => {
       const x = a[this.sort], y = b[this.sort];
@@ -90,10 +99,16 @@ export class UxaPages extends LightView {
         .value=${this.segment[dm.key] || "all"}
         .options=${(opts[dm.key] || []).map((o: Data) => ({ value: o.value, label: dm.name ? dm.name(o.value) : dm.key === "channel" ? H.cap(o.value.replace(/_/g, " ")) : dm.key === "device" ? H.cap(o.value) : o.value, count: o.visitors }))}
         @change=${(e: CustomEvent<string>) => this.setSegment(dm.key, e.detail)}></uxa-select-chip>` : nothing);
+    const rowChips = html`${stages.size > 1 || this.stage !== "all" ? html`<uxa-select-chip label="Stage" icon="route" .value=${this.stage}
+        .options=${[...stages].sort((a, b) => b[1] - a[1]).map(([v, n]) => ({ value: v, label: v === "unmapped" ? "Unmapped" : H.cap(v), count: n }))}
+        @change=${(e: CustomEvent<string>) => { this.stage = e.detail; this.all = false; }}></uxa-select-chip>` : nothing}
+      ${topics.size > 1 || this.topic !== "all" ? html`<uxa-select-chip label="Topic" icon="tag" .value=${this.topic}
+        .options=${[...topics].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([v, n]) => ({ value: v, label: H.cap(v), count: n }))}
+        @change=${(e: CustomEvent<string>) => { this.topic = e.detail; this.all = false; }}></uxa-select-chip>` : nothing}`;
     const seg = Object.entries(this.segment).map(([k, v]) => { const dm = DIMS.find((x) => x.key === k); return dm?.name ? dm.name(v) : v; }).join(", ");
     return html`
       ${pageHeader("Pages", `${d.period.label}${seg ? `, ${seg}` : ""}. How each page does: who arrives, how long they stay, whether they struggle and whether they reach a goal afterwards.`,
-        undefined, filterRow(this, "pages", chips))}
+        undefined, filterRow(this, "pages", html`${chips}${rowChips}`))}
       ${this.error ? html`<section class="m3-card m3-banner error">${icon("circle-alert")}<p>${this.error}</p>
         <md-text-button @click=${() => this.load()}>Try again</md-text-button></section>` : nothing}
       ${!P ? html`<p class="m3-supporting">Loading…</p>` : html`
@@ -108,7 +123,7 @@ export class UxaPages extends LightView {
           : rows.length ? html`<div class="m3-table-wrap"><table class="m3-table m3-pages-table">
             <thead><tr><th scope="col" aria-sort=${this.sortState("path")}>${this.head("path", "Page")}</th>${cols.map((c) => html`<th scope="col" class="num" aria-sort=${this.sortState(c.key)}>${this.head(c.key, c.label)}</th>`)}</tr></thead>
             <tbody>${shown.map((r: Data) => html`<tr>
-              <th scope="row"><span class="m3-page-name">${r.name || r.path}</span><span class="m3-hint m3-page-path">${r.path}</span>${r.topic || r.stage ? html`<span class="m3-hint">${[r.topic ? H.cap(r.topic) : "", r.stage ? `${H.cap(r.stage)} stage` : ""].filter(Boolean).join(", ")}</span>` : nothing}</th>
+              <th scope="row"><span class="m3-page-name">${r.name || r.path}</span><span class="m3-hint m3-page-path">${r.path}</span>${r.topic || r.stage ? html`<span class="m3-hint">${[r.topic ? H.cap(r.topic) : "", r.stage ? `${H.cap(r.stage)} stage` : ""].filter(Boolean).join(", ")}</span>` : nothing}${this.badges(r, canMap)}</th>
               ${cols.map((c) => html`<td class="num">${c.fmt(r)}${c.key === "struggle_rate" && r.top_signal_label ? html`<span class="m3-hint">${r.top_signal_label}</span>` : c.key === "click_friction_rate" && r.click_signal_label ? html`<span class="m3-hint">${r.click_signal_label}</span>` : nothing}</td>`)}
             </tr>`)}</tbody></table></div>
             ${rows.length > LIMIT ? html`<md-text-button @click=${() => { this.all = !this.all; }}><span slot="icon">${icon(this.all ? "chevron-up" : "chevron-down")}</span>
@@ -117,6 +132,20 @@ export class UxaPages extends LightView {
         <p class="m3-note">Struggled: visitors with a frustration signal on the page (the most common one is named).${hasClickOverlay ? " Click friction: measured on Mouseflow recordings of that page (unlinked overlay; GA4 visitor counts and conversion rates stay untouched)." : ""} Reached a goal: visitors who reached a goal later in the same visit.
           Time on page is the median until the next page. Pages with fewer than ${P.k_anonymity} visitors are left out.</p>
       </section>`}`;
+  }
+
+  /** where a page matters: a goal page, the start, a step or the success page of a task, or unmapped (editors can map it) */
+  private badges(r: Data, canMap: boolean) {
+    const roleWord: Record<string, string> = { start: "Starts", step: "Step in", success: "Completes" };
+    const tasks = (r.tasks as Data[]) || [];
+    if (!r.goal && !tasks.length && r.stage) return nothing;
+    return html`<span class="m3-page-badges">
+      ${r.goal ? html`<span class="m3-page-badge" data-tip="Reaching this page counts as converting">${icon("flag", "sm")}Goal: ${r.goal}</span>` : nothing}
+      ${tasks.slice(0, 2).map((t) => html`<a class="m3-page-badge" href=${`/jobs/${t.id}`} data-tab-link="jobs" data-item=${t.id}>${icon("list-checks", "sm")}${roleWord[t.role] || "Part of"} ${t.label}</a>`)}
+      ${tasks.length > 2 ? html`<span class="m3-page-badge" data-tip=${tasks.slice(2).map((t) => t.label).join(", ")}>+${tasks.length - 2} more tasks</span>` : nothing}
+      ${r.stage ? nothing : html`<span class="m3-page-badge warn">${icon("file-x", "sm")}No stage</span>${canMap
+        ? html`<md-text-button class="m3-mf" @click=${() => { sessionStorage.setItem("uxa:map-path", r.path); this.go("page-mapping", "all"); }}
+            aria-label=${`Map ${r.name || r.path} to a stage`}>Map</md-text-button>` : nothing}`}</span>`;
   }
 
   private sortState(k: string) { return this.sort === k ? (this.desc ? "descending" : "ascending") : "none"; }
