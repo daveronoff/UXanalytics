@@ -108,6 +108,15 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
     app.state.accounts = accounts
     throttle = auth.Throttle()
 
+    def client_ip(request: Request) -> str:
+        """The caller's address. Behind your own reverse proxy (UXA_TRUST_PROXY=1) that is the last entry of
+        X-Forwarded-For, the one your proxy added; a spoofed first entry is ignored. Otherwise the socket's."""
+        ip = request.client.host if request.client else ""
+        if os.environ.get("UXA_TRUST_PROXY") == "1":
+            hops = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
+            ip = hops[-1] if hops else ip
+        return ip
+
     def need(role: str):
         """A route for this role and up (viewer < editor < admin). With accounts, the signed-in
         account's role decides; without accounts the app is open, unless UXA_ADMIN_TOKEN guards changes."""
@@ -121,8 +130,8 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
                     raise HTTPException(403, f"Your role ({auth.ROLE_LABEL[have]}) can't do this. "
                                              f"It needs {auth.ROLE_LABEL[role].lower()} rights: ask an admin.")
                 return
-            if not admin_token:
-                return  # local/dev mode
+            if not admin_token or role == "viewer":
+                return  # local/dev mode, or reading-level work (the token guards changes only)
             if not authorization or not secrets.compare_digest(authorization, f"Bearer {admin_token}"):
                 raise HTTPException(401, "admin token required")
         return dep
@@ -153,7 +162,8 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
                 nxt = path + (f"?{request.url.query}" if request.url.query else "")
                 return RedirectResponse(f"/login?next={quote(nxt)}", status_code=303)
             # a change sent with the sign-in cookie must come from this app's own pages
-            if user and request.method not in ("GET", "HEAD", "OPTIONS") and user["id"] != "api-token":
+            if (user and request.method not in ("GET", "HEAD", "OPTIONS") and user["id"] != "api-token"
+                    and path != "/api/collect"):
                 origin = request.headers.get("origin") or request.headers.get("referer") or ""
                 host = request.headers.get("x-forwarded-host") or request.headers.get("host") or ""
                 if origin and urlsplit(origin).netloc != host:
@@ -162,12 +172,13 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
         # which site: header, then ?site=, then the switcher's cookie; only sites this account may open
         path = request.url.path
         asked = request.headers.get(site_reg.HEADER) or request.query_params.get("site")
-        wanted = asked or request.cookies.get(site_reg.COOKIE)
+        beacon = path == "/api/collect"   # a visitor's browser: no sign-in, no switcher cookie, only ?site= / the header
+        wanted = asked if beacon else (asked or request.cookies.get(site_reg.COOKIE))
         active = [s.id for s in sites.all() if s.status == "active"]
-        mine = active if not accounts.enabled or user is None else [s for s in active if auth.site_role(user, s)]
+        mine = active if beacon or not accounts.enabled or user is None else [s for s in active if auth.site_role(user, s)]
         if wanted in mine:
             sid = wanted
-        elif asked and path.startswith("/api/") and not _is_open(path):
+        elif asked and path.startswith("/api/") and (beacon or not _is_open(path)):
             return JSONResponse({"detail": f"There is no site “{asked[:40]}” you can open."}, status_code=404)
         elif sites.default in mine:
             sid = sites.default
@@ -218,7 +229,7 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
     def login(request: Request, response: Response, body: LoginRequest) -> dict:
         if not accounts.enabled:
             raise HTTPException(400, "Sign-in is not set up: this app has no accounts.")
-        client = request.client.host if request.client else "?"
+        client = client_ip(request) or "?"
         keys = (f"e:{body.email.strip().lower()}", f"c:{client}")
         if throttle.blocked(*keys):
             raise HTTPException(429, "Too many attempts. Wait 15 minutes, then try again.")
@@ -415,7 +426,14 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
             from .connectors.demo import DemoConnector
             if not eng.settings.has_demo:
                 raise HTTPException(400, "This site has no demo data.")
-            conn = DemoConnector(eng.settings.site, visitors=o.get("visitors"), seed=int(o.get("seed", 42)))
+            try:
+                visitors = None if o.get("visitors") in (None, "") else int(o["visitors"])
+                seed = int(o.get("seed", 42))
+            except (TypeError, ValueError):
+                raise HTTPException(400, "The demo's visitors and seed must be whole numbers.")
+            if visitors is not None and not 1 <= visitors <= 100000:
+                raise HTTPException(400, "The demo's visitors must be between 1 and 100000.")
+            conn = DemoConnector(eng.settings.site, visitors=visitors, seed=seed)
         elif req.source == "mouseflow":
             return eng.sync_mouseflow("api")
         elif req.source == "ga4":
@@ -427,8 +445,24 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
                                         key_events=eng.taxonomy.key_conversions or ())
         else:
             from .connectors.file import FileConnector
-            conn = FileConnector(o["path"], name=o.get("name", "file"))
-        return eng.sync(conn, days=req.days)
+            raw = str(o.get("path") or "").strip()
+            if not raw:
+                raise HTTPException(400, "Give the path of the file to import.")
+            roots = [site_reg.data_dir()] + ([Path(os.environ["UXA_IMPORT_DIR"])] if os.environ.get("UXA_IMPORT_DIR") else [])
+            try:
+                path = Path(raw).resolve()
+                inside = any(path.is_relative_to(r.resolve()) for r in roots)
+            except (OSError, ValueError):
+                raise HTTPException(400, "That path can't be read.")
+            if not inside:
+                raise HTTPException(400, "Files can only be imported from the data folder (or UXA_IMPORT_DIR).")
+            if not path.is_file():
+                raise HTTPException(400, "There is no such file in the data folder.")
+            conn = FileConnector(path, name=str(o.get("name") or "file")[:40])
+        try:
+            return eng.sync(conn, days=req.days)
+        except (OSError, ValueError, KeyError) as e:
+            raise HTTPException(400, f"The import failed: {str(e)[:200] or type(e).__name__}")
 
     @app.post("/api/dsar/export", dependencies=[Depends(need("admin"))])
     def dsar_export(req: DSARRequest) -> dict:
@@ -445,9 +479,7 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
         """First-party beacon. The client IP is used for company lookup (if consented) and dropped."""
         if not req.consent.get("analytics"):
             return {"accepted": False, "reason": "no analytics consent"}
-        ip = request.client.host if request.client else ""
-        if os.environ.get("UXA_TRUST_PROXY") == "1":   # only behind your own reverse proxy
-            ip = request.headers.get("x-forwarded-for", ip).split(",")[0].strip()
+        ip = client_ip(request)
         evs = [Event(ts=e.ts if e.ts.tzinfo else e.ts.replace(tzinfo=timezone.utc), type=e.type, url=e.url,
                      props=e.props) for e in req.events]
         if not evs:

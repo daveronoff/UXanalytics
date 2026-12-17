@@ -154,6 +154,29 @@ def merge_jobs(data: dict, ov: dict) -> None:
     data["jobs"] = jobs
 
 
+def reconcile_deletions(base: dict, cur_ov: dict, ov: dict, changes: dict) -> None:
+    """Make deleting a custom job or a custom task real, whichever is saved first (changes `ov` in place).
+
+    Jobs saved without a job that is only there because of a custom task: that task goes too, so the job does not
+    come back. Tasks saved without a custom task: it is dropped from every saved job, and from the saved list
+    when it was a 1:1 job of that task, so the jobs no longer point at a task that does not exist."""
+    base_ids = {str(t.get("id")) for t in base.get("tasks") or () if isinstance(t, dict)}
+    if "jobs" in changes and "tasks" not in changes and ov.get("jobs") is not None and ov.get("tasks"):
+        kept = {j["id"] for j in ov["jobs"]} | {t for j in ov["jobs"] for t in j.get("task_ids") or ()}
+        ov["tasks"] = [t for t in ov["tasks"] if t["id"] in base_ids or t["id"] in kept]
+    if "tasks" in changes and "jobs" not in changes and ov.get("jobs"):
+        left = {t["id"] for t in ov.get("tasks") or ()} | base_ids
+        gone = {t["id"] for t in (cur_ov.get("tasks") or ()) if t["id"] not in base_ids and t["id"] not in left}
+        if gone:
+            jobs = []
+            for j in ov["jobs"]:
+                tids = [t for t in j.get("task_ids") or () if t not in gone]
+                if j["id"] in gone and not tids:
+                    continue
+                jobs.append({**j, "task_ids": tids})
+            ov["jobs"] = jobs
+
+
 def sync_jobs_from_tasks(jobs: list[dict] | None, tasks: list[dict] | None) -> list[dict] | None:
     """When tasks are saved, their job fields win over an older Jobs edit of the same 1:1 job (roles stay)."""
     if not jobs or not tasks:

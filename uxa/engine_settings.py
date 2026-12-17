@@ -51,6 +51,7 @@ class EngineSettingsMixin:
         for key, v in changes.items():
             if v is None:
                 ov.pop(key, None)
+        jtbd.reconcile_deletions(self.base_taxonomy, cur_ov, ov, changes)
         tax = site_settings.build(self.base_taxonomy, ov)   # raises SettingsError before anything is stored
         with self._lock:
             self.store.set_kv(site_settings.KEY, ov)
