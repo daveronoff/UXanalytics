@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Journey Brief · Lumina</title>
+<link rel="preload" href="/static/fonts/roboto-flex-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  /* Colour rule: only clickable things are #3c1192. Everything else is neutral; colour only where it
+     carries meaning (how a stage feels). Layout: one 12-column grid with 24px gutters, like the app. */
+  @font-face {
+    font-family: "Roboto Flex";
+    src: url("/static/fonts/roboto-flex-latin-standard-normal.woff2") format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
+  }
+  :root {
+    --primary: #3c1192;
+    --on-primary: #ffffff;
+    --surface: #ffffff;
+    --surface-low: #f6f6f8;
+    --surface-mid: #eeeef2;
+    --bg: #f1f1f4;
+    --text: #1c1b20;
+    --muted: #55535e;
+    --outline: #d9d8de;
+    --pos-bg: #e3f1e6; --pos-fg: #1d5e30;
+    --neu-bg: #ececf0; --neu-fg: #3d3b45;
+    --neg-bg: #fbe5e3; --neg-fg: #8c1d18;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: "Roboto Flex", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased; }
+  .page-wrap { max-width: 1200px; margin: 0 auto; padding: 20px 20px 36px; }
+
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 16px; font-size: 13px; color: var(--muted); }
+  .toolbar-actions { display: flex; gap: 8px; }
+  .btn { appearance: none; border: 1px solid var(--primary); background: transparent; color: var(--primary);
+    border-radius: 999px; padding: 8px 16px; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+  .btn:hover { background: rgba(60, 17, 146, 0.08); }
+  .btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .btn-primary { background: var(--primary); color: var(--on-primary); }
+  .btn-primary:hover { background: #321078; }
+
+  .sheet { background: var(--surface); border-radius: 16px; border: 1px solid var(--outline); padding: 28px 32px 32px; }
+
+  .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; }
+  .span-4 { grid-column: span 4; } .span-6 { grid-column: span 6; } .span-8 { grid-column: span 8; } .span-12 { grid-column: span 12; }
+
+  .head { margin-bottom: 24px; }
+  .crumb { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  h1 { margin: 0; font-size: 30px; line-height: 1.15; font-weight: 400; letter-spacing: -0.01em; }
+  .sub { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+
+  .card { background: var(--surface-low); border-radius: 12px; padding: 18px 20px; }
+  .card h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+  .label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 14px 0 4px; }
+  .label:first-of-type { margin-top: 0; }
+
+  /* Micro persona */
+  .micro-top { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+  .avatar { width: 56px; height: 56px; border-radius: 50%; overflow: hidden; flex-shrink: 0; }
+  .avatar svg { width: 100%; height: 100%; display: block; }
+  .micro-name { font-size: 20px; font-weight: 500; margin: 0; }
+  .micro-role { font-size: 13px; color: var(--muted); }
+  .micro p { margin: 0; font-size: 13.5px; line-height: 1.45; }
+  .micro ul, .plain-list { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.5; }
+  .quote { font-style: italic; color: var(--muted); }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { display: inline-block; padding: 3px 10px; border-radius: 8px; background: var(--surface-mid); font-size: 12px; color: var(--text); }
+  .basis { font-size: 12px; color: var(--muted); margin-top: 14px; }
+
+  /* Facts */
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
+  .fact-val { font-size: 26px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .fact-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
+  .chain .arrow { color: var(--muted); }
+  .paths li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--outline); }
+  .paths li:last-child { border-bottom: none; }
+  .paths { list-style: none; margin: 0; padding: 0; }
+  .num { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted); white-space: nowrap; }
+
+  /* Journey table: one column per stage */
+  .jt-wrap { overflow-x: auto; margin-top: 4px; }
+  table.jt { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 720px; table-layout: fixed; font-size: 13px; }
+  .jt th, .jt td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--outline); }
+  .jt thead th { font-size: 14px; font-weight: 600; background: var(--surface-low); }
+  .jt thead th:first-child { border-top-left-radius: 10px; } .jt thead th:last-child { border-top-right-radius: 10px; }
+  .jt tbody th { width: 128px; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .jt tbody tr:last-child th, .jt tbody tr:last-child td { border-bottom: none; }
+  .jt ul { margin: 0; padding-left: 16px; }
+  .jt .small { font-size: 12px; color: var(--muted); }
+  .bar { height: 6px; border-radius: 3px; background: var(--surface-mid); margin-top: 6px; overflow: hidden; }
+  .bar span { display: block; height: 100%; background: var(--muted); }
+  .feel { display: inline-block; padding: 3px 10px; border-radius: 8px; font-size: 12px; font-weight: 500;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .feel.positive { background: var(--pos-bg); color: var(--pos-fg); }
+  .feel.neutral { background: var(--neu-bg); color: var(--neu-fg); }
+  .feel.frustrated { background: var(--neg-bg); color: var(--neg-fg); }
+  .pain { color: var(--text); }
+  .none { color: var(--muted); }
+
+  .footnote { margin-top: 12px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 11.5px; color: var(--muted); padding: 0 4px; }
+
+  .state-card { max-width: 520px; margin: 72px auto; background: var(--surface); border-radius: 16px; padding: 28px 32px;
+    text-align: center; border: 1px solid var(--outline); }
+  .state-card h1 { font-size: 20px; font-weight: 600; margin-bottom: 8px; }
+  .state-card p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.5; }
+
+  @media (max-width: 900px) {
+    .span-4, .span-6, .span-8 { grid-column: span 12; }
+    .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sheet { padding: 20px; }
+  }
+  @media print {
+    @page { size: landscape; margin: 10mm; }
+    html, body { background: #ffffff; }
+    .page-wrap { max-width: none; padding: 0; }
+    .no-print { display: none !important; }
+    .sheet { border: none; padding: 0; }
+    .jt-wrap { overflow: visible; }
+    table.jt { min-width: 0; }
+  }
+</style>
+</head>
+<body>
+  <div class="page-wrap" id="root">
+    <div class="state-card"><h1>Loading journey brief…</h1><p>Preparing the latest cohort-level summary.</p></div>
+  </div>
+<script>
+(function () {
+  // avatar colours carry the persona group, as in the app
+  const PALETTES = [["#dbeafe", "#2563eb"], ["#ffedd5", "#ea580c"], ["#dcfce7", "#16a34a"],
+                    ["#fef3c7", "#d97706"], ["#f3e8ff", "#9333ea"], ["#ffe4e6", "#e11d48"]];
+  const pct = (v) => (v == null || Number.isNaN(v)) ? "–" : `${Math.round(v * 100)}%`;
+  const num = (v) => (v == null || Number.isNaN(v)) ? "–" : Number(v).toLocaleString();
+  const cap = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
+  const FEEL = { positive: "Smooth", neutral: "Neutral", frustrated: "Frustrating" };
+
+  function el(tag, attrs, ...children) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k === "class") node.className = v;
+      else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2), v);
+      else node.setAttribute(k, String(v));
+    }
+    for (const c of children.flat(Infinity)) {
+      if (c == null || c === false || c === "") continue;
+      node.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+    }
+    return node;
+  }
+
+  function avatarSvg(colorIdx) {
+    const [bg, fg] = PALETTES[Math.abs(Number(colorIdx) || 0) % PALETTES.length];
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 96 96"); svg.setAttribute("aria-hidden", "true");
+    const r = document.createElementNS(ns, "rect"); r.setAttribute("width", "96"); r.setAttribute("height", "96"); r.setAttribute("fill", bg);
+    const h = document.createElementNS(ns, "circle"); h.setAttribute("cx", "48"); h.setAttribute("cy", "37"); h.setAttribute("r", "16"); h.setAttribute("fill", fg);
+    const b = document.createElementNS(ns, "path"); b.setAttribute("d", "M20 86c3-17 14-25 28-25s25 8 28 25"); b.setAttribute("fill", fg);
+    svg.append(r, h, b);
+    return svg;
+  }
+
+  function renderError(title, msg) {
+    const root = document.getElementById("root");
+    root.textContent = "";
+    root.appendChild(el("div", { class: "state-card" }, el("h1", null, title), el("p", null, msg)));
+  }
+
+  function microPersona(p, m) {
+    const isGroup = String(p.id || "").startsWith("group:");
+    const tps = p.touchpoints || [];
+    const basis = p.evidence?.basis || "assumption";
+    return el("section", { class: "card micro span-4", "aria-label": "Micro persona" },
+      el("div", { class: "micro-top" },
+        el("div", { class: "avatar" }, avatarSvg(p.group?.color)),
+        el("div", null,
+          el("p", { class: "micro-name" }, p.alias || "Persona"),
+          el("div", { class: "micro-role" }, [p.title, !isGroup && p.role ? p.role : null].filter(Boolean).join(" · ")))),
+      m.situation ? [el("div", { class: "label" }, "Situation"), el("p", null, `When ${m.situation}.`)] : null,
+      m.motivation ? [el("div", { class: "label" }, "Wants to"), el("p", null, `“I want to ${m.motivation}${m.outcome ? `, so I can ${m.outcome}` : ""}.”`)]
+        : p.primary_jtbd ? [el("div", { class: "label" }, "Main job"), el("p", null, p.primary_jtbd)] : null,
+      m.main_task ? [el("div", { class: "label" }, "Main task on the site"), el("p", null, m.main_task)] : null,
+      (m.needs || []).length ? [el("div", { class: "label" }, "Needs"), el("ul", null, m.needs.map((n) => el("li", null, n)))] : null,
+      tps.length ? [el("div", { class: "label" }, "Comes via"), el("div", { class: "tags" },
+        tps.map((t) => el("span", { class: "tag" }, t.share != null ? `${t.label} · ${pct(t.share)}` : t.label)))] : null,
+      m.quote ? [el("div", { class: "label" }, "In their words"), el("p", { class: "quote" }, `“${m.quote}”`)] : null,
+      el("div", { class: "basis" }, isGroup ? `Persona group · ${num(p.kpis?.visitors)} visitors`
+        : `${basis === "measured" ? "Measured" : basis === "derived" ? "Derived" : "Assumed"} persona · ${num(p.kpis?.visitors)} visitors (${pct(p.kpis?.share)})`));
+  }
+
+  function facts(j) {
+    const fact = (v, s) => el("div", null, el("div", { class: "fact-val" }, v), el("div", { class: "fact-sub" }, s));
+    const paths = j.top_paths || [];
+    return el("section", { class: "card span-8", "aria-label": "Journey at a glance" },
+      el("h2", null, "At a glance"),
+      el("div", { class: "facts" },
+        fact(pct(j.conversion_rate), "Key conversion rate"),
+        fact(j.median_sessions_to_convert != null ? String(j.median_sessions_to_convert) : "–", "Median visits to convert"),
+        fact(j.median_days_to_convert != null ? String(j.median_days_to_convert) : "–", "Median days to convert"),
+        fact(j.median_sessions != null ? String(j.median_sessions) : "–", "Median visits overall")),
+      el("div", { class: "label" }, "Most common stage sequences"),
+      paths.length ? el("ul", { class: "paths" }, paths.map((r) => {
+        const back = String(r.path).endsWith("↺");
+        const steps = String(r.path).replace(" ↺", "").split(" → ");
+        return el("li", null,
+          el("span", { class: "chain" }, steps.map((s, i) => [i ? el("span", { class: "arrow", "aria-hidden": "true" }, "→") : null, el("span", null, cap(s))]),
+            back ? el("span", { class: "tag" }, "back and forth") : null),
+          el("span", { class: "num" }, pct(r.share)));
+      })) : el("p", { class: "none" }, "No sequence is shared by enough visitors."));
+  }
+
+  function journeyTable(j) {
+    const st = j.stages || [];
+    if (!st.length) return el("p", { class: "none" }, "Not enough visitors reached any stage in this period.");
+    const row = (label, cell) => el("tr", null, el("th", { scope: "row" }, label), st.map((s) => el("td", null, cell(s))));
+    return el("div", { class: "jt-wrap" }, el("table", { class: "jt" },
+      el("caption", { class: "label", style: "text-align:left;caption-side:top;padding-bottom:8px" }, "Read a column top to bottom. “Next” can point to an earlier stage."),
+      el("thead", null, el("tr", null, el("th", { scope: "col" }, "Stage"), st.map((s) => el("th", { scope: "col" }, cap(s.stage))))),
+      el("tbody", null,
+        row("Reached", (s) => [el("div", null, `${pct(s.share)} · ${num(s.visitors)}`), el("div", { class: "bar", "aria-hidden": "true" }, el("span", { style: `width:${Math.round(100 * (s.share || 0))}%` }))]),
+        row("Doing", (s) => s.doing.length ? el("ul", null, s.doing.map((d) => el("li", null, `${cap(d.topic)} `, el("span", { class: "small" }, pct(d.share))))) : el("span", { class: "none" }, "–")),
+        row("How it feels", (s) => [el("span", { class: `feel ${s.feeling}` }, FEEL[s.feeling] || cap(s.feeling)),
+          el("div", { class: "small" }, s.struggle_share != null ? `${pct(s.struggle_share)} struggled` : "")]),
+        row("Main problem", (s) => s.pain ? [el("div", { class: "pain" }, s.pain.statement), el("div", { class: "small" }, `${s.pain.signal || "Friction"} · ${num(s.pain.visitors)} visitors`)] : el("span", { class: "none" }, "None above the threshold")),
+        row("Time per page", (s) => s.seconds_per_page != null ? `${s.seconds_per_page} s (median)` : el("span", { class: "none" }, "–")),
+        row("Next", (s) => s.next.length ? el("ul", null, s.next.map((n) => el("li", null, `${cap(n.to)} `, el("span", { class: "small" }, pct(n.share))))) : el("span", { class: "none" }, "–")),
+        row("Converted later", (s) => pct(s.converted_later)))));
+  }
+
+  function actOn(j) {
+    const items = j.act_on || [];
+    return el("section", { class: "card span-6", "aria-label": "Where to act first" },
+      el("h2", null, "Where to act first"),
+      items.length ? el("ol", { class: "plain-list" }, items.map((a) => el("li", null,
+        el("strong", null, `${cap(a.stage)}: `), a.statement, " ", el("span", { class: "num" }, `(${pct(a.struggle_share)} struggled)`))))
+        : el("p", { class: "none" }, "No stage has a problem above the reporting threshold."));
+  }
+
+  function readNote(j, k) {
+    return el("section", { class: "card span-6", "aria-label": "How to read this" },
+      el("h2", null, "How to read this"),
+      el("ul", { class: "plain-list" },
+        el("li", null, "“Reached” is the share of this persona's visitors who saw at least one page of the stage."),
+        el("li", null, `“How it feels” compares the share of visitors who struggled in a stage with the site average (${pct(j.struggle_baseline)}). It is ${j.feeling_basis === "measured" ? "measured" : j.feeling_basis === "derived" ? "derived" : "an assumption"}.`),
+        el("li", null, "“Converted later” is the share of visitors in the stage who reached a key goal at any point afterwards."),
+        el("li", null, `Every number covers at least ${k} visitors.`)));
+  }
+
+  function renderBrief(data) {
+    const p = data.persona, j = data.journey || { stages: [] }, m = data.micro || {};
+    const siteName = data.site?.name || "UX Analytics";
+    const periodLabel = data.period?.label || "";
+    document.title = `${p.alias} · Journey Brief`;
+
+    const copyBtn = el("button", { type: "button", class: "btn", onclick: async () => {
+      try { await navigator.clipboard.writeText(location.href); copyBtn.textContent = "Link copied"; }
+      catch (_) { copyBtn.textContent = "Copy failed"; }
+      setTimeout(() => { copyBtn.textContent = "Copy link"; }, 1800);
+    } }, "Copy link");
+    const toolbar = el("div", { class: "toolbar no-print" },
+      el("span", null, `Shared journey brief · ${siteName}`),
+      el("div", { class: "toolbar-actions" }, copyBtn,
+        el("button", { type: "button", class: "btn btn-primary", onclick: () => window.print() }, "Print / Save PDF")));
+
+    const sheet = el("article", { class: "sheet", "aria-label": `Journey brief for ${p.alias}` },
+      el("header", { class: "head" },
+        el("div", { class: "crumb" }, `${siteName} · Journey brief${periodLabel ? " · " + periodLabel : ""}`),
+        el("h1", null, `How ${p.alias} moves through the site`),
+        el("p", { class: "sub" }, "From first contact to using the product and getting support, stage by stage.")),
+      el("div", { class: "grid" },
+        microPersona(p, m),
+        facts(j),
+        el("section", { class: "span-12", "aria-label": "Journey by stage" }, el("h2", { style: "margin:0 0 8px;font-size:15px;font-weight:600" }, "Journey by stage"), journeyTable(j)),
+        actOn(j),
+        readNote(j, data.k_anonymity || 5)));
+
+    const root = document.getElementById("root");
+    root.textContent = "";
+    root.append(toolbar, sheet, el("footer", { class: "footnote" },
+      el("span", null, `Cohort-level data only (k-anonymity ≥ ${data.k_anonymity || 5}).`),
+      el("span", null, periodLabel ? `Reporting period: ${periodLabel}` : "")));
+  }
+
+  async function init() {
+    const mt = location.pathname.match(/\/share\/j\/([^/?#]+)/);
+    if (!mt) { renderError("Invalid share link", "This URL does not contain a valid journey share token."); return; }
+    try {
+      const res = await fetch(`/api/public/share/${encodeURIComponent(decodeURIComponent(mt[1]))}`, { headers: { Accept: "application/json" } });
+      if (!res.ok) {
+        let msg = "This share link is invalid or has been revoked.";
+        try { const err = await res.json(); if (err && err.detail) msg = err.detail; } catch (_) {}
+        renderError("Brief unavailable", msg);
+        return;
+      }
+      renderBrief(await res.json());
+    } catch (_) {
+      renderError("Could not load brief", "Please check your connection and try again.");
+    }
+  }
+  init();
+})();
+</script>
+</body>
+</html>

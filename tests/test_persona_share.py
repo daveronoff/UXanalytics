@@ -185,3 +185,52 @@ def test_a_persona_group_can_be_shared_and_a_dormant_persona_gets_a_clear_answer
     if dormant:
         r = c.post(f"/api/personas/{dormant[0]['id']}/share-links", json={})
         assert r.status_code == 400 and "too few visitors" in r.json()["detail"]
+
+
+def test_journey_brief_link_and_payload(app_with_demo):
+    """A journey brief is its own link kind: /share/j/, listed apart from persona briefs, with a micro persona and every stage."""
+    app, eng = app_with_demo
+    client = TestClient(app)
+    pid = eng.analyze()["personas"][0]["id"]
+
+    persona_link = client.post(f"/api/personas/{pid}/share-links", json={"period": "30d"}).json()
+    r = client.post(f"/api/personas/{pid}/share-links", json={"period": "30d", "kind": "journey"})
+    assert r.status_code == 200
+    link = r.json()
+    assert link["kind"] == "journey" and link["url"] == f"/share/j/{link['token']}"
+    assert link["token"] != persona_link["token"]           # a journey brief never reuses the persona link
+    again = client.post(f"/api/personas/{pid}/share-links", json={"period": "30d", "kind": "journey"}).json()
+    assert again["token"] == link["token"]
+
+    assert [x["token"] for x in client.get(f"/api/personas/{pid}/share-links?kind=journey").json()["links"]] == [link["token"]]
+    assert [x["token"] for x in client.get(f"/api/personas/{pid}/share-links").json()["links"]] == [persona_link["token"]]
+    assert {x["kind"] for x in client.get("/api/share-links").json()["links"]} == {"persona", "journey"}
+
+    page = client.get(link["url"])
+    assert page.status_code == 200 and "Journey Brief" in page.text
+    assert "noindex" in page.headers.get("x-robots-tag", "")
+
+    data = client.get(f"/api/public/share/{link['token']}").json()
+    assert data["kind"] == "journey"
+    micro = data["micro"]
+    assert micro["situation"] and micro["motivation"] and micro["needs"]
+    j = data["journey"]
+    assert j["stages"] and all({"stage", "share", "doing", "feeling", "next", "converted_later", "pain"} <= set(s) for s in j["stages"])
+    assert j["top_paths"] and j["conversion_rate"] is not None
+    assert all(a["statement"] for a in j["act_on"])
+    assert "_members" not in str(data) and "visitor_id" not in str(data)
+
+    # the persona link still gets the persona brief only
+    assert "journey" not in client.get(f"/api/public/share/{persona_link['token']}").json()
+
+    assert client.post(f"/api/personas/{pid}/share-links", json={"kind": "sankey"}).status_code == 400
+
+
+def test_journey_brief_for_a_group(app_with_demo):
+    app, eng = app_with_demo
+    client = TestClient(app)
+    g = next(x for x in eng.analyze()["groups"] if len(x["personas"]) > 1)
+    link = client.post(f"/api/personas/group:{g['id']}/share-links", json={"kind": "journey"}).json()
+    data = client.get(f"/api/public/share/{link['token']}").json()
+    assert data["persona"]["id"] == f"group:{g['id']}"
+    assert data["journey"]["stages"] and data["journey"]["top_paths"]

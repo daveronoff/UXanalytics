@@ -13,7 +13,8 @@ export class UxaJourneys extends LightView {
     const H = h(), jr = d.journeys;
     const top = (jr.top_paths || [])[0];
     return html`
-      ${pageHeader("Journeys", `${periodLine(d, false)}. Each column is a stage, from first contact to using the product and getting support.`, html`${shareSubject(d) ? html`<md-filled-tonal-button @click=${() => openPersonaShareDialog(shareSubject(d)!, sharePeriodFor(d))}><span slot="icon">${icon("share-2", "", false)}</span>Share brief</md-filled-tonal-button>` : nothing}${exportMenu(this, "journeys")}`, filterRow(this, "journeys"))}
+      ${pageHeader("Journeys", `${periodLine(d, false)}. Each column is a stage, from first contact to using the product and getting support.`, html`${shareSubject(d) ? html`<md-filled-tonal-button data-journey-brief @click=${() => openPersonaShareDialog(shareSubject(d)!, sharePeriodFor(d), "journey")}><span slot="icon">${icon("route", "", false)}</span>Journey brief</md-filled-tonal-button>
+        <md-filled-tonal-button @click=${() => openPersonaShareDialog(shareSubject(d)!, sharePeriodFor(d))}><span slot="icon">${icon("share-2", "", false)}</span>Share brief</md-filled-tonal-button>` : nothing}${exportMenu(this, "journeys")}`, filterRow(this, "journeys"))}
       ${statRow([
         { icon: "target", label: "Key conversion rate", value: H.pct(jr.conversion_rate, 1), open: () => this.go("conversions"), hint: "See which goals it counts and how it is defined" },
         { icon: "repeat", label: "Median visits to convert", value: jr.median_sessions_to_convert || "–" },
