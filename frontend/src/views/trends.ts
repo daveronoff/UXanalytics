@@ -37,7 +37,7 @@ export class UxaTrends extends LightView {
       </div>
       <div class="m3-grid-2">
         ${!d._persona ? html`<section class="m3-card">${cardHead("users", "How each persona develops", html`<span class="m3-hint">Active visitors in this period against the ${t.periods.days} days before</span>`)}
-          <ul class="m3-list sparks">${d.personas.map((p: Data) => { const r = t.personas.find((x: Data) => x.id === p.id) || {}; return html`<li>
+          <ul class="m3-list sparks">${d.personas.filter((p: Data) => !d._group || (d._group.personas || []).includes(p.id)).map((p: Data) => { const r = t.personas.find((x: Data) => x.id === p.id) || {}; return html`<li>
             <button class="m3-list-item interactive" data-scope=${p.id} style="--gc:${H.gc(p.group)}">
               <span class="m3-lead">${raw(legacy()!.avatar(p, 40))}</span>
               <div class="m3-list-text"><div class="m3-list-headline">${p.alias}</div><div class="m3-list-supporting">${p.title}</div></div>

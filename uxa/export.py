@@ -28,6 +28,7 @@ def _scope(r: dict, persona: Optional[str]) -> dict:
             return {**r, **{k: g[k] for k in ("tasks", "pains", "needs", "journey_map", "metrics", "trends", "insights",
                                               "marketing", "who") if k in g}, "journeys": g.get("journey", r["journeys"]),
                     "_group": g}
+        # a dormant persona has no journey or task view of its own: only the personas table lists it
         p = next((x for x in r["personas"] if x["id"] == persona or x["alias"].lower() == persona.lower()), None)
         if p is None:
             raise KeyError(persona)
@@ -64,12 +65,27 @@ def _who(r: dict) -> list[Table]:
 
 
 def _personas(r: dict) -> list[Table]:
-    rows = [[p["alias"], p["title"], p["group"]["label"], p["visitors"], _pct(p["share"]),
-             _pct(p["metrics"]["conversion_rate"]), _pct(p["metrics"]["task_success_rate"]),
-             "; ".join(p.get("jobs", [])), p["claims"]["identity"].get("basis"), p.get("summary", "")]
-            for p in r["personas"]]
+    """Every persona of the period, active and dormant; the table is not narrowed by the persona chosen."""
+    rows = []
+    for p in r.get("personas", []):
+        metrics = p.get("metrics") or {}
+        rows.append([p["alias"], p["title"], _group_label(p), p.get("visitors"), _pct(p.get("share")),
+                     _pct(metrics.get("conversion_rate")), _pct(metrics.get("task_success_rate")),
+                     "; ".join(p.get("jobs", [])), ((p.get("claims") or {}).get("identity") or {}).get("basis"),
+                     p.get("summary", ""), "active"])
+    for p in r.get("dormant_personas", []):
+        metrics = p.get("metrics") or {}
+        rows.append([p["alias"], p["title"], _group_label(p), p.get("last_visitors"), _pct(p.get("last_share")),
+                     _pct(metrics.get("conversion_rate")), _pct(metrics.get("task_success_rate")),
+                     "; ".join(p.get("top_jobs") or []), p.get("identity_source"), p.get("summary") or "",
+                     p.get("status_label") or p.get("status")])
     return [("Personas", ["Persona", "Title", "Group", "Visitors", "Share of engaged visitors (%)", "Key conversion rate (%)",
-                          "Task success rate (%)", "Main jobs", "Evidence", "Summary"], rows)]
+                          "Task success rate (%)", "Main jobs", "Evidence", "Summary", "Status"], rows)]
+
+
+def _group_label(p: dict) -> Optional[str]:
+    g = p.get("group")
+    return g.get("label") if isinstance(g, dict) else g
 
 
 def _jobs(r: dict) -> list[Table]:
@@ -77,7 +93,7 @@ def _jobs(r: dict) -> list[Table]:
     rows = [[t["label"], t["job"]["text"], t["job_dimension"], t["visitors"], _pct(t["success_rate"]),
              None if t["id"] not in ch else round(100 * ch[t["id"]]["change_points"], 1),
              t["importance"], t.get("importance_source"), t["satisfaction"], t["opportunity"], t.get("failing_visitors"),
-             "; ".join(x["url"] for x in t["top_exit_pages"][:3])] for t in r["tasks"]]
+             "; ".join(x["url"] for x in t["top_exit_pages"][:3])] for t in r.get("jobs", [])]
     return [("Jobs to be done", ["Job", "Job statement", "Dimension", "Visitors who started", "Success (%)",
                                  "Change (points)", "Importance (1-10)", "Importance from", "Satisfaction (0-10)",
                                  "Opportunity", "Visitors who don't succeed", "Top drop-off pages"], rows)]
@@ -100,7 +116,7 @@ def _pains(r: dict) -> list[Table]:
 def _journeys(r: dict) -> list[Table]:
     rows = []
     for st in r["journey_map"]["stages"]:
-        rows.append([st["stage"], st.get("visitors"), _pct(st.get("reach")), st.get("feeling"), st.get("emotion"),
+        rows.append([st["stage"], st.get("visitors"), _pct(st.get("share")), st.get("feeling"), st.get("emotion"),
                      _pct(st.get("struggle_share")), (st.get("pain") or {}).get("statement")])
     return [("Journey stages", ["Stage", "Visitors", "Reach (%)", "How it feels", "Mood (-2 to +2)",
                                 "Visitors who struggled (%)", "Main problem"], rows)]
@@ -143,13 +159,26 @@ BUILDERS: dict[str, Callable[[dict], list[Table]]] = {
 }
 
 
+FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _cell(v: Any) -> Any:
+    """Empty cells stay empty. Text that a spreadsheet would read as a formula gets a quote in front."""
+    if v is None:
+        return ""
+    if isinstance(v, str) and v.startswith(FORMULA_START):
+        return "'" + v
+    return v
+
+
 def to_csv(r: dict, section: str, persona: Optional[str] = None, sep: str = ",") -> str:
-    scoped = _scope(r, persona)
-    tables = BUILDERS[section](scoped if section != "personas" else r)
+    # the personas table lists every persona of the period, so a persona chosen in the app does not narrow it
+    scoped = r if section == "personas" else _scope(r, persona)
+    tables = BUILDERS[section](scoped)
     buf = io.StringIO()
     w = csv.writer(buf, delimiter=sep, lineterminator="\r\n")
     who = (f", persona {scoped['_persona']['alias']}" if "_persona" in scoped
-           else f", group {scoped['_group']['label']}" if "_group" in scoped else "")
+           else f", group {scoped['_group']['label']}" if "_group" in scoped else "") if section != "personas" else ""
     w.writerow([f"UX Analytics, {r['site'].get('name', '')}: {section}, {r['period']['label']}{who}"])
     w.writerow([f"Cohort-level numbers only; cells with fewer than {r['k_anonymity']} visitors are left out."])
     for title, header, rows in tables:
@@ -157,7 +186,7 @@ def to_csv(r: dict, section: str, persona: Optional[str] = None, sep: str = ",")
         w.writerow([title])
         w.writerow(header)
         for row in rows:
-            w.writerow(["" if v is None else v for v in row])
+            w.writerow([_cell(v) for v in row])
     return "﻿" + buf.getvalue()     # BOM: spreadsheets then read the umlauts and dashes right
 
 

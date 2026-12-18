@@ -131,11 +131,12 @@ export class UxaOverview extends LightView {
       .filter((p) => this.groupFilter === "all" || p.group?.id === this.groupFilter)
       .sort((a, b) => (valOf(a, this.sortKey) - valOf(b, this.sortKey)) * this.sortDir);
 
+    // aria-sort belongs on the column header (th), not on the button inside it
+    const ariaSort = (key: SortKey) => (this.sortKey === key ? (this.sortDir === -1 ? "descending" : "ascending") : "none");
     const sortBtn = (key: SortKey, label: string, alignRight = false) => {
       const on = this.sortKey === key;
       const arrow = on ? (this.sortDir === -1 ? " ↓" : " ↑") : "";
       return html`<button type="button" class="ov-sort-btn ${on ? "on" : ""} ${alignRight ? "right" : ""}"
-        aria-sort=${on ? (this.sortDir === -1 ? "descending" : "ascending") : "none"}
         @click=${() => this.setSort(key)}>${label}${arrow}</button>`;
     };
 
@@ -152,9 +153,9 @@ export class UxaOverview extends LightView {
         </div>
         ${(d.groups?.length > 1 || dormant.length > 0) ? html`<div class="ov-group-filters" role="group" aria-label="Filter scorecard by persona group">
           ${d.groups?.length > 1 ? html`
-            <button type="button" class="m3-sort-pill ${this.groupFilter === "all" ? "active" : ""}" @click=${() => { this.groupFilter = "all"; }}>All (${personas.length})</button>
+            <button type="button" class="m3-sort-pill ${this.groupFilter === "all" ? "active" : ""}" aria-pressed=${this.groupFilter === "all" ? "true" : "false"} @click=${() => { this.groupFilter = "all"; }}>All (${personas.length})</button>
             ${d.groups.map((g: Data) => html`<button type="button" class="m3-sort-pill ${this.groupFilter === g.id ? "active" : ""}"
-              @click=${() => { this.groupFilter = this.groupFilter === g.id ? "all" : g.id; }}>${g.label}</button>`)}` : nothing}
+              aria-pressed=${this.groupFilter === g.id ? "true" : "false"} @click=${() => { this.groupFilter = this.groupFilter === g.id ? "all" : g.id; }}>${g.label}</button>`)}` : nothing}
           ${dormant.length ? html`<button type="button" class="m3-sort-pill ${this.showDormant ? "active" : ""}"
             aria-pressed=${this.showDormant ? "true" : "false"}
             @click=${() => { this.showDormant = !this.showDormant; }}>Dormant (${dormant.length})</button>` : nothing}
@@ -165,11 +166,11 @@ export class UxaOverview extends LightView {
         <table class="ov-table">
           <thead>
             <tr>
-              <th scope="col">${sortBtn("share", "Persona & Share")}</th>
-              <th scope="col">${sortBtn("change", "Weekly Trend")}</th>
-              <th scope="col">${sortBtn("taskSuccess", "Task Success")}</th>
-              <th scope="col">${sortBtn("friction", "Friction")}</th>
-              <th scope="col" class="right">${sortBtn("conv", "Converts", true)}</th>
+              <th scope="col" aria-sort=${ariaSort("share")}>${sortBtn("share", "Persona & Share")}</th>
+              <th scope="col" aria-sort=${ariaSort("change")}>${sortBtn("change", "Weekly Trend")}</th>
+              <th scope="col" aria-sort=${ariaSort("taskSuccess")}>${sortBtn("taskSuccess", "Task Success")}</th>
+              <th scope="col" aria-sort=${ariaSort("friction")}>${sortBtn("friction", "Friction")}</th>
+              <th scope="col" class="right" aria-sort=${ariaSort("conv")}>${sortBtn("conv", "Converts", true)}</th>
               <th scope="col" class="right"><span class="ov-th-plain">Profile</span></th>
             </tr>
           </thead>
@@ -279,7 +280,7 @@ export class UxaOverview extends LightView {
             ${p.journey_map.stages.slice(0, 5).map((st: Data) => html`<div class="ov-jr-stage">
               <div class="ov-jr-stage-top">
                 <span>${H.cap(st.stage)}</span>
-                <span class="ov-feel-dot ${st.feeling || "neutral"}" title=${H.cap(st.feeling || "neutral")} aria-label=${H.cap(st.feeling || "neutral")}></span>
+                <span class="ov-feel-dot ${st.feeling || "neutral"}" role="img" title=${H.cap(st.feeling || "neutral")} aria-label=${H.cap(st.feeling || "neutral")}></span>
               </div>
               <strong>${H.pct(st.share)}</strong>
             </div>`)}

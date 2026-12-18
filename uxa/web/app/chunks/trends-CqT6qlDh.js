@@ -1,4 +1,4 @@
-import{L as e,P as t,t as n}from"../shell.js";import{a as r,c as i,i as a,n as o,o as s,r as c,s as l,t as u,u as d}from"./ui-0iSlzbbM.js";import{periodStats as f}from"./overview-DbQ7qYIi.js";var p=class extends u{render(){let u=this.data;if(!u)return t;let p=r(),m=u.trends,h=m.weeks,g=m.annotations,_=e=>h.map(t=>t[e]),v=(e,t,n)=>d(p.lineChart({weeks:h,annotations:g,title:e,series:t,...n?{fmt:n}:{}})),y=m.pains.filter(e=>Math.min(e.exposed_visitors.current,e.exposed_visitors.previous)>=20).slice(0,8),b={basis:u.available.click_signals?`measured`:`derived`,confidence:`medium`,why:u.available.click_signals?`Click-level friction from session analytics plus GA4 behaviour.`:`Derived from GA4 behaviour only.`};return e`
+import{L as e,P as t,t as n}from"../shell.js";import{a as r,c as i,i as a,n as o,o as s,r as c,s as l,t as u,u as d}from"./ui-0iSlzbbM.js";import{periodStats as f}from"./overview-B29Pw-DH.js";var p=class extends u{render(){let u=this.data;if(!u)return t;let p=r(),m=u.trends,h=m.weeks,g=m.annotations,_=e=>h.map(t=>t[e]),v=(e,t,n)=>d(p.lineChart({weeks:h,annotations:g,title:e,series:t,...n?{fmt:n}:{}})),y=m.pains.filter(e=>Math.min(e.exposed_visitors.current,e.exposed_visitors.previous)>=20).slice(0,8),b={basis:u.available.click_signals?`measured`:`derived`,confidence:`medium`,why:u.available.click_signals?`Click-level friction from session analytics plus GA4 behaviour.`:`Derived from GA4 behaviour only.`};return e`
       ${l(`Trends`,`${i(u)}. The weekly charts show all ${h.length} stored weeks; a dashed line is the week in progress.`,c(this,`trends`),a(this,`trends`))}
       ${f(u,e=>this.go(e))}
       ${g.length?e`<section class="m3-card">${o(`flag`,`Logged events`,e`<span class="m3-hint">Marked on every chart</span>`)}
@@ -14,7 +14,7 @@ import{L as e,P as t,t as n}from"../shell.js";import{a as r,c as i,i as a,n as o
       </div>
       <div class="m3-grid-2">
         ${u._persona?t:e`<section class="m3-card">${o(`users`,`How each persona develops`,e`<span class="m3-hint">Active visitors in this period against the ${m.periods.days} days before</span>`)}
-          <ul class="m3-list sparks">${u.personas.map(t=>{let r=m.personas.find(e=>e.id===t.id)||{};return e`<li>
+          <ul class="m3-list sparks">${u.personas.filter(e=>!u._group||(u._group.personas||[]).includes(e.id)).map(t=>{let r=m.personas.find(e=>e.id===t.id)||{};return e`<li>
             <button class="m3-list-item interactive" data-scope=${t.id} style="--gc:${p.gc(t.group)}">
               <span class="m3-lead">${d(n().avatar(t,40))}</span>
               <div class="m3-list-text"><div class="m3-list-headline">${t.alias}</div><div class="m3-list-supporting">${t.title}</div></div>

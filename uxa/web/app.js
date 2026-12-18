@@ -174,7 +174,8 @@ function avatar(p, size = 56, opts = {}) {
     `<circle cx="32" cy="11" r="5" fill="var(--ink)" opacity=".55"/>`][v];
   const dormant = Boolean(opts.dormant || p.status);
   const unexplained = !dormant && p.identity_source === "unexplained";
-  const id = `av-${p.id}-${size}${dormant ? "-d" : ""}`;
+  // one id per drawn avatar: the same persona can be drawn twice on a page, and a duplicate id breaks clip-path
+  const id = `av-${++avatarSeq}`;
   const bg = dormant ? "var(--md-sys-color-surface-container-highest, var(--inset-high))" : `color-mix(in srgb, ${col} 16%, var(--surface))`;
   const bodyFill = dormant ? "var(--md-sys-color-on-surface-variant, var(--ink-2))" : unexplained ? "none" : col;
   const headFill = dormant ? "var(--md-sys-color-on-surface-variant, var(--ink-2))" : unexplained ? "none" : `color-mix(in srgb, ${col} 70%, var(--ink))`;
@@ -193,6 +194,8 @@ function avatar(p, size = 56, opts = {}) {
       </g></svg>
     <span class="badge">${ICON(p.icon || "user")}</span></span>`;
 }
+
+let avatarSeq = 0;
 
 function fullWeeks(values) {
   const w = DATA.trends.weeks;
@@ -654,7 +657,7 @@ function render(tab = currentTab) {
     if (btn) { btn.disabled = true; btn.textContent = "Syncing…"; }
   });
   drawnTab = drawn;
-  window.dispatchEvent(new CustomEvent("uxa:render", { detail: { tab: currentTab, scope, item: currentItem } }));
+  window.dispatchEvent(new CustomEvent("uxa:render", { detail: { tab: currentTab, scope, item: currentItem, period } }));
 }
 
 // the Lit views draw asynchronously (and may lazy-load first): run fn once the current section has drawn
