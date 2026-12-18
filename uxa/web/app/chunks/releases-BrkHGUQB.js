@@ -18,8 +18,8 @@ import{F as e,H as t,R as n}from"../shell.js";import"./filled-tonal-button-CHhh_
         <md-filled-tonal-button type="submit" ?disabled=${this.saving}>Save</md-filled-tonal-button></div>
     </form>`}verdictChip(e){let t=h[e]||h.no_clear_change;return n`<span class="m3-verdict tone-${t.tone}">${l(t.icon,`sm`)}${t.label}</span>`}metricRow(e){let t=a(),r=e=>e.rate==null?`fewer than ${this.view.k_anonymity}`:t.pct(e.rate,1),i=e.change_points==null?`–`:`${e.change_points>0?`+`:e.change_points<0?`−`:`±`}${Math.abs(e.change_points*100).toFixed(1)} pts`;return n`<tr>
       <th scope="row">${e.label}<span class="m3-hint">${t.num(e.before.n)} → ${t.num(e.after.n)} ${e.unit}</span></th>
-      <td class="num">${r(e.before)}</td><td class="num">${r(e.after)}</td><td class="num">${i}</td>
-      <td>${this.verdictChip(e.verdict)}</td></tr>`}card(r){let i=a(),o=t()?.can(`editor`),s=this.events.find(e=>e.id===r.id),u=e=>this.view.tasks.find(t=>t.id===e)?.label||e,d=[...r.targets.tasks.map(e=>n`<span class="m3-assist plain">${l(`circle-check`,`sm`)}${u(e)}</span>`),...r.targets.pages.map(e=>n`<span class="m3-assist plain">${l(`web`,`sm`)}${e}</span>`)],f=this.targeting?.id===r.id;return n`<section class="m3-card m3-release" id=${`release-${r.id}`}>
+      <td class="num" data-label="Before">${r(e.before)}</td><td class="num" data-label="After">${r(e.after)}</td><td class="num" data-label="Change">${i}</td>
+      <td data-label="Verdict">${this.verdictChip(e.verdict)}</td></tr>`}card(r){let i=a(),o=t()?.can(`editor`),s=this.events.find(e=>e.id===r.id),u=e=>this.view.tasks.find(t=>t.id===e)?.label||e,d=[...r.targets.tasks.map(e=>n`<span class="m3-assist plain">${l(`circle-check`,`sm`)}${u(e)}</span>`),...r.targets.pages.map(e=>n`<span class="m3-assist plain">${l(`web`,`sm`)}${e}</span>`)],f=this.targeting?.id===r.id;return n`<section class="m3-card m3-release" id=${`release-${r.id}`}>
       ${c(i.KIND_ICON[r.kind]||`flag`,r.label,r.status===`ok`?this.verdictChip(r.overall):this.verdictChip(r.status))}
       <p class="m3-supporting">${m[r.kind]||r.kind}, ${i.fmtDate(r.start)}${r.end?` to ${i.fmtDate(r.end)}`:` onward`}${s&&!s.editable?`, from the data source`:``}.
         ${r.status===`ok`?n`Compares ${i.fmtDate(r.windows.before[0])} to ${i.fmtDate(r.windows.before[1])} with ${i.fmtDate(r.windows.after[0])} to ${i.fmtDate(r.windows.after[1])} (${r.days} days each).`:r.status===`too_early`?n`It needs at least 7 days of data after its start; ${r.days>0?`there are ${r.days} so far`:`there are none yet`}.`:n`There isn't a week of data before it to compare with.`}</p>
@@ -28,7 +28,7 @@ import{F as e,H as t,R as n}from"../shell.js";import"./filled-tonal-button-CHhh_
         ${d.length?n`<div class="m3-chips-inline">${d}</div>`:n`<span class="m3-supporting">Nothing chosen yet, so only the site-wide numbers are compared.</span>`}
         ${o?n`<md-text-button @click=${()=>this.editTargets(r)}><span slot="icon">${l(`pencil`)}</span>${d.length?`Change`:`Choose tasks and pages`}</md-text-button>`:e}
       </div>`}
-      ${r.status===`ok`?n`<div class="m3-table-wrap" tabindex="0" role="region" aria-label=${`Before and after: ${r.label}`}><table class="m3-table m3-impact-table">
+      ${r.status===`ok`?n`<div class="m3-table-wrap" tabindex="0" role="region" aria-label=${`Before and after: ${r.label}`}><table class="m3-table m3-impact-table m3-card-table">
         <thead><tr><th scope="col">Measure</th><th scope="col" class="num">Before</th><th scope="col" class="num">After</th><th scope="col" class="num">Change</th><th scope="col">Verdict</th></tr></thead>
         <tbody>${r.metrics.map(e=>this.metricRow(e))}</tbody></table></div>`:e}
       ${o&&s?.editable?n`<div class="m3-actions start">

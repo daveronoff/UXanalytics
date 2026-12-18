@@ -574,11 +574,15 @@ uxa-evidence-button { position: relative; display: inline-flex; margin-left: aut
   .m3-filter-row { flex-direction: column; align-items: stretch; }
   .m3-filter-controls { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; width: 100%; min-width: 0; padding-bottom: 2px; }
   .m3-filter-controls > * { flex: none; }
-  .m3-pages-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .m3-pages-table, .m3-pages-table tbody { display: block; width: 100%; }
-  .m3-pages-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
-  .m3-pages-table tbody th { min-width: 0; grid-column: 1 / -1; padding: 0 0 4px; border: 0; }
-  .m3-pages-table td { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 12px; padding: 2px 0; border: 0; text-align: right; }
-  .m3-pages-table td::before { content: attr(data-label); color: var(--md-sys-color-on-surface-variant); text-align: left; }
-  .m3-pages-table td .m3-hint { flex-basis: 100%; text-align: right; }
+  .m3-card-table { min-width: 0; }
+  .m3-card-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .m3-card-table, .m3-card-table tbody { display: block; width: 100%; }
+  .m3-card-table tr { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+  .m3-pages-table tr { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+  .m3-card-table tbody th { min-width: 0; grid-column: 1 / -1; padding: 0 0 4px; border: 0; }
+  .m3-card-table td { min-width: 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 12px; padding: 2px 0; border: 0; text-align: right; }
+  .m3-card-table td { white-space: normal; }
+  .m3-card-table td > * { min-width: 0; max-width: 100%; }
+  .m3-card-table td::before { content: attr(data-label); color: var(--md-sys-color-on-surface-variant); text-align: left; }
+  .m3-card-table td .m3-hint { flex-basis: 100%; text-align: right; }
 }

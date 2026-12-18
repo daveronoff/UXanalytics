@@ -113,9 +113,9 @@ export class UxaAdminPrivacyOps extends LightView {
           <option value="" ?selected=${!this.filter}>Everything</option>${actions.map((a) => html`<option value=${a} ?selected=${this.filter === a}>${label(a)}</option>`)}</select></label>
         <label class="m3-field grow"><span>Search</span><input type="search" .value=${this.query} placeholder="A name, a connector, an e-mail" @input=${(e: Event) => { this.query = val(e); this.page = 0; }}></label>
       </div>
-      ${rows.length ? html`<div class="m3-table-wrap" tabindex="0" role="region" aria-label="Audit log"><table class="m3-table">
+      ${rows.length ? html`<div class="m3-table-wrap" tabindex="0" role="region" aria-label="Audit log"><table class="m3-table m3-card-table">
         <thead><tr><th scope="col">When</th><th scope="col">What</th><th scope="col">Details</th></tr></thead>
-        <tbody>${shown.map((x) => html`<tr><td>${H.fmtDateTime(x.ts)}</td><th scope="row">${label(x.action)}</th><td>${this.detail(x) || "–"}</td></tr>`)}</tbody></table></div>
+        <tbody>${shown.map((x) => html`<tr><td data-label="When">${H.fmtDateTime(x.ts)}</td><th scope="row">${label(x.action)}</th><td data-label="Details">${this.detail(x) || "–"}</td></tr>`)}</tbody></table></div>
         <div class="m3-actions">
           <span class="m3-hint" role="status">Page ${page + 1} of ${pages}</span>
           <md-text-button ?disabled=${page === 0} @click=${() => { this.page = page - 1; }}>Newer</md-text-button>

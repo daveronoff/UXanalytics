@@ -138,8 +138,8 @@ export class UxaReleases extends LightView {
     const pts = m.change_points == null ? "–" : `${m.change_points > 0 ? "+" : m.change_points < 0 ? "−" : "±"}${Math.abs(m.change_points * 100).toFixed(1)} pts`;
     return html`<tr>
       <th scope="row">${m.label}<span class="m3-hint">${H.num(m.before.n)} → ${H.num(m.after.n)} ${m.unit}</span></th>
-      <td class="num">${fmt(m.before)}</td><td class="num">${fmt(m.after)}</td><td class="num">${pts}</td>
-      <td>${this.verdictChip(m.verdict)}</td></tr>`;
+      <td class="num" data-label="Before">${fmt(m.before)}</td><td class="num" data-label="After">${fmt(m.after)}</td><td class="num" data-label="Change">${pts}</td>
+      <td data-label="Verdict">${this.verdictChip(m.verdict)}</td></tr>`;
   }
 
   private card(r: Data) {
@@ -159,7 +159,7 @@ export class UxaReleases extends LightView {
         ${targets.length ? html`<div class="m3-chips-inline">${targets}</div>` : html`<span class="m3-supporting">Nothing chosen yet, so only the site-wide numbers are compared.</span>`}
         ${can ? html`<md-text-button @click=${() => this.editTargets(r)}><span slot="icon">${icon("pencil")}</span>${targets.length ? "Change" : "Choose tasks and pages"}</md-text-button>` : nothing}
       </div>`}
-      ${r.status === "ok" ? html`<div class="m3-table-wrap" tabindex="0" role="region" aria-label=${`Before and after: ${r.label}`}><table class="m3-table m3-impact-table">
+      ${r.status === "ok" ? html`<div class="m3-table-wrap" tabindex="0" role="region" aria-label=${`Before and after: ${r.label}`}><table class="m3-table m3-impact-table m3-card-table">
         <thead><tr><th scope="col">Measure</th><th scope="col" class="num">Before</th><th scope="col" class="num">After</th><th scope="col" class="num">Change</th><th scope="col">Verdict</th></tr></thead>
         <tbody>${r.metrics.map((m: Data) => this.metricRow(m))}</tbody></table></div>` : nothing}
       ${can && ev?.editable ? html`<div class="m3-actions start">

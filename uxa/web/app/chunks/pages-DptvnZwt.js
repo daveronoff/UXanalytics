@@ -14,7 +14,7 @@ import{F as e,H as t,R as n}from"../shell.js";import"./select-chip-TlPYA9xQ.js";
       ${a([{icon:`users`,label:`Visitors`,value:u.visitors==null?`–`:r.num(u.visitors)},{icon:`repeat`,label:`Visits`,value:u.visits==null?`–`:r.num(u.visits)},{icon:`web`,label:`Pages with enough visitors`,value:r.num(u.total_pages)}])}
       <section class="m3-card">${s(`web`,`All pages`,n`<label class="m3-field bare m3-page-search"><span class="sr-only">Find a page</span>
           <input type="search" placeholder="Find a page or topic" .value=${this.query} @input=${e=>{this.query=d(e)}}></label>`)}
-        ${u.visitors==null?n`<p class="m3-supporting">Fewer than ${u.k_anonymity} visitors match this segment, so nothing is shown. Choose a wider segment.</p>`:y.length?n`<div class="m3-table-wrap"><table class="m3-table m3-pages-table">
+        ${u.visitors==null?n`<p class="m3-supporting">Fewer than ${u.k_anonymity} visitors match this segment, so nothing is shown. Choose a wider segment.</p>`:y.length?n`<div class="m3-table-wrap"><table class="m3-table m3-pages-table m3-card-table">
             <thead><tr><th scope="col" aria-sort=${this.sortState(`path`)}>${this.head(`path`,`Page`)}</th>${h.map(e=>n`<th scope="col" class="num" aria-sort=${this.sortState(e.key)}>${this.head(e.key,e.label)}</th>`)}</tr></thead>
             <tbody>${w.map(t=>n`<tr>
               <th scope="row"><span class="m3-page-name">${t.name||t.path}</span><span class="m3-hint m3-page-path">${t.path}</span>${t.topic||t.stage?n`<span class="m3-hint">${[t.topic?r.cap(t.topic):``,t.stage?`${r.cap(t.stage)} stage`:``].filter(Boolean).join(`, `)}</span>`:e}${this.badges(t)}</th>
