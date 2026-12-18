@@ -2,7 +2,7 @@
 // Journey Friction Ribbon, grouped Period Insights, and Who they are cards.
 import { html, nothing, svg } from "lit";
 import { legacy } from "../legacy";
-import { LightView, cardHead, exportMenu, h, icon, pageHeader, periodLine, periodRow, raw, statRow, type Data } from "./ui";
+import { LightView, cardHead, exportMenu, h, icon, pageHeader, periodLine, siteWideRow, raw, statRow, type Data } from "./ui";
 
 export function periodStats(d: Data, open?: (tab: string) => void) {
   const per = d.trends.periods, H = h();
@@ -297,7 +297,7 @@ export class UxaOverview extends LightView {
     const hasMulti = personas.length >= 2;
 
     return html`
-      ${pageHeader("Overview", periodLine(d), exportMenu(this, "overview", "Print the report or save it as PDF"), periodRow(this, "overview"))}
+      ${pageHeader("Overview", periodLine(d), exportMenu(this, "overview", "Print the report or save it as PDF"), siteWideRow(this, "overview"))}
       ${d.has_demo === false && !d.metrics?.visitors && !d.personas?.length ? html`<section class="m3-card m3-banner">${icon("database")}
         <p><strong>No visits for this site yet.</strong> ${legacy()?.can("admin")
           ? "Upload an export from Google Analytics or Mouseflow, or set up a live source. Every page fills in once there is data."

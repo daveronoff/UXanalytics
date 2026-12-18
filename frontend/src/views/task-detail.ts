@@ -5,6 +5,7 @@ import { html, nothing } from "lit";
 import "@material/web/button/text-button.js";
 import "@material/web/button/outlined-button.js";
 import { LightView, cardHead, filterRow, h, icon, pageHeader, raw, statRow, type Data } from "./ui";
+import { pathFor } from "../router";
 import { legacy } from "../legacy";
 import { getJson } from "./settings-ui";
 import { findJob, jobContext, singleTaskId } from "./job-context";
@@ -38,8 +39,11 @@ export class UxaTaskDetail extends LightView {
     const t = (this.data?.tasks as Data[] | undefined)?.find((x) => x.id === this.item) || this.job;
     const job = this.job, ctx = job ? jobContext(job, this.taskId, (tab, item) => this.go(tab, "all", null, item)) : nothing;
     const label = this.detail?.label || (this.taskId ? t?.label : job?.label) || "Task";
-    const back = html`<md-text-button class="m3-back" @click=${() => this.go("jobs")}><span slot="icon">${icon("arrow-back")}</span>Jobs to be done</md-text-button>`;
-    const head = pageHeader(label, job ? undefined : t?.job?.text, undefined, filterRow(this, "jobs"));
+    const back = nothing;   // the breadcrumb in the header leads back to the jobs
+    const studio = this.taskId ? { tab: "tasks-setup", item: this.taskId, label: "Change how it's measured" }
+      : job ? { tab: "jtbd-setup", label: "Edit the job" } : null;
+    const head = pageHeader(label, job ? undefined : t?.job?.text, undefined, filterRow(this, "jobs"),
+      { crumbs: [{ label: "Jobs to be done", tab: "jobs" }], studio });
     if (!this.taskId) return html`${back}${head}${ctx}`;
     if (this.error) return html`${back}${head}<section class="m3-card m3-banner error">${icon("circle-alert")}<p>Could not load this task: ${this.error}</p>
       <md-text-button @click=${() => this.load()}>Try again</md-text-button></section>`;
@@ -69,7 +73,7 @@ export class UxaTaskDetail extends LightView {
     const canEdit = !!legacy()?.can("editor");
     const goalsMissing = (def.success_goals as string[]).filter((g) => !(this.data?.trends?.periods?.current?.goals || []).some((x: Data) => x.goal === g));
     return html`<section class="m3-card">
-      ${cardHead("target", "How it's measured", def.source !== "site" ? html`<span class="m3-hint">Changed in Setup</span>` : nothing)}
+      ${cardHead("target", "How it's measured", def.source !== "site" ? html`<span class="m3-hint">Changed in Studio</span>` : nothing)}
       <ol class="m3-rules-explained">
         <li><strong>Start.</strong> ${def.text.start}</li>
         ${def.steps.length ? html`<li><strong>Steps.</strong> The pages in between, in this order:
@@ -81,11 +85,8 @@ export class UxaTaskDetail extends LightView {
         <div class="m3-code-list">${(def.start as string[]).map((p) => html`<span>Start <code>${p}</code></span>`)}
           ${(def.steps as Data[]).map((s, i) => html`<span>${i + 1}. ${s.label} <code>${s.pattern}</code></span>`)}
           ${(def.success_pages as string[]).map((p) => html`<span>Success <code>${p}</code></span>`)}</div></details>` : nothing}
-      ${canEdit && goalsMissing.length ? html`<p class="m3-note">${icon("info", "sm")} No such goal in Setup > Goals: ${goalsMissing.map((g) => `“${g}”`).join(", ")}. Add it there or change the task.</p>` : nothing}
-      ${canEdit ? html`<div class="m3-actions">
-        <md-outlined-button @click=${() => this.go("tasks-setup", undefined, null, d.id)}><span slot="icon">${icon("settings")}</span>Change how this task is measured</md-outlined-button>
-        <md-text-button @click=${() => this.go("goals")}>Goals</md-text-button>
-      </div>` : nothing}
+      ${canEdit && goalsMissing.length ? html`<p class="m3-note">${icon("info", "sm")} No such goal in Studio › Goals: ${goalsMissing.map((g) => `“${g}”`).join(", ")}.
+        <a href=${pathFor("goals")} data-tab-link="goals">Add it there</a> or change the task.</p>` : nothing}
     </section>`;
   }
 
@@ -118,7 +119,7 @@ export class UxaTaskDetail extends LightView {
         </li>`;
       })}</ol>
       <p class="m3-note">Each visitor counts once, at the furthest step reached in order. A visitor who succeeded counts as having passed every step.
-        ${steps.length <= 2 ? html`No steps are defined yet, so the funnel only shows start and success. The pages and routes below show what people actually do${legacy()?.can("editor") ? html`; add steps in <a href="/tasks-setup" data-tab-link="tasks-setup" data-item=${d.id}>Setup › Tasks</a>` : ""}.` : nothing}</p>
+        ${steps.length <= 2 ? html`No steps are defined yet, so the funnel only shows start and success. The pages and routes below show what people actually do${legacy()?.can("editor") ? html`; add steps in <a href=${pathFor("tasks-setup", d.id)} data-tab-link="tasks-setup" data-item=${d.id}>Studio › Tasks</a>` : ""}.` : nothing}</p>
     </section>`;
   }
 

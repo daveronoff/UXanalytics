@@ -35,7 +35,7 @@ export function eventOptions(cat: Catalog | null, form: "goal" | "spec"): Autoco
     if (seen.has(value)) continue;
     seen.add(value);
     out.push({ value, badge: EVENT_BADGE[e.kind] || "Event", count: e.visitors ?? null,
-      title: e.kind === "raw" && form === "spec" ? "Counts once it is a goal in Setup › Goals" : undefined, keywords: e.event_name });
+      title: e.kind === "raw" && form === "spec" ? "Counts once it is a goal in Studio › Goals" : undefined, keywords: e.event_name });
   }
   return out;
 }

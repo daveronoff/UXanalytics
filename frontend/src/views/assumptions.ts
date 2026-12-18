@@ -26,7 +26,7 @@ export class UxaAssumptions extends LightView {
   render() {
     const d = this.data;
     if (!d) return nothing;
-    const H = h(), u = legacy()!;
+    const H = h(), u = legacy()!, admin = !!u.can("admin");
     const persona = (id: string) => d.personas.find((p: Data) => p.id === id);
     let rows: Data[] = d.assumptions;
     if (d._persona) rows = rows.filter((a) => a.persona === d._persona.id);
@@ -79,7 +79,9 @@ export class UxaAssumptions extends LightView {
               <div class="m3-chips-inline">
                 ${p ? html`<button class="m3-assist" data-scope=${p.id} style="--gc:${H.gc(p.group)}">${raw(u.avatar(p, 20))}${p.alias}</button>`
                   : a.subject ? html`<span class="m3-assist plain">${icon("tag", "sm")}${a.subject}</span>` : nothing}
-                ${(a.improve_with || []).map((id: string) => html`<button class="m3-assist" data-tab-link="connectors">${icon("link", "sm")}${H.connectorName(id)}</button>`)}
+                ${(a.improve_with || []).map((id: string) => admin
+                  ? html`<a class="m3-assist" href="/admin/connectors" data-tab-link="connectors" title="More certain with this source: open Connectors">${icon("link", "sm")}${H.connectorName(id)}</a>`
+                  : html`<span class="m3-assist plain" title="More certain with this source">${icon("link", "sm")}${H.connectorName(id)}</span>`)}
               </div>
             </div>
             <span class="m3-trailing m3-conf-label conf-${a.confidence}">${H.cap(a.confidence)}</span>

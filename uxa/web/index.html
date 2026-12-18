@@ -24,6 +24,8 @@
   /* until the shell module has loaded, keep the slotted content where it will end up */
   uxa-app-shell:not(:defined) { display: block; padding-left: 96px; }
   uxa-app-shell:not(:defined) [slot="legend"] { display: none; }
+  /* room for the bottom navigation bar on phones before the shell has drawn it */
+  @media (max-width: 599px) { uxa-app-shell:not(:defined) { padding-bottom: 80px; } }
   @media (max-width: 599px) { uxa-app-shell:not(:defined) { padding-left: 0; } }
 </style>
 </head>
@@ -37,7 +39,7 @@
 </svg>
 <nav aria-label="Skip link"><a class="skip-link" href="#app">Skip to content</a></nav>
 <uxa-app-shell>
-  <div class="legend-ev" id="legend-ev" slot="legend" aria-label="Evidence markers"></div>
+  <uxa-evidence-button slot="legend"></uxa-evidence-button>
   <main id="app" slot="content" tabindex="-1">
     <p class="loading"><span class="spin" aria-hidden="true"></span>Loading the analysis. The first start builds the demo data and takes about 30 seconds.</p>
   </main>

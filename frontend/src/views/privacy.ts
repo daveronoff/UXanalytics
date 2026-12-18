@@ -2,7 +2,8 @@
 // for what happened at ingest, the safeguards as a list, and the hidden breakdown cells by dimension.
 import { html, nothing } from "lit";
 import "@material/web/button/text-button.js";
-import { LightView, cardHead, h, icon, pageHeader, raw, statRow, type Data } from "./ui";
+import { LightView, cardHead, h, icon, pageHeader, raw, siteWideRow, statRow, type Data } from "./ui";
+import { legacy } from "../legacy";
 
 export class UxaPrivacy extends LightView {
   render() {
@@ -23,8 +24,8 @@ export class UxaPrivacy extends LightView {
     const hidden = Object.entries(p.suppressed_by_dimension as Record<string, number>).map(([k, v]) => ({ label: k.replace(/_/g, " "), visitors: v }))
       .sort((a, b) => b.visitors - a.visitors).slice(0, 10);
     return html`
-      ${pageHeader("Privacy and compliance", "How visits are filtered, pseudonymised and aggregated before anything is shown.")}
-      ${p.using_dev_secret ? html`<section class="m3-card m3-banner error">${icon("triangle-alert")}<p><strong>Development secret in use.</strong>
+      ${pageHeader("Privacy and compliance", "How visits are filtered, pseudonymised and aggregated before anything is shown.", undefined, siteWideRow(this, "privacy", undefined, false))}
+      ${p.using_dev_secret && legacy()?.can("admin") ? html`<section class="m3-card m3-banner error">${icon("triangle-alert")}<p><strong>Development secret in use.</strong>
         Set <code>UXA_PSEUDONYM_SECRET</code> before processing real data.</p></section>` : nothing}
       ${statRow([
         { icon: "download", label: "Visits received", value: H.num(ing.received) },

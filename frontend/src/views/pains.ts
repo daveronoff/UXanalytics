@@ -111,7 +111,7 @@ export class UxaPains extends LightView {
     if (w === "loading") return html`<div class="m3-why" aria-live="polite"><p class="m3-supporting">Looking for recordings in Mouseflow…</p></div>`;
     if (w.error) return html`<div class="m3-why"><p class="m3-supporting">${w.error}</p></div>`;
     if (!w.configured) return html`<div class="m3-why"><p class="m3-supporting">Connect Mouseflow's live API to watch recordings of this pain.
-      <a href="/connectors" data-tab-link="connectors">See connectors</a></p></div>`;
+      ${legacy()?.can("admin") ? html`<a href="/admin/connectors" data-tab-link="connectors" data-anchor="conn-mouseflow">See connectors</a>` : "An admin can connect it in Studio & Admin."}</p></div>`;
     if (w.note) return html`<div class="m3-why"><p class="m3-supporting">${w.note}</p></div>`;
     const recs: Data[] = w.recordings || [];
     return html`<div class="m3-why">
@@ -153,9 +153,6 @@ export class UxaPains extends LightView {
         ${Object.keys(bySignal).length > 1 ? html`<uxa-select-chip label="Signal" icon="triangle-alert" .value=${this.filter}
           .options=${Object.entries(bySignal).map(([s, rows]) => ({ value: s, label: H.short(rows[0].signal_label), count: rows.length, icon: H.SIGNAL_ICON[s] || "triangle-alert" }))}
           @change=${(e: CustomEvent<string>) => this.setFilter(e.detail)}></uxa-select-chip>` : nothing}`))}
-      ${!d.available.click_signals && d.available.unlinked_mouseflow_mode !== "overlay" ? html`<section class="m3-card m3-banner">${icon("info")}<p>Only Google Analytics is connected, so frustration is read from behaviour:
-        going straight back, forms started but not sent or started twice, reworded searches, 404 pages and very short visits. Rage clicks, dead clicks and errors need a session analytics tool.</p>
-        ${legacy()?.can("admin") ? html`<md-text-button @click=${() => this.go("connectors")}>See connectors</md-text-button>` : nothing}</section>` : nothing}
       ${visible.length ? nothing : html`<p class="m3-supporting">No pains found for this selection.</p>`}
       <div class="m3-grid-2">${visible.map(([sig, rows]) => {
         const allOverlay = rows.every((r) => r.overlay_only);

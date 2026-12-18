@@ -128,22 +128,78 @@
   border-radius: 8px; padding: 8px 12px; font-size: 13px; color: var(--ink-2); min-height: 0; }
 .m3-assumption .m3-check strong, .m3-check.shared strong { color: var(--ink); }
 
-/* Big typographic view switcher — replaces standalone H1 for pillar views */
-.m3-head-switcher { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 36px; }
-.m3-head-active { position: relative; padding-bottom: 12px; color: var(--ink, var(--md-sys-color-on-surface)); }
-.m3-head-active::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 999px;
-  background: var(--lumina-tab-accent, var(--md-sys-color-primary)); }
-.m3-head-sibling { position: relative; padding-bottom: 12px; text-decoration: none; cursor: pointer;
-  font-family: var(--font-display, var(--md-sys-typescale-headline-large-font));
-  font-size: clamp(24px, 2.2vw, 30px); line-height: 1.2; font-weight: 500; letter-spacing: -0.025em;
-  color: var(--ink-2, var(--md-sys-color-on-surface-variant));
-  transition: color 140ms ease; }
-.m3-head-sibling::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 999px;
-  background: color-mix(in srgb, var(--lumina-tab-accent, var(--md-sys-color-primary)) 32%, transparent);
-  opacity: 0; transition: opacity 140ms ease; }
-.m3-head-sibling:hover { color: var(--ink, var(--md-sys-color-on-surface)); }
-.m3-head-sibling:hover::after, .m3-head-sibling:focus-visible::after { opacity: 1; }
-@media print { .m3-head-sibling { display: none !important; } }
+/* M3 secondary tabs: the views one rail destination bundles (Traffic: Pages | Channels | Organisations).
+   Real links with an active indicator; clickable, so in the primary color (David's color rule). */
+.m3-subtabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: -4px 0 0;
+  border-bottom: 1px solid var(--lumina-border, var(--md-sys-color-outline-variant)); }
+.m3-subtabs::-webkit-scrollbar { display: none; }
+.m3-subtab { position: relative; display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 48px; padding: 0 16px;
+  color: var(--md-sys-color-primary); text-decoration: none; white-space: nowrap; border-radius: 8px 8px 0 0;
+  font: 500 14px / 20px var(--md-ref-typeface-plain); letter-spacing: 0.01em; }
+.m3-subtab .ico { width: 18px; height: 18px; }
+.m3-subtab:hover { background: color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent); }
+.m3-subtab:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: -2px; }
+.m3-subtab[aria-current="page"] { font-weight: 700; }
+.m3-subtab[aria-current="page"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 3px;
+  border-radius: 3px 3px 0 0; background: var(--md-sys-color-primary); }
+@media print { .m3-subtabs { display: none !important; } }
+
+/* breadcrumb on detail pages: Jobs to be done › Order through procurement */
+.m3-breadcrumb ol { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0; padding: 12px 0 0; list-style: none;
+  font: 500 14px / 20px var(--md-ref-typeface-plain); color: var(--ink-2, var(--md-sys-color-on-surface-variant)); }
+.m3-breadcrumb li { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.m3-breadcrumb a { color: var(--md-sys-color-primary); text-decoration: none; display: inline-flex; align-items: center; min-height: 24px; }
+.m3-breadcrumb a:hover { text-decoration: underline; }
+.m3-breadcrumb a:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; border-radius: 4px; }
+.m3-breadcrumb [aria-current="page"] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m3-crumb-sep { color: var(--ink-2, var(--md-sys-color-on-surface-variant)); }
+.m3-breadcrumb + .m3-page-title { padding-top: 4px; }
+
+/* "Edit in Studio": a quiet way from an Insights page into the admin area, for editors and admins */
+.m3-page-trailing { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.m3-studio-link { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 8px;
+  color: var(--md-sys-color-primary); text-decoration: none; font: 600 13px / 1 var(--md-ref-typeface-plain); white-space: nowrap; }
+.m3-studio-link .ico { width: 16px; height: 16px; }
+.m3-studio-link:hover { background: color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent); }
+.m3-studio-link:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+
+/* "Scope: Site-wide": where the persona chip would be, on pages that don't change with the persona (not clickable: neutral) */
+.m3-scope-badge { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 8px;
+  border: 1px dashed var(--lumina-border, var(--md-sys-color-outline)); color: var(--ink-2, var(--md-sys-color-on-surface-variant));
+  font: 500 13px / 1 var(--md-ref-typeface-plain); white-space: nowrap; cursor: help; }
+.m3-scope-badge .ico { width: 16px; height: 16px; }
+
+/* "Evidence" in the top app bar, with the legend in a popover, at every window size */
+uxa-evidence-button { position: relative; display: inline-flex; margin-left: auto; }
+.ev-btn { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 8px;
+  border: 0; background: none; color: var(--md-sys-color-primary); cursor: pointer; font: 600 13px / 1 var(--md-ref-typeface-plain); }
+.ev-btn::after { content: ""; position: absolute; inset: -6px 0; }
+.ev-btn:hover { background: color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent); }
+.ev-btn:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.ev-btn .ico { width: 18px; height: 18px; }
+@media (max-width: 599px) { .ev-btn { width: 40px; padding: 0; justify-content: center; } .ev-btn-label { display: none; } }
+.ev-pop { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; width: min(340px, calc(100vw - 24px)); box-sizing: border-box;
+  padding: 14px 16px; border-radius: 12px; background: var(--card, var(--md-sys-color-surface-container)); color: var(--ink, var(--md-sys-color-on-surface));
+  border: 1px solid var(--lumina-border, var(--md-sys-color-outline-variant)); box-shadow: var(--md-sys-elevation-level2, 0 4px 16px rgb(0 0 0 / .14));
+  font: 400 13px / 18px var(--md-ref-typeface-plain); white-space: normal; }
+@media (max-width: 599px) { .ev-pop { position: fixed; top: 64px; right: 12px; } }
+.ev-pop-title { margin: 0 0 8px; font-weight: 700; font-size: 14px; }
+.ev-pop ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.ev-pop li { display: grid; grid-template-columns: 96px 1fr; gap: 10px; align-items: start; }
+.ev-pop-note { margin: 10px 0 0; color: var(--ink-2, var(--md-sys-color-on-surface-variant)); font-size: 12px; }
+
+/* Setup health (/admin): one list of checks; the status color carries meaning */
+.m3-health .m3-lead { color: var(--ink-2, var(--md-sys-color-on-surface-variant)); }
+.m3-health .m3-lead.m3-health-ok { color: var(--good); }
+.m3-health .m3-lead.m3-health-warn { color: var(--bad); }
+.m3-health-tag { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; vertical-align: 1px;
+  font: 600 11px / 16px var(--md-ref-typeface-plain); border: 1px solid currentColor; color: var(--ink-2, var(--md-sys-color-on-surface-variant)); }
+.m3-health-tag.m3-health-ok { color: var(--good); }
+.m3-health-tag.m3-health-warn { color: var(--bad); }
+@media (max-width: 599px) {
+  .m3-health .m3-list-item { grid-template-columns: auto 1fr; }
+  .m3-health .m3-list-item > md-text-button { grid-column: 2; justify-self: start; margin-left: -12px; }
+}
 
 /* ---------------------------------------------------------------- uploaded persona sedcards dialog */
 .m3-sc-dialog {

@@ -1,12 +1,18 @@
 import { test, expect, type Page } from "@playwright/test";
 import { AxeBuilder } from "@axe-core/playwright";
 
-const SECTIONS: [string, string][] = [
-  ["/", "Overview"], ["/personas", "Personas"], ["/journeys", "Journeys"], ["/jobs", "Jobs to be done"],
-  ["/pains", "Pains and needs"], ["/trends", "Trends"], ["/assumptions", "Assumptions"],
-  ["/connectors", "Connectors"], ["/privacy", "Privacy and compliance"],
-  ["/conversions", "Key conversion rate"], ["/tasks-setup", "Tasks"], ["/jtbd-setup", "Jobs"], ["/goals", "Goals"], ["/page-mapping", "Page mapping"],
-  ["/marketing", "Marketing"], ["/pages", "Pages"], ["/alerts", "Alerts"],
+// [path, headline, document title]: a view bundled under a rail destination keeps the destination's name
+// as its headline (the tabs under it say which view is open)
+const SECTIONS: [string, string, string][] = [
+  ["/", "Overview", "Overview"], ["/personas", "Personas", "Personas"], ["/journeys", "Journeys", "Journeys"], ["/jobs", "Jobs to be done", "Jobs"],
+  ["/pains", "Pains & backlog", "Pains and needs"], ["/backlog", "Pains & backlog", "Prioritised backlog"],
+  ["/trends", "Trends & impact", "Metric trends"], ["/releases", "Trends & impact", "Release & campaign impact"],
+  ["/assumptions", "Trust & GDPR", "Assumptions"], ["/privacy", "Trust & GDPR", "Privacy"],
+  ["/marketing", "Traffic", "Channels & campaigns"], ["/pages", "Traffic", "Pages"],
+  ["/conversions", "Key conversion rate", "Key conversions"],
+  ["/admin", "Setup health", "Setup health"], ["/admin/connectors", "Connectors", "Connectors"],
+  ["/admin/tasks", "Tasks", "Tasks"], ["/admin/jtbd", "Jobs", "Jobs"], ["/admin/goals", "Goals", "Goals"],
+  ["/admin/page-mapping", "Page mapping", "Page mapping"], ["/admin/alerts", "Alerts", "Alerts"],
 ];
 
 /** open a page and wait until its section has drawn; collects console errors */
@@ -43,47 +49,56 @@ test("the key conversion rate opens its explanation", async ({ page }) => {
 
 const isCompact = (page: Page) => (page.viewportSize()?.width ?? 0) < 600;
 
-for (const [path, title] of SECTIONS) {
-  test(`${title} draws without errors and passes axe`, async ({ page }) => {
+for (const [path, title, docTitle] of SECTIONS) {
+  test(`${path} (${docTitle}) draws without errors and passes axe`, async ({ page }) => {
     const errors = await open(page, path);
     await expect(page.locator("#app h1")).toHaveText(title);
-    await expect(page).toHaveTitle(new RegExp(title.split(" ")[0]));
+    await expect(page).toHaveTitle(new RegExp(`^${docTitle.replace(/[&]/g, "\\$&")}`));
     const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
     expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(", ")}`)).toEqual([]);
     expect(errors).toEqual([]);
   });
 }
 
+/** open the rail's destination: on phones it sits behind More in the bottom navigation bar */
+async function railLink(page: Page, name: RegExp) {
+  if (isCompact(page)) await page.getByRole("button", { name: "More sections" }).click();
+  await page.getByRole("navigation", { name: "Sections", exact: true }).getByRole("link", { name }).click();
+}
+
 test("the navigation changes the URL, and Back returns", async ({ page }) => {
   await open(page, "/");
-  // In-page sub-tab under the active Overview pillar
-  await page.getByRole("navigation", { name: "Overview views" }).getByRole("link", { name: /^Trends$/ }).click();
-  await expect(page).toHaveURL(/\/trends$/);
-  await expect(page.locator("#app h1")).toHaveText("Trends");
+  await railLink(page, /^Traffic$/);
+  await expect(page).toHaveURL(/\/pages$/);
+  // the views Traffic bundles are visible tabs under the headline
+  await page.getByRole("navigation", { name: "Traffic views" }).getByRole("link", { name: "Channels & campaigns" }).click();
+  await expect(page).toHaveURL(/\/marketing$/);
+  await expect(page.locator("#app h1")).toHaveText("Traffic");
+  await expect(page.getByRole("navigation", { name: "Traffic views" }).getByRole("link", { name: "Channels & campaigns" })).toHaveAttribute("aria-current", "page");
   await expect(page.locator("#app h1")).toBeFocused();   // focus moves to the new section's headline
-  // Top-level UX pillar in the sidebar rail
-  if (isCompact(page)) await page.getByRole("button", { name: "Open navigation" }).click();
-  await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: /^Experience$/ }).click();
+  await railLink(page, /^Journeys$/);
   await expect(page).toHaveURL(/\/journeys$/);
   await expect(page.locator("#app h1")).toHaveText("Journeys");
   await page.goBack();
-  await expect(page).toHaveURL(/\/trends$/);
+  await expect(page).toHaveURL(/\/marketing$/);
+  await page.goBack();
   await page.goBack();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.locator("#app h1")).toHaveText("Overview");
 });
 
-test("the setup button opens the setup area, and Back to insights returns", async ({ page }) => {
+test("Studio & Admin opens the admin area, and Back to Insights returns", async ({ page }) => {
   await open(page, "/trends");
-  await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: /^Connectors$/ })).toHaveCount(0);
-  await page.getByRole("button", { name: /^Setup/ }).click();
-  await expect(page).toHaveURL(/\/connectors$/);
+  await expect(page.getByRole("navigation", { name: "Sections", exact: true }).getByRole("link", { name: /^Connectors$/ })).toHaveCount(0);
+  await page.getByRole("link", { name: /^Studio and admin/ }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.locator("#app h1")).toHaveText("Setup health");
   if (isCompact(page)) await page.getByRole("button", { name: "Open navigation" }).click();
-  const nav = page.getByRole("navigation", { name: "Setup sections" });
+  const nav = page.getByRole("navigation", { name: "Studio and admin sections", exact: true });
   await nav.getByRole("link", { name: /^Goals$/ }).click();
+  await expect(page).toHaveURL(/\/admin\/goals$/);
   await expect(page.locator("#app h1")).toHaveText("Goals");
-  if (isCompact(page)) await page.getByRole("button", { name: "Open navigation" }).click();
-  await nav.getByRole("link", { name: /Back to insights|Back/ }).click();
+  await page.getByRole("link", { name: "Back to Insights" }).first().click();
   await expect(page).toHaveURL(/\/trends$/);
 });
 
@@ -173,7 +188,7 @@ test("filter chips narrow the assumptions", async ({ page }) => {
 });
 
 test("uploading a file asks first, and Cancel uploads nothing", async ({ page }) => {
-  await open(page, "/connectors");
+  await open(page, "/admin/connectors");
   let uploads = 0;
   page.on("request", (r) => { if (r.url().includes("/upload")) uploads += 1; });
   await page.locator("input[data-upload-connector=mouseflow]").setInputFiles({ name: "visits.jsonl", mimeType: "application/json", buffer: Buffer.from("{}\n") });

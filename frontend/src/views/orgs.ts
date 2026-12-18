@@ -1,6 +1,6 @@
 // Organisations: identifiable corporate networks as a list with metric columns, like the jobs list.
 import { html, nothing } from "lit";
-import { LightView, cardHead, h, icon, pageHeader, type Data } from "./ui";
+import { LightView, cardHead, h, icon, pageHeader, siteWideRow, type Data } from "./ui";
 
 export class UxaOrgs extends LightView {
   render() {
@@ -8,7 +8,7 @@ export class UxaOrgs extends LightView {
     if (!d) return nothing;
     const H = h(), o = d.organizations;
     return html`
-      ${pageHeader("Organisations", `${H.pct(o.coverage)} of visitors on identifiable corporate networks`)}
+      ${pageHeader("Organisations", `${H.pct(o.coverage)} of visitors on identifiable corporate networks`, undefined, siteWideRow(this, "orgs", undefined, false))}
       <section class="m3-card">${cardHead("building-2", "Organisations, most visitors first")}
         ${o.organizations.length ? html`
         <div class="m3-cols-head m3-org" aria-hidden="true"><span>Organisation</span><span>Visitors</span><span>Roles</span><span>Intent</span></div>
