@@ -152,11 +152,11 @@ import{A as e,F as t,H as n,P as r,R as i,U as a,V as o,i as s,n as c,r as l,t a
   </div>`}function A(e,t){return i`<div class="m3-filter-row" role="group" aria-label="Filters">
     <div class="m3-filter-controls">
       <uxa-period-filter .data=${e.data} period=${n()?.state().period||``} tab=${t}></uxa-period-filter>
-    </div></div>`}function j(e,t=!0){let n=e?.period;return n?t?`${n.label}, compared with ${n.previous.label}`:n.label:``}function M(e,t,r=`Print or save as PDF`){let a=`export-${t}`;return i`<span class="m3-anchor m3-no-print">
-    <md-icon-button id=${a} aria-label="Download or print" aria-haspopup="menu" title="Download or print"
+    </div></div>`}function j(e,t=!0){let n=e?.period;return n?t?`${n.label}, compared with ${n.previous.label}`:n.label:``}function M(e,t,r=`Print or save as PDF`,a={}){let o=`export-${t}`;return i`<span class="m3-anchor m3-no-print">
+    <md-icon-button id=${o} aria-label="Download or print" aria-haspopup="menu" title="Download or print"
       @click=${e=>{let t=e.currentTarget.parentElement.querySelector(`md-menu`);t&&(t.open=!t.open)}}>${b(`download`)}</md-icon-button>
-    <md-menu anchor=${a} positioning="popover" anchor-corner="end-end" menu-corner="start-end">
-      <md-menu-item @click=${()=>{let r=n(),i=new URLSearchParams(r?.periodQuery?.()||``);e.scope&&e.scope!==`all`&&i.set(`persona`,e.scope),(navigator.language||``).toLowerCase().startsWith(`de`)&&i.set(`sep`,`;`);let a=i.toString();location.assign(`/api/export/${t}.csv${a?`?${a}`:``}`)}}><span slot="start">${b(`table`)}</span><div slot="headline">Download as CSV</div>
+    <md-menu anchor=${o} positioning="popover" anchor-corner="end-end" menu-corner="start-end">
+      <md-menu-item @click=${()=>{let r=n(),i=new URLSearchParams(r?.periodQuery?.()||``);e.scope&&e.scope!==`all`&&i.set(`persona`,e.scope),Object.entries(a).forEach(([e,t])=>{t&&t!==`all`&&i.set(e,t)}),(navigator.language||``).toLowerCase().startsWith(`de`)&&i.set(`sep`,`;`);let o=i.toString();location.assign(`/api/export/${t}.csv${o?`?${o}`:``}`)}}><span slot="start">${b(`table`)}</span><div slot="headline">Download as CSV</div>
         <div slot="supporting-text">The tables on this page, for this period</div></md-menu-item>
       <md-menu-item @click=${()=>setTimeout(()=>window.print(),50)}><span slot="start">${b(`printer`)}</span><div slot="headline">${r}</div>
         <div slot="supporting-text">This page as it looks, without the navigation</div></md-menu-item>

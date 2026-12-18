@@ -1,4 +1,4 @@
-import{F as e,R as t}from"../shell.js";import{a as n,c as r,i,n as a,r as o,s,t as c,u as l}from"./ui-BQrpFxLR.js";var u=class extends c{render(){let c=this.data;if(!c)return e;let u=n(),d=c.needs;return t`
+import{F as e,R as t}from"../shell.js";import{a as n,c as r,i,n as a,r as o,s,t as c,u as l}from"./ui-CWNZ2aEw.js";var u=class extends c{render(){let c=this.data;if(!c)return e;let u=n(),d=c.needs;return t`
       ${s(`Needs and search gaps`,`${r(c,!1)}. What people read up on and what they search for but can't find.`,o(this,`pains`),i(this,`needs`))}
       <div class="m3-grid-3">
         <section class="m3-card">${a(`book-open`,`What people read up on`,l(u.ev({basis:`assumption`,confidence:`medium`,why:`Needs are attached to pages in taxonomy.yaml; reading a page suggests the need.`})))}${l(u.bars(d.content_needs,{icon:()=>`book-open`}))}</section>
