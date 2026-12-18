@@ -9,7 +9,8 @@ import "@material/web/ripple/ripple.js";
 import "@material/web/focus/md-focus-ring.js";
 import "@material/web/iconbutton/icon-button.js";
 import type { Section } from "../nav";
-import { SHORT } from "../nav";
+import { SHORT_SECTION } from "../nav";
+import { pathFor } from "../router";
 import { iconStyles } from "../styles";
 
 export type RailMode = "collapsed" | "expanded" | "modal";
@@ -71,24 +72,35 @@ export class UxaNavRail extends LitElement {
       ${this.mode === "modal" || this.canExpand ? html`<md-icon-button class="rail-btn" @click=${this.mode === "modal" ? this.close : this.toggle}
           aria-label=${this.mode === "collapsed" ? "Expand navigation" : this.mode === "modal" ? "Close navigation" : "Collapse navigation"}>
           ${unsafeHTML(ICON(this.mode === "collapsed" ? "menu" : "menu-open"))}</md-icon-button>` : nothing}
-      ${expanded ? html`<span class="brand-wrap">${this.back ? setupMark : logoMark}<span class="brand-text"><span class="brand">${this.brand}</span><span class="brand-sub">${this.back ? "Site settings" : "UX Insights"}</span></span></span>` : nothing}
+      ${expanded ? html`<span class="brand-wrap">${this.back ? setupMark : logoMark}<span class="brand-text"><span class="brand">${this.brand}</span><span class="brand-sub">${this.back ? "Setup of this site" : "UX Insights"}</span></span></span>` : nothing}
     </div>`;
-    const list = this.sections.map((s, si) => html`
-      ${expanded && this.sections.length > 1 ? html`<h2 class="section">${s.label}</h2>` : si ? html`<div class="gap"></div>` : nothing}
-      ${s.items.map((d) => {
-        const on = d.id === this.active;
-        return html`<a href=${d.id === "overview" ? "/" : `/${d.id}`} class="item" aria-current=${on ? "page" : nothing}
-            @click=${(e: MouseEvent) => this.go(e, d.id)}>
-          <span class="indicator"><md-focus-ring part="focus-ring"></md-focus-ring><md-ripple></md-ripple>
-            ${unsafeHTML(ICON(d.icon, "", on))}${expanded ? html`<span class="label">${d.label}</span>` : nothing}</span>
-          ${expanded ? nothing : html`<span class="label">${SHORT[d.id] || d.label}</span>`}
-        </a>`;
-      })}`);
-    const back = this.back ? html`<a href="/" class="item back" @click=${(e: MouseEvent) => this.leave(e)}>
+    // group names stay visible in every form: full in the expanded rail, a short word in the collapsed one
+    // (the admin area), or just a gap (Insights, whose short labels already say enough)
+    const item = (d: Section["items"][number]) => {
+      const on = d.id === this.active;
+      return html`<a href=${pathFor(d.id)} class="item" aria-current=${on ? "page" : nothing}
+          aria-label=${!expanded && d.short ? d.label : nothing}
+          @click=${(e: MouseEvent) => this.go(e, d.id)}>
+        <span class="indicator"><md-focus-ring part="focus-ring"></md-focus-ring><md-ripple></md-ripple>
+          ${unsafeHTML(ICON(d.icon, "", on))}${expanded ? html`<span class="label">${d.label}</span>` : nothing}</span>
+        ${expanded ? nothing : html`<span class="label">${d.short || d.label}</span>`}
+      </a>`;
+    };
+    const head = (s: Section, si: number) => {
+      if (expanded && this.sections.length > 1 && !s.footer) return html`<h2 class="section">${s.label}</h2>`;
+      const short = SHORT_SECTION[s.label];
+      if (!expanded && this.back && short) return html`<h2 class="section short" title=${s.label}>${short}</h2>`;
+      return si && !s.footer ? html`<div class="gap"></div>` : nothing;
+    };
+    const main = this.sections.filter((s) => !s.footer), foot = this.sections.filter((s) => s.footer);
+    const list = main.map((s, si) => html`${head(s, si)}${s.items.map(item)}`);
+    const footer = foot.length ? html`<div class="footer">${foot.map((s) => s.items.map(item))}</div>` : nothing;
+    // the top app bar has "Back to Insights" with its label; the modal rail on phones repeats it
+    const back = this.back && this.mode === "modal" ? html`<a href="/" class="item back" @click=${(e: MouseEvent) => this.leave(e)}>
         <span class="indicator"><md-focus-ring part="focus-ring"></md-focus-ring><md-ripple></md-ripple>
           ${unsafeHTML(ICON("arrow-back"))}${expanded ? html`<span class="label">${this.back}</span>` : nothing}</span>
         ${expanded ? nothing : html`<span class="label">Back</span>`}</a>` : nothing;
-    const rail = html`<nav class="rail ${this.back ? "is-setup" : ""}" aria-label=${this.back ? "Setup sections" : "Sections"}>${header}<div class="items">${back}${list}</div></nav>`;
+    const rail = html`<nav class="rail ${this.back ? "is-setup" : ""}" aria-label=${this.back ? "Studio and admin sections" : "Sections"}>${header}<div class="items">${back}${list}</div>${footer}</nav>`;
     return this.mode === "modal"
       ? html`<div class="scrim" @click=${this.close}></div>
           <div class="modal" role="dialog" aria-modal="true" aria-label="Navigation" @keydown=${(e: KeyboardEvent) => e.key === "Escape" && this.close()}>${rail}</div>`
@@ -130,6 +142,9 @@ export class UxaNavRail extends LitElement {
       font: 600 12px / 16px var(--md-ref-typeface-plain); letter-spacing: 0.01em; }
     .section:first-of-type { margin-top: 4px; }
     .gap { height: 12px; }
+    :host([mode="collapsed"]) .section.short { margin: 14px 0 4px; padding: 0; text-align: center; font-size: 10px; line-height: 14px;
+      letter-spacing: 0.06em; text-transform: uppercase; }
+    .footer { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--lumina-rail-divider, var(--md-sys-color-outline-variant)); }
     .back { margin-bottom: 8px; }
     a { text-decoration: none; color: var(--lumina-rail-link, var(--md-sys-color-on-surface-variant)); outline: none; -webkit-tap-highlight-color: transparent; }
     .indicator { position: relative; display: flex; align-items: center; justify-content: center; border-radius: var(--md-sys-shape-corner-full);

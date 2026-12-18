@@ -2,7 +2,6 @@
 // the other tasks that measure it. A job measured by several tasks gets a page of its own that lists them.
 import { html, nothing } from "lit";
 import "@material/web/button/text-button.js";
-import { legacy } from "../legacy";
 import { DIM_COLOR, ZONE_LABEL, zoneOf } from "./jtbd-map";
 import { cardHead, h, icon, raw, type Data } from "./ui";
 
@@ -22,10 +21,10 @@ export function singleTaskId(data: Data, id: string, job?: Data): string | null 
 const DIM_NAME: Record<string, string> = { functional: "Functional", emotional: "Emotional", social: "Social" };
 
 export function jobContext(job: Data, currentTask: string | null, go: (tab: string, item: string) => void) {
-  const H = h(), canEdit = !!legacy()?.can("editor"), zone = zoneOf(job);
+  const H = h(), zone = zoneOf(job);
   const others = ((job.tasks as Data[]) || []).filter((t) => t.id !== currentTask);
   return html`<section class="m3-card m3-job-context" style="--c:${DIM_COLOR[job.job_dimension] || "var(--series-1)"}">
-    ${cardHead("target", `The job: ${job.label}`, canEdit ? html`<md-text-button @click=${() => go("jtbd-setup", job.id)}>Edit job</md-text-button>` : nothing)}
+    ${cardHead("target", `The job: ${job.label}`, nothing)}
     <p class="m3-job-statement">${job.job?.text} ${job.claims?.job ? raw(H.ev(job.claims.job, { compact: true })) : nothing}</p>
     <div class="m3-job-meta">
       <span class="m3-job-tag">${icon(H.DIM_ICON?.[job.job_dimension] || "wrench", "sm")}${DIM_NAME[job.job_dimension] || H.cap(job.job_dimension)}</span>

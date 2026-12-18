@@ -146,8 +146,8 @@ export class UxaPersonas extends LightView {
             : html`<li class="m3-list-item">${inner}</li>`;
         })}</ul></section>` : nothing}
       ${raw(H.continuityCard(d))}
-      <p class="m3-supporting">${icon("id-card", "sm")} Upload your team's own persona sedcards in
-        <a href="/connectors" data-tab-link="connectors" data-anchor="sedcards">Connectors</a>.</p>
+      ${legacy()?.can("admin") ? html`<p class="m3-supporting">${icon("id-card", "sm")} Upload your team's own persona sedcards in
+        <a href="/admin/connectors" data-tab-link="connectors" data-anchor="sedcards">Studio › Connectors</a>.</p>` : nothing}
     </div>`;
   }
 

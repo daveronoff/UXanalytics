@@ -56,7 +56,7 @@ export class UxaTaskSetup extends SettingsView {
     return html`
       ${pageHeader("Tasks", "How each task is measured: where it starts, what counts as success, and the steps in between. Jobs to be done, the personas and the task pages all use these rules.")}
       <section class="m3-card m3-banner">${icon("info")}<p>A task starts on the first page of a visit that matches a start pattern. It succeeds when the
-        <strong>same visit</strong> reaches one of its goals, events or success pages. Goals come from <a href="/goals" data-tab-link="goals">Setup › Goals</a>,
+        <strong>same visit</strong> reaches one of its goals, events or success pages. Goals come from <a href="/admin/goals" data-tab-link="goals">Goals</a>,
         so a page goal such as an order confirmation also works with Mouseflow alone.</p></section>
       <div class="m3-stack">${rows.map((t, i) => this.task(t, i, s))}</div>
       <div class="m3-actions"><md-text-button @click=${() => this.add()}><span slot="icon">${icon("add")}</span>Add a task</md-text-button></div>
@@ -89,7 +89,7 @@ export class UxaTaskSetup extends SettingsView {
             ${goals.length ? html`<ul class="m3-list dense m3-check-list">${goals.map((g) => html`<li class="m3-list-item"><label class="m3-check-row">
               <md-checkbox touch-target="wrapper" ?checked=${t.success_goals.includes(g)} @change=${(e: Event) => toggle(g, (e.target as HTMLInputElement).checked)}></md-checkbox>
               <span>The goal “${g}”</span></label>${(s.goals as string[]).includes(g) ? nothing : html`<span class="m3-trailing">Not in Setup › Goals</span>`}</li>`)}</ul>`
-              : html`<p class="m3-supporting">No goals yet. Add page goals in <a href="/goals" data-tab-link="goals">Setup › Goals</a>.</p>`}
+              : html`<p class="m3-supporting">No goals yet. Add page goals in <a href="/admin/goals" data-tab-link="goals">Goals</a>.</p>`}
             <div class="m3-field m3-ac-field">
               <uxa-autocomplete mode="multi" .values=${t.success_pages} .options=${pages} .validate=${validRegex} custom-label="Use pattern"
                 label="Or a page" placeholder="purchase-order-confirmation" @change=${(e: Event) => edit({ success_pages: list(e) })}></uxa-autocomplete>
@@ -138,7 +138,7 @@ export class UxaTaskSetup extends SettingsView {
         <p class="m3-hint">${j.label} · ${dim(j.dimension)} · ${j.importance == null ? "Importance not rated (counts as 5)" : `Importance ${H.num(j.importance)} of 10`}</p>
         <a class="m3-link" href=${`/jtbd-setup/${j.id}`} data-tab-link="jtbd-setup" data-item=${j.id}>Edit in Setup › Jobs</a></div>`)
         : html`<p class="m3-supporting">${t.id ? "No job is measured by this task yet." : "Save the task first."} Link it to a job in
-          <a class="m3-link" href="/jtbd-setup" data-tab-link="jtbd-setup">Setup › Jobs</a>, where importance, dimension and the job statement are set.</p>`}
+          <a class="m3-link" href="/admin/jtbd" data-tab-link="jtbd-setup">Jobs</a>, where importance, dimension and the job statement are set.</p>`}
     </fieldset>`;
   }
 

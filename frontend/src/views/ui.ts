@@ -7,7 +7,9 @@ import "@material/web/menu/menu-item.js";
 import type { MdMenu } from "@material/web/menu/menu.js";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import { legacy } from "../legacy";
-import { pillarFor } from "../nav";
+import { ADMIN_TABS, STUDIO_FOR, groupFor } from "../nav";
+import { pathFor } from "../router";
+import "../components/context-bar";
 import { containerTransform } from "../motion";
 import "../components/persona-filter";
 import "../components/period-filter";
@@ -35,43 +37,85 @@ export class LightView extends LitElement {
   }
 }
 
-const OVERLAY_TABS = new Set(["overview", "pains", "pages", "connectors"]);
+export interface Crumb { label: string; tab: string; item?: string }
+export interface HeaderOptions {
+  /** where this page sits, for detail pages: Jobs to be done › Order through procurement */
+  crumbs?: Crumb[];
+  /** "Edit in Studio" for editors and admins: the admin view that changes what this page shows */
+  studio?: { tab: string; item?: string; label?: string } | null;
+}
 
-/** Page header: big editorial typographic view switcher (replaces duplicate H1 for pillar views),
- *  followed by the filter row and supporting text. */
-export function pageHeader(title: string, supporting?: TemplateResult | string, trailing?: TemplateResult | string, filters?: unknown) {
+/** a link that navigates inside the app (a modified click still opens a new tab) */
+export function appLink(tab: string, item = "", keepScope = true) {
+  return (e: MouseEvent) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    const b = legacy();
+    b?.navigate(tab, keepScope ? b.state().scope : "all", item);
+    window.scrollTo(0, 0);
+  };
+}
+
+/** The views bundled under one rail destination, as M3 secondary tabs under the headline: visible,
+ *  with an active indicator, and real links (each view keeps its own URL). */
+function tabGroup(tab: string) {
+  const data = legacy()?.data?.() as Data;
+  const group = groupFor(tab, !!data?.available?.organizations);
+  return group?.tabs && group.tabs.length > 1 && group.tabs.some((t) => t.id === tab) ? group : undefined;
+}
+
+export function subTabs(tab: string) {
+  const group = tabGroup(tab);
+  if (!group?.tabs) return nothing;
+  return html`<nav class="m3-subtabs m3-no-print" aria-label=${`${group.label} views`}>${group.tabs.map((t) => html`<a
+      href=${pathFor(t.id)} class="m3-subtab" aria-current=${t.id === tab ? "page" : nothing} @click=${appLink(t.id)}>
+      ${icon(t.icon, "sm", t.id === tab)}<span>${t.label}</span></a>`)}</nav>`;
+}
+
+/** Jobs to be done › Order through procurement: where a detail page sits, each step a link back */
+export function breadcrumb(crumbs: Crumb[], current: string) {
+  return html`<nav class="m3-breadcrumb m3-no-print" aria-label="Breadcrumb"><ol>
+    ${crumbs.map((c) => html`<li><a href=${pathFor(c.tab, c.item)} @click=${appLink(c.tab, c.item || "")}>${c.label}</a><span class="m3-crumb-sep" aria-hidden="true">›</span></li>`)}
+    <li aria-current="page">${current}</li></ol></nav>`;
+}
+
+/** "Edit in Studio": a quiet header action into the admin area, for editors and admins only */
+function studioAction(tab: string, opts?: HeaderOptions) {
+  const b = legacy();
+  if (ADMIN_TABS.has(tab) || !b?.can?.("editor")) return nothing;
+  const s = opts?.studio === undefined ? STUDIO_FOR[tab] : opts.studio;
+  if (!s) return nothing;
+  const label = s.label || "Edit in Studio";
+  return html`<a class="m3-studio-link m3-no-print" href=${pathFor(s.tab, s.item)} @click=${appLink(s.tab, s.item || "", false)}
+    title=${`${label} (Studio & Admin)`}>${icon("pencil", "sm")}<span>${label}</span>${icon("open-in-new", "sm")}</a>`;
+}
+
+/** Page header: breadcrumb (detail pages), headline with its actions, the bundled views as tabs, the
+ *  filter row (persona, period, evidence) and supporting text. Setup notices don't belong here: they
+ *  are collected on the admin area's Setup health page. */
+export function pageHeader(title: string, supporting?: TemplateResult | string, trailing?: TemplateResult | string, filters?: unknown, opts?: HeaderOptions) {
   const b = legacy();
   const st = b?.state?.();
   const tab = st?.tab || "";
   const data = b?.data?.() as Data;
-  const hasOrgs = !!data?.available?.organizations;
-  const pillar = !st?.item ? pillarFor(tab, hasOrgs) : undefined;
-  const showSwitcher = !!(pillar && pillar.items.length > 1 && pillar.items.some((i) => i.id === tab));
-  const heading = showSwitcher && pillar
-    ? html`<nav class="m3-head-switcher" aria-label=${`${pillar.label} views`}>${pillar.items.map((item) => item.id === tab
-        ? html`<h1 class="m3-headline m3-head-active">${title}</h1>`
-        : html`<a href=${item.id === "overview" ? "/" : `/${item.id}`} class="m3-head-sibling"
-            @click=${(e: MouseEvent) => {
-              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-              e.preventDefault();
-              b?.navigate(item.id, b.state().scope, "");
-              window.scrollTo(0, 0);
-            }}>${item.label}</a>`)}</nav>`
-    : html`<h1 class="m3-headline">${title}</h1>`;
   const share = data?.sampling?.sampled_share;
   const sampleNote = share && share < 1 ? ` · Based on a ${Math.round(share * 100)}% sample of visitors.` : "";
-  const showMfOverlay = data?.available?.unlinked_mouseflow_mode === "overlay" && OVERLAY_TABS.has(tab);
+  const studio = studioAction(tab, opts);
+  // a destination that bundles views keeps its own name as the headline; the tabs say which view is open
+  const group = !st?.item && !opts?.crumbs?.length ? tabGroup(tab) : undefined;
+  const actions = trailing || studio !== nothing ? html`<div class="m3-page-trailing">${studio}${trailing ?? nothing}</div>` : nothing;
   return html`<header class="m3-page-head">
-    <div class="m3-page-title">${heading}${trailing ? html`<div class="m3-page-trailing">${trailing}</div>` : nothing}</div>
+    ${opts?.crumbs?.length ? breadcrumb(opts.crumbs, title) : nothing}
+    <div class="m3-page-title"><h1 class="m3-headline">${group ? group.label : title}</h1>${actions}</div>
+    ${group ? subTabs(tab) : nothing}
     ${filters ?? nothing}
     ${supporting ? html`<p class="m3-supporting">${supporting}${sampleNote}</p>` : nothing}
-  </header>${showMfOverlay ? html`<section class="m3-card m3-banner" data-uxa-notice="mf-overlay">
-    ${icon("info")}<p><strong>Mouseflow page-level overlay active</strong> (${h().num(data.available.unlinked_mouseflow_sessions || 0)} recordings). Click friction (rage clicks, dead clicks, form errors) is shown per page without mixing into GA4 visitor counts or conversion rates. Optional: link via <code>ga_client_id</code> for per-persona friction and conversion-loss estimates.</p>
-    ${tab !== "connectors" && b?.can?.("admin") ? html`<md-text-button data-tab-link="connectors" data-anchor="conn-mouseflow">Linking details</md-text-button>` : nothing}
-  </section>` : nothing}`;
+  </header>`;
 }
 
-/** The filter row under the headline: persona scope pills first, then period and view-specific controls without dangling dividers. */
+/** The filter row under the headline: the persona focus first (or "Site-wide" where a page doesn't
+ *  change with the persona), then the period, view-specific controls. The evidence
+ *  legend sits in the top app bar, at every window size. */
 export function filterRow(v: LightView, tab: string, extra?: unknown) {
   return html`<div class="m3-filter-row" role="group" aria-label="Filters">
     <uxa-persona-filter .data=${v.data} .scope=${v.scope} tab=${tab}></uxa-persona-filter>
@@ -82,10 +126,24 @@ export function filterRow(v: LightView, tab: string, extra?: unknown) {
   </div>`;
 }
 
+/** The filter row for pages whose numbers are the same for every persona: a "Site-wide" note where the
+ *  persona chip would be, so the focus doesn't seem to vanish (it comes back on the next page that uses it). */
+export function siteWideRow(v: LightView, tab: string, extra?: unknown, period = true) {
+  return html`<div class="m3-filter-row" role="group" aria-label="Filters">
+    <uxa-scope-badge .scope=${v.scope}></uxa-scope-badge>
+    <div class="m3-filter-controls">
+      ${period ? html`<uxa-period-filter .data=${v.data} period=${legacy()?.state().period || ""} tab=${tab}></uxa-period-filter>` : nothing}
+      ${extra ?? nothing}
+    </div>
+  </div>`;
+}
+
 /** The filter row with only the period, for pages that choose the persona another way (Personas). */
 export function periodRow(v: LightView, tab: string) {
   return html`<div class="m3-filter-row" role="group" aria-label="Filters">
-    <uxa-period-filter .data=${v.data} period=${legacy()?.state().period || ""} tab=${tab}></uxa-period-filter></div>`;
+    <div class="m3-filter-controls">
+      <uxa-period-filter .data=${v.data} period=${legacy()?.state().period || ""} tab=${tab}></uxa-period-filter>
+    </div></div>`;
 }
 
 /** "Nov 3 to Dec 2, 2026, compared with Oct 4 to Nov 2, 2026": the line under every page headline that

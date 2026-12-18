@@ -31,6 +31,8 @@ from .schemas import (
     PasswordChange,
     SyncRequest,
     UI_SECTIONS,
+    ADMIN_PATHS,
+    LEGACY_ADMIN,
     UserChange,
     _CachedStaticFiles,
     _CurrentEngine,
@@ -504,9 +506,49 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
     def index() -> FileResponse:
         return FileResponse(WEB / "index.html")
 
+    # The admin area (Studio & Admin): /admin and one URL per view. The pages themselves are the same app;
+    # what a role may see and change is checked by the app and by every API route it calls.
+    def _admin_page(request: Request) -> Response:
+        # viewers have no admin area: they go back to the Overview instead of a page full of locked forms
+        u = getattr(request.state, "user", None)
+        if accounts.enabled and u is not None:
+            have = auth.site_role(u, current_site.get() or sites.default) or "viewer"
+            if auth.RANK[have] < auth.RANK["editor"]:
+                return RedirectResponse("/", status_code=303)
+        return FileResponse(WEB / "index.html")
+
+    @app.get("/admin", include_in_schema=False)
+    def admin_home(request: Request) -> Response:
+        return _admin_page(request)
+
+    @app.get("/admin/{section}", include_in_schema=False)
+    def admin_section(section: str, request: Request) -> Response:
+        if section == "tracker":       # left out of the admin area for now (decision 2026-12-17)
+            return RedirectResponse("/admin", status_code=301)
+        if section not in ADMIN_PATHS:
+            raise HTTPException(status_code=404)
+        return _admin_page(request)
+
+    # one item inside an admin view: a task's rules, a job, or a site
+    @app.get("/admin/{section}/{item}", include_in_schema=False)
+    def admin_item(section: str, item: str, request: Request) -> Response:
+        if section not in ("tasks", "jtbd", "sites"):
+            raise HTTPException(status_code=404)
+        return _admin_page(request)
+
+    def _legacy(section: str, item: str, request: Request) -> RedirectResponse:
+        target = "/admin" + (f"/{LEGACY_ADMIN[section]}" if LEGACY_ADMIN[section] else "")
+        if item:
+            target += "/" + quote(item, safe=":")
+        if request.url.query:
+            target += "?" + request.url.query
+        return RedirectResponse(target, status_code=301)
+
     # Every section has its own URL (/trends, /personas/charlie); the app shell routes them in the browser.
     @app.get("/{section}", include_in_schema=False)
-    def section(section: str) -> FileResponse:
+    def section(section: str, request: Request) -> Response:
+        if section in LEGACY_ADMIN:
+            return _legacy(section, "", request)
         if section not in UI_SECTIONS:
             raise HTTPException(status_code=404)
         return FileResponse(WEB / "index.html")
@@ -515,10 +557,12 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
     def persona_page(persona_id: str) -> FileResponse:
         return FileResponse(WEB / "index.html")
 
-    # one item inside a section: a task on /jobs/<task id>, or that task in Setup › Tasks
+    # one item inside a section: a task on /jobs/<task id>; old setup URLs with an item redirect to /admin
     @app.get("/{section}/{item}", include_in_schema=False)
-    def section_item(section: str, item: str) -> FileResponse:
-        if section not in ("jobs", "tasks-setup", "sites", "jtbd-setup"):
+    def section_item(section: str, item: str, request: Request) -> Response:
+        if section in ("tasks-setup", "sites", "jtbd-setup"):
+            return _legacy(section, item, request)
+        if section != "jobs":
             raise HTTPException(status_code=404)
         return FileResponse(WEB / "index.html")
 

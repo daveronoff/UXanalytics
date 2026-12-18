@@ -33,6 +33,7 @@ const LOADERS: Record<string, () => Promise<unknown>> = {
   backlog: () => import("./backlog"),
   tracker: () => import("./tracker"),
   sites: () => import("./sites"),
+  admin: () => import("./admin-home"),
 };
 
 const pending = new Map<string, Promise<void>>();
@@ -42,7 +43,7 @@ window.uxaViews = { overview: "uxa-overview", personas: "uxa-personas", journeys
   orgs: "uxa-orgs", connectors: "uxa-connectors", privacy: "uxa-privacy",
   goals: "uxa-goals", "page-mapping": "uxa-page-mapping", "tasks-setup": "uxa-task-setup", "jtbd-setup": "uxa-jtbd-setup", conversions: "uxa-conversions",
   marketing: "uxa-marketing", users: "uxa-users", pages: "uxa-pages", alerts: "uxa-alerts",
-  releases: "uxa-releases", backlog: "uxa-backlog", tracker: "uxa-tracker", sites: "uxa-sites" };
+  releases: "uxa-releases", backlog: "uxa-backlog", tracker: "uxa-tracker", sites: "uxa-sites", admin: "uxa-admin-home" };
 
 window.uxaLoadView = (tab: string): Promise<void> => {
   const tag = window.uxaViews?.[tab];

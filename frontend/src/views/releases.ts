@@ -9,7 +9,7 @@ import "@material/web/button/text-button.js";
 import "@material/web/checkbox/checkbox.js";
 import "@material/web/iconbutton/icon-button.js";
 import { legacy } from "../legacy";
-import { LightView, cardHead, h, icon, pageHeader, statRow, type Data } from "./ui";
+import { LightView, cardHead, h, icon, pageHeader, siteWideRow, statRow, type Data } from "./ui";
 import { failed, getJson, send, val } from "./settings-ui";
 
 const KIND_LABEL: Record<string, string> = { campaign: "Campaign", release: "Release", other: "Other", season: "Season", event: "Event" };
@@ -159,7 +159,7 @@ export class UxaReleases extends LightView {
         ${targets.length ? html`<div class="m3-chips-inline">${targets}</div>` : html`<span class="m3-supporting">Nothing chosen yet, so only the site-wide numbers are compared.</span>`}
         ${can ? html`<md-text-button @click=${() => this.editTargets(r)}><span slot="icon">${icon("pencil")}</span>${targets.length ? "Change" : "Choose tasks and pages"}</md-text-button>` : nothing}
       </div>`}
-      ${r.status === "ok" ? html`<div class="m3-table-wrap"><table class="m3-table m3-impact-table">
+      ${r.status === "ok" ? html`<div class="m3-table-wrap" tabindex="0" role="region" aria-label=${`Before and after: ${r.label}`}><table class="m3-table m3-impact-table">
         <thead><tr><th scope="col">Measure</th><th scope="col" class="num">Before</th><th scope="col" class="num">After</th><th scope="col" class="num">Change</th><th scope="col">Verdict</th></tr></thead>
         <tbody>${r.metrics.map((m: Data) => this.metricRow(m))}</tbody></table></div>` : nothing}
       ${can && ev?.editable ? html`<div class="m3-actions start">
@@ -177,7 +177,8 @@ export class UxaReleases extends LightView {
     const count = (v: string) => judged.filter((r) => r.overall === v).length;
     return html`
       ${pageHeader("Releases and campaigns", "Did it change what it was meant to change? Each release and campaign compares the same number of days before and after its start.",
-        can && !this.draft ? html`<md-filled-tonal-button @click=${() => this.newDraft()}><span slot="icon">${icon("add")}</span>Log an event</md-filled-tonal-button>` : undefined)}
+        can && !this.draft ? html`<md-filled-tonal-button @click=${() => this.newDraft()}><span slot="icon">${icon("add")}</span>Log an event</md-filled-tonal-button>` : undefined,
+        siteWideRow(this, "releases", undefined, false))}
       ${this.error ? html`<section class="m3-card m3-banner error">${icon("circle-alert")}<p>${this.error}</p>
         <md-text-button @click=${() => this.load()}>Try again</md-text-button></section>` : nothing}
       ${this.draftForm()}

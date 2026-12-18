@@ -27,13 +27,12 @@ export class UxaConversions extends LightView {
         ${cardHead("info", "How it's defined")}
         <p class="m3-body-large">The share of visitors who reached <strong>at least one goal</strong> in any of their visits during the period.</p>
         <ul class="m3-rules-explained">
-          <li><strong>Goals</strong> are set in Setup › Goals. A goal is either a page, such as a thank-you or order confirmation page,
+          <li><strong>Goals</strong> are set by your team in Studio › Goals. A goal is either a page, such as a thank-you or order confirmation page,
             or a conversion event from your analytics, such as <code>purchase</code> in Google Analytics.</li>
           <li><strong>Mouseflow</strong> sends no conversion events. With Mouseflow data alone, only page goals count${pageGoals ? "" : html`, and <strong>no page goal is set yet</strong>, so the rate stays at 0%`}.</li>
           <li>Each visitor counts once, however many goals they reach. A visitor who reaches several goals appears in each goal below, so the goals can add up to more than the rate.</li>
           <li>The weekly chart uses the same rule per week: visitors that week who reached a goal ÷ visitors that week.</li>
         </ul>
-        ${canEdit ? html`<div class="m3-actions"><md-outlined-button @click=${() => this.go("goals")}><span slot="icon">${icon("settings")}</span>Change the goals</md-outlined-button></div>` : nothing}
       </section>
       ${c.visitors && !reached.length ? html`<section class="m3-card m3-banner">${icon("circle-alert")}<p>No visitor reached a goal in this period.${canEdit ? " Check that the page goals match your confirmation pages, for example by testing an address in Page mapping." : ""}</p>
         ${canEdit ? html`<md-text-button @click=${() => this.go("page-mapping")}>Test an address</md-text-button>` : nothing}</section>` : nothing}

@@ -96,8 +96,14 @@ class CollectRequest(BaseModel):
 
 
 
-UI_SECTIONS = {"overview", "personas", "journeys", "jobs", "pains", "trends", "marketing", "pages", "releases", "backlog", "tracker", "alerts", "assumptions", "orgs", "connectors",
-               "privacy", "goals", "page-mapping", "tasks-setup", "jtbd-setup", "conversions", "users", "sites"}
+# Insights sections, each at its own URL (/trends, /personas/charlie); the app shell routes them in the browser.
+UI_SECTIONS = {"overview", "personas", "journeys", "jobs", "pains", "trends", "marketing", "pages", "releases", "backlog",
+               "assumptions", "orgs", "privacy", "conversions"}
+# The admin area: /admin, and /admin/<path> for each of its views (keep in step with frontend/src/router.ts).
+ADMIN_PATHS = {"page-mapping", "goals", "jtbd", "tasks", "connectors", "alerts", "sites", "users"}
+# Old setup URLs and where they live now. Bookmarks and links keep working through a permanent redirect.
+LEGACY_ADMIN = {"connectors": "connectors", "goals": "goals", "page-mapping": "page-mapping", "jtbd-setup": "jtbd",
+                "tasks-setup": "tasks", "sites": "sites", "users": "users", "alerts": "alerts", "tracker": ""}
 
 
 class _CurrentEngine:

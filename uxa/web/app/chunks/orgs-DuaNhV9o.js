@@ -1,0 +1,21 @@
+import{B as e,L as t}from"../shell.js";import{a as n,d as r,n as i,o as a,s as o,t as s}from"./ui-Bn8Otwgi.js";var c=class extends s{render(){let s=this.data;if(!s)return t;let c=n(),l=s.organizations;return e`
+      ${o(`Organisations`,`${c.pct(l.coverage)} of visitors on identifiable corporate networks`,void 0,r(this,`orgs`,void 0,!1))}
+      <section class="m3-card">${i(`building-2`,`Organisations, most visitors first`)}
+        ${l.organizations.length?e`
+        <div class="m3-cols-head m3-org" aria-hidden="true"><span>Organisation</span><span>Visitors</span><span>Roles</span><span>Intent</span></div>
+        <ul class="m3-list divided">${l.organizations.map(n=>e`<li class="m3-list-item m3-org">
+          <span class="m3-lead">${a(`building-2`)}</span>
+          <div class="m3-list-text">
+            <div class="m3-list-headline">${n.name}${n.converted?e`<span class="m3-status connected">${a(`circle-check`,`sm`)}Converted</span>`:t}</div>
+            <div class="m3-list-supporting">${n.industry} · ${n.size_band}</div>
+            <div class="m3-chips-inline">
+              <span class="m3-assist">${a(c.STAGE_ICON[n.furthest_stage]||`flag`,`sm`)}Furthest: ${c.cap(n.furthest_stage)}</span>
+              ${n.top_topics.map(t=>e`<span class="m3-assist plain">${t}</span>`)}
+            </div>
+          </div>
+          <span class="m3-metric" data-label="Visitors">${c.num(n.visitors)}</span>
+          <span class="m3-metric" data-label="Roles">${n.committee_breadth}</span>
+          <span class="m3-metric strong" data-label="Intent">${n.avg_intent}</span>
+        </li>`)}</ul>`:e`<p class="m3-supporting">No organisation has enough visitors to be listed.</p>`}
+        <p class="m3-note">Only organisations with at least ${s.k_anonymity} visitors are listed. Home and mobile networks are never resolved,
+          and per-role counts inside an organisation are never shown.</p></section>`}};customElements.define(`uxa-orgs`,c);export{c as UxaOrgs};

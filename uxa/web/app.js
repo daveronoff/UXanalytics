@@ -85,8 +85,12 @@ function S() {
 }
 // Tabs whose content doesn't change with the persona: the scope bar is hidden there.
 // Setup sections only the roles that may change them can open (the server checks every change too).
-const TAB_ROLE = { sites: "admin", connectors: "admin", privacy: "admin", users: "admin", alerts: "admin", tracker: "admin", goals: "editor", "page-mapping": "editor", "tasks-setup": "editor", "jtbd-setup": "editor" };
-const UNSCOPED_TABS = new Set(["overview", "orgs", "connectors", "privacy", "goals", "page-mapping", "tasks-setup", "jtbd-setup", "users", "alerts", "releases", "tracker"]);
+// The admin area (/admin/...) is for editors and admins; Privacy (under Trust & GDPR) is open to every role.
+const TAB_ROLE = { admin: "editor", sites: "admin", connectors: "admin", users: "admin", alerts: "admin", tracker: "admin", goals: "editor", "page-mapping": "editor", "tasks-setup": "editor", "jtbd-setup": "editor" };
+const UNSCOPED_TABS = new Set(["overview", "orgs", "connectors", "privacy", "goals", "page-mapping", "tasks-setup", "jtbd-setup", "users", "alerts", "releases", "tracker", "admin"]);
+// /admin/<path> -> view id (keep in step with ADMIN_PATH in frontend/src/router.ts)
+const ADMIN_VIEW = { "": "admin", "page-mapping": "page-mapping", goals: "goals", jtbd: "jtbd-setup", tasks: "tasks-setup",
+  connectors: "connectors", alerts: "alerts", sites: "sites", users: "users", tracker: "admin" };
 const scoped = () => !UNSCOPED_TABS.has(currentTab);
 
 // ---------------------------------------------------------------- evidence markers
@@ -597,13 +601,9 @@ function journeyMap(jm) {
 
 // ---------------------------------------------------------------- shell: evidence legend and rendering
 
-// The navigation, persona filter and theme settings live in the Material 3 app shell
-// (frontend/, built to /static/app/shell.js). The views only fill the evidence legend it shows.
-function renderShell() {
-  const legend = document.getElementById("legend-ev");
-  if (legend) legend.innerHTML = `<span class="lbl">Evidence:</span>` + ["measured", "derived", "assumption"].map((b) =>
-    ev({ basis: b, why: b === "measured" ? "Numbers without a marker are measured." : "" })).join("");
-}
+// The navigation, persona filter, theme settings and the evidence legend live in the Material 3 app shell
+// (frontend/, built to /static/app/shell.js).
+function renderShell() {}
 
 // Every section is a Material 3 Lit view (frontend/src/views), registered on window.uxaViews by the
 // module script. If the data arrives before the module, the module draws the section once it has loaded.
@@ -981,7 +981,9 @@ window.uxa = {
 };
 // The URL says where to start: /trends?persona=charlie, /trends?persona=group:research, or /personas/charlie
 {
-  const [, tab = "", item = ""] = location.pathname.match(/^\/([a-z-]*)\/?([\w:-]*)/) || [];
+  const adm = location.pathname.match(/^\/admin(?:\/([a-z-]*))?\/?([\w:-]*)/);
+  const [, raw = "", item = ""] = adm || location.pathname.match(/^\/([a-z-]*)\/?([\w:-]*)/) || [];
+  const tab = adm ? ADMIN_VIEW[raw] || "admin" : raw === "tracker" ? "admin" : raw;
   currentTab = tab || "overview";
   scope = (tab === "personas" && item) || new URLSearchParams(location.search).get("persona") || "all";
   currentItem = tab !== "personas" ? item : "";
