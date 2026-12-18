@@ -49,11 +49,11 @@ def goal_breakdown(ss: list, tax: Taxonomy, k: int) -> list[dict]:
     return sorted(out, key=lambda x: -(x["visitors"] or 0))
 
 
-def week_trend(weeks: list[date], weekly: list[Optional[int]], this_week: date, n: int = 6) -> dict:
+def week_trend(weeks: list[date], weekly: list[Optional[int]], partial_week: Optional[date], n: int = 6) -> dict:
     """The persona table's weekly trend: the last `n` complete weeks (the week in progress is left
     out, it is always lower) and the change from the first to the last of them, so the number,
     its sign and the sparkline drawn from `points` always tell the same story."""
-    pts = [(w, v) for w, v in zip(weeks, weekly) if w != this_week][-n:]
+    pts = [(w, v) for w, v in zip(weeks, weekly) if w != partial_week][-n:]
     known = [(w, v) for w, v in pts if v is not None]
     change = None
     if len(known) >= 2 and known[0][1] > 0:
@@ -113,7 +113,10 @@ def trend_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, personas: l
     # to its start. Otherwise the previous period holds only a few days, and every count looks like
     # it grew several hundred percent.
     data_start = min(s.started_at for _, s in sessions)
-    previous_complete = data_start <= prev_start + timedelta(days=1)
+    data_end = max(s.started_at for _, s in sessions)
+    # Same for the end: when the newest stored data is days old (an upload, a stalled sync), the
+    # current period is short and everything looks like it fell.
+    previous_complete = data_start <= prev_start + timedelta(days=1) and data_end >= cur_end - timedelta(days=2)
     first_seen = {p.visitor_id: p.sessions[0].started_at for p in plist}
 
     def _which(t: datetime) -> Optional[str]:
@@ -127,7 +130,11 @@ def trend_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, personas: l
 
     # ------------------------------------------------ weekly series + period metrics + pains + searches/channels
     first_week = min(wk for _, _, wk, _ in sess_meta)
-    this_week = _week(now)
+    # The weekly series ends with the newest data, not with today: weeks after the data stops are
+    # not "zero visitors", they are weeks nobody has data for.
+    this_week = min(_week(now), _week(data_end))
+    # The last week counts as in progress unless the data covers it to its end (Sunday).
+    partial_week = this_week if (this_week == _week(now) or data_end.date() < this_week + timedelta(days=6)) else None
     weeks: list[date] = []
     w = first_week + timedelta(days=7)          # skip the first (partial) week
     while w <= this_week:
@@ -248,7 +255,7 @@ def trend_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, personas: l
     for wk in weeks:
         series.append({
             "week": wk.isoformat(),
-            "partial": wk == this_week,
+            "partial": wk == partial_week,
             "visitors": cell(len(active[wk])),
             "new_visitors": cell(len(new[wk])),
             "conversion_rate": _rate(len(conv[wk]), len(active[wk])) if len(active[wk]) >= k else None,
@@ -313,7 +320,7 @@ def trend_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, personas: l
             persona_rows.append({
                 "id": pr["id"], "alias": pr["alias"], "name": pr["name"],
                 "weekly": weekly,
-                "week_trend": week_trend(weeks, weekly, this_week),
+                "week_trend": week_trend(weeks, weekly, partial_week),
                 "current": cur_n if cur_n >= k else None,
                 "previous": prev_n if prev_n >= k else None,
                 "change": _pct_change(cur_n, prev_n) if cur_n >= k and prev_n >= k and previous_complete else None,
