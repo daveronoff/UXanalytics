@@ -582,13 +582,21 @@
     return svg;
   }
 
-  function warnIcon() {
+  // a check for a measured persona, a warning triangle for the others (a green pill with a warning read as an error)
+  function statusIcon(basis) {
     const ns = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(ns, "svg");
     svg.setAttribute("width", "13"); svg.setAttribute("height", "13");
     svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("fill", "none");
     svg.setAttribute("stroke", "currentColor"); svg.setAttribute("stroke-width", "2.2");
     svg.setAttribute("stroke-linecap", "round"); svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+    if (basis === "measured") {
+      const check = document.createElementNS(ns, "path");
+      check.setAttribute("d", "M20 6 9 17l-5-5");
+      svg.append(check);
+      return svg;
+    }
     const p = document.createElementNS(ns, "path");
     p.setAttribute("d", "M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z");
     const l1 = document.createElementNS(ns, "line");
@@ -690,7 +698,7 @@
       retention: "Repeat visits & renewals",
     };
 
-    const tipEl = el("div", { class: "stage-tip no-print", role: "tooltip", "aria-hidden": "true" });
+    const tipEl = el("div", { class: "stage-tip no-print", id: "stage-tip", role: "tooltip", "aria-hidden": "true" });
 
     function showStageTip(st, anchor) {
       tipEl.textContent = "";
@@ -755,6 +763,7 @@
         return el("div", {
           class: "chevron-step",
           tabindex: "0",
+          "aria-describedby": "stage-tip",
           onmouseenter: (e) => showStageTip(st, e.currentTarget),
           onmouseleave: hideStageTip,
           onfocus: (e) => showStageTip(st, e.currentTarget),
@@ -781,7 +790,7 @@
             el("span", { class: "sep" }, "→"),
             el("strong", null, p.alias || "Persona")
           ),
-          el("span", { class: `status-pill basis-${basis}` }, warnIcon(), statusText)
+          el("span", { class: `status-pill basis-${basis}` }, statusIcon(basis), statusText)
         ),
         el("span", { class: "brand-mark" }, "Lumina · UX Analytics")
       ),

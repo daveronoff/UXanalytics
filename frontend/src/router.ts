@@ -5,8 +5,14 @@ import type { ViewState } from "./legacy";
 
 export const DEFAULT_TAB = "overview";
 
+function decodeSafe(s: string): string {
+  try { return decodeURIComponent(s); } catch { return s; }   // a malformed escape stays as typed
+}
+
 export function parse(loc: Location | URL = location): ViewState {
-  const [, tab = "", item = ""] = loc.pathname.match(/^\/([a-z-]*)\/?([\w:-]*)/) || [];
+  // the item is percent-encoded in the path (/personas/group%3Acore), so decode it: group ids contain a colon
+  const [, tab = "", rawItem = ""] = loc.pathname.match(/^\/([a-z-]*)\/?([^/]*)/) || [];
+  const item = decodeSafe(rawItem);
   const qs = new URLSearchParams(loc.search), q = qs.get("persona");
   return { tab: tab || DEFAULT_TAB, scope: (tab === "personas" && item) || q || "all", item: tab !== "personas" ? item : "",
     period: qs.get("period") || "" };

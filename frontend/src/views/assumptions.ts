@@ -30,6 +30,7 @@ export class UxaAssumptions extends LightView {
     const persona = (id: string) => d.personas.find((p: Data) => p.id === id);
     let rows: Data[] = d.assumptions;
     if (d._persona) rows = rows.filter((a) => a.persona === d._persona.id);
+    else if (d._group) rows = rows.filter((a) => (d._group.personas || []).includes(a.persona));   // a persona group: its members only
     const counts: Record<string, number> = { low: 0, medium: 0, high: 0 };
     rows.forEach((a) => { if (counts[a.confidence] != null) counts[a.confidence] += 1; });
     const total = rows.length || 1;

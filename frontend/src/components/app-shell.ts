@@ -139,7 +139,7 @@ export class UxaAppShell extends LitElement {
 
   private switchSite(s: SiteRef) {
     if (s.current || s.status !== "active") return;
-    document.cookie = `uxa_site=${encodeURIComponent(s.id)}; path=/; max-age=${400 * 86400}; samesite=lax`;
+    document.cookie = `uxa_site=${encodeURIComponent(s.id)}; path=/; max-age=${400 * 86400}; samesite=lax${location.protocol === "https:" ? "; secure" : ""}`;
     // the same section on the other site, without a persona or task of this one, which doesn't exist there
     const tab = this.view.tab;
     location.assign(`/${tab === "overview" ? "" : tab}`);

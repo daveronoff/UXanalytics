@@ -211,6 +211,9 @@ def build_sites_router(eng, sites: site_reg.Sites, default_eng, need, my_sites) 
         aside = sites.user_dir / ".removed" / f"{sid}-{stamp}"
         aside.parent.mkdir(parents=True, exist_ok=True)
         sites.forget(sid)
+        links = default_eng.store.get_kv("persona_share_links")     # public persona links of this site stop working
+        if isinstance(links, dict) and any(v.get("site_id") == sid for v in links.values()):
+            default_eng.store.set_kv("persona_share_links", {t: v for t, v in links.items() if v.get("site_id") != sid})
         shutil.move(str(info.dir), str(aside))
         for f in site_reg.data_dir().glob(f"uxa-{sid}.sqlite*"):
             shutil.move(str(f), str(aside / f.name))

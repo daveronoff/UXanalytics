@@ -9,6 +9,7 @@ import "@material/web/iconbutton/icon-button.js";
 import type { MdDialog } from "@material/web/dialog/dialog.js";
 import { getJson, send } from "../api";
 import { icon, type Data } from "../views/ui";
+import { legacy } from "../legacy";
 
 export interface ShareLinkItem {
   token: string;
@@ -117,6 +118,14 @@ export class UxaPersonaShareDialog extends LitElement {
     }
   }
 
+  /** editors and admins revoke every link; a viewer only the ones they made (the server checks the same) */
+  private canRevoke(item: ShareLinkItem): boolean {
+    const b = legacy();
+    if (!b || b.can("editor")) return true;
+    const u = b.me().user;
+    return !!item.created_by && !!u && (item.created_by === u.email || item.created_by === u.name);
+  }
+
   private async revoke(item: ShareLinkItem) {
     if (!this.persona) return;
     this.busy = true;
@@ -206,7 +215,7 @@ export class UxaPersonaShareDialog extends LitElement {
                   </div>
                   <div style="display:flex;gap:4px;flex-shrink:0">
                     <md-text-button @click=${() => this.copyUrl(item)}>Copy</md-text-button>
-                    <md-text-button ?disabled=${this.busy} @click=${() => this.revoke(item)}>Revoke</md-text-button>
+                    ${this.canRevoke(item) ? html`<md-text-button ?disabled=${this.busy} @click=${() => this.revoke(item)}>Revoke</md-text-button>` : nothing}
                   </div>
                 </li>
               `)}

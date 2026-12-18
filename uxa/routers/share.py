@@ -7,7 +7,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Request
+from fastapi import APIRouter, Body, Depends, Header, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 
 from .. import sites as site_reg
@@ -179,6 +179,16 @@ def build_share_router(eng, sites: site_reg.Sites, default_eng, need) -> APIRout
     def _current_site_id(request: Request) -> str:
         return getattr(request.state, "site", None) or sites.default
 
+    def _canonical(persona_id: str) -> str:
+        """The persona's id, also when the caller used its alias (the stored links carry the id)."""
+        try:
+            for p in eng.analyze().get("personas", []):
+                if p["id"] == persona_id or p["alias"].lower() == persona_id.lower():
+                    return p["id"]
+        except Exception:   # a dormant or removed persona: fall back to what was asked for
+            pass
+        return persona_id
+
     def _public_entry(entry: dict[str, Any]) -> dict[str, Any]:
         return {
             "token": entry["token"],
@@ -196,6 +206,7 @@ def build_share_router(eng, sites: site_reg.Sites, default_eng, need) -> APIRout
     @router.get("/api/personas/{persona_id}/share-links", dependencies=[Depends(need("viewer"))])
     def list_share_links(persona_id: str, request: Request) -> dict[str, Any]:
         sid = _current_site_id(request)
+        persona_id = _canonical(persona_id)
         with _LOCK:
             links = _load()
         items = [
@@ -235,6 +246,7 @@ def build_share_router(eng, sites: site_reg.Sites, default_eng, need) -> APIRout
 
         user = getattr(request.state, "user", None)
         actor = (user.get("email") or user.get("name")) if isinstance(user, dict) else "local"
+        actor_id = user.get("id") if isinstance(user, dict) else None
 
         with _LOCK:
             links = _load()
@@ -259,6 +271,7 @@ def build_share_router(eng, sites: site_reg.Sites, default_eng, need) -> APIRout
                 "to": to_str,
                 "created_at": datetime.now(timezone.utc).isoformat(),
                 "created_by": actor,
+                "created_by_id": actor_id,
             }
             links[token] = entry
             _save(links)
@@ -267,13 +280,30 @@ def build_share_router(eng, sites: site_reg.Sites, default_eng, need) -> APIRout
         return _public_entry(entry)
 
     @router.delete("/api/personas/{persona_id}/share-links/{token}", dependencies=[Depends(need("viewer"))])
-    def revoke_share_link(persona_id: str, token: str, request: Request) -> dict[str, Any]:
+    def revoke_share_link(persona_id: str, token: str, request: Request,
+                          authorization: Optional[str] = Header(default=None)) -> dict[str, Any]:
+        """Editors and admins revoke any link; a viewer only the ones they made themselves."""
         sid = _current_site_id(request)
+        persona_id = _canonical(persona_id)
+        user = getattr(request.state, "user", None)
+        try:
+            need("editor")(request, authorization)
+            may_revoke_all = True
+        except HTTPException as e:
+            if not isinstance(user, dict):
+                raise            # no account to compare with (admin-token mode): changes need the token
+            may_revoke_all = False
         with _LOCK:
             links = _load()
             entry = links.get(token)
             if not entry or entry.get("site_id") != sid or entry.get("persona_id") != persona_id:
                 raise HTTPException(404, "Share link not found.")
+            if not may_revoke_all:
+                mine = (entry.get("created_by_id") == user.get("id") if entry.get("created_by_id")
+                        else bool(entry.get("created_by")) and entry.get("created_by") == (user.get("email") or user.get("name")))
+                if not mine:
+                    raise HTTPException(403, "You can only revoke share links you made yourself. "
+                                             "An editor or admin can revoke the others.")
             del links[token]
             _save(links)
         eng.store.audit("share_link_revoked", {"persona_id": persona_id})
@@ -296,10 +326,14 @@ def build_share_router(eng, sites: site_reg.Sites, default_eng, need) -> APIRout
             raise HTTPException(404, "This share link is invalid or has been revoked.")
 
         site_id = entry.get("site_id") or sites.default
-        if sites.info(site_id) is None:
+        info = sites.info(site_id)
+        if info is None or getattr(info, "status", "active") != "active":
             raise HTTPException(404, "The site for this share link is no longer available.")
 
-        target_eng = sites.engine(site_id)
+        try:
+            target_eng = sites.engine(site_id)
+        except Exception:
+            raise HTTPException(404, "The site for this share link is no longer available.")
         from_d = _parse_iso_date(entry.get("from"))
         to_d = _parse_iso_date(entry.get("to"))
         try:

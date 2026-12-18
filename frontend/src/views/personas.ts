@@ -287,7 +287,7 @@ export class UxaPersonas extends LightView {
             <dt>Match with the data</dt><dd>${fitPct(p.hypothesis.fit.score)}, ${fitStrength(p.hypothesis.fit.score).toLowerCase()} (${fitParts(p.hypothesis.fit).toLowerCase()})</dd>
             <dt>Origin</dt><dd>${p.hypothesis.origin || ""}</dd></dl>
           <div class="m3-expanders">${fitExplainer()}</div>
-          ${String(p.hypothesis.id).startsWith("draft_") ? html`<div class="m3-actions"><md-text-button data-remove-hyp=${p.hypothesis.id}>Remove this accepted draft</md-text-button></div>` : nothing}
+          ${String(p.hypothesis.id).startsWith("draft_") && legacy()?.can("editor") ? html`<div class="m3-actions"><md-text-button data-remove-hyp=${p.hypothesis.id}>Remove this accepted draft</md-text-button></div>` : nothing}
         </section>` : nothing}
         ${p.draft ? raw(H.draftPanel(p)) : nothing}
         ${p.team_card ? html`<section class="m3-card">

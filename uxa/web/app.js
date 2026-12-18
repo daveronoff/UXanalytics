@@ -174,7 +174,8 @@ function avatar(p, size = 56, opts = {}) {
     `<circle cx="32" cy="11" r="5" fill="var(--ink)" opacity=".55"/>`][v];
   const dormant = Boolean(opts.dormant || p.status);
   const unexplained = !dormant && p.identity_source === "unexplained";
-  const id = `av-${p.id}-${size}${dormant ? "-d" : ""}`;
+  // one id per drawn avatar: the same persona can be drawn twice on a page, and a duplicate id breaks clip-path
+  const id = `av-${++avatarSeq}`;
   const bg = dormant ? "var(--md-sys-color-surface-container-highest, var(--inset-high))" : `color-mix(in srgb, ${col} 16%, var(--surface))`;
   const bodyFill = dormant ? "var(--md-sys-color-on-surface-variant, var(--ink-2))" : unexplained ? "none" : col;
   const headFill = dormant ? "var(--md-sys-color-on-surface-variant, var(--ink-2))" : unexplained ? "none" : `color-mix(in srgb, ${col} 70%, var(--ink))`;
@@ -193,6 +194,8 @@ function avatar(p, size = 56, opts = {}) {
       </g></svg>
     <span class="badge">${ICON(p.icon || "user")}</span></span>`;
 }
+
+let avatarSeq = 0;
 
 function fullWeeks(values) {
   const w = DATA.trends.weeks;
@@ -349,8 +352,8 @@ function draftPanel(p) {
     <details><summary>What the drafter saw (aggregated, no individual visitors)</summary>
       <pre class="profile">${esc(JSON.stringify(d.profile, null, 2))}</pre></details>
     <div class="actions">
-      <button class="btn" data-accept-draft="${p.id}">${ICON("circle-check", "sm")} Accept as hypothesis</button>
-      <button class="btn secondary" data-redraft="${p.id}">Draft again</button>
+      ${window.uxa.can("editor") ? `<button class="btn" data-accept-draft="${p.id}">${ICON("circle-check", "sm")} Accept as hypothesis</button>
+      <button class="btn secondary" data-redraft="${p.id}">Draft again</button>` : ""}
       <button class="btn secondary" data-download-draft="${p.id}">Download as YAML</button>
     </div>
     <span class="note">Accepting adds it to the hypotheses the data is tested against. Because it was drafted from this group's own data, it stays low confidence until you check it with people.</span></div>`;
@@ -654,7 +657,7 @@ function render(tab = currentTab) {
     if (btn) { btn.disabled = true; btn.textContent = "Syncing…"; }
   });
   drawnTab = drawn;
-  window.dispatchEvent(new CustomEvent("uxa:render", { detail: { tab: currentTab, scope, item: currentItem } }));
+  window.dispatchEvent(new CustomEvent("uxa:render", { detail: { tab: currentTab, scope, item: currentItem, period } }));
 }
 
 // the Lit views draw asynchronously (and may lazy-load first): run fn once the current section has drawn
@@ -691,7 +694,7 @@ async function load() {
   const mf = (DATA.connectors || []).find((x) => x.id === "mouseflow");
   if (mf && mf.live && mf.live.running && !mfPolling) setTimeout(() => watchMouseflow(mf.live), 0);   // e.g. after a reload
   if (DATA.sync && DATA.sync.running && !syncPolling) setTimeout(() => watchSync(DATA.sync), 0);
-  if (!linkChecked) {                         // an import from a link keeps running across reloads
+  if (!linkChecked && DATA.me.user && (DATA.me.user.role === "admin" || !DATA.me.enabled)) {                         // an import from a link keeps running across reloads
     linkChecked = true;
     fetch("/api/connectors/import-link/status").then((x) => (x.ok ? x.json() : {})).then((st) => { if (st.running) watchLink(st); }).catch(() => {});
   }
@@ -799,20 +802,44 @@ async function watchLink(st) {
   } finally { linkPolling = false; }
 }
 
+/** true if the server accepted the change; otherwise tells the person why and returns false (never a success message). */
+async function checkOk(r) {
+  if (r.ok) return true;
+  const detail = (await r.json().catch(() => ({}))).detail;
+  ui.alert("That didn't work", r.status === 403 ? (detail || "Your role can't do this. Ask an admin.") : (detail || `The server answered ${r.status}. Try again in a moment.`));
+  return false;
+}
+
+async function removeHypothesis(id) {
+  if (!(await ui.confirm({ icon: "delete", title: "Remove this accepted draft?", text: "The hypothesis is no longer tested against the data. You can draft it again at any time.", confirm: "Remove" }))) return;
+  const r = await fetch(`/api/hypotheses/${encodeURIComponent(id)}`, { method: "DELETE" });
+  if (!(await checkOk(r))) return;
+  await load(); render(); ui.snackbar("Hypothesis removed");
+}
+
 async function backToDemo() {
   if (!(await ui.confirm({ icon: "database", title: "Go back to the demo data?", text: "Everything you uploaded is removed. This can't be undone.", confirm: "Remove uploads" }))) return;
   busy("Removing your uploads and rebuilding the demo data. This takes about 30 seconds.");
-  try { await fetch("/api/uploads", { method: "DELETE" }); await load(); render("connectors"); window.scrollTo(0, 0); ui.snackbar("Back to the demo data"); } finally { busy(null); }
+  try {
+    const r = await fetch("/api/uploads", { method: "DELETE" });
+    if (!(await checkOk(r))) return;
+    await load(); render("connectors"); window.scrollTo(0, 0); ui.snackbar("Back to the demo data");
+  } finally { busy(null); }
 }
 
 async function removeCards() {
   if (!(await ui.confirm({ icon: "id-card", title: "Remove the uploaded sedcards?", text: "The personas go back to the names the analysis gave them. You can upload the cards again at any time.", confirm: "Remove" }))) return;
   busy("Removing the uploaded sedcards…");
-  try { await fetch("/api/persona-cards", { method: "DELETE" }); await load(); render("connectors"); afterRender(() => document.getElementById("sedcards")?.scrollIntoView({ block: "start" })); ui.snackbar("Sedcards removed"); } finally { busy(null); }
+  try {
+    const r = await fetch("/api/persona-cards", { method: "DELETE" });
+    if (!(await checkOk(r))) return;
+    await load(); render("connectors"); afterRender(() => document.getElementById("sedcards")?.scrollIntoView({ block: "start" })); ui.snackbar("Sedcards removed");
+  } finally { busy(null); }
 }
 
 async function downloadTemplate() {
   const r = await fetch("/api/persona-cards/template");
+  if (!(await checkOk(r))) return;
   const blob = new Blob([JSON.stringify(await r.json(), null, 2)], { type: "application/json" });
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "persona-sedcards-template.json" });
   a.click();
@@ -855,7 +882,7 @@ document.addEventListener("click", (e) => {
   const dd = e.target.closest("[data-download-draft]");
   if (dd) { downloadDraft(dd.dataset.downloadDraft); return; }
   const rh = e.target.closest("[data-remove-hyp]");
-  if (rh) { fetch(`/api/hypotheses/${rh.dataset.removeHyp}`, { method: "DELETE" }).then(load).then(() => { render(); ui.snackbar("Hypothesis removed"); }); return; }
+  if (rh) { removeHypothesis(rh.dataset.removeHyp); return; }
   if (e.target.closest("[data-remove-cards]")) removeCards();
 
 });

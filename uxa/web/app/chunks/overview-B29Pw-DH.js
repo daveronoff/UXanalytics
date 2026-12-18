@@ -11,22 +11,21 @@ import{L as e,P as t,t as n,z as r}from"../shell.js";import{a as i,c as a,d as o
     <circle cx="13" cy="13" r=${10} fill="none" stroke=${t} stroke-width="3"
       stroke-dasharray=${n.toFixed(1)} stroke-dashoffset=${i.toFixed(1)}
       transform="rotate(-90 13 13)" stroke-linecap="round"></circle>
-  </svg>`}var S=class extends f{constructor(...e){super(...e),this.sortKey=`share`,this.sortDir=-1,this.groupFilter=`all`,this.showDormant=!1}static{this.properties={...f.properties,sortKey:{state:!0},sortDir:{state:!0},groupFilter:{state:!0},showDormant:{state:!0}}}setSort(e){this.sortKey===e?this.sortDir=this.sortDir===-1?1:-1:(this.sortKey=e,this.sortDir=-1)}scorecardCard(n,r){let a=i(),o=window.uxa,s=Math.round((n.metrics?.task_success_rate??.7)*100),c=Math.max(1.5,...r.map(e=>e.metrics?.friction_per_session||0)),l=(e,t)=>t===`share`?e.share||0:t===`change`?_(e)??-999:t===`taskSuccess`?e.metrics?.task_success_rate??-1:t===`friction`?e.metrics?.friction_per_session??0:e.metrics?.conversion_rate??0,u=r.filter(e=>this.groupFilter===`all`||e.group?.id===this.groupFilter).sort((e,t)=>(l(e,this.sortKey)-l(t,this.sortKey))*this.sortDir),d=(t,n,r=!1)=>{let i=this.sortKey===t,a=i?this.sortDir===-1?` ↓`:` ↑`:``;return e`<button type="button" class="ov-sort-btn ${i?`on`:``} ${r?`right`:``}"
-        aria-sort=${i?this.sortDir===-1?`descending`:`ascending`:`none`}
-        @click=${()=>this.setSort(t)}>${n}${a}</button>`},f=n.dormant_personas||[],m=this.showDormant?f.filter(e=>this.groupFilter===`all`||e.group?.id===this.groupFilter):[];return e`<section class="m3-card ov-scorecard" aria-labelledby="ov-score-h">
+  </svg>`}var S=class extends f{constructor(...e){super(...e),this.sortKey=`share`,this.sortDir=-1,this.groupFilter=`all`,this.showDormant=!1}static{this.properties={...f.properties,sortKey:{state:!0},sortDir:{state:!0},groupFilter:{state:!0},showDormant:{state:!0}}}setSort(e){this.sortKey===e?this.sortDir=this.sortDir===-1?1:-1:(this.sortKey=e,this.sortDir=-1)}scorecardCard(n,r){let a=i(),o=window.uxa,s=Math.round((n.metrics?.task_success_rate??.7)*100),c=Math.max(1.5,...r.map(e=>e.metrics?.friction_per_session||0)),l=(e,t)=>t===`share`?e.share||0:t===`change`?_(e)??-999:t===`taskSuccess`?e.metrics?.task_success_rate??-1:t===`friction`?e.metrics?.friction_per_session??0:e.metrics?.conversion_rate??0,u=r.filter(e=>this.groupFilter===`all`||e.group?.id===this.groupFilter).sort((e,t)=>(l(e,this.sortKey)-l(t,this.sortKey))*this.sortDir),d=e=>this.sortKey===e?this.sortDir===-1?`descending`:`ascending`:`none`,f=(t,n,r=!1)=>{let i=this.sortKey===t,a=i?this.sortDir===-1?` ↓`:` ↑`:``;return e`<button type="button" class="ov-sort-btn ${i?`on`:``} ${r?`right`:``}"
+        @click=${()=>this.setSort(t)}>${n}${a}</button>`},m=n.dormant_personas||[],h=this.showDormant?m.filter(e=>this.groupFilter===`all`||e.group?.id===this.groupFilter):[];return e`<section class="m3-card ov-scorecard" aria-labelledby="ov-score-h">
       <div class="ov-card-top">
         <div>
           <h2 id="ov-score-h" class="ov-card-title">Persona Health Scorecard</h2>
           <p class="m3-supporting">Inline weekly sparklines, task-success bullet bars (tick = ${s}% avg), friction severity dots, and conversion rings</p>
         </div>
-        ${n.groups?.length>1||f.length>0?e`<div class="ov-group-filters" role="group" aria-label="Filter scorecard by persona group">
+        ${n.groups?.length>1||m.length>0?e`<div class="ov-group-filters" role="group" aria-label="Filter scorecard by persona group">
           ${n.groups?.length>1?e`
-            <button type="button" class="m3-sort-pill ${this.groupFilter===`all`?`active`:``}" @click=${()=>{this.groupFilter=`all`}}>All (${r.length})</button>
+            <button type="button" class="m3-sort-pill ${this.groupFilter===`all`?`active`:``}" aria-pressed=${this.groupFilter===`all`?`true`:`false`} @click=${()=>{this.groupFilter=`all`}}>All (${r.length})</button>
             ${n.groups.map(t=>e`<button type="button" class="m3-sort-pill ${this.groupFilter===t.id?`active`:``}"
-              @click=${()=>{this.groupFilter=this.groupFilter===t.id?`all`:t.id}}>${t.label}</button>`)}`:t}
-          ${f.length?e`<button type="button" class="m3-sort-pill ${this.showDormant?`active`:``}"
+              aria-pressed=${this.groupFilter===t.id?`true`:`false`} @click=${()=>{this.groupFilter=this.groupFilter===t.id?`all`:t.id}}>${t.label}</button>`)}`:t}
+          ${m.length?e`<button type="button" class="m3-sort-pill ${this.showDormant?`active`:``}"
             aria-pressed=${this.showDormant?`true`:`false`}
-            @click=${()=>{this.showDormant=!this.showDormant}}>Dormant (${f.length})</button>`:t}
+            @click=${()=>{this.showDormant=!this.showDormant}}>Dormant (${m.length})</button>`:t}
         </div>`:t}
       </div>
 
@@ -34,11 +33,11 @@ import{L as e,P as t,t as n,z as r}from"../shell.js";import{a as i,c as a,d as o
         <table class="ov-table">
           <thead>
             <tr>
-              <th scope="col">${d(`share`,`Persona & Share`)}</th>
-              <th scope="col">${d(`change`,`Weekly Trend`)}</th>
-              <th scope="col">${d(`taskSuccess`,`Task Success`)}</th>
-              <th scope="col">${d(`friction`,`Friction`)}</th>
-              <th scope="col" class="right">${d(`conv`,`Converts`,!0)}</th>
+              <th scope="col" aria-sort=${d(`share`)}>${f(`share`,`Persona & Share`)}</th>
+              <th scope="col" aria-sort=${d(`change`)}>${f(`change`,`Weekly Trend`)}</th>
+              <th scope="col" aria-sort=${d(`taskSuccess`)}>${f(`taskSuccess`,`Task Success`)}</th>
+              <th scope="col" aria-sort=${d(`friction`)}>${f(`friction`,`Friction`)}</th>
+              <th scope="col" class="right" aria-sort=${d(`conv`)}>${f(`conv`,`Converts`,!0)}</th>
               <th scope="col" class="right"><span class="ov-th-plain">Profile</span></th>
             </tr>
           </thead>
@@ -86,7 +85,7 @@ import{L as e,P as t,t as n,z as r}from"../shell.js";import{a as i,c as a,d as o
                   <button type="button" class="ov-focus-btn" @click=${()=>this.go(`personas`,t.id)} aria-label=${`Open ${t.alias}'s profile`}>Open</button>
                 </td>
               </tr>`})}
-            ${m.map(t=>{let n=(t.history||[]).map(e=>e.share).filter(e=>e!=null),r=t.metrics?.task_success_rate,i=t.metrics?.friction_per_session,s=t.metrics?.conversion_rate;return e`<tr class="ov-row-dormant">
+            ${h.map(t=>{let n=(t.history||[]).map(e=>e.share).filter(e=>e!=null),r=t.metrics?.task_success_rate,i=t.metrics?.friction_per_session,s=t.metrics?.conversion_rate;return e`<tr class="ov-row-dormant">
                 <td>
                   <button type="button" class="ov-row-persona" @click=${()=>this.go(`personas`,t.id)}>
                     ${p(o.avatar(t,34,{dormant:!0}))}
@@ -127,7 +126,7 @@ import{L as e,P as t,t as n,z as r}from"../shell.js";import{a as i,c as a,d as o
             ${t.journey_map.stages.slice(0,5).map(t=>e`<div class="ov-jr-stage">
               <div class="ov-jr-stage-top">
                 <span>${r.cap(t.stage)}</span>
-                <span class="ov-feel-dot ${t.feeling||`neutral`}" title=${r.cap(t.feeling||`neutral`)} aria-label=${r.cap(t.feeling||`neutral`)}></span>
+                <span class="ov-feel-dot ${t.feeling||`neutral`}" role="img" title=${r.cap(t.feeling||`neutral`)} aria-label=${r.cap(t.feeling||`neutral`)}></span>
               </div>
               <strong>${r.pct(t.share)}</strong>
             </div>`)}

@@ -1,7 +1,7 @@
 // Backlog (/backlog): every pain of the period in one list, ranked by the key conversions it likely
-// costs, then by severity. "Create issue" opens a pre-filled issue in Jira or Azure DevOps
-// (Setup › Issue tracker), signed in as whoever clicks, so the app never holds a tracker token.
-// "Copy as issue text" works without a tracker.
+// costs, then by severity. "Copy as issue text" puts the pain with its evidence, persona and period on the
+// clipboard. Jira and Azure DevOps buttons are hidden for now: the app does no ticket management yet
+// (see the app review plan). trackerUrl() and the tracker settings stay in place for when that returns.
 import { html, nothing } from "lit";
 import "@material/web/button/text-button.js";
 import "../components/select-chip";
@@ -23,16 +23,32 @@ export function issueText(p: Data, d: Data, H: Data): { title: string; body: str
     p.statement,
     "",
     `Who: ${H.num(p.visitors)} visitors (${H.pct(p.share, 1)} of all) in ${d.period.label}.`,
+    personaFocus() ? `Persona focus: ${personaFocus()}` : "",
     `Signal: ${p.signal_label}${p.basis === "derived" ? " (derived from behaviour)" : ""}.`,
     p.path ? `Page: ${p.path}` : "",
     lost ? `Estimated cost: about ${lost} key conversion${lost === 1 ? "" : "s"} in this period (those with the pain converted at ${H.pct(p.impact.rate_with)}, those without at ${H.pct(p.impact.rate_without)}; an estimate, not proof).`
       : p.impact ? "Estimated cost: no conversion loss seen." : "",
     `Severity: ${p.severity} (${severityTier(Number(p.severity) || 0).label}; % of visitors × signal weight, higher is worse).`,
     "",
-    `Evidence in UX Analytics: ${location.origin}/backlog`,
+    `Evidence in UX Analytics: ${backlogLink()}`,
   ].filter((x, i, a) => x !== "" || (a[i - 1] !== "" && i > 0));
   const title = p.statement.length > 110 ? `${p.statement.slice(0, 107).trimEnd()}…` : p.statement;
   return { title, body: lines.join("\n") };
+}
+
+/** The persona focus of the app, if one is chosen ("" for all visitors). */
+function personaFocus(): string {
+  const scope = legacy()?.state().scope;
+  return scope && scope !== "all" ? scope : "";
+}
+
+/** A link back to this backlog with the same persona focus and period the issue text was copied from. */
+function backlogLink(): string {
+  const st = legacy()?.state();
+  const qs = new URLSearchParams();
+  if (st?.scope && st.scope !== "all") qs.set("persona", st.scope);
+  if (st?.period) qs.set("period", st.period);
+  return `${location.origin}/backlog${qs.toString() ? `?${qs}` : ""}`;
 }
 
 export function trackerUrl(t: Data, title: string, body: string): string | null {
@@ -55,8 +71,6 @@ export class UxaBacklog extends LightView {
 
   private row(p: Data, rank: number, maxSev: number) {
     const H = h(), i = p.impact;
-    const t = issueText(p, this.data, H), tracker = this.data?.tracker || { tool: "" }, url = trackerUrl(tracker, t.title, t.body);
-    const toolName = tracker.tool === "jira" ? "Jira" : tracker.tool === "azure" ? "Azure DevOps" : "";
     const tier = severityTier(Number(p.severity) || 0);
     return html`<li class="m3-list-item m3-backlog-row">
       <span class="m3-backlog-rank" aria-label=${`Rank ${rank}`}>${rank}</span>
@@ -64,7 +78,6 @@ export class UxaBacklog extends LightView {
         <div class="m3-list-headline wrap m3-pain-headline">${p.statement}</div>
         <div class="m3-list-supporting">${icon(H.SIGNAL_ICON[p.signal] || "triangle-alert", "sm")} ${H.short(p.signal_label)} · ${H.num(p.visitors)} visitors (${H.pct(p.share, 1)}) · Severity ${Number(p.severity).toFixed(1)} (${tier.label})</div>
         <div class="m3-actions start">
-          ${url ? html`<md-text-button href=${url} target="_blank" rel="noopener"><span slot="icon">${icon("bug")}</span>Create ${toolName} issue</md-text-button>` : nothing}
           <md-text-button @click=${() => this.copy(p)}><span slot="icon">${icon("content-copy")}</span>Copy as issue text</md-text-button>
         </div>
       </div>
@@ -87,9 +100,8 @@ export class UxaBacklog extends LightView {
     const withLoss = ranked.filter((p) => (p.impact?.lost_conversions || 0) > 0);
     const topLost = withLoss.reduce((m, p) => Math.max(m, p.impact?.lost_conversions || 0), 0);
     const maxSev = ranked.reduce((m, p) => Math.max(m, Number(p.severity) || 0), 1);
-    const admin = legacy()?.can("admin");
     return html`
-      ${pageHeader("Backlog", `${periodLine(d, false)}. Every pain, ranked by the key conversions it likely costs, then by severity. Open any item in your issue tracker or copy it as issue text.`,
+      ${pageHeader("Backlog", `${periodLine(d, false)}. Every pain, ranked by the key conversions it likely costs, then by severity. Copy any item as issue text, with its evidence and the persona and period you are looking at.`,
         exportMenu(this, "pains"), filterRow(this, "backlog", Object.keys(bySignal).length > 1 ? html`<uxa-select-chip label="Signal" icon="triangle-alert" .value=${this.signal}
           .options=${Object.entries(bySignal).map(([s, rows]) => ({ value: s, label: H.short(rows[0].signal_label), count: rows.length, icon: H.SIGNAL_ICON[s] || "triangle-alert" }))}
           @change=${(e: CustomEvent<string>) => { this.signal = signalFilter = e.detail; }}></uxa-select-chip>` : nothing))}
@@ -98,10 +110,6 @@ export class UxaBacklog extends LightView {
         { icon: "triangle-alert", label: "Signals", value: Object.keys(bySignal).length },
         { icon: "target", label: "With conversion gap", value: withLoss.length, hint: topLost ? `Largest single gap: ≈ ${H.num(topLost)}` : "No conversion gap estimated" },
       ])}
-      ${this.data?.tracker && !this.data.tracker.tool ? html`<section class="m3-card m3-banner">${icon("info")}<p>
-        ${admin ? "Connect Jira or Azure DevOps to open each pain as a pre-filled issue." : "An admin can connect Jira or Azure DevOps so each pain opens as a pre-filled issue."}
-        Until then, “Copy as issue text” gives you the evidence to paste.</p>
-        ${admin ? html`<md-text-button @click=${() => this.go("tracker")}>Set up the issue tracker</md-text-button>` : nothing}</section>` : nothing}
       <section class="m3-card">${cardHead("list-checks", "Ranked by impact", html`<span class="m3-hint">${shown.length} of ${ranked.length}</span>`)}
         ${shown.length ? html`<ol class="m3-list divided m3-backlog">${shown.map((p) => this.row(p, ranked.indexOf(p) + 1, maxSev))}</ol>`
           : html`<p class="m3-supporting">No pains found for this selection.</p>`}
