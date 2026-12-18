@@ -370,7 +370,7 @@ def build_share_router(eng, sites: site_reg.Sites, default_eng, need) -> APIRout
             payload,
             headers={
                 "X-Robots-Tag": "noindex, nofollow",
-                "Cache-Control": "private, max-age=60",
+                "Cache-Control": "private, no-cache",
             },
         )
 
