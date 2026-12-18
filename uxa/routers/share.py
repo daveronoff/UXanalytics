@@ -303,6 +303,11 @@ def build_share_router(eng, sites: site_reg.Sites, default_eng, need) -> APIRout
         """The persona's id, also when the caller used its alias (the stored links carry the id)."""
         if persona_id.startswith("group:"):
             return persona_id
+        # Links store the id, so a known id needs no analysis. Analysing here would also evict the
+        # page's own period from the one-period cache (PERIOD_CACHE) and make the next screen slow.
+        with _LOCK:
+            if any(v.get("persona_id") == persona_id for v in _load().values()):
+                return persona_id
         try:
             for p in eng.analyze().get("personas", []):
                 if p["id"] == persona_id or p["alias"].lower() == persona_id.lower():

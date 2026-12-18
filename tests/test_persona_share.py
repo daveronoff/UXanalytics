@@ -234,3 +234,17 @@ def test_journey_brief_for_a_group(app_with_demo):
     data = client.get(f"/api/public/share/{link['token']}").json()
     assert data["persona"]["id"] == f"group:{g['id']}"
     assert data["journey"]["stages"] and data["journey"]["top_paths"]
+
+
+def test_listing_links_does_not_reanalyse(app_with_demo, monkeypatch):
+    """The share dialog lists links right after making one. With one analysed period in memory, an
+    extra analysis of the default period would evict the page's period and make the dialog hang."""
+    app, eng = app_with_demo
+    client = TestClient(app)
+    pid = eng.analyze()["personas"][0]["id"]
+    client.post(f"/api/personas/{pid}/share-links", json={"period": "90d", "kind": "journey"})
+    calls = []
+    real = eng.analyze
+    monkeypatch.setattr(eng, "analyze", lambda *a, **k: calls.append(1) or real(*a, **k))
+    assert client.get(f"/api/personas/{pid}/share-links?kind=journey").json()["links"]
+    assert calls == []
