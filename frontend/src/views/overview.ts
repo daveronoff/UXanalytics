@@ -36,22 +36,24 @@ export function insightCards(ins: Data) {
 
 type SortKey = "share" | "change" | "taskSuccess" | "friction" | "conv";
 
+/** The last six complete weeks (the week in progress is left out), from the backend's week_trend.
+ *  Weeks hidden for privacy (fewer than k visitors) are skipped in the line. */
 function weeklySeries(p: Data): number[] {
-  const wk = (p.trend?.weekly || []).filter((v: number | null): v is number => v != null);
-  if (wk.length >= 2) return wk.slice(-6);
-  const hist = (p.continuity?.history || []).map((x: Data) => x.visitors).filter((v: number | null) => v != null);
-  if (hist.length >= 2) return hist.slice(-6);
-  return [p.visitors || 0, p.visitors || 0];
+  const wk = (p.trend?.week_trend?.points || []).filter((v: number | null): v is number => v != null);
+  return wk.length >= 2 ? wk : [];
 }
 
+/** Change from the first to the last week of the same sparkline, so number, sign, colour and line agree. */
 function trendChange(p: Data): number | null {
-  const ch = p.trend?.change;
-  if (ch != null && Number.isFinite(ch)) return ch;
-  const hist = p.continuity?.history || [];
-  if (hist.length >= 2 && hist[hist.length - 2].visitors > 0) {
-    return (hist[hist.length - 1].visitors - hist[hist.length - 2].visitors) / hist[hist.length - 2].visitors;
-  }
-  return null;
+  const ch = p.trend?.week_trend?.change;
+  return ch != null && Number.isFinite(ch) ? ch : null;
+}
+
+function trendTitle(p: Data): string {
+  const t = p.trend?.week_trend;
+  if (!t?.from || !t?.to) return "Not enough complete weeks to show a trend";
+  const f = (iso: string) => new Date(iso + "T00:00:00Z").toLocaleDateString("en", { month: "short", day: "numeric", timeZone: "UTC" });
+  return `Active visitors in the week of ${f(t.to)} against the week of ${f(t.from)} (complete weeks only)`;
 }
 
 function fmtSignedPct(v: number | null): string {
@@ -150,7 +152,7 @@ export class UxaOverview extends LightView {
       <div class="ov-card-top">
         <div>
           <h2 id="ov-score-h" class="ov-card-title">Persona Health Scorecard</h2>
-          <p class="m3-supporting">Inline weekly sparklines, task-success bullet bars (tick = ${avgTsPct}% avg), friction severity dots, and conversion rings</p>
+          <p class="m3-supporting">Weekly sparklines over the last 6 complete weeks, task-success bullet bars (tick = ${avgTsPct}% avg), friction severity dots, and conversion rings</p>
         </div>
         ${(d.groups?.length > 1 || dormant.length > 0) ? html`<div class="ov-group-filters" role="group" aria-label="Filter scorecard by persona group">
           ${d.groups?.length > 1 ? html`
@@ -193,8 +195,8 @@ export class UxaOverview extends LightView {
                   </button>
                 </td>
                 <td data-label="Weekly Trend">
-                  <div class="ov-cell-flex">
-                    ${miniSparkline(weeklySeries(p), col)}
+                  <div class="ov-cell-flex" title=${trendTitle(p)}>
+                    ${weeklySeries(p).length ? miniSparkline(weeklySeries(p), col) : nothing}
                     <span class="ov-num ${chg != null && chg > 0 ? "tone-pos" : chg != null && chg < 0 ? "tone-neg" : ""}">${fmtSignedPct(chg)}</span>
                   </div>
                 </td>

@@ -409,7 +409,8 @@ class Engine(EngineSyncMixin, EngineSettingsMixin):
             ids = p.pop("_members")
             role_key, role_tasks = p.pop("_role_key", None), p.pop("_role_tasks", set())
             mem = [profiles[v] for v in ids if v in profiles]
-            p["trend"] = {"weekly": change[p["id"]]["weekly"], "change": change[p["id"]]["change"]}
+            p["trend"] = {"weekly": change[p["id"]]["weekly"], "change": change[p["id"]]["change"],
+                          "week_trend": change[p["id"]]["week_trend"]}
             p["visitors"] = len(mem)
             p["share"] = round(len(mem) / len(engaged), 3) if engaged else 0
             if len(mem) < k:
