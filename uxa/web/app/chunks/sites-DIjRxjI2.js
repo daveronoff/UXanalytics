@@ -10,12 +10,12 @@ import{F as e,H as t,R as n}from"../shell.js";import"./outlined-button-LPBlF5NZ.
     ${t.warnings?.length?n`<div class="m3-banner m3-card">${s(`info`)}<div><p><strong>Worth a look</strong></p>
         <ul class="m3-msgs">${t.warnings.map(e=>n`<li>${e}</li>`)}</ul></div></div>`:e}
     ${t.topics?.length?n`<h3 class="m3-subhead">Pages per topic</h3>
-      <div class="m3-table-wrap"><table class="m3-table m3-topic-table"><thead><tr><th>Topic</th><th>Stage</th><th class="num">Pages</th><th>Example</th></tr></thead>
-        <tbody>${t.topics.map(e=>n`<tr class=${e.pages?``:`muted`}><td>${e.topic}</td><td>${e.stage}</td>
-          <td class="num"><span class="m3-bar-cell"><span class="m3-mini-bar" style=${`width:${Math.round(e.pages/i*100)}%`}></span>${e.pages}</span></td>
-          <td class="m3-path">${e.examples[0]||`–`}</td></tr>`)}
-        ${t.unmatched?.count?n`<tr class="m3-unmatched"><td><strong>No topic</strong></td><td>–</td><td class="num">${t.unmatched.count}</td>
-          <td class="m3-path">${t.unmatched.examples.slice(0,3).join(`, `)}</td></tr>`:e}</tbody></table></div>`:e}
+      <div class="m3-table-wrap"><table class="m3-table m3-topic-table m3-card-table"><thead><tr><th>Topic</th><th>Stage</th><th class="num">Pages</th><th>Example</th></tr></thead>
+        <tbody>${t.topics.map(e=>n`<tr class=${e.pages?``:`muted`}><td data-label="Topic">${e.topic}</td><td data-label="Stage">${e.stage}</td>
+          <td class="num" data-label="Pages"><span class="m3-bar-cell"><span class="m3-mini-bar" style=${`width:${Math.round(e.pages/i*100)}%`}></span>${e.pages}</span></td>
+          <td class="m3-path" data-label="Example">${e.examples[0]||`–`}</td></tr>`)}
+        ${t.unmatched?.count?n`<tr class="m3-unmatched"><td data-label="Topic"><strong>No topic</strong></td><td data-label="Stage">–</td><td class="num" data-label="Pages">${t.unmatched.count}</td>
+          <td class="m3-path" data-label="Example">${t.unmatched.examples.slice(0,3).join(`, `)}</td></tr>`:e}</tbody></table></div>`:e}
   </div>`}function y(t,r){let i=a(),c=t.versions||[];return c.length?n`<section class="m3-card">${o(`history`,`Versions`)}
     <ul class="m3-list divided">${c.map((a,o)=>n`<li class="m3-list-item">
       <span class="m3-lead">${o===0?s(`circle-check`,`tone-positive`):s(`history`)}</span>

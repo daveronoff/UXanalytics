@@ -84,7 +84,7 @@ function emotion(d: Data, scope: string, st: Data[], onToggle: () => void): Temp
       ${[pad, pad + (Hh - 2 * pad) * 0.25, pad + (Hh - 2 * pad) * 0.75, Hh - pad].map((v) => svg`<line class="grid" x1="0" x2=${W} y1=${v} y2=${v}/>`)}
       <line class="zero" x1="0" x2=${W} y1=${mid} y2=${mid}/>
       ${ls.length <= 2 && area ? svg`<path class="area up" d=${area} clip-path="url(#jm-up)"/><path class="area down" d=${area} clip-path="url(#jm-down)"/>` : nothing}
-      ${ls.map((l) => svg`<path class="line ${l.ref ? "ref" : ""} ${ls.length > 2 ? "thin" : ""}" d=${smooth(pts(l))} stroke=${l.color} vector-effect="non-scaling-stroke"/>`)}
+      ${ls.map((l, li) => svg`<path class="line pat-${li % 3} ${l.ref ? "ref" : ""} ${ls.length > 2 ? "thin" : ""}" d=${smooth(pts(l))} stroke=${l.color} vector-effect="non-scaling-stroke"/>`)}
     </svg>
     ${ls.flatMap((l) => st.map((s, i) => {
       const v = l.values[s.stage];
@@ -99,9 +99,9 @@ function emotion(d: Data, scope: string, st: Data[], onToggle: () => void): Temp
       ${scope === "all" || (d._group && d._group.personas?.length > 1) ? html`<div class="m3-seg" role="group" aria-label="Emotion curve">
           <button aria-pressed=${String(!compare)} @click=${() => { if (compare) { compare = false; store.set("uxa-emo", "aggregated"); onToggle(); } }}>${!compare ? icon("check", "sm") : nothing}${d._group ? "Group average" : "All visitors"}</button>
           <button aria-pressed=${String(compare)} @click=${() => { if (!compare) { compare = true; store.set("uxa-emo", "individual"); onToggle(); } }}>${compare ? icon("check", "sm") : nothing}Compare personas</button></div>` : nothing}
-      ${ls.length > 1 ? ls.map((l) => l.id !== "all" && l.id !== scope
-          ? html`<button class="jm-key" data-scope=${l.id} style="--c:${l.color}" data-tip=${`Focus on ${l.name}`}><i></i>${l.name}</button>`
-          : html`<span class="jm-key ${l.ref ? "ref" : ""}" style="--c:${l.color}"><i></i>${l.name}</span>`) : nothing}
+      ${ls.length > 1 ? ls.map((l, li) => l.id !== "all" && l.id !== scope
+          ? html`<button class="jm-key pat-${li % 3}" data-scope=${l.id} style="--c:${l.color}" data-tip=${`Focus on ${l.name}`}><i></i>${l.name}</button>`
+          : html`<span class="jm-key pat-${li % 3} ${l.ref ? "ref" : ""}" style="--c:${l.color}"><i></i>${l.name}</span>`) : nothing}
     </div>
   </div>`;
 }

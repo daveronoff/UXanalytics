@@ -163,7 +163,7 @@ export class UxaOverview extends LightView {
       </div>
 
       <div class="ov-table-wrap">
-        <table class="ov-table">
+        <table class="ov-table m3-card-table">
           <thead>
             <tr>
               <th scope="col" aria-sort=${ariaSort("share")}>${sortBtn("share", "Persona & Share")}</th>
@@ -182,7 +182,7 @@ export class UxaOverview extends LightView {
               const fr = p.metrics?.friction_per_session ?? 0;
               const dots = frictionDots(fr, maxFr);
               return html`<tr>
-                <td>
+                <td data-label="Persona & Share">
                   <button type="button" class="ov-row-persona" style="--gc:${col}" @click=${() => this.go("personas", p.id)}>
                     ${raw(u.avatar(p, 34))}
                     <span class="ov-row-text">
@@ -191,13 +191,13 @@ export class UxaOverview extends LightView {
                     </span>
                   </button>
                 </td>
-                <td>
+                <td data-label="Weekly Trend">
                   <div class="ov-cell-flex">
                     ${miniSparkline(weeklySeries(p), col)}
                     <span class="ov-num ${chg != null && chg > 0 ? "tone-pos" : chg != null && chg < 0 ? "tone-neg" : ""}">${fmtSignedPct(chg)}</span>
                   </div>
                 </td>
-                <td>
+                <td data-label="Task Success">
                   <div class="ov-cell-flex">
                     <div class="ov-bullet" aria-hidden="true">
                       <span class="ov-bullet-fill" style="width:${tsPct}%;background:${col}"></span>
@@ -206,7 +206,7 @@ export class UxaOverview extends LightView {
                     <span class="ov-num">${H.pct(p.metrics?.task_success_rate)}</span>
                   </div>
                 </td>
-                <td>
+                <td data-label="Friction">
                   <div class="ov-cell-flex">
                     <span class="ov-dots" aria-hidden="true">
                       ${[1, 2, 3, 4, 5].map((i) => html`<i class=${i <= dots ? (dots >= 4 ? "hot" : "warm") : ""}></i>`)}
@@ -214,13 +214,13 @@ export class UxaOverview extends LightView {
                     <span class="ov-num ${dots >= 4 ? "tone-neg" : ""}">${fr.toFixed(2)}</span>
                   </div>
                 </td>
-                <td class="right">
+                <td class="right" data-label="Converts">
                   <div class="ov-cell-flex right">
                     <span class="ov-num strong">${H.pct(p.metrics?.conversion_rate, 1)}</span>
                     ${ringGauge(p.metrics?.conversion_rate || 0, col)}
                   </div>
                 </td>
-                <td class="right">
+                <td class="right" data-label="Profile">
                   <button type="button" class="ov-focus-btn" @click=${() => this.go("personas", p.id)} aria-label=${`Open ${p.alias}'s profile`}>Open</button>
                 </td>
               </tr>`;

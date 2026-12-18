@@ -22,9 +22,9 @@ import{F as e,H as t,R as n}from"../shell.js";import"./filled-button-CYoe0gx5.js
           <option value="" ?selected=${!this.filter}>Everything</option>${r.map(e=>n`<option value=${e} ?selected=${this.filter===e}>${g(e)}</option>`)}</select></label>
         <label class="m3-field grow"><span>Search</span><input type="search" .value=${this.query} placeholder="A name, a connector, an e-mail" @input=${e=>{this.query=d(e),this.page=0}}></label>
       </div>
-      ${o.length?n`<div class="m3-table-wrap" tabindex="0" role="region" aria-label="Audit log"><table class="m3-table">
+      ${o.length?n`<div class="m3-table-wrap" tabindex="0" role="region" aria-label="Audit log"><table class="m3-table m3-card-table">
         <thead><tr><th scope="col">When</th><th scope="col">What</th><th scope="col">Details</th></tr></thead>
-        <tbody>${f.map(t=>n`<tr><td>${e.fmtDateTime(t.ts)}</td><th scope="row">${g(t.action)}</th><td>${this.detail(t)||`–`}</td></tr>`)}</tbody></table></div>
+        <tbody>${f.map(t=>n`<tr><td data-label="When">${e.fmtDateTime(t.ts)}</td><th scope="row">${g(t.action)}</th><td data-label="Details">${this.detail(t)||`–`}</td></tr>`)}</tbody></table></div>
         <div class="m3-actions">
           <span class="m3-hint" role="status">Page ${u+1} of ${l}</span>
           <md-text-button ?disabled=${u===0} @click=${()=>{this.page=u-1}}>Newer</md-text-button>

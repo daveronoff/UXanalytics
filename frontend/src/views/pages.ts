@@ -119,11 +119,11 @@ export class UxaPages extends LightView {
       <section class="m3-card">${cardHead("web", "All pages", html`<label class="m3-field bare m3-page-search"><span class="sr-only">Find a page</span>
           <input type="search" placeholder="Find a page or topic" .value=${this.query} @input=${(e: Event) => { this.query = val(e); }}></label>`)}
         ${P.visitors == null ? html`<p class="m3-supporting">Fewer than ${P.k_anonymity} visitors match this segment, so nothing is shown. Choose a wider segment.</p>`
-          : rows.length ? html`<div class="m3-table-wrap"><table class="m3-table m3-pages-table">
+          : rows.length ? html`<div class="m3-table-wrap"><table class="m3-table m3-pages-table m3-card-table">
             <thead><tr><th scope="col" aria-sort=${this.sortState("path")}>${this.head("path", "Page")}</th>${cols.map((c) => html`<th scope="col" class="num" aria-sort=${this.sortState(c.key)}>${this.head(c.key, c.label)}</th>`)}</tr></thead>
             <tbody>${shown.map((r: Data) => html`<tr>
               <th scope="row"><span class="m3-page-name">${r.name || r.path}</span><span class="m3-hint m3-page-path">${r.path}</span>${r.topic || r.stage ? html`<span class="m3-hint">${[r.topic ? H.cap(r.topic) : "", r.stage ? `${H.cap(r.stage)} stage` : ""].filter(Boolean).join(", ")}</span>` : nothing}${this.badges(r)}</th>
-              ${cols.map((c) => html`<td class="num">${c.fmt(r)}${c.key === "struggle_rate" && r.top_signal_label ? html`<span class="m3-hint">${r.top_signal_label}</span>` : c.key === "click_friction_rate" && r.click_signal_label ? html`<span class="m3-hint">${r.click_signal_label}</span>` : nothing}</td>`)}
+              ${cols.map((c) => html`<td class="num" data-label=${c.label}>${c.fmt(r)}${c.key === "struggle_rate" && r.top_signal_label ? html`<span class="m3-hint">${r.top_signal_label}</span>` : c.key === "click_friction_rate" && r.click_signal_label ? html`<span class="m3-hint">${r.click_signal_label}</span>` : nothing}</td>`)}
             </tr>`)}</tbody></table></div>
             ${rows.length > LIMIT ? html`<md-text-button @click=${() => { this.all = !this.all; }}><span slot="icon">${icon(this.all ? "chevron-up" : "chevron-down")}</span>
               ${this.all ? "Show fewer" : `Show all ${rows.length}`}</md-text-button>` : nothing}`

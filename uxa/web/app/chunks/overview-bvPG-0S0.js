@@ -30,7 +30,7 @@ import{B as e,F as t,H as n,R as r}from"../shell.js";import{a as i,c as a,d as o
       </div>
 
       <div class="ov-table-wrap">
-        <table class="ov-table">
+        <table class="ov-table m3-card-table">
           <thead>
             <tr>
               <th scope="col" aria-sort=${d(`share`)}>${f(`share`,`Persona & Share`)}</th>
@@ -43,7 +43,7 @@ import{B as e,F as t,H as n,R as r}from"../shell.js";import{a as i,c as a,d as o
           </thead>
           <tbody>
             ${u.map(e=>{let t=a.gc(e.group),n=_(e),i=Math.round((e.metrics?.task_success_rate??0)*100),l=e.metrics?.friction_per_session??0,u=y(l,c);return r`<tr>
-                <td>
+                <td data-label="Persona & Share">
                   <button type="button" class="ov-row-persona" style="--gc:${t}" @click=${()=>this.go(`personas`,e.id)}>
                     ${p(o.avatar(e,34))}
                     <span class="ov-row-text">
@@ -52,13 +52,13 @@ import{B as e,F as t,H as n,R as r}from"../shell.js";import{a as i,c as a,d as o
                     </span>
                   </button>
                 </td>
-                <td>
+                <td data-label="Weekly Trend">
                   <div class="ov-cell-flex">
                     ${b(g(e),t)}
                     <span class="ov-num ${n!=null&&n>0?`tone-pos`:n!=null&&n<0?`tone-neg`:``}">${v(n)}</span>
                   </div>
                 </td>
-                <td>
+                <td data-label="Task Success">
                   <div class="ov-cell-flex">
                     <div class="ov-bullet" aria-hidden="true">
                       <span class="ov-bullet-fill" style="width:${i}%;background:${t}"></span>
@@ -67,7 +67,7 @@ import{B as e,F as t,H as n,R as r}from"../shell.js";import{a as i,c as a,d as o
                     <span class="ov-num">${a.pct(e.metrics?.task_success_rate)}</span>
                   </div>
                 </td>
-                <td>
+                <td data-label="Friction">
                   <div class="ov-cell-flex">
                     <span class="ov-dots" aria-hidden="true">
                       ${[1,2,3,4,5].map(e=>r`<i class=${e<=u?u>=4?`hot`:`warm`:``}></i>`)}
@@ -75,13 +75,13 @@ import{B as e,F as t,H as n,R as r}from"../shell.js";import{a as i,c as a,d as o
                     <span class="ov-num ${u>=4?`tone-neg`:``}">${l.toFixed(2)}</span>
                   </div>
                 </td>
-                <td class="right">
+                <td class="right" data-label="Converts">
                   <div class="ov-cell-flex right">
                     <span class="ov-num strong">${a.pct(e.metrics?.conversion_rate,1)}</span>
                     ${x(e.metrics?.conversion_rate||0,t)}
                   </div>
                 </td>
-                <td class="right">
+                <td class="right" data-label="Profile">
                   <button type="button" class="ov-focus-btn" @click=${()=>this.go(`personas`,e.id)} aria-label=${`Open ${e.alias}'s profile`}>Open</button>
                 </td>
               </tr>`})}

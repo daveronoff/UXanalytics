@@ -40,12 +40,12 @@ export function checkResultView(r: Data) {
     ${r.warnings?.length ? html`<div class="m3-banner m3-card">${icon("info")}<div><p><strong>Worth a look</strong></p>
         <ul class="m3-msgs">${r.warnings.map((m: string) => html`<li>${m}</li>`)}</ul></div></div>` : nothing}
     ${r.topics?.length ? html`<h3 class="m3-subhead">Pages per topic</h3>
-      <div class="m3-table-wrap"><table class="m3-table m3-topic-table"><thead><tr><th>Topic</th><th>Stage</th><th class="num">Pages</th><th>Example</th></tr></thead>
-        <tbody>${r.topics.map((t: Data) => html`<tr class=${t.pages ? "" : "muted"}><td>${t.topic}</td><td>${t.stage}</td>
-          <td class="num"><span class="m3-bar-cell"><span class="m3-mini-bar" style=${`width:${Math.round((t.pages / max) * 100)}%`}></span>${t.pages}</span></td>
-          <td class="m3-path">${t.examples[0] || "–"}</td></tr>`)}
-        ${r.unmatched?.count ? html`<tr class="m3-unmatched"><td><strong>No topic</strong></td><td>–</td><td class="num">${r.unmatched.count}</td>
-          <td class="m3-path">${r.unmatched.examples.slice(0, 3).join(", ")}</td></tr>` : nothing}</tbody></table></div>` : nothing}
+      <div class="m3-table-wrap"><table class="m3-table m3-topic-table m3-card-table"><thead><tr><th>Topic</th><th>Stage</th><th class="num">Pages</th><th>Example</th></tr></thead>
+        <tbody>${r.topics.map((t: Data) => html`<tr class=${t.pages ? "" : "muted"}><td data-label="Topic">${t.topic}</td><td data-label="Stage">${t.stage}</td>
+          <td class="num" data-label="Pages"><span class="m3-bar-cell"><span class="m3-mini-bar" style=${`width:${Math.round((t.pages / max) * 100)}%`}></span>${t.pages}</span></td>
+          <td class="m3-path" data-label="Example">${t.examples[0] || "–"}</td></tr>`)}
+        ${r.unmatched?.count ? html`<tr class="m3-unmatched"><td data-label="Topic"><strong>No topic</strong></td><td data-label="Stage">–</td><td class="num" data-label="Pages">${r.unmatched.count}</td>
+          <td class="m3-path" data-label="Example">${r.unmatched.examples.slice(0, 3).join(", ")}</td></tr>` : nothing}</tbody></table></div>` : nothing}
   </div>`;
 }
 
