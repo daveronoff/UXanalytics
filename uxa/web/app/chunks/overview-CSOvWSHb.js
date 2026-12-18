@@ -3,20 +3,20 @@ import{G as e,J as t,Q as n,X as r,a as i,c as a,d as o,f as s,n as c,o as l,r a
         <span class="m3-lead tone-${n.tone}">${l(r.TONE_ICON[n.tone])}</span>
         <div class="m3-list-text"><div class="m3-list-headline">${n.title}</div>
           <div class="m3-list-supporting">${n.text} ${n.basis===`measured`?e:p(r.ev({basis:n.basis,confidence:n.confidence,why:``},{compact:!0}))}</div></div>
-      </li>`)}</ul></section>`:e})}function v(e){let t=(e.trend?.weekly||[]).filter(e=>e!=null);if(t.length>=2)return t.slice(-6);let n=(e.continuity?.history||[]).map(e=>e.visitors).filter(e=>e!=null);return n.length>=2?n.slice(-6):[e.visitors||0,e.visitors||0]}function y(e){let t=e.trend?.change;if(t!=null&&Number.isFinite(t))return t;let n=e.continuity?.history||[];return n.length>=2&&n[n.length-2].visitors>0?(n[n.length-1].visitors-n[n.length-2].visitors)/n[n.length-2].visitors:null}function b(e){if(e==null||!Number.isFinite(e))return`–`;let t=Math.round(e*100);return`${t>0?`+`:``}${t}%`}function x(e,t){return!Number.isFinite(e)||e<=0?0:Math.max(1,Math.min(5,Math.round(e/Math.max(2,t)*5)))}function S(e,t,n=68,i=22){let a=Math.min(...e)*.9,o=Math.max(...e)*1.06-a||1,s=e.map((t,r)=>[e.length===1?n/2:r/(e.length-1)*(n-8)+4,i-4-(t-a)/o*(i-8)]),c=s.map(([e,t])=>`${e.toFixed(1)},${t.toFixed(1)}`).join(` `),l=s[s.length-1];return r`<svg class="ov-spark" width=${n} height=${i} viewBox=${`0 0 ${n} ${i}`} aria-hidden="true">
+      </li>`)}</ul></section>`:e})}function v(e){let t=(e.trend?.week_trend?.points||[]).filter(e=>e!=null);return t.length>=2?t:[]}function y(e){let t=e.trend?.week_trend?.change;return t!=null&&Number.isFinite(t)?t:null}function b(e){let t=e.trend?.week_trend;if(!t?.from||!t?.to)return`Not enough complete weeks to show a trend`;let n=e=>new Date(e+`T00:00:00Z`).toLocaleDateString(`en`,{month:`short`,day:`numeric`,timeZone:`UTC`});return`Active visitors in the week of ${n(t.to)} against the week of ${n(t.from)} (complete weeks only)`}function x(e){if(e==null||!Number.isFinite(e))return`–`;let t=Math.round(e*100);return`${t>0?`+`:``}${t}%`}function S(e,t){return!Number.isFinite(e)||e<=0?0:Math.max(1,Math.min(5,Math.round(e/Math.max(2,t)*5)))}function C(e,t,n=68,i=22){let a=Math.min(...e)*.9,o=Math.max(...e)*1.06-a||1,s=e.map((t,r)=>[e.length===1?n/2:r/(e.length-1)*(n-8)+4,i-4-(t-a)/o*(i-8)]),c=s.map(([e,t])=>`${e.toFixed(1)},${t.toFixed(1)}`).join(` `),l=s[s.length-1];return r`<svg class="ov-spark" width=${n} height=${i} viewBox=${`0 0 ${n} ${i}`} aria-hidden="true">
     <polyline fill="none" stroke=${t} stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points=${c}></polyline>
     <circle cx=${l[0].toFixed(1)} cy=${l[1].toFixed(1)} r="2.8" fill=${t}></circle>
-  </svg>`}function C(e,t){let n=2*Math.PI*10,i=n*(1-Math.max(0,Math.min(1,(e||0)/.25)));return r`<svg class="ov-ring" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+  </svg>`}function w(e,t){let n=2*Math.PI*10,i=n*(1-Math.max(0,Math.min(1,(e||0)/.25)));return r`<svg class="ov-ring" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
     <circle cx="13" cy="13" r=${10} fill="none" stroke="var(--md-sys-color-outline-variant)" stroke-width="3"></circle>
     <circle cx="13" cy="13" r=${10} fill="none" stroke=${t} stroke-width="3"
       stroke-dasharray=${n.toFixed(1)} stroke-dashoffset=${i.toFixed(1)}
       transform="rotate(-90 13 13)" stroke-linecap="round"></circle>
-  </svg>`}var w=class extends f{constructor(...e){super(...e),this.sortKey=`share`,this.sortDir=-1,this.groupFilter=`all`,this.showDormant=!1}static{this.properties={...f.properties,sortKey:{state:!0},sortDir:{state:!0},groupFilter:{state:!0},showDormant:{state:!0}}}setSort(e){this.sortKey===e?this.sortDir=this.sortDir===-1?1:-1:(this.sortKey=e,this.sortDir=-1)}scorecardCard(n,r){let a=i(),o=window.uxa,s=Math.round((n.metrics?.task_success_rate??.7)*100),c=Math.max(1.5,...r.map(e=>e.metrics?.friction_per_session||0)),l=(e,t)=>t===`share`?e.share||0:t===`change`?y(e)??-999:t===`taskSuccess`?e.metrics?.task_success_rate??-1:t===`friction`?e.metrics?.friction_per_session??0:e.metrics?.conversion_rate??0,u=r.filter(e=>this.groupFilter===`all`||e.group?.id===this.groupFilter).sort((e,t)=>(l(e,this.sortKey)-l(t,this.sortKey))*this.sortDir),d=e=>this.sortKey===e?this.sortDir===-1?`descending`:`ascending`:`none`,f=(e,n,r=!1)=>{let i=this.sortKey===e,a=i?this.sortDir===-1?` ↓`:` ↑`:``;return t`<button type="button" class="ov-sort-btn ${i?`on`:``} ${r?`right`:``}"
+  </svg>`}var T=class extends f{constructor(...e){super(...e),this.sortKey=`share`,this.sortDir=-1,this.groupFilter=`all`,this.showDormant=!1}static{this.properties={...f.properties,sortKey:{state:!0},sortDir:{state:!0},groupFilter:{state:!0},showDormant:{state:!0}}}setSort(e){this.sortKey===e?this.sortDir=this.sortDir===-1?1:-1:(this.sortKey=e,this.sortDir=-1)}scorecardCard(n,r){let a=i(),o=window.uxa,s=Math.round((n.metrics?.task_success_rate??.7)*100),c=Math.max(1.5,...r.map(e=>e.metrics?.friction_per_session||0)),l=(e,t)=>t===`share`?e.share||0:t===`change`?y(e)??-999:t===`taskSuccess`?e.metrics?.task_success_rate??-1:t===`friction`?e.metrics?.friction_per_session??0:e.metrics?.conversion_rate??0,u=r.filter(e=>this.groupFilter===`all`||e.group?.id===this.groupFilter).sort((e,t)=>(l(e,this.sortKey)-l(t,this.sortKey))*this.sortDir),d=e=>this.sortKey===e?this.sortDir===-1?`descending`:`ascending`:`none`,f=(e,n,r=!1)=>{let i=this.sortKey===e,a=i?this.sortDir===-1?` ↓`:` ↑`:``;return t`<button type="button" class="ov-sort-btn ${i?`on`:``} ${r?`right`:``}"
         @click=${()=>this.setSort(e)}>${n}${a}</button>`},g=n.dormant_personas||[],_=this.showDormant?g.filter(e=>this.groupFilter===`all`||e.group?.id===this.groupFilter):[];return t`<section class="m3-card ov-scorecard" aria-labelledby="ov-score-h">
       <div class="ov-card-top">
         <div>
           <h2 id="ov-score-h" class="ov-card-title">Persona Health Scorecard</h2>
-          <p class="m3-supporting">Inline weekly sparklines, task-success bullet bars (tick = ${s}% avg), friction severity dots, and conversion rings</p>
+          <p class="m3-supporting">Weekly sparklines over the last 6 complete weeks, task-success bullet bars (tick = ${s}% avg), friction severity dots, and conversion rings</p>
         </div>
         ${n.groups?.length>1||g.length>0?t`<div class="ov-group-filters" role="group" aria-label="Filter scorecard by persona group">
           ${n.groups?.length>1?t`
@@ -42,48 +42,48 @@ import{G as e,J as t,Q as n,X as r,a as i,c as a,d as o,f as s,n as c,o as l,r a
             </tr>
           </thead>
           <tbody>
-            ${u.map(e=>{let r=a.gc(e.group),i=y(e),l=Math.round((e.metrics?.task_success_rate??0)*100),u=e.metrics?.friction_per_session??0,d=x(u,c);return t`<tr>
+            ${u.map(r=>{let i=a.gc(r.group),l=y(r),u=Math.round((r.metrics?.task_success_rate??0)*100),d=r.metrics?.friction_per_session??0,f=S(d,c);return t`<tr>
                 <td data-label="Persona & Share">
-                  <button type="button" class="ov-row-persona" style="--gc:${r}" @click=${()=>this.go(`personas`,e.id)}>
-                    ${p(o.avatar(e,34))}
+                  <button type="button" class="ov-row-persona" style="--gc:${i}" @click=${()=>this.go(`personas`,r.id)}>
+                    ${p(o.avatar(r,34))}
                     <span class="ov-row-text">
-                      <span class="ov-row-name">${e.alias}</span>
-                      <span class="ov-row-sub">${a.pct(e.share)} · ${a.num(e.visitors)} visits</span>
+                      <span class="ov-row-name">${r.alias}</span>
+                      <span class="ov-row-sub">${a.pct(r.share)} · ${a.num(r.visitors)} visits</span>
                     </span>
                   </button>
                 </td>
                 <td data-label="Weekly Trend">
-                  <div class="ov-cell-flex">
-                    ${S(v(e),r)}
-                    <span class="ov-num ${i!=null&&i>0?`tone-pos`:i!=null&&i<0?`tone-neg`:``}">${b(i)}</span>
+                  <div class="ov-cell-flex" title=${b(r)}>
+                    ${v(r).length?C(v(r),i):e}
+                    <span class="ov-num ${l!=null&&l>0?`tone-pos`:l!=null&&l<0?`tone-neg`:``}">${x(l)}</span>
                   </div>
                 </td>
                 <td data-label="Task Success">
                   <div class="ov-cell-flex">
                     <div class="ov-bullet" aria-hidden="true">
-                      <span class="ov-bullet-fill" style="width:${l}%;background:${r}"></span>
+                      <span class="ov-bullet-fill" style="width:${u}%;background:${i}"></span>
                       <span class="ov-bullet-avg" style="left:${s}%" title=${`Site average ${s}%`}></span>
                     </div>
-                    <span class="ov-num">${a.pct(e.metrics?.task_success_rate)}</span>
+                    <span class="ov-num">${a.pct(r.metrics?.task_success_rate)}</span>
                   </div>
                 </td>
                 <td data-label="Friction">
                   <div class="ov-cell-flex">
                     <span class="ov-dots" aria-hidden="true">
-                      ${[1,2,3,4,5].map(e=>t`<i class=${e<=d?d>=4?`hot`:`warm`:``}></i>`)}
+                      ${[1,2,3,4,5].map(e=>t`<i class=${e<=f?f>=4?`hot`:`warm`:``}></i>`)}
                     </span>
-                    <span class="ov-num ${d>=4?`tone-neg`:``}">${u.toFixed(2)}</span>
+                    <span class="ov-num ${f>=4?`tone-neg`:``}">${d.toFixed(2)}</span>
                   </div>
                 </td>
                 <td class="right" data-label="Converts">
                   <div class="ov-cell-flex right">
-                    <span class="ov-num strong">${a.pct(e.metrics?.conversion_rate,1)}</span>
-                    ${C(e.metrics?.conversion_rate||0,r)}
+                    <span class="ov-num strong">${a.pct(r.metrics?.conversion_rate,1)}</span>
+                    ${w(r.metrics?.conversion_rate||0,i)}
                   </div>
                 </td>
                 <td class="right" data-label="Profile">
-                  <button type="button" class="ov-focus-btn" @click=${()=>this.go(`personas`,e.id)} aria-label=${`Open ${e.alias}'s profile`}>Open</button>
-                  <button type="button" class="ov-focus-btn" @click=${()=>h(e,m(n))} aria-label=${`Share ${e.alias}'s brief`}>Share</button>
+                  <button type="button" class="ov-focus-btn" @click=${()=>this.go(`personas`,r.id)} aria-label=${`Open ${r.alias}'s profile`}>Open</button>
+                  <button type="button" class="ov-focus-btn" @click=${()=>h(r,m(n))} aria-label=${`Share ${r.alias}'s brief`}>Share</button>
                 </td>
               </tr>`})}
             ${_.map(e=>{let n=(e.history||[]).map(e=>e.share).filter(e=>e!=null),r=e.metrics?.task_success_rate,i=e.metrics?.friction_per_session,s=e.metrics?.conversion_rate;return t`<tr class="ov-row-dormant">
@@ -98,7 +98,7 @@ import{G as e,J as t,Q as n,X as r,a as i,c as a,d as o,f as s,n as c,o as l,r a
                 </td>
                 <td>
                   <div class="ov-cell-flex">
-                    ${n.length>=2?S(n,`var(--md-sys-color-on-surface-variant)`):t`<span class="ov-num">–</span>`}
+                    ${n.length>=2?C(n,`var(--md-sys-color-on-surface-variant)`):t`<span class="ov-num">–</span>`}
                   </div>
                 </td>
                 <td><span class="ov-num">${r==null?`–`:a.pct(r)}</span></td>
@@ -151,4 +151,4 @@ import{G as e,J as t,Q as n,X as r,a as i,c as a,d as o,f as s,n as c,o as l,r a
       </div>
 
       <h2 class="m3-section-title">Who they are</h2>
-      ${p(i().whoCards(r,null))}`}};customElements.define(`uxa-overview`,w);export{w as UxaOverview,_ as insightCards,g as periodStats};
+      ${p(i().whoCards(r,null))}`}};customElements.define(`uxa-overview`,T);export{T as UxaOverview,_ as insightCards,g as periodStats};

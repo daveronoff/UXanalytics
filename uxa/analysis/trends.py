@@ -49,6 +49,20 @@ def goal_breakdown(ss: list, tax: Taxonomy, k: int) -> list[dict]:
     return sorted(out, key=lambda x: -(x["visitors"] or 0))
 
 
+def week_trend(weeks: list[date], weekly: list[Optional[int]], this_week: date, n: int = 6) -> dict:
+    """The persona table's weekly trend: the last `n` complete weeks (the week in progress is left
+    out, it is always lower) and the change from the first to the last of them, so the number,
+    its sign and the sparkline drawn from `points` always tell the same story."""
+    pts = [(w, v) for w, v in zip(weeks, weekly) if w != this_week][-n:]
+    known = [(w, v) for w, v in pts if v is not None]
+    change = None
+    if len(known) >= 2 and known[0][1] > 0:
+        change = round((known[-1][1] - known[0][1]) / known[0][1], 3)
+    return {"points": [v for _, v in pts], "weeks": [w.isoformat() for w, _ in pts], "change": change,
+            "from": known[0][0].isoformat() if len(known) >= 2 else None,
+            "to": known[-1][0].isoformat() if len(known) >= 2 else None}
+
+
 def _rate(a: float, b: float) -> Optional[float]:
     return round(a / b, 4) if b else None
 
@@ -95,6 +109,11 @@ def trend_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, personas: l
                 "tasks": [], "annotations": annotations}
 
     prev_start, cur_start, cur_end = period_bounds(start, end)
+    # A comparison with the previous period only means something when the stored data reaches back
+    # to its start. Otherwise the previous period holds only a few days, and every count looks like
+    # it grew several hundred percent.
+    data_start = min(s.started_at for _, s in sessions)
+    previous_complete = data_start <= prev_start + timedelta(days=1)
     first_seen = {p.visitor_id: p.sessions[0].started_at for p in plist}
 
     def _which(t: datetime) -> Optional[str]:
@@ -260,7 +279,9 @@ def trend_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, personas: l
         "days": period_days,
         "current": {"from": start.isoformat(), "to": end.isoformat(), **cur},
         "previous": {"from": prev_start.date().isoformat(), "to": (cur_start - timedelta(days=1)).date().isoformat(), **prev},
-        "change": {key: (_pct_change(cur[key] or 0, prev[key] or 0) if cur["visitors"] and prev["visitors"] else None) for key in cur},
+        "previous_complete": previous_complete,
+        "change": {key: (_pct_change(cur[key] or 0, prev[key] or 0)
+                         if cur["visitors"] and prev["visitors"] and previous_complete else None) for key in cur},
     }
     periods["current"]["goals"] = goal_breakdown(cur_ss, tax, k) if cur["visitors"] else []
 
@@ -288,12 +309,14 @@ def trend_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, personas: l
                     cur_n += 1
                 if in_p:
                     prev_n += 1
+            weekly = [cell(len(wk_counts[wk])) for wk in weeks]
             persona_rows.append({
                 "id": pr["id"], "alias": pr["alias"], "name": pr["name"],
-                "weekly": [cell(len(wk_counts[wk])) for wk in weeks],
+                "weekly": weekly,
+                "week_trend": week_trend(weeks, weekly, this_week),
                 "current": cur_n if cur_n >= k else None,
                 "previous": prev_n if prev_n >= k else None,
-                "change": _pct_change(cur_n, prev_n) if cur_n >= k and prev_n >= k else None,
+                "change": _pct_change(cur_n, prev_n) if cur_n >= k and prev_n >= k and previous_complete else None,
             })
 
     # ------------------------------------------------ pains over time
