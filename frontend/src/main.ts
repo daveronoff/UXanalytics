@@ -5,6 +5,7 @@ import { initTooltip } from "./tooltip";
 import { apply } from "./theme";
 import "./components/app-shell";
 import "./components/feedback";
+import "./components/conversion-sheet";
 import "./views";
 
 apply();

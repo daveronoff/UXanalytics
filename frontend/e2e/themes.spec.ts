@@ -9,7 +9,7 @@ const THEMES: { name: string; theme: string; palette: string; attrs: Record<stri
   { name: "wireframe dark", theme: "dark", palette: "wireframe", attrs: { "data-theme": "dark", "data-palette": "wireframe" } },
 ];
 const PATHS = ["/", "/personas", "/journeys", "/jobs", "/jobs/procurement_order", "/pains", "/pains/signals", "/pains/needs", "/trends", "/trends/impact",
-  "/traffic", "/traffic/channels", "/traffic/organisations", "/trust", "/trust/privacy", "/conversions",
+  "/traffic", "/traffic/channels", "/traffic/organisations", "/trust", "/trust/privacy",
   "/admin", "/admin/connectors", "/admin/personas", "/admin/releases", "/admin/jtbd", "/admin/goals", "/admin/page-mapping", "/admin/alerts", "/admin/privacy"];
 
 for (const t of THEMES) {
