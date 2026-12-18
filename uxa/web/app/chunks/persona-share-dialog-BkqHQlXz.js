@@ -1,0 +1,82 @@
+import{G as e,J as t,Q as n,W as r,o as i}from"../shell.js";import"./filled-button-B2UJqGzt.js";import"./filled-tonal-button-D8br7PIU.js";import"./outlined-button-DULV-1Ro.js";import{n as a,t as o}from"./api-CQKtp3If.js";function s(e){let t=n()?.state().period||``,r=e.period?.label||``;if(t.includes(`_`)){let[e,n]=t.split(`_`,2);return{from:e,to:n,label:r}}return t?{period:t,label:r}:{label:r}}function c(e){return e._persona?e._persona:e._group?{id:`group:${e._group.id}`,alias:e._group.label}:null}var l=class extends r{constructor(...e){super(...e),this.open=!1,this.loading=!1,this.busy=!1,this.error=``,this.copied=!1,this.persona=null,this.periodCtx={},this.current=null,this.links=[],this.expiry=``}static{this.properties={open:{state:!0},loading:{state:!0},busy:{state:!0},error:{state:!0},copied:{state:!0},persona:{state:!0},periodCtx:{state:!0},current:{state:!0},links:{state:!0},expiry:{state:!0}}}createRenderRoot(){return this}async show(e,t={}){this.persona=e,this.periodCtx=t,this.open=!0,this.loading=!0,this.error=``,this.copied=!1,this.current=null,this.links=[],await this.updateComplete,this.querySelector(`md-dialog`)?.show(),await this.ensureLink(!1)}close(){this.open=!1,this.querySelector(`md-dialog`)?.close()}fullUrl(e){return`${location.origin}${e.url}`}async refreshList(){if(!this.persona)return;let e=await o(`/api/personas/${encodeURIComponent(this.persona.id)}/share-links`);this.links=e.links||[]}async ensureLink(e){if(this.persona){this.busy=!0,this.error=``;try{let t=await a(`POST`,`/api/personas/${encodeURIComponent(this.persona.id)}/share-links`,{period:this.periodCtx.period||null,from:this.periodCtx.from||null,to:this.periodCtx.to||null,fresh:e,...this.expiry===``?{}:{expires_in_days:Number(this.expiry)}});this.current=t,await this.refreshList()}catch(e){this.error=e instanceof Error?e.message:`Could not create share link.`}finally{this.loading=!1,this.busy=!1}}}async copyUrl(e){try{await navigator.clipboard.writeText(this.fullUrl(e)),this.copied=!0,setTimeout(()=>{this.copied=!1},2e3)}catch{this.error=`Could not copy to clipboard — please select and copy the link manually.`}}canRevoke(e){let t=n();if(!t||t.can(`editor`))return!0;let r=t.me().user;return!!e.created_by&&!!r&&(e.created_by===r.email||e.created_by===r.name)}async revoke(e){if(this.persona){this.busy=!0,this.error=``;try{await a(`DELETE`,`/api/personas/${encodeURIComponent(this.persona.id)}/share-links/${encodeURIComponent(e.token)}`),this.current?.token===e.token&&(this.current=null),await this.refreshList(),!this.current&&this.links.length&&(this.current=this.links[0])}catch(e){this.error=e instanceof Error?e.message:`Could not revoke link.`}finally{this.busy=!1}}}expiryText(e){return e.expires_at?` · Expires ${this.formatDate(e.expires_at+`T12:00:00`)}`:``}formatDate(e){if(!e)return``;try{return new Date(e).toLocaleDateString(void 0,{month:`short`,day:`numeric`,year:`numeric`})}catch{return``}}render(){let n=this.persona,r=this.current;return t`<md-dialog ?open=${this.open} @closed=${()=>{this.open=!1}} style="min-width:min(540px,92vw);max-width:600px">
+      <div slot="headline" style="display:flex;align-items:center;gap:10px">
+        ${i(`share-2`)}
+        <span>Share ${n?`${n.alias}'s`:`persona`} manager brief</span>
+      </div>
+      <div slot="content" style="display:flex;flex-direction:column;gap:14px">
+        <p class="m3-supporting" style="margin:0">
+          Creates a single-page, manager-level summary with primary JTBD, KPIs, journey stages, tasks, needs, and obstacles.
+          Anyone with the link can view or print it as PDF without signing in (cohort-level k-anonymous data only).
+        </p>
+
+        ${this.periodCtx.label?t`<div class="m3-note" style="margin:0">
+          Linked period: <strong>${this.periodCtx.label}</strong>
+        </div>`:e}
+
+        <label class="m3-supporting" style="display:flex;align-items:center;gap:8px;margin:0">Link expires
+          <select aria-label="Link expiry for the next link" .value=${this.expiry}
+            @change=${e=>{this.expiry=e.target.value}}
+            style="padding:6px 8px;border-radius:8px;border:1px solid var(--md-sys-color-outline-variant);background:var(--md-sys-color-surface);color:var(--md-sys-color-on-surface);font:inherit">
+            <option value="">Workspace default</option><option value="0">Never</option>
+            <option value="30">After 30 days</option><option value="90">After 90 days</option><option value="365">After 1 year</option>
+          </select>
+          <span>applies to the next new link</span></label>
+
+        ${this.error?t`<p class="m3-supporting" style="color:var(--md-sys-color-error);margin:0">${this.error}</p>`:e}
+
+        ${this.loading?t`<p class="m3-supporting" style="margin:0">Creating public share link…</p>`:r?t`
+            <div style="display:flex;gap:8px;align-items:center">
+              <input type="text" readonly .value=${this.fullUrl(r)}
+                aria-label="Public share link"
+                @focus=${e=>e.target.select()}
+                style="flex:1;min-width:0;padding:10px 12px;border-radius:8px;border:1px solid var(--md-sys-color-outline-variant);background:var(--md-sys-color-surface-container-low);color:var(--md-sys-color-on-surface);font:inherit;font-size:13px" />
+              <md-filled-button ?disabled=${this.busy} @click=${()=>this.copyUrl(r)}>
+                ${this.copied?`Copied!`:`Copy link`}
+              </md-filled-button>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+              <md-filled-tonal-button @click=${()=>window.open(r.url,`_blank`,`noopener`)}>
+                <span slot="icon">${i(`external-link`,``,!1)}</span>Open brief
+              </md-filled-tonal-button>
+              <md-outlined-button ?disabled=${this.busy} @click=${()=>this.ensureLink(!0)}>
+                New link
+              </md-outlined-button>
+            </div>
+            <p class="m3-supporting" style="margin:0" data-share-expiry-note>${r.expires_at?`This link stops working after ${this.formatDate(r.expires_at+`T12:00:00`)}.`:`This link does not expire. You can revoke it below at any time.`}</p>
+          `:t`
+            <div>
+              <md-filled-button ?disabled=${this.busy} @click=${()=>this.ensureLink(!0)}>
+                Create public link
+              </md-filled-button>
+            </div>
+          `}
+
+        ${this.links.length?t`
+          <div style="border-top:1px solid var(--md-sys-color-outline-variant);padding-top:12px">
+            <div class="m3-label-medium" style="margin-bottom:8px;color:var(--md-sys-color-on-surface-variant)">
+              Active public links for ${n?.alias||`this persona`} (${this.links.length})
+            </div>
+            <ul class="m3-list" style="margin:0;padding:0;display:flex;flex-direction:column;gap:6px">
+              ${this.links.map(n=>t`
+                <li style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:8px;background:var(--md-sys-color-surface-container-low);font-size:12.5px">
+                  <div style="min-width:0;flex:1">
+                    <div style="font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${n.url}</div>
+                    <div class="m3-supporting" style="font-size:11.5px;margin:0">
+                      ${n.period||(n.from&&n.to?`${n.from} – ${n.to}`:`Default period`)}
+                      ${n.created_at?` · Created ${this.formatDate(n.created_at)}`:``}${this.expiryText(n)}
+                    </div>
+                  </div>
+                  <div style="display:flex;gap:4px;flex-shrink:0">
+                    <md-text-button @click=${()=>this.copyUrl(n)}>Copy</md-text-button>
+                    ${this.canRevoke(n)?t`<md-text-button ?disabled=${this.busy} @click=${()=>this.revoke(n)}>Revoke</md-text-button>`:e}
+                  </div>
+                </li>
+              `)}
+            </ul>
+          </div>
+        `:e}
+      </div>
+      <div slot="actions">
+        <md-text-button @click=${()=>this.close()}>Done</md-text-button>
+      </div>
+    </md-dialog>`}};customElements.get(`uxa-persona-share-dialog`)||customElements.define(`uxa-persona-share-dialog`,l);var u=null;function d(e,t={}){return u&&u.isConnected||(u=document.createElement(`uxa-persona-share-dialog`),document.body.appendChild(u)),u.show(e,t)}export{s as n,c as r,d as t};

@@ -187,6 +187,36 @@ def build_share_payload(report: dict[str, Any], persona: dict[str, Any]) -> dict
     }
 
 
+def group_as_persona(g: dict[str, Any]) -> dict[str, Any]:
+    """A persona group in the shape of a persona, so the one-page brief can show it too (members are named in the summary)."""
+    aliases = g.get("member_aliases") or []
+    jt = g.get("jtbd")
+    return {
+        "id": f"group:{g['id']}", "alias": g.get("label") or g["id"], "title": "Persona group", "role": None,
+        "icon": g.get("icon") or "users", "identity_source": "hypothesis",
+        "group": {"id": g["id"], "label": g.get("label") or g["id"], "color": g.get("color", 0), "icon": g.get("icon") or "users"},
+        "summary": (f"{len(g.get('personas') or [])} personas: {', '.join(aliases)}." if aliases else
+                    f"{len(g.get('personas') or [])} personas that share a way of working."),
+        "visitors": g.get("visitors"), "share": g.get("share"), "metrics": g.get("metrics") or {},
+        "journey_map": g.get("journey_map") or {}, "needs": g.get("needs") or {}, "pains": g.get("pains") or [],
+        "jobs": [x for x in jt if isinstance(x, str)] if isinstance(jt, list) else [],
+        "goals": [{"task": t.get("label"), "success_rate": t.get("success_rate"), "visitors": t.get("visitors")}
+                  for t in (g.get("tasks") or [])],
+        "who": g.get("who") or {}, "claims": {}, "continuity": {},
+    }
+
+
+def find_subject(report: dict[str, Any], pid: str) -> Optional[dict[str, Any]]:
+    """The active persona, or the persona group ("group:<id>"), that a share link points at; None if it isn't there."""
+    if pid.startswith("group:"):
+        g = next((x for x in report.get("groups", []) if f"group:{x['id']}" == pid), None)
+        if g is None:
+            return None
+        names = {p["id"]: p["alias"] for p in report.get("personas", [])}
+        return group_as_persona({**g, "member_aliases": [names[i] for i in g.get("personas", []) if i in names]})
+    return next((p for p in report.get("personas", []) if p["id"] == pid or p["alias"].lower() == pid.lower()), None)
+
+
 def build_share_router(eng, sites: site_reg.Sites, default_eng, need) -> APIRouter:
     router = APIRouter()
 
@@ -202,6 +232,8 @@ def build_share_router(eng, sites: site_reg.Sites, default_eng, need) -> APIRout
 
     def _canonical(persona_id: str) -> str:
         """The persona's id, also when the caller used its alias (the stored links carry the id)."""
+        if persona_id.startswith("group:"):
+            return persona_id
         try:
             for p in eng.analyze().get("personas", []):
                 if p["id"] == persona_id or p["alias"].lower() == persona_id.lower():
@@ -246,7 +278,9 @@ def build_share_router(eng, sites: site_reg.Sites, default_eng, need) -> APIRout
         with _LOCK:
             links = _load()
         try:
-            alias = {p["id"]: p["alias"] for p in eng.analyze().get("personas", [])}
+            rep = eng.analyze()
+            alias = {p["id"]: p["alias"] for p in rep.get("personas", [])}
+            alias.update({f"group:{g['id']}": f"{g['label']} (group)" for g in rep.get("groups", [])})
         except Exception:   # the analysis may not be ready; the ids still identify the links
             alias = {}
         items = [{**_public_entry(v), "persona_alias": alias.get(v["persona_id"])}
@@ -287,12 +321,13 @@ def build_share_router(eng, sites: site_reg.Sites, default_eng, need) -> APIRout
             raise HTTPException(400, str(e)) from e
 
         report = eng.analyze(start=start, end=end, name=name)
-        match = next(
-            (p for p in report.get("personas", [])
-             if p["id"] == persona_id or p["alias"].lower() == persona_id.lower()),
-            None,
-        )
+        match = find_subject(report, persona_id)
         if match is None:
+            dormant = next((d for d in report.get("dormant_personas", [])
+                            if d["id"] == persona_id or str(d.get("alias", "")).lower() == persona_id.lower()), None)
+            if dormant is not None:
+                raise HTTPException(400, f"{dormant['alias']} has too few visitors in this period for a brief. "
+                                         "Choose a longer period (for example 90 days) or share the persona group instead.")
             raise HTTPException(404, f"Persona “{persona_id}” was not found in this period.")
         canonical_id = match["id"]
 
@@ -400,10 +435,7 @@ def build_share_router(eng, sites: site_reg.Sites, default_eng, need) -> APIRout
 
         report = target_eng.analyze(start=start, end=end, name=name)
         pid = entry["persona_id"]
-        persona = next(
-            (p for p in report.get("personas", []) if p["id"] == pid or p["alias"].lower() == pid.lower()),
-            None,
-        )
+        persona = find_subject(report, pid)
         if persona is None:
             raise HTTPException(404, "This persona is not active in the linked period.")
 

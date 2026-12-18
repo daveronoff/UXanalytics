@@ -621,7 +621,10 @@
 
     const basis = p.evidence?.basis || "assumption";
     const basisLabel = basis === "measured" ? "Measured persona" : basis === "derived" ? "Derived persona" : "Assumed persona";
-    const statusText = p.emerging
+    const isGroup = String(p.id || "").startsWith("group:");
+    const statusText = isGroup
+      ? `Persona group${periodLabel ? " · " + periodLabel : ""}`
+      : p.emerging
       ? `Emerging persona${periodLabel ? " · " + periodLabel : ""}`
       : `${basisLabel}${periodLabel ? " · " + periodLabel : ""}`;
 
@@ -786,8 +789,7 @@
           el("span", { class: "crumb" },
             siteName,
             el("span", { class: "sep" }, "→"),
-            p.group?.label || "Visitors",
-            el("span", { class: "sep" }, "→"),
+            ...(isGroup ? [] : [p.group?.label || "Visitors", el("span", { class: "sep" }, "→")]),
             el("strong", null, p.alias || "Persona")
           ),
           el("span", { class: `status-pill basis-${basis}` }, statusIcon(basis), statusText)
