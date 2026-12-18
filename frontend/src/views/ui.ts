@@ -156,11 +156,12 @@ export function periodLine(d: Data, compared = true): string {
 
 /** Download the section's tables as CSV (for the chosen period and persona), or print the page /
  *  save it as PDF. Sits at the end of the page headline. */
-export function exportMenu(v: LightView, section: string, printLabel = "Print or save as PDF") {
+export function exportMenu(v: LightView, section: string, printLabel = "Print or save as PDF", extra: Record<string, string> = {}) {
   const id = `export-${section}`;
   const csv = () => {
     const b = legacy() as Data, qs = new URLSearchParams(b?.periodQuery?.() || "");
     if (v.scope && v.scope !== "all") qs.set("persona", v.scope);
+    Object.entries(extra).forEach(([k, x]) => { if (x && x !== "all") qs.set(k, x); });   // a page's own filters, such as the segment on Pages
     if ((navigator.language || "").toLowerCase().startsWith("de")) qs.set("sep", ";");   // German spreadsheets split on ;
     const q = qs.toString();
     location.assign(`/api/export/${section}.csv${q ? `?${q}` : ""}`);

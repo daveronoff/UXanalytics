@@ -42,5 +42,5 @@ def org_stats(profiles: dict[str, Profile], tax: Taxonomy, k: int, log: Suppress
     identified = sum(1 for p in profiles.values() if p.org)
     return {
         "coverage": round(identified / len(profiles), 3) if profiles else 0,
-        "organizations": sorted(rows, key=lambda r: -r["avg_intent"]),
+        "organizations": sorted(rows, key=lambda r: (-r["visitors"], -r["avg_intent"])),
     }

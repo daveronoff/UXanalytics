@@ -121,3 +121,43 @@ def test_public_share_payload_is_not_cached_so_a_revoked_link_stops_at_once(monk
     r = c.get(f"/api/public/share/{token}")
     assert r.status_code == 200
     assert "no-cache" in r.headers["cache-control"] and "max-age" not in r.headers["cache-control"]
+
+
+def test_share_link_expiry_stops_the_public_link_after_its_last_day(monkeypatch):
+    eng = Engine(Settings(site="miltenyi", db_path=":memory:", secret=SECRET), clock=lambda: NOW)
+    eng.load_demo(("ga4",), visitors=400)
+    c = TestClient(create_app(engine=eng))
+    pid = eng.analyze()["personas"][0]["id"]
+
+    open_ended = c.post(f"/api/personas/{pid}/share-links", json={"fresh": True}).json()
+    assert open_ended["expires_at"] is None
+
+    short = c.post(f"/api/personas/{pid}/share-links", json={"fresh": True, "expires_in_days": 30}).json()
+    assert short["expires_at"] == "2026-12-31"
+    assert c.get(f"/api/public/share/{short['token']}").status_code == 200
+
+    def set_expiry(day):
+        links = eng.store.get_kv("persona_share_links")
+        links[short["token"]]["expires_at"] = day
+        eng.store.set_kv("persona_share_links", links)
+
+    set_expiry("2026-12-01")                                           # today is still the last day
+    assert c.get(f"/api/public/share/{short['token']}").status_code == 200
+    set_expiry("2026-11-30")
+    r = c.get(f"/api/public/share/{short['token']}")
+    assert r.status_code == 410 and "expired" in r.json()["detail"]
+    assert c.get(f"/api/public/share/{open_ended['token']}").status_code == 200
+
+    for bad in (-1, 4000, "x"):
+        assert c.post(f"/api/personas/{pid}/share-links", json={"expires_in_days": bad}).status_code == 400
+
+
+def test_share_link_default_expiry_comes_from_the_environment(monkeypatch):
+    monkeypatch.setenv("UXA_SHARE_DEFAULT_EXPIRY_DAYS", "90")
+    eng = Engine(Settings(site="miltenyi", db_path=":memory:", secret=SECRET), clock=lambda: NOW)
+    eng.load_demo(("ga4",), visitors=400)
+    c = TestClient(create_app(engine=eng))
+    pid = eng.analyze()["personas"][0]["id"]
+    assert c.post(f"/api/personas/{pid}/share-links", json={"fresh": True}).json()["expires_at"] == "2027-03-01"
+    never = c.post(f"/api/personas/{pid}/share-links", json={"fresh": True, "expires_in_days": 0}).json()
+    assert never["expires_at"] is None

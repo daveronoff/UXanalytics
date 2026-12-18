@@ -16,11 +16,15 @@ interface LoggedEvent { id?: string; label: string; kind: string; start: string;
 export class UxaMarketing extends LightView {
   static properties = { ...LightView.properties, events: { state: true }, more: { state: true } };
   events: LoggedEvent[] | null = null;
+  /** set when the event list could not be loaded, so an outage never reads as "no events logged" */
+  eventsError = "";
   more: Record<string, boolean> = {};
 
   connectedCallback() { super.connectedCallback(); this.loadEvents(); }
   private async loadEvents() {
-    try { this.events = (await getJson("/api/events")).events; } catch { this.events = []; }
+    this.eventsError = "";
+    try { this.events = (await getJson("/api/events")).events; }
+    catch (e) { this.events = []; this.eventsError = e instanceof Error ? e.message : "The events could not be loaded."; this.requestUpdate(); }
   }
 
   /** one row of a table: name and context on the left, then visitors, conversion, single-page visits, pages per visit */
@@ -69,7 +73,10 @@ export class UxaMarketing extends LightView {
           <span class="m3-lead">${icon(H.KIND_ICON[a.kind] || "flag")}</span>
           <div class="m3-list-text"><div class="m3-list-headline wrap">${a.label}</div>
             <div class="m3-list-supporting">${KIND_LABEL[a.kind] || a.kind}, ${H.fmtDate(a.start)}${a.end ? ` to ${H.fmtDate(a.end)}` : " onward"}${a.editable ? "" : ", from the data source"}</div></div>
-        </li>`)}</ul>` : html`<p class="m3-supporting">No events logged yet.</p>`}
+        </li>`)}</ul>` : this.eventsError
+        ? html`<p class="m3-banner error" role="alert">${icon("circle-alert")} Could not load the logged events. ${this.eventsError}
+            <md-text-button @click=${() => this.loadEvents()}>Try again</md-text-button></p>`
+        : html`<p class="m3-supporting">No events logged yet.</p>`}
     </section>`;
   }
 

@@ -1,9 +1,10 @@
 """Tokenized public share links for single-page, manager-level persona briefs."""
 from __future__ import annotations
 
+import os
 import secrets
 import threading
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Optional
 
@@ -24,6 +25,26 @@ def _parse_iso_date(val: Optional[str]) -> Optional[date]:
         return date.fromisoformat(str(val))
     except ValueError as e:
         raise HTTPException(400, f"Invalid date {val!r}: expected YYYY-MM-DD.") from e
+
+
+def _expired(entry: dict[str, Any], now: datetime) -> bool:
+    """A link with an `expires_at` stops working at the end of that day (UTC)."""
+    exp = entry.get("expires_at")
+    if not exp:
+        return False
+    try:
+        return now.date() > date.fromisoformat(str(exp)[:10])
+    except ValueError:
+        return False
+
+
+def _default_expiry_days() -> Optional[int]:
+    """Optional workspace default (UXA_SHARE_DEFAULT_EXPIRY_DAYS); unset or 0 keeps links open-ended."""
+    try:
+        n = int(os.environ.get("UXA_SHARE_DEFAULT_EXPIRY_DAYS", "0"))
+    except ValueError:
+        return None
+    return n if 0 < n <= 3650 else None
 
 
 def _top_touchpoints(persona: dict[str, Any]) -> list[dict[str, Any]]:
@@ -199,6 +220,7 @@ def build_share_router(eng, sites: site_reg.Sites, default_eng, need) -> APIRout
             "to": entry.get("to"),
             "created_at": entry.get("created_at"),
             "created_by": entry.get("created_by"),
+            "expires_at": entry.get("expires_at"),
         }
 
     # ------------------------------------------------------------------ authenticated management
@@ -240,6 +262,21 @@ def build_share_router(eng, sites: site_reg.Sites, default_eng, need) -> APIRout
         from_str = (body.get("from") or "").strip() or None
         to_str = (body.get("to") or "").strip() or None
         fresh = bool(body.get("fresh", False))
+        now = eng.clock()
+        if "expires_in_days" in body:
+            raw_days = body.get("expires_in_days")
+            if raw_days in (None, "", 0, "0"):
+                days = None   # explicitly open-ended
+            else:
+                try:
+                    days = int(raw_days)
+                except (TypeError, ValueError):
+                    raise HTTPException(400, "expires_in_days must be a whole number of days.") from None
+                if not 1 <= days <= 3650:
+                    raise HTTPException(400, "expires_in_days must be between 1 and 3650.")
+        else:
+            days = _default_expiry_days()
+        expires_at = (now.date() + timedelta(days=days)).isoformat() if days else None
 
         # Validate period and verify the persona exists on this site
         from_d = _parse_iso_date(from_str)
@@ -273,6 +310,8 @@ def build_share_router(eng, sites: site_reg.Sites, default_eng, need) -> APIRout
                         and existing.get("period") == period_val
                         and existing.get("from") == from_str
                         and existing.get("to") == to_str
+                        and existing.get("expires_at") == expires_at
+                        and not _expired(existing, now)
                     ):
                         return _public_entry(existing)
 
@@ -285,6 +324,7 @@ def build_share_router(eng, sites: site_reg.Sites, default_eng, need) -> APIRout
                 "from": from_str,
                 "to": to_str,
                 "created_at": datetime.now(timezone.utc).isoformat(),
+                "expires_at": expires_at,
                 "created_by": actor,
                 "created_by_id": actor_id,
             }
@@ -339,6 +379,8 @@ def build_share_router(eng, sites: site_reg.Sites, default_eng, need) -> APIRout
             entry = _load().get(token)
         if not entry:
             raise HTTPException(404, "This share link is invalid or has been revoked.")
+        if _expired(entry, default_eng.clock()):
+            raise HTTPException(410, "This share link has expired. Ask the person who sent it for a new one.")
 
         site_id = entry.get("site_id") or sites.default
         info = sites.info(site_id)

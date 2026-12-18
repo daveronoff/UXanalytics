@@ -42,13 +42,21 @@ def build_settings_router(eng, need, period) -> APIRouter:
 
     @router.get("/api/export/{section}.csv")
     def export_csv(section: str, request: Request, p: dict = Depends(period), persona: Optional[str] = None,
-                   sep: Literal[",", ";"] = ","):
+                   sep: Literal[",", ";"] = ",", device: Optional[str] = None, country: Optional[str] = None,
+                   region: Optional[str] = None, channel: Optional[str] = None,
+                   visitor: Optional[Literal["new", "returning", "all"]] = None):
         """The tables behind a section as CSV, for the period and persona chosen in the app."""
         if section not in export.SECTIONS:
             raise HTTPException(404, "No such section.")
         r = eng.analyze(**p)
+        extra: dict = {}
         try:
-            text = export.to_csv(r, section, persona, sep)
+            if section == "pages":     # the same segment filters as the page explorer
+                extra["_pages"] = eng.pages(p["start"], p["end"], persona, {"device": device, "country": country,
+                                            "region": region, "channel": channel, "visitor": visitor})
+            elif section == "releases":
+                extra["_releases"] = eng.release_impacts()
+            text = export.to_csv(r, section, persona, sep, extra)
         except KeyError:
             raise HTTPException(404, "No such persona in this period.")
         eng.store.audit("export", {"section": section, "period": r["period"]["label"], "persona": persona or "all"})

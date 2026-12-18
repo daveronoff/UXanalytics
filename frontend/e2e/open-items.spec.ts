@@ -1,0 +1,48 @@
+// Open items left over from the app review: layout sync on resize, no sideways scroll on phones,
+// the organisations sort switch and a visible error when logged events can't load.
+import { test, expect } from "@playwright/test";
+
+async function ready(page: import("@playwright/test").Page, path: string) {
+  await page.goto(path);
+  await expect(page.locator("#app h1.m3-headline")).toBeVisible();
+}
+
+test("pages never scroll sideways on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of ["/", "/trends", "/trends/impact", "/traffic", "/traffic/channels", "/pains", "/personas", "/journeys", "/jobs"]) {
+    await ready(page, path);
+    await page.waitForTimeout(300);
+    const w = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
+    expect(w.scroll, `${path} scrolls sideways`).toBeLessThanOrEqual(w.client);
+  }
+});
+
+test("growing the window from phone to desktop keeps the rail and the content apart", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await ready(page, "/trends");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect.poll(() => page.evaluate(() => {
+    const s = document.querySelector("uxa-app-shell") as any;
+    const body = s.shadowRoot.querySelector(".body") as HTMLElement;
+    const rail = s.shadowRoot.querySelector("uxa-nav-rail") as HTMLElement;
+    return { mode: body.dataset.rail, gap: body.getBoundingClientRect().left - rail.getBoundingClientRect().right };
+  })).toMatchObject({ mode: expect.stringMatching(/expanded|collapsed/), gap: expect.any(Number) });
+  const gap = await page.evaluate(() => {
+    const s = document.querySelector("uxa-app-shell") as any;
+    return s.shadowRoot.querySelector(".body").getBoundingClientRect().left - s.shadowRoot.querySelector("uxa-nav-rail").getBoundingClientRect().right;
+  });
+  expect(gap).toBeGreaterThanOrEqual(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => page.evaluate(() => (document.querySelector("uxa-app-shell") as any).shadowRoot.querySelector(".body").dataset.rail)).toBe("modal");
+});
+
+test("logged events that fail to load show an error with a retry, not 'No events logged yet'", async ({ page }) => {
+  let fail = true;
+  await page.route("**/api/events", (route) => (fail ? route.fulfill({ status: 500, json: { detail: "boom" } }) : route.continue()));
+  await ready(page, "/traffic/channels");
+  await expect(page.getByText("Could not load the logged events")).toBeVisible();
+  await expect(page.getByText("No events logged yet")).toHaveCount(0);
+  fail = false;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("Could not load the logged events")).toHaveCount(0);
+});

@@ -20,6 +20,7 @@ export interface ShareLinkItem {
   to?: string | null;
   created_at?: string | null;
   created_by?: string | null;
+  expires_at?: string | null;
 }
 
 export interface SharePeriodContext {
@@ -40,6 +41,7 @@ export class UxaPersonaShareDialog extends LitElement {
     periodCtx: { state: true },
     current: { state: true },
     links: { state: true },
+    expiry: { state: true },
   };
 
   open = false;
@@ -51,6 +53,8 @@ export class UxaPersonaShareDialog extends LitElement {
   periodCtx: SharePeriodContext = {};
   current: ShareLinkItem | null = null;
   links: ShareLinkItem[] = [];
+  /** "" = the workspace default; "0" = never expires; otherwise a number of days */
+  expiry = "";
 
   createRenderRoot() { return this; }
 
@@ -96,6 +100,7 @@ export class UxaPersonaShareDialog extends LitElement {
           from: this.periodCtx.from || null,
           to: this.periodCtx.to || null,
           fresh,
+          ...(this.expiry === "" ? {} : { expires_in_days: Number(this.expiry) }),
         },
       );
       this.current = created;
@@ -142,6 +147,10 @@ export class UxaPersonaShareDialog extends LitElement {
     }
   }
 
+  private expiryText(item: ShareLinkItem): string {
+    return item.expires_at ? ` · Expires ${this.formatDate(item.expires_at + "T12:00:00")}` : "";
+  }
+
   private formatDate(iso?: string | null): string {
     if (!iso) return "";
     try {
@@ -169,6 +178,15 @@ export class UxaPersonaShareDialog extends LitElement {
           Linked period: <strong>${this.periodCtx.label}</strong>
         </div>` : nothing}
 
+        <label class="m3-supporting" style="display:flex;align-items:center;gap:8px;margin:0">Link expires
+          <select aria-label="Link expiry for the next link" .value=${this.expiry}
+            @change=${(e: Event) => { this.expiry = (e.target as HTMLSelectElement).value; }}
+            style="padding:6px 8px;border-radius:8px;border:1px solid var(--md-sys-color-outline-variant);background:var(--md-sys-color-surface);color:var(--md-sys-color-on-surface);font:inherit">
+            <option value="">Workspace default</option><option value="0">Never</option>
+            <option value="30">After 30 days</option><option value="90">After 90 days</option><option value="365">After 1 year</option>
+          </select>
+          <span>applies to the next new link</span></label>
+
         ${this.error ? html`<p class="m3-supporting" style="color:var(--md-sys-color-error);margin:0">${this.error}</p>` : nothing}
 
         ${this.loading ? html`<p class="m3-supporting" style="margin:0">Creating public share link…</p>`
@@ -190,6 +208,7 @@ export class UxaPersonaShareDialog extends LitElement {
                 New link
               </md-outlined-button>
             </div>
+            <p class="m3-supporting" style="margin:0" data-share-expiry-note>${active.expires_at ? `This link stops working after ${this.formatDate(active.expires_at + "T12:00:00")}.` : "This link does not expire. You can revoke it below at any time."}</p>
           ` : html`
             <div>
               <md-filled-button ?disabled=${this.busy} @click=${() => this.ensureLink(true)}>
@@ -210,7 +229,7 @@ export class UxaPersonaShareDialog extends LitElement {
                     <div style="font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${item.url}</div>
                     <div class="m3-supporting" style="font-size:11.5px;margin:0">
                       ${item.period || (item.from && item.to ? `${item.from} – ${item.to}` : "Default period")}
-                      ${item.created_at ? ` · Created ${this.formatDate(item.created_at)}` : ""}
+                      ${item.created_at ? ` · Created ${this.formatDate(item.created_at)}` : ""}${this.expiryText(item)}
                     </div>
                   </div>
                   <div style="display:flex;gap:4px;flex-shrink:0">
