@@ -16,6 +16,18 @@ const ADMIN_VIEW: Record<string, string> = Object.fromEntries(Object.entries(ADM
 /** old URLs that now open another view: the issue tracker is left out of the admin area for now */
 const RENAMED: Record<string, string> = { tracker: "admin" };
 
+/** Bundled destinations: view id -> [URL root, sub-path]. /traffic, /trends/impact, /trust/privacy, /pains/signals ...
+ *  The first view of a bundle has no sub-path. Keep in step with BUNDLE_VIEW in uxa/web/app.js and
+ *  BUNDLES/LEGACY_BUNDLE in uxa/schemas.py. */
+export const BUNDLE_PATH: Record<string, [string, string]> = {
+  pages: ["traffic", ""], marketing: ["traffic", "channels"], orgs: ["traffic", "organisations"],
+  releases: ["trends", "impact"], assumptions: ["trust", ""], privacy: ["trust", "privacy"],
+  backlog: ["pains", ""], pains: ["pains", "signals"], needs: ["pains", "needs"],
+};
+const BUNDLE_VIEW: Record<string, string> = Object.fromEntries(Object.entries(BUNDLE_PATH).map(([v, [r, s]]) => [`${r}/${s}`, v]));
+/** a bundle root that is not itself a view: /traffic opens "pages" */
+const BUNDLE_ROOT: Record<string, string> = { traffic: "pages", trust: "assumptions" };
+
 function decodeSafe(s: string): string {
   try { return decodeURIComponent(s); } catch { return s; }   // a malformed escape stays as typed
 }
@@ -29,14 +41,19 @@ export function parse(loc: Location | URL = location): ViewState {
   }
   // the item is percent-encoded in the path (/personas/group%3Acore), so decode it: group ids contain a colon
   const [, rawTab = "", rawItem = ""] = loc.pathname.match(/^\/([a-z-]*)\/?([^/]*)/) || [];
-  const tab = RENAMED[rawTab] || rawTab;
-  const item = decodeSafe(rawItem);
+  let tab = RENAMED[rawTab] || rawTab, item = decodeSafe(rawItem);
+  if (tab in BUNDLE_ROOT || tab === "pains" || tab === "trends") {
+    tab = BUNDLE_VIEW[`${tab}/${item}`] || (tab in BUNDLE_ROOT ? BUNDLE_ROOT[tab] : tab === "pains" ? "backlog" : tab);
+    item = "";
+  }
   return { tab: tab || DEFAULT_TAB, scope: (tab === "personas" && item) || q || "all", item: tab !== "personas" ? item : "",
     period: qs.get("period") || "" };
 }
 
 /** the path of a view, without the persona and period: /admin/jtbd, /jobs/<task id>, / */
 export function pathFor(tab: string, item = ""): string {
+  const b = BUNDLE_PATH[tab];
+  if (b && !item) return `/${b[0]}${b[1] ? `/${b[1]}` : ""}`;
   const it = item ? `/${encodeURIComponent(item)}` : "";
   if (tab in ADMIN_PATH) return `/admin${ADMIN_PATH[tab] ? `/${ADMIN_PATH[tab]}` : ""}${it}`;
   return tab === DEFAULT_TAB && !item ? "/" : `/${tab}${it}`;

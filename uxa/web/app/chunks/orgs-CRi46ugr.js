@@ -1,5 +1,9 @@
 import{B as e,L as t}from"../shell.js";import{a as n,d as r,n as i,o as a,s as o,t as s}from"./ui-Bn8Otwgi.js";var c=class extends s{render(){let s=this.data;if(!s)return t;let c=n(),l=s.organizations;return e`
       ${o(`Organisations`,`${c.pct(l.coverage)} of visitors on identifiable corporate networks`,void 0,r(this,`orgs`,void 0,!1))}
+      ${s.available?.organizations?t:e`<section class="m3-card">${i(`building-2`,`Organisations aren't resolved on this site`)}
+        <p class="m3-supporting">Organisation names come from looking up the network a visit comes from, and only for identifiable corporate networks.
+          That lookup is not switched on here, so no organisation is listed. Home and mobile networks are never resolved, and nothing leaves your
+          own collector: visits are not sent to a third party to find out who they are.</p></section>`}
       <section class="m3-card">${i(`building-2`,`Organisations, most visitors first`)}
         ${l.organizations.length?e`
         <div class="m3-cols-head m3-org" aria-hidden="true"><span>Organisation</span><span>Visitors</span><span>Roles</span><span>Intent</span></div>

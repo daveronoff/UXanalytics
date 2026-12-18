@@ -97,8 +97,13 @@ class CollectRequest(BaseModel):
 
 
 # Insights sections, each at its own URL (/trends, /personas/charlie); the app shell routes them in the browser.
-UI_SECTIONS = {"overview", "personas", "journeys", "jobs", "pains", "trends", "marketing", "pages", "releases", "backlog",
-               "assumptions", "orgs", "privacy", "conversions"}
+UI_SECTIONS = {"overview", "personas", "journeys", "jobs", "pains", "trends", "traffic", "trust", "conversions"}
+# Bundled destinations and the sub-paths of their tabs (/traffic/channels, /pains/needs); keep in step with
+# BUNDLE_PATH in frontend/src/router.ts.
+BUNDLES = {"traffic": {"channels", "organisations"}, "trends": {"impact"}, "trust": {"privacy"}, "pains": {"signals", "needs"}}
+# Old URLs of views that now are a tab of a bundled destination (permanent redirect).
+LEGACY_BUNDLE = {"pages": "/traffic", "marketing": "/traffic/channels", "orgs": "/traffic/organisations",
+                 "releases": "/trends/impact", "assumptions": "/trust", "privacy": "/trust/privacy", "backlog": "/pains"}
 # The admin area: /admin, and /admin/<path> for each of its views (keep in step with frontend/src/router.ts).
 ADMIN_PATHS = {"page-mapping", "goals", "jtbd", "tasks", "connectors", "alerts", "sites", "users"}
 # Old setup URLs and where they live now. Bookmarks and links keep working through a permanent redirect.

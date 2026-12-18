@@ -47,16 +47,16 @@ test("on phones the bottom bar holds Overview, Personas, Jobs and Pains, and Mor
   await expect(bar.getByRole("link", { name: "Pains" })).toHaveAttribute("aria-current", "page");
   await bar.getByRole("button", { name: "More sections" }).click();
   await page.getByRole("navigation", { name: "Sections", exact: true }).getByRole("link", { name: /^Trust & GDPR$/ }).click();
-  await expect(page).toHaveURL(/\/assumptions$/);
+  await expect(page).toHaveURL(/\/trust$/);
   await expect(bar.getByRole("button", { name: "More sections" })).toHaveAttribute("aria-current", "page");
 });
 
 test("bundled views are tabs under the headline, within two clicks", async ({ page }) => {
   for (const [path, nav, tabs] of [
     ["/trends", "Trends & impact views", ["Metric trends", "Release & campaign impact"]],
-    ["/pages", "Traffic views", ["Pages", "Channels & campaigns"]],
-    ["/pains", "Pains & backlog views", ["Pains and needs", "Prioritised backlog"]],
-    ["/assumptions", "Trust & GDPR views", ["Assumptions & confidence", "Privacy & k-anonymity"]],
+    ["/traffic", "Traffic views", ["Pages", "Channels & campaigns", "Organisations (B2B)"]],
+    ["/pains", "Pains & backlog views", ["Prioritised backlog", "By signal", "Needs & search gaps"]],
+    ["/trust", "Trust & GDPR views", ["Assumptions & confidence", "Privacy & k-anonymity"]],
   ] as [string, string, string[]][]) {
     await open(page, path);
     const n = page.getByRole("navigation", { name: nav });
@@ -115,8 +115,8 @@ for (const path of ["/", "/jobs", "/journeys", "/pains"]) {
 
 test("a viewer sees no Studio & Admin entry, no setup banners and no links into locked pages", async ({ page }) => {
   await asViewer(page);
-  for (const path of ["/", "/trends", "/releases", "/pages", "/marketing", "/personas", "/journeys", "/jobs", "/jobs/procurement_order",
-    "/pains", "/backlog", "/assumptions", "/privacy", "/conversions"]) {
+  for (const path of ["/", "/trends", "/trends/impact", "/traffic", "/traffic/channels", "/traffic/organisations", "/personas", "/journeys", "/jobs", "/jobs/procurement_order",
+    "/pains", "/pains/signals", "/pains/needs", "/trust", "/trust/privacy", "/conversions"]) {
     await open(page, path);
     await expect(page.getByRole("link", { name: /^Studio and admin/ })).toHaveCount(0);
     await expect(page.locator("#app .m3-studio-link")).toHaveCount(0);
@@ -129,4 +129,12 @@ test("a viewer sees no Studio & Admin entry, no setup banners and no links into 
   // and an admin URL sends a viewer back to the Overview
   await open(page, "/admin/goals");
   await expect(page.locator("#app h1")).toHaveText("Overview");
+});
+
+test("old URLs of merged views open the matching tab", async ({ page }) => {
+  for (const [old, now] of [["/pages", "/traffic"], ["/marketing", "/traffic/channels"], ["/orgs", "/traffic/organisations"],
+    ["/releases", "/trends/impact"], ["/assumptions", "/trust"], ["/privacy", "/trust/privacy"], ["/backlog", "/pains"]]) {
+    await open(page, old);
+    await expect(page).toHaveURL(new RegExp(`${now.replace(/\//g, "\\/")}$`));
+  }
 });

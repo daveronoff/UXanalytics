@@ -91,6 +91,9 @@ const UNSCOPED_TABS = new Set(["overview", "orgs", "connectors", "privacy", "goa
 // /admin/<path> -> view id (keep in step with ADMIN_PATH in frontend/src/router.ts)
 const ADMIN_VIEW = { "": "admin", "page-mapping": "page-mapping", goals: "goals", jtbd: "jtbd-setup", tasks: "tasks-setup",
   connectors: "connectors", alerts: "alerts", sites: "sites", users: "users", tracker: "admin" };
+// bundled destinations: /traffic/channels -> "marketing" (keep in step with BUNDLE_PATH in frontend/src/router.ts)
+const BUNDLE_VIEW = { "traffic/": "pages", "traffic/channels": "marketing", "traffic/organisations": "orgs", "trends/": "trends",
+  "trends/impact": "releases", "trust/": "assumptions", "trust/privacy": "privacy", "pains/": "backlog", "pains/signals": "pains", "pains/needs": "needs" };
 const scoped = () => !UNSCOPED_TABS.has(currentTab);
 
 // ---------------------------------------------------------------- evidence markers
@@ -614,8 +617,7 @@ function render(tab = currentTab) {
   currentTab = tab;
   if (!window.uxaViews) return;
   // a section that doesn't exist here, or that this account's role can't open: say so, then show the Overview
-  const why = !window.uxaViews[tab] ? "" : tab === "orgs" && !DATA.available.organizations ? "There are no organisations in this data yet, so the Overview is shown instead."
-    : TAB_ROLE[tab] && !window.uxa.can(TAB_ROLE[tab]) ? `Only ${TAB_ROLE[tab]}s can open that page, so the Overview is shown instead.` : null;
+  const why = !window.uxaViews[tab] ? "" : TAB_ROLE[tab] && !window.uxa.can(TAB_ROLE[tab]) ? `Only ${TAB_ROLE[tab]}s can open that page, so the Overview is shown instead.` : null;
   if (why !== null) { if (why) setTimeout(() => window.uxaUI?.snackbar(why), 300); tab = "overview"; }
   currentTab = tab;
   const tag = window.uxaViews[tab];
@@ -983,10 +985,12 @@ window.uxa = {
 {
   const adm = location.pathname.match(/^\/admin(?:\/([a-z-]*))?\/?([\w:-]*)/);
   const [, raw = "", item = ""] = adm || location.pathname.match(/^\/([a-z-]*)\/?([\w:-]*)/) || [];
-  const tab = adm ? ADMIN_VIEW[raw] || "admin" : raw === "tracker" ? "admin" : raw;
+  let tab = adm ? ADMIN_VIEW[raw] || "admin" : raw === "tracker" ? "admin" : raw;
+  let bundled = false;
+  if (!adm && ["traffic", "trends", "trust", "pains"].includes(raw)) { tab = BUNDLE_VIEW[`${raw}/${item}`] || BUNDLE_VIEW[`${raw}/`]; bundled = true; }
   currentTab = tab || "overview";
   scope = (tab === "personas" && item) || new URLSearchParams(location.search).get("persona") || "all";
-  currentItem = tab !== "personas" ? item : "";
+  currentItem = tab !== "personas" && !bundled ? item : "";
   period = new URLSearchParams(location.search).get("period") || "";
 }
 function start() {

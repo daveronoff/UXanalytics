@@ -9,6 +9,10 @@ export class UxaOrgs extends LightView {
     const H = h(), o = d.organizations;
     return html`
       ${pageHeader("Organisations", `${H.pct(o.coverage)} of visitors on identifiable corporate networks`, undefined, siteWideRow(this, "orgs", undefined, false))}
+      ${d.available?.organizations ? nothing : html`<section class="m3-card">${cardHead("building-2", "Organisations aren't resolved on this site")}
+        <p class="m3-supporting">Organisation names come from looking up the network a visit comes from, and only for identifiable corporate networks.
+          That lookup is not switched on here, so no organisation is listed. Home and mobile networks are never resolved, and nothing leaves your
+          own collector: visits are not sent to a third party to find out who they are.</p></section>`}
       <section class="m3-card">${cardHead("building-2", "Organisations, most visitors first")}
         ${o.organizations.length ? html`
         <div class="m3-cols-head m3-org" aria-hidden="true"><span>Organisation</span><span>Visitors</span><span>Roles</span><span>Intent</span></div>

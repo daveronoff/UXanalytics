@@ -12,7 +12,7 @@ export interface Section { label: string; items: Destination[]; footer?: boolean
 export type Role = "viewer" | "editor" | "admin";
 
 /** The 7 Insights destinations and their tabs. Each destination's `id` is its default view. */
-export function insightGroups(hasOrgs: boolean): { label: string; items: Group[] }[] {
+export function insightGroups(_hasOrgs = true): { label: string; items: Group[] }[] {
   return [
     { label: "Pulse & traffic", items: [
       { id: "overview", label: "Overview", icon: "gauge" },
@@ -23,16 +23,17 @@ export function insightGroups(hasOrgs: boolean): { label: string; items: Group[]
       { id: "pages", label: "Traffic", icon: "web", tabs: [
         { id: "pages", label: "Pages", icon: "web" },
         { id: "marketing", label: "Channels & campaigns", icon: "megaphone" },
-        ...(hasOrgs ? [{ id: "orgs", label: "Organisations", icon: "building-2" }] : []),
+        { id: "orgs", label: "Organisations (B2B)", icon: "building-2" },
       ] },
     ] },
     { label: "People & UX", items: [
       { id: "personas", label: "Personas", icon: "users" },
       { id: "journeys", label: "Journeys", icon: "route" },
       { id: "jobs", label: "Jobs to be done", short: "Jobs", icon: "target" },
-      { id: "pains", label: "Pains & backlog", short: "Pains", icon: "triangle-alert", tabs: [
-        { id: "pains", label: "Pains and needs", icon: "triangle-alert" },
+      { id: "backlog", label: "Pains & backlog", short: "Pains", icon: "triangle-alert", tabs: [
         { id: "backlog", label: "Prioritised backlog", icon: "list-checks" },
+        { id: "pains", label: "By signal", icon: "triangle-alert" },
+        { id: "needs", label: "Needs & search gaps", icon: "search-x" },
       ] },
     ] },
   ];
@@ -68,7 +69,7 @@ export function sections(hasOrgs: boolean): Section[] {
 }
 
 /** The 4 destinations of the bottom navigation bar on phones; the rest sit behind "More". */
-export const BOTTOM_BAR = ["overview", "personas", "jobs", "pains"];
+export const BOTTOM_BAR = ["overview", "personas", "jobs", "backlog"];
 
 /** Studio & Admin: each part shows only to the roles that may change it. Editors see the Setup health
  *  overview and the Measurement studio, admins everything. The issue tracker is left out for now
