@@ -110,3 +110,14 @@ def test_public_share_works_without_sign_in_when_accounts_enabled(monkeypatch):
     pub = anon.get(f"/api/public/share/{token}")
     assert pub.status_code == 200
     assert pub.json()["persona"]["id"] == pid
+
+
+def test_public_share_payload_is_not_cached_so_a_revoked_link_stops_at_once(monkeypatch):
+    eng = Engine(Settings(site="miltenyi", db_path=":memory:", secret=SECRET), clock=lambda: NOW)
+    eng.load_demo(("ga4",), visitors=400)
+    c = TestClient(create_app(engine=eng))
+    pid = eng.analyze()["personas"][0]["id"]
+    token = c.post(f"/api/personas/{pid}/share-links", json={}).json()["token"]
+    r = c.get(f"/api/public/share/{token}")
+    assert r.status_code == 200
+    assert "no-cache" in r.headers["cache-control"] and "max-age" not in r.headers["cache-control"]
