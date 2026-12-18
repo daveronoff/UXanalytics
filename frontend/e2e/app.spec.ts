@@ -5,10 +5,12 @@ import { AxeBuilder } from "@axe-core/playwright";
 // as its headline (the tabs under it say which view is open)
 const SECTIONS: [string, string, string][] = [
   ["/", "Overview", "Overview"], ["/personas", "Personas", "Personas"], ["/journeys", "Journeys", "Journeys"], ["/jobs", "Jobs to be done", "Jobs"],
-  ["/pains", "Pains & backlog", "Pains and needs"], ["/backlog", "Pains & backlog", "Prioritised backlog"],
-  ["/trends", "Trends & impact", "Metric trends"], ["/releases", "Trends & impact", "Release & campaign impact"],
-  ["/assumptions", "Trust & GDPR", "Assumptions"], ["/privacy", "Trust & GDPR", "Privacy"],
-  ["/marketing", "Traffic", "Channels & campaigns"], ["/pages", "Traffic", "Pages"],
+  ["/pains", "Pains & backlog", "Prioritised backlog"], ["/pains/signals", "Pains & backlog", "By signal"],
+  ["/pains/needs", "Pains & backlog", "Needs & search gaps"],
+  ["/trends", "Trends & impact", "Metric trends"], ["/trends/impact", "Trends & impact", "Release & campaign impact"],
+  ["/trust", "Trust & GDPR", "Assumptions"], ["/trust/privacy", "Trust & GDPR", "Privacy"],
+  ["/traffic/channels", "Traffic", "Channels & campaigns"], ["/traffic", "Traffic", "Pages"],
+  ["/traffic/organisations", "Traffic", "Organisations"],
   ["/conversions", "Key conversion rate", "Key conversions"],
   ["/admin", "Setup health", "Setup health"], ["/admin/connectors", "Connectors", "Connectors"],
   ["/admin/tasks", "Tasks", "Tasks"], ["/admin/jtbd", "Jobs", "Jobs"], ["/admin/goals", "Goals", "Goals"],
@@ -69,10 +71,10 @@ async function railLink(page: Page, name: RegExp) {
 test("the navigation changes the URL, and Back returns", async ({ page }) => {
   await open(page, "/");
   await railLink(page, /^Traffic$/);
-  await expect(page).toHaveURL(/\/pages$/);
+  await expect(page).toHaveURL(/\/traffic$/);
   // the views Traffic bundles are visible tabs under the headline
   await page.getByRole("navigation", { name: "Traffic views" }).getByRole("link", { name: "Channels & campaigns" }).click();
-  await expect(page).toHaveURL(/\/marketing$/);
+  await expect(page).toHaveURL(/\/traffic\/channels$/);
   await expect(page.locator("#app h1")).toHaveText("Traffic");
   await expect(page.getByRole("navigation", { name: "Traffic views" }).getByRole("link", { name: "Channels & campaigns" })).toHaveAttribute("aria-current", "page");
   await expect(page.locator("#app h1")).toBeFocused();   // focus moves to the new section's headline
@@ -80,7 +82,7 @@ test("the navigation changes the URL, and Back returns", async ({ page }) => {
   await expect(page).toHaveURL(/\/journeys$/);
   await expect(page.locator("#app h1")).toHaveText("Journeys");
   await page.goBack();
-  await expect(page).toHaveURL(/\/marketing$/);
+  await expect(page).toHaveURL(/\/traffic\/channels$/);
   await page.goBack();
   await page.goBack();
   await expect(page).toHaveURL(/\/$/);
@@ -179,7 +181,7 @@ test("dormant personas open from the drawer, deep link, and overview toggle, and
 });
 
 test("filter chips narrow the assumptions", async ({ page }) => {
-  await open(page, "/assumptions");
+  await open(page, "/trust");
   const items = page.locator("#app .m3-assumption");
   const all = await items.count();
   await page.locator("md-filter-chip", { hasText: "High confidence" }).click();
@@ -201,7 +203,7 @@ test("uploading a file asks first, and Cancel uploads nothing", async ({ page })
 });
 
 test("a snackbar shows a note with one action", async ({ page }) => {
-  await open(page, "/privacy");
+  await open(page, "/trust/privacy");
   let undone = false;
   await page.exposeFunction("markUndone", () => { undone = true; });
   await page.evaluate(() => window.uxaUI!.snackbar("Mouseflow connected with demo data", { action: "Undo", onAction: () => (window as any).markUndone() }));
@@ -232,7 +234,7 @@ test("a color theme can be chosen and is remembered", async ({ page }) => {
 });
 
 test("the signal chip narrows the pains", async ({ page }) => {
-  await open(page, "/pains");
+  await open(page, "/pains/signals");
   const chip = page.locator("#app uxa-select-chip").first();
   await expect(chip).toBeVisible();
 });

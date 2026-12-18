@@ -33,6 +33,8 @@ from .schemas import (
     UI_SECTIONS,
     ADMIN_PATHS,
     LEGACY_ADMIN,
+    BUNDLES,
+    LEGACY_BUNDLE,
     UserChange,
     _CachedStaticFiles,
     _CurrentEngine,
@@ -549,6 +551,8 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
     def section(section: str, request: Request) -> Response:
         if section in LEGACY_ADMIN:
             return _legacy(section, "", request)
+        if section in LEGACY_BUNDLE:
+            return RedirectResponse(LEGACY_BUNDLE[section] + (f"?{request.url.query}" if request.url.query else ""), status_code=301)
         if section not in UI_SECTIONS:
             raise HTTPException(status_code=404)
         return FileResponse(WEB / "index.html")
@@ -562,7 +566,7 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
     def section_item(section: str, item: str, request: Request) -> Response:
         if section in ("tasks-setup", "sites", "jtbd-setup"):
             return _legacy(section, item, request)
-        if section != "jobs":
+        if section != "jobs" and item not in BUNDLES.get(section, ()):
             raise HTTPException(status_code=404)
         return FileResponse(WEB / "index.html")
 

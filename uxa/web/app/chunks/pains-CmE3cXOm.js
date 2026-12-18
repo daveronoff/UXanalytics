@@ -9,31 +9,25 @@ import{B as e,L as t,t as n}from"../shell.js";import"./select-chip-ByFwdtml.js";
         <span>${o.fmtDate(t.day)}${t.seconds?`, ${Math.max(1,Math.round(t.seconds/60))} min`:``}${t.pages?`, ${t.pages} pages`:``}${t.device?`, ${t.device}`:``}</span></a></li>`)}</ul>`:t}
       ${a.list?e`<a class="m3-link-out" href=${a.list} target="_blank" rel="noopener">All recordings in Mouseflow ${c(`open-in-new`,`sm`)}</a>`:t}
     </div>`}impactLine(n,r){let a=n.impact,o=i();return n.overlay_only?r?t:e`<span class="m3-impact none" title="Measured from Mouseflow recordings as a page-level overlay (not linked to GA4 conversions).">Page-level Mouseflow signal</span>`:a?a.lost_conversions>0?e`<span class="m3-impact" title=${`Of the ${o.num(a.exposed)} visitors who were there, ${o.pct(a.rate_with)} of those with this pain reached a key conversion, ${o.pct(a.rate_without)} of those without. An estimate, not proof.`}>
-          ≈ ${o.num(a.lost_conversions)} conversion${a.lost_conversions===1?``:`s`} lost</span>`:e`<span class="m3-impact none" title=${`Of the ${o.num(a.exposed)} visitors who were there, ${o.pct(a.rate_with)} of those with this pain reached a key conversion, ${o.pct(a.rate_without)} of those without.`}>No conversion loss seen</span>`:e`<span class="m3-impact none" title="Fewer than ${this.data.k_anonymity} visitors on one side, so the conversions it costs can't be estimated.">Too few visitors to estimate the cost</span>`}render(){let n=this.data;if(!n)return t;let r=i(),d=n.needs,p={};n.pains.forEach(e=>{(p[e.signal]=p[e.signal]||[]).push(e)}),this.filter!==`all`&&!p[this.filter]&&(this.filter=`all`);let m=Object.fromEntries(n.trends.pains.map(e=>[e.signal+e.where,e])),v=Object.entries(p).filter(([e])=>this.filter===`all`||e===this.filter),y=n.pains.reduce((e,t)=>e+(t.impact?.lost_conversions||0),0),b=n.pains.reduce((e,t)=>Math.max(e,Number(t.severity)||0),1),x=!!(n.connectors||[]).find(e=>e.id===`mouseflow`)?.live?.configured;return e`
-      ${u(`Pains and needs`,`${a(n,!1)}. Severity = % of visitors affected × signal weight (higher is worse: Low < 2, Medium 2–5, High 5–10, Critical 10+).${y?` Per-pain conversion gaps are shown individually (not summed, since one visitor can hit multiple pains).`:``}`,l(this,`pains`),o(this,`pains`,e`
-        ${Object.keys(p).length>1?e`<uxa-select-chip label="Signal" icon="triangle-alert" .value=${this.filter}
-          .options=${Object.entries(p).map(([e,t])=>({value:e,label:r.short(t[0].signal_label),count:t.length,icon:r.SIGNAL_ICON[e]||`triangle-alert`}))}
+          ≈ ${o.num(a.lost_conversions)} conversion${a.lost_conversions===1?``:`s`} lost</span>`:e`<span class="m3-impact none" title=${`Of the ${o.num(a.exposed)} visitors who were there, ${o.pct(a.rate_with)} of those with this pain reached a key conversion, ${o.pct(a.rate_without)} of those without.`}>No conversion loss seen</span>`:e`<span class="m3-impact none" title="Fewer than ${this.data.k_anonymity} visitors on one side, so the conversions it costs can't be estimated.">Too few visitors to estimate the cost</span>`}render(){let n=this.data;if(!n)return t;let r=i();n.needs;let d={};n.pains.forEach(e=>{(d[e.signal]=d[e.signal]||[]).push(e)}),this.filter!==`all`&&!d[this.filter]&&(this.filter=`all`);let p=Object.fromEntries(n.trends.pains.map(e=>[e.signal+e.where,e])),m=Object.entries(d).filter(([e])=>this.filter===`all`||e===this.filter),v=n.pains.reduce((e,t)=>e+(t.impact?.lost_conversions||0),0),y=n.pains.reduce((e,t)=>Math.max(e,Number(t.severity)||0),1),b=!!(n.connectors||[]).find(e=>e.id===`mouseflow`)?.live?.configured;return e`
+      ${u(`Pains by signal`,`${a(n,!1)}. Severity = % of visitors affected × signal weight (higher is worse: Low < 2, Medium 2–5, High 5–10, Critical 10+).${v?` Per-pain conversion gaps are shown individually (not summed, since one visitor can hit multiple pains).`:``}`,l(this,`pains`),o(this,`pains`,e`
+        ${Object.keys(d).length>1?e`<uxa-select-chip label="Signal" icon="triangle-alert" .value=${this.filter}
+          .options=${Object.entries(d).map(([e,t])=>({value:e,label:r.short(t[0].signal_label),count:t.length,icon:r.SIGNAL_ICON[e]||`triangle-alert`}))}
           @change=${e=>this.setFilter(e.detail)}></uxa-select-chip>`:t}`))}
-      ${v.length?t:e`<p class="m3-supporting">No pains found for this selection.</p>`}
-      <div class="m3-grid-2">${v.map(([n,i])=>{let a=i.every(e=>e.overlay_only),o=g[n]||``;return e`<section class="m3-card">
+      ${m.length?t:e`<p class="m3-supporting">No pains found for this selection.</p>`}
+      <div class="m3-grid-2">${m.map(([n,i])=>{let a=i.every(e=>e.overlay_only),o=g[n]||``;return e`<section class="m3-card">
           ${s(r.SIGNAL_ICON[n]||`triangle-alert`,r.short(i[0].signal_label),f(r.ev(i[0].claims.signal)))}
           ${o||a?e`<p class="m3-pain-card-desc">${o}${o&&a?` · `:``}${a?`Page-level Mouseflow signal`:``}</p>`:t}
-          <ul class="m3-list divided">${i.map(n=>{let i=m[n.signal+n.where],o=!!this.why[n.id],{title:s,subtitle:l}=_(n),u=this.impactLine(n,a);return e`<li class="m3-list-item m3-pain-row">
+          <ul class="m3-list divided">${i.map(n=>{let i=p[n.signal+n.where],o=!!this.why[n.id],{title:s,subtitle:l}=_(n),u=this.impactLine(n,a);return e`<li class="m3-list-item m3-pain-row">
               <div class="m3-list-text">
                 <div class="m3-list-headline wrap m3-pain-headline">${s}${l?e` <span class="m3-pain-sub">${l}</span>`:t}</div>
                 <div class="m3-list-supporting">${r.num(n.visitors)} visitors (${r.pct(n.share,1)}) ${i?f(r.delta(i.change,!1,{note:`vs the period before`})):t}</div>
                 <div class="m3-pain-meta">
                   <span class="m3-pain-meta-left">${u}${f(r.ev(n.claims.cause,{compact:!0}))}</span>
-                  ${n.path&&x?e`<md-text-button class="m3-why-btn" @click=${()=>this.lookWhy(n)} aria-expanded=${o?`true`:`false`}>
+                  ${n.path&&b?e`<md-text-button class="m3-why-btn" @click=${()=>this.lookWhy(n)} aria-expanded=${o?`true`:`false`}>
                     <span slot="icon">${c(o?`chevron-up`:`play`)}</span>${o?`Hide recordings`:`Why? See recordings`}</md-text-button>`:t}
                 </div>
                 ${this.whyPanel(n)}
               </div>
-              ${h(n.severity,b)}
-            </li>`})}</ul></section>`})}</div>
-      <h2 class="m3-section-title">Needs</h2>
-      <div class="m3-grid-3">
-        <section class="m3-card">${s(`book-open`,`What people read up on`,f(r.ev({basis:`assumption`,confidence:`medium`,why:`Needs are attached to pages in taxonomy.yaml; reading a page suggests the need.`})))}${f(r.bars(d.content_needs,{icon:()=>`book-open`}))}</section>
-        <section class="m3-card">${s(`search-x`,d.content_gaps_basis===`measured`?`Searches that find nothing`:`Searches people struggle with`,f(r.ev(d.claim)))}${f(r.bars(d.content_gaps,{label:`label`,icon:()=>`search-x`,color:`var(--bad)`,tip:e=>`${e.query}: ${r.num(e.visitors)} visitors${e.struggle_rate?`, ${r.pct(e.struggle_rate)} of those who searched it reworded or left`:``}`}))}</section>
-        <section class="m3-card">${s(`search`,`Top search terms`)}${f(r.bars(d.search_terms,{label:`label`,icon:()=>`search`}))}</section>
-      </div>`}};customElements.define(`uxa-pains`,v);export{v as UxaPains,h as severityBadge,m as severityTier};
+              ${h(n.severity,y)}
+            </li>`})}</ul></section>`})}</div>`}};customElements.define(`uxa-pains`,v);export{v as UxaPains,h as severityBadge,m as severityTier};

@@ -148,7 +148,7 @@ export class UxaPains extends LightView {
     const maxSev = d.pains.reduce((m: number, p: Data) => Math.max(m, Number(p.severity) || 0), 1);
     const mfLive = !!(d.connectors || []).find((c: Data) => c.id === "mouseflow")?.live?.configured;
     return html`
-      ${pageHeader("Pains and needs", `${periodLine(d, false)}. Severity = % of visitors affected × signal weight (higher is worse: Low < 2, Medium 2–5, High 5–10, Critical 10+).${lost ? " Per-pain conversion gaps are shown individually (not summed, since one visitor can hit multiple pains)." : ""}`,
+      ${pageHeader("Pains by signal", `${periodLine(d, false)}. Severity = % of visitors affected × signal weight (higher is worse: Low < 2, Medium 2–5, High 5–10, Critical 10+).${lost ? " Per-pain conversion gaps are shown individually (not summed, since one visitor can hit multiple pains)." : ""}`,
         exportMenu(this, "pains"), filterRow(this, "pains", html`
         ${Object.keys(bySignal).length > 1 ? html`<uxa-select-chip label="Signal" icon="triangle-alert" .value=${this.filter}
           .options=${Object.entries(bySignal).map(([s, rows]) => ({ value: s, label: H.short(rows[0].signal_label), count: rows.length, icon: H.SIGNAL_ICON[s] || "triangle-alert" }))}
@@ -179,14 +179,7 @@ export class UxaPains extends LightView {
               ${severityBadge(p.severity, maxSev)}
             </li>`;
           })}</ul></section>`;
-      })}</div>
-      <h2 class="m3-section-title">Needs</h2>
-      <div class="m3-grid-3">
-        <section class="m3-card">${cardHead("book-open", "What people read up on", raw(H.ev({ basis: "assumption", confidence: "medium", why: "Needs are attached to pages in taxonomy.yaml; reading a page suggests the need." })))}${raw(H.bars(n.content_needs, { icon: () => "book-open" }))}</section>
-        <section class="m3-card">${cardHead("search-x", n.content_gaps_basis === "measured" ? "Searches that find nothing" : "Searches people struggle with", raw(H.ev(n.claim)))}${raw(H.bars(n.content_gaps, { label: "label", icon: () => "search-x", color: "var(--bad)",
-          tip: (r: Data) => `${r.query}: ${H.num(r.visitors)} visitors${r.struggle_rate ? `, ${H.pct(r.struggle_rate)} of those who searched it reworded or left` : ""}` }))}</section>
-        <section class="m3-card">${cardHead("search", "Top search terms")}${raw(H.bars(n.search_terms, { label: "label", icon: () => "search" }))}</section>
-      </div>`;
+      })}</div>`;
   }
 }
 customElements.define("uxa-pains", UxaPains);

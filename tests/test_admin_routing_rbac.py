@@ -72,11 +72,12 @@ def test_old_setup_urls_redirect_permanently(open_client, old, new):
 def test_insights_sections_stay_where_they_are(open_client):
     # every Insights view keeps its own URL; Privacy is part of Trust & GDPR, open to every role
     assert not UI_SECTIONS & set(LEGACY_ADMIN)
-    for s in ("overview", "trends", "releases", "pages", "marketing", "orgs", "personas", "journeys", "jobs",
-              "pains", "backlog", "assumptions", "privacy", "conversions"):
+    for s in ("overview", "trends", "trends/impact", "traffic", "traffic/channels", "traffic/organisations", "personas", "journeys",
+              "jobs", "pains", "pains/signals", "pains/needs", "trust", "trust/privacy", "conversions"):
         assert _html(open_client.get(f"/{s}")), s
     assert _html(open_client.get("/jobs/procurement_order"))
     assert open_client.get("/pains/x").status_code == 404
+    assert open_client.get("/traffic/x").status_code == 404
     assert open_client.get("/nonsense").status_code == 404
 
 
@@ -112,3 +113,15 @@ def test_viewers_have_no_admin_area(monkeypatch, tmp_path):
     assert viewer.get("/api/settings/goals").status_code == 403
     assert editor.get("/api/settings/goals").status_code == 200
     assert editor.get("/api/users").status_code == 403
+
+
+@pytest.mark.parametrize("old,new", [
+    ("/pages", "/traffic"), ("/marketing", "/traffic/channels"), ("/orgs", "/traffic/organisations"),
+    ("/releases", "/trends/impact"), ("/assumptions", "/trust"), ("/privacy", "/trust/privacy"),
+    ("/backlog", "/pains"), ("/backlog?persona=charlie", "/pains?persona=charlie"),
+])
+def test_merged_views_redirect_to_their_tab(open_client, old, new):
+    r = open_client.get(old, follow_redirects=False)
+    assert r.status_code == 301, old
+    assert r.headers["location"] == new
+    assert _html(open_client.get(old))

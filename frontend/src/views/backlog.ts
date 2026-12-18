@@ -48,7 +48,7 @@ function backlogLink(): string {
   const qs = new URLSearchParams();
   if (st?.scope && st.scope !== "all") qs.set("persona", st.scope);
   if (st?.period) qs.set("period", st.period);
-  return `${location.origin}/backlog${qs.toString() ? `?${qs}` : ""}`;
+  return `${location.origin}/pains${qs.toString() ? `?${qs}` : ""}`;
 }
 
 export function trackerUrl(t: Data, title: string, body: string): string | null {
