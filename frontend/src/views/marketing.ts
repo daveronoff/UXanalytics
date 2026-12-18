@@ -4,7 +4,7 @@
 // against changes in the pains; they are logged and judged on Releases and campaigns.
 import { html, nothing } from "lit";
 import "@material/web/button/text-button.js";
-import { legacy } from "../legacy";
+import { legacy } from "../state";
 import { LightView, cardHead, exportMenu, filterRow, h, icon, pageHeader, periodLine, statRow, type Data } from "./ui";
 import { getJson } from "./settings-ui";
 

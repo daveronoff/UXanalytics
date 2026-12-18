@@ -2,14 +2,14 @@
 // from the team's side. Your own persona cards (upload, template, view and edit, also when there are none yet),
 // the inbox of hypotheses drafted for behaviour groups nothing explains (accept, draft again, remove an accepted
 // one) and every public share link of the site, including the ones viewers made, with a way to revoke each.
-// The upload, template and remove buttons keep the data-* hooks that uxa/web/app.js answers.
+// The upload, template and remove buttons keep the data-* hooks that frontend/src/state.ts answers (frontend/src/state.ts).
 import { html, nothing } from "lit";
 import "@material/web/button/filled-button.js";
 import "@material/web/button/filled-tonal-button.js";
 import "@material/web/button/outlined-button.js";
 import "@material/web/button/text-button.js";
 import "@material/web/iconbutton/icon-button.js";
-import { legacy } from "../legacy";
+import { legacy } from "../state";
 import { openSedcardManager } from "../components/sedcard-manager";
 import { LightView, cardHead, h, icon, pageHeader, raw, type Data } from "./ui";
 import { fitExplainer, fitParts, fitPct, fitStrength } from "./fit";

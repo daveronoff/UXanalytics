@@ -5,7 +5,7 @@
 import { html, nothing } from "lit";
 import "../components/select-chip";
 import "@material/web/button/text-button.js";
-import { legacy } from "../legacy";
+import { legacy } from "../state";
 import { LightView, cardHead, filterRow, h, icon, pageHeader, statRow, type Data } from "./ui";
 import { getJson, val } from "./settings-ui";
 

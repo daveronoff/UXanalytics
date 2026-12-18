@@ -5,7 +5,7 @@
 import { html, nothing, type TemplateResult } from "lit";
 import "@material/web/button/text-button.js";
 import { LightView, cardHead, h, icon, pageHeader, type Data } from "./ui";
-import { legacy } from "../legacy";
+import { legacy } from "../state";
 import { getJson } from "../api";
 import { pathFor } from "../router";
 

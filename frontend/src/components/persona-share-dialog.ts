@@ -9,7 +9,7 @@ import "@material/web/iconbutton/icon-button.js";
 import type { MdDialog } from "@material/web/dialog/dialog.js";
 import { getJson, send } from "../api";
 import { icon, type Data } from "../views/ui";
-import { legacy } from "../legacy";
+import { legacy } from "../state";
 
 export interface ShareLinkItem {
   token: string;

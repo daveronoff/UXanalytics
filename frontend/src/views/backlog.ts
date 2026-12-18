@@ -5,7 +5,7 @@
 import { html, nothing } from "lit";
 import "@material/web/button/text-button.js";
 import "../components/select-chip";
-import { legacy } from "../legacy";
+import { legacy } from "../state";
 import { LightView, cardHead, exportMenu, filterRow, h, icon, pageHeader, periodLine, statRow, type Data } from "./ui";
 import { severityBadge, severityTier } from "./pains";
 

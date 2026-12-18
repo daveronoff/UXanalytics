@@ -9,7 +9,7 @@ import "@material/web/button/filled-tonal-button.js";
 import "@material/web/button/outlined-button.js";
 import "@material/web/button/text-button.js";
 import "@material/web/iconbutton/icon-button.js";
-import { legacy } from "../legacy";
+import { legacy } from "../state";
 import { openPersonaShareDialog, type SharePeriodContext } from "../components/persona-share-dialog";
 import { openSedcardManager } from "../components/sedcard-manager";
 import { LightView, cardHead, exportMenu, h, icon, pageHeader, periodLine, periodRow, raw, statRow, type Data } from "./ui";

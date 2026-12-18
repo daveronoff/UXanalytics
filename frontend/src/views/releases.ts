@@ -8,7 +8,7 @@ import "@material/web/button/outlined-button.js";
 import "@material/web/button/text-button.js";
 import "@material/web/checkbox/checkbox.js";
 import "@material/web/iconbutton/icon-button.js";
-import { legacy } from "../legacy";
+import { legacy } from "../state";
 import { LightView, cardHead, h, icon, pageHeader, siteWideRow, statRow, type Data } from "./ui";
 import { failed, getJson, send, val } from "./settings-ui";
 

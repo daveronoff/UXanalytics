@@ -3,7 +3,7 @@
 import { html, nothing } from "lit";
 import "@material/web/button/text-button.js";
 import { LightView, cardHead, h, icon, pageHeader, raw, siteWideRow, statRow, type Data } from "./ui";
-import { legacy } from "../legacy";
+import { legacy } from "../state";
 
 export class UxaPrivacy extends LightView {
   render() {

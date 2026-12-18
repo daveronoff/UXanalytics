@@ -5,7 +5,7 @@ import { html, nothing } from "lit";
 import "@material/web/button/text-button.js";
 import "@material/web/button/filled-tonal-button.js";
 import "@material/web/iconbutton/icon-button.js";
-import { legacy } from "../legacy";
+import { legacy } from "../state";
 import { LightView, cardHead, h, icon, pageHeader, type Data } from "./ui";
 import { failed, getJson, guard, send, val } from "./settings-ui";
 

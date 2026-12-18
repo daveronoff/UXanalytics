@@ -3,7 +3,7 @@
 import { html, nothing } from "lit";
 import "@material/web/button/filled-button.js";
 import "@material/web/button/text-button.js";
-import { legacy } from "../legacy";
+import { legacy } from "../state";
 import { getJson, send } from "../api";
 import { LightView, icon, type Data } from "./ui";
 

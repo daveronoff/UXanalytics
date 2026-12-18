@@ -3,7 +3,7 @@
 // and counts which known pages a pattern matches, so a rule shows its reach before it is saved.
 import { html, nothing } from "lit";
 import { getJson } from "../api";
-import { legacy } from "../legacy";
+import { legacy } from "../state";
 import type { AutocompleteOption } from "../components/uxa-autocomplete";
 import type { Data } from "./ui";
 

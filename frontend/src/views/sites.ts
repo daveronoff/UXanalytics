@@ -13,7 +13,7 @@ import "@material/web/button/text-button.js";
 import "@material/web/button/outlined-button.js";
 import "@material/web/button/filled-button.js";
 import "@material/web/button/filled-tonal-button.js";
-import { legacy, type SiteRef } from "../legacy";
+import { legacy, type SiteRef } from "../state";
 import { LightView, cardHead, h, icon, pageHeader, type Data } from "./ui";
 import { failed, getJson, guard, send, val } from "./settings-ui";
 import { checkResultView, copy, download, followupCardView, saveText, step, versionsCardView } from "./site-helpers";

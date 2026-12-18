@@ -11,7 +11,7 @@ import { smooth } from "./catalog";
 import { SettingsView, failed, saveSettings, val } from "./settings-ui";
 import "./task-setup";
 import type { UxaTaskSetup } from "./task-setup";
-import { legacy } from "../legacy";
+import { legacy } from "../state";
 import { dimensionPicker, importanceStepper, jobCard, type JobDraft } from "./jtbd-setup-card";
 
 const SYNC = ["label", "situation", "motivation", "outcome", "dimension", "importance", "roles", "task_ids"] as const;
