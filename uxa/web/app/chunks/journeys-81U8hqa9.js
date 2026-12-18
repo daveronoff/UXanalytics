@@ -4,7 +4,7 @@ import{B as e,F as t,R as n}from"../shell.js";import{a as r,c as i,f as a,i as o
       ${[14,38,86,110].map(t=>e`<line class="grid" x1="0" x2=${d} y1=${t} y2=${t}/>`)}
       <line class="zero" x1="0" x2=${d} y1=${62} y2=${62}/>
       ${l.length<=2&&b?e`<path class="area up" d=${b} clip-path="url(#jm-up)"/><path class="area down" d=${b} clip-path="url(#jm-down)"/>`:t}
-      ${l.map(t=>e`<path class="line ${t.ref?`ref`:``} ${l.length>2?`thin`:``}" d=${S(_(t))} stroke=${t.color} vector-effect="non-scaling-stroke"/>`)}
+      ${l.map((t,n)=>e`<path class="line pat-${n%3} ${t.ref?`ref`:``} ${l.length>2?`thin`:``}" d=${S(_(t))} stroke=${t.color} vector-effect="non-scaling-stroke"/>`)}
     </svg>
     ${l.flatMap(e=>o.map((r,i)=>{let a=e.values[r.stage];if(!a||a.emotion==null)return t;let o=`${e.name}, ${r.stage}: mood ${h(a.emotion)} (${a.feeling}), ${y(a)}, ${C.num(a.visitors)} visitors`,s=l.length<=2&&!e.ref;return n`<span class="jm-dot ${s?`big tone-${g[a.feeling]||`neutral`}`:``} ${e.ref?`ref`:``}" tabindex="0" role="img" aria-label=${o} data-tip=${o}
         style="left:${100*(i+.5)/u}%;top:${100*f(a.emotion)/124}%;--c:${e.color}">${s?c(C.FEEL_ICON[a.feeling]||`meh`,`sm`):t}</span>`}))}
@@ -13,7 +13,7 @@ import{B as e,F as t,R as n}from"../shell.js";import{a as r,c as i,f as a,i as o
       ${a===`all`||i._group&&i._group.personas?.length>1?n`<div class="m3-seg" role="group" aria-label="Emotion curve">
           <button aria-pressed=${String(!m)} @click=${()=>{m&&(m=!1,p.set(`uxa-emo`,`aggregated`),s())}}>${m?t:c(`check`,`sm`)}${i._group?`Group average`:`All visitors`}</button>
           <button aria-pressed=${String(m)} @click=${()=>{m||(m=!0,p.set(`uxa-emo`,`individual`),s())}}>${m?c(`check`,`sm`):t}Compare personas</button></div>`:t}
-      ${l.length>1?l.map(e=>e.id!==`all`&&e.id!==a?n`<button class="jm-key" data-scope=${e.id} style="--c:${e.color}" data-tip=${`Focus on ${e.name}`}><i></i>${e.name}</button>`:n`<span class="jm-key ${e.ref?`ref`:``}" style="--c:${e.color}"><i></i>${e.name}</span>`):t}
+      ${l.length>1?l.map((e,t)=>e.id!==`all`&&e.id!==a?n`<button class="jm-key pat-${t%3}" data-scope=${e.id} style="--c:${e.color}" data-tip=${`Focus on ${e.name}`}><i></i>${e.name}</button>`:n`<span class="jm-key pat-${t%3} ${e.ref?`ref`:``}" style="--c:${e.color}"><i></i>${e.name}</span>`):t}
     </div>
   </div>`}function w(e,i,a){let o=r(),s=e.journey_map,l=s.stages||[];if(!l.length)return n`<p class="m3-supporting">Not enough data for a journey map.</p>`;let u=l[0].claims,d=l.length,p=Math.max(...l.map(e=>e.share),.01),m=(e,r,i,a)=>n`<div class="jm-rowh" role="rowheader"><span class="jm-rowh-t">${c(e,`sm`)}${r}${i?f(o.ev(i,{compact:!0})):t}</span>${a?n`<span class="jm-rowh-s">${a}</span>`:t}</div>`,x=(e,t)=>n`<div class="jm-stage" style="--i:${t}">
     <span class="jm-step">${t+1}</span><span class="jm-stage-icon">${c(o.STAGE_ICON[e.stage]||`flag`)}</span>
