@@ -136,7 +136,7 @@ export class UxaAdminPersonas extends LightView {
         : html`<ul class="m3-list divided">${links.map((l) => html`<li class="m3-list-item" data-token=${l.token}>
           <span class="m3-lead">${icon("link")}</span>
           <div class="m3-list-text"><div class="m3-list-headline wrap">${l.persona_alias || l.persona_id}
-            <span class="m3-hint">${period(l)}</span></div>
+            <span class="m3-hint">${l.kind === "journey" ? "Journey brief" : "Persona brief"} · ${period(l)}</span></div>
             <div class="m3-list-supporting">Made by ${l.created_by || "unknown"}${l.created_at ? `, ${H.fmtDate(l.created_at.slice(0, 10))}` : ""}.${l.expires_at ? ` Expires ${H.fmtDate(l.expires_at)}.` : ""}
               <a class="m3-link" href=${l.url} target="_blank" rel="noopener">Open the link</a></div></div>
           <md-text-button class="m3-trailing" aria-label=${`Revoke the link to ${l.persona_alias || l.persona_id}`} @click=${() => this.revoke(l)}><span slot="icon">${icon("delete")}</span>Revoke</md-text-button>

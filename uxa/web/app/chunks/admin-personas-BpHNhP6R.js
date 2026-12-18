@@ -54,7 +54,7 @@ import{G as e,J as t,Q as n,a as r,n as i,o as a,s as o,t as s,u as c}from"../sh
       ${this.error?t`<p class="m3-banner error">${a(`circle-alert`)} ${this.error} <md-text-button @click=${()=>this.load()}>Try again</md-text-button></p>`:o?o.length?t`<ul class="m3-list divided">${o.map(e=>t`<li class="m3-list-item" data-token=${e.token}>
           <span class="m3-lead">${a(`link`)}</span>
           <div class="m3-list-text"><div class="m3-list-headline wrap">${e.persona_alias||e.persona_id}
-            <span class="m3-hint">${s(e)}</span></div>
+            <span class="m3-hint">${e.kind===`journey`?`Journey brief`:`Persona brief`} · ${s(e)}</span></div>
             <div class="m3-list-supporting">Made by ${e.created_by||`unknown`}${e.created_at?`, ${n.fmtDate(e.created_at.slice(0,10))}`:``}.${e.expires_at?` Expires ${n.fmtDate(e.expires_at)}.`:``}
               <a class="m3-link" href=${e.url} target="_blank" rel="noopener">Open the link</a></div></div>
           <md-text-button class="m3-trailing" aria-label=${`Revoke the link to ${e.persona_alias||e.persona_id}`} @click=${()=>this.revoke(e)}><span slot="icon">${a(`delete`)}</span>Revoke</md-text-button>
