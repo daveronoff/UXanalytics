@@ -312,3 +312,10 @@
 .m3-link-row md-outlined-text-field { flex: 1 1 260px; min-width: 0; }
 .m3-link-import .m3-note { display: flex; gap: 8px; align-items: flex-start; margin: 0; }
 
+
+/* Users: the row actions carry text labels, so they sit on a row of their own under the account */
+.m3-user-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+.m3-user-row .m3-row-labelled { grid-column: 2 / -1; flex-wrap: wrap; margin-inline-start: -12px; }
+.m3-pw { display: flex; align-items: center; gap: 4px; }
+.m3-pw input { flex: 1 1 auto; min-width: 0; }
+.m3-pw md-text-button { flex: none; }

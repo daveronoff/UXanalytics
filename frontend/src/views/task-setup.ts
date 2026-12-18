@@ -21,7 +21,10 @@ interface Task { id: string; label: string; start: string[]; success_goals: stri
 const list = (e: Event) => (e as CustomEvent).detail as string[];
 
 export class UxaTaskSetup extends SettingsView {
-  static properties = { ...SettingsView.properties, cat: { state: true }, jobs: { state: true } };
+  static properties = { ...SettingsView.properties, cat: { state: true }, jobs: { state: true }, embedded: { type: Boolean } };
+  /** inside Jobs & tasks: no page header and no save bar of its own (the host saves) */
+  embedded = false;
+  private wasDirty = false;
   protected url = "/api/settings/tasks";
   private scrolled = "";
   cat: Catalog | null = null;
@@ -34,6 +37,9 @@ export class UxaTaskSetup extends SettingsView {
     getJson("/api/settings/jtbd").then((j) => { this.jobs = j.jobs || []; }).catch(() => { this.jobs = []; });
   }
 
+  /** the jobs changed elsewhere on the page: show their statements again */
+  async refreshJobs() { this.jobs = (await getJson("/api/settings/jtbd")).jobs || []; }
+
   protected toDraft(s: Data): Task[] {
     return (s.tasks as Data[]).map((t) => ({ id: t.id, label: t.label, start: [...t.start], success_goals: [...t.success_goals],
       success_events: [...t.success_events], success_pages: [...t.success_pages], steps: t.steps.map((x: Step) => ({ ...x })), in_file: t.in_file,
@@ -42,6 +48,8 @@ export class UxaTaskSetup extends SettingsView {
   protected set(patch: Data) { this.draft = patch; }
 
   updated() {
+    // tell the host (Jobs & tasks) when unsaved changes appear or go, so its one save bar follows
+    if (this.wasDirty !== this.hasChanges) { this.wasDirty = this.hasChanges; this.dispatchEvent(new CustomEvent("tasks-changed")); }
     if (this.item && this.loaded && this.draft && this.scrolled !== this.item) {
       this.scrolled = this.item;
       if (this.item.startsWith("new-")) { this.add(this.jobs.find((j) => j.id === this.item.slice(4))); return; }
@@ -51,10 +59,12 @@ export class UxaTaskSetup extends SettingsView {
   }
 
   render() {
-    if (!this.loaded || !this.draft) return html`${pageHeader("Tasks")}${this.loading()}`;
+    if (!this.loaded || !this.draft) return html`${this.embedded ? nothing : pageHeader("Tasks")}${this.loading()}`;
     const s = this.loaded, rows: Task[] = this.draft;
     return html`
-      ${pageHeader("Tasks", "How each task is measured: where it starts, what counts as success, and the steps in between. Jobs to be done, the personas and the task pages all use these rules.")}
+      ${this.embedded ? html`<div class="m3-section-head"><h2 class="m3-section-title" id="tasks-section">Tasks and funnel steps</h2>
+        <p class="m3-supporting">How each task is measured: where it starts, what counts as success, and the steps in between.</p></div>`
+        : pageHeader("Tasks", "How each task is measured: where it starts, what counts as success, and the steps in between. Jobs to be done, the personas and the task pages all use these rules.")}
       <section class="m3-card m3-banner">${icon("info")}<p>A task starts on the first page of a visit that matches a start pattern. It succeeds when the
         <strong>same visit</strong> reaches one of its goals, events or success pages. Goals come from <a href="/admin/goals" data-tab-link="goals">Goals</a>,
         so a page goal such as an order confirmation also works with Mouseflow alone.</p></section>
@@ -62,8 +72,20 @@ export class UxaTaskSetup extends SettingsView {
       <div class="m3-actions"><md-text-button @click=${() => this.add()}><span slot="icon">${icon("add")}</span>Add a task</md-text-button></div>
       ${s.customised ? html`<section class="m3-card m3-banner">${icon("info")}<p>Tasks were changed in the app. The site file (<code>taxonomy.yaml</code>) still holds the originals.</p>
         <md-text-button @click=${() => this.reset()}>Reset to the site file</md-text-button></section>` : nothing}
-      ${this.saveBar(() => this.save())}`;
+      ${this.embedded ? nothing : this.saveBar(() => this.save())}`;
   }
+
+  /** open one task's card and bring it into view (from a job card) */
+  focusTask(id: string) {
+    const el = this.querySelector(`#task-${CSS.escape(id)}`) as HTMLDetailsElement | null;
+    if (!el) return;
+    el.open = true;
+    el.scrollIntoView({ block: "start", behavior: smooth() });
+    (el.querySelector("input") as HTMLInputElement | null)?.focus({ preventScroll: true });
+  }
+
+  /** a new task for a job, its statement filled in */
+  addForJob(job?: Data) { this.add(job); }
 
   private task(t: Task, i: number, s: Data) {
     const H = h(), rows: Task[] = this.draft, seen = (s.tasks as Data[]).find((x) => x.id === t.id);
@@ -136,9 +158,9 @@ export class UxaTaskSetup extends SettingsView {
       ${parents.length ? parents.map((j) => html`<div class="m3-job-summary">
         <p class="m3-job-statement">${j.situation ? html`When ${j.situation}, ` : nothing}I want to ${j.motivation}${j.outcome ? html`, so I can ${j.outcome}` : nothing}.</p>
         <p class="m3-hint">${j.label} · ${dim(j.dimension)} · ${j.importance == null ? "Importance not rated (counts as 5)" : `Importance ${H.num(j.importance)} of 10`}</p>
-        <a class="m3-link" href=${`/jtbd-setup/${j.id}`} data-tab-link="jtbd-setup" data-item=${j.id}>Edit in Setup › Jobs</a></div>`)
-        : html`<p class="m3-supporting">${t.id ? "No job is measured by this task yet." : "Save the task first."} Link it to a job in
-          <a class="m3-link" href="/admin/jtbd" data-tab-link="jtbd-setup">Jobs</a>, where importance, dimension and the job statement are set.</p>`}
+        <a class="m3-link" href=${`/admin/jtbd/${j.id}`} data-tab-link="jtbd-setup" data-item=${j.id}>Edit this job above</a></div>`)
+        : html`<p class="m3-supporting">${t.id ? "No job is measured by this task yet." : "Save the task first."} Link it to a job in the
+          job cards above, where importance, dimension and the job statement are set.</p>`}
     </fieldset>`;
   }
 
@@ -154,7 +176,7 @@ export class UxaTaskSetup extends SettingsView {
     });
   }
 
-  private async save() {
+  async save() {
     const clean = (xs: string[]) => xs.map((x) => x.trim()).filter(Boolean);
     const tasks = (this.draft as Task[]).map((t) => ({ id: t.id, label: t.label.trim(), start: clean(t.start), success_goals: t.success_goals,
       success_events: clean(t.success_events), success_pages: clean(t.success_pages), steps: t.steps.filter((x) => x.pattern.trim()),

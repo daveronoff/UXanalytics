@@ -15,7 +15,7 @@ import "@material/web/button/filled-button.js";
 import "@material/web/button/filled-tonal-button.js";
 import { legacy, type SiteRef } from "../legacy";
 import { LightView, cardHead, h, icon, pageHeader, type Data } from "./ui";
-import { failed, getJson, send, val } from "./settings-ui";
+import { failed, getJson, guard, send, val } from "./settings-ui";
 import { checkResultView, copy, download, followupCardView, saveText, step, versionsCardView } from "./site-helpers";
 
 export function openSite(id: string, tab = "overview") {
@@ -41,7 +41,14 @@ export class UxaSites extends LightView {
   uploadOpen = false;
   private loadedFor = "";
 
-  connectedCallback() { super.connectedCallback(); this.load(); }
+  private release?: () => void;
+  connectedCallback() { super.connectedCallback(); this.release = guard(this); this.load(); }
+  disconnectedCallback() { super.disconnectedCallback(); this.release?.(); }
+  /** edited connection ids, or a new site's wizard with something typed in */
+  get hasChanges() {
+    if (this.item === "new") return !!(this.form?.name || this.form?.domain || this.form?.sitemapEdited);
+    return !!(this.draft && this.live) && JSON.stringify(this.draft) !== JSON.stringify(this.live.ids);
+  }
   updated() { if ((this.item || "") !== this.loadedFor) this.load(); }
 
   protected async load() {

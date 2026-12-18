@@ -202,8 +202,9 @@ def build_settings_router(eng, need, period) -> APIRouter:
         return eng.ropa()
 
     @router.get("/api/privacy/audit", dependencies=[Depends(need("admin"))])
-    def audit() -> list[dict]:
-        return eng.store.audit_entries()
+    def audit(limit: int = 50, action: Optional[str] = None) -> list[dict]:
+        """The newest entries first; `limit` up to 1000, `action` keeps one kind of entry."""
+        return eng.store.audit_entries(max(1, min(limit, 1000)), action or None)
 
 
     return router

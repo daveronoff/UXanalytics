@@ -7,7 +7,7 @@ import "@material/web/button/filled-tonal-button.js";
 import "@material/web/iconbutton/icon-button.js";
 import { legacy } from "../legacy";
 import { LightView, cardHead, h, icon, pageHeader, type Data } from "./ui";
-import { failed, getJson, send, val } from "./settings-ui";
+import { failed, getJson, guard, send, val } from "./settings-ui";
 
 const ROLE_LABEL: Record<string, string> = { viewer: "Viewer", editor: "Editor", admin: "Admin" };
 type SiteMap = Record<string, string> | null;
@@ -44,7 +44,15 @@ export class UxaUsers extends LightView {
   /** the account whose sites are being chosen, with the choice so far */
   access: { id: string; sites: SiteMap } | null = null;
 
-  connectedCallback() { super.connectedCallback(); this.load(); }
+  private release?: () => void;
+  private shown = new Set<string>();
+  connectedCallback() { super.connectedCallback(); this.release = guard(this); this.load(); }
+  disconnectedCallback() { super.disconnectedCallback(); this.release?.(); }
+  /** a half-filled new account or a typed password is not saved yet */
+  get hasChanges() {
+    const a = this.adding, typed = (this.querySelector(".m3-inline-form input") as HTMLInputElement | null)?.value;
+    return !!(a && (a.email || a.name || a.password)) || !!typed;
+  }
   private async load() {
     try { this.list = await getJson("/api/users"); this.error = ""; }
     catch (e) { this.error = e instanceof Error ? e.message : String(e); }
@@ -52,6 +60,16 @@ export class UxaUsers extends LightView {
 
   private async act(fn: () => Promise<unknown>, done: string, title: string): Promise<boolean> {
     try { await fn(); await this.load(); window.uxaUI?.snackbar(done); return true; } catch (e) { failed(title, e); return false; }
+  }
+
+  /** a password box that is hidden until "Show" is pressed */
+  private pwField(label: string, value: string | undefined, onInput: ((v: string) => void) | undefined, id: string, grow = false) {
+    const shown = this.shown.has(id);
+    return html`<div class="m3-field ${grow ? "grow" : ""}"><label for=${id}>${label}</label>
+      <span class="m3-pw"><input id=${id} type=${shown ? "text" : "password"} required minlength="10" autocomplete="new-password" spellcheck="false"
+        .value=${value ?? ""} @input=${onInput ? (e: Event) => onInput(val(e)) : nothing}>
+      <md-text-button type="button" aria-pressed=${shown ? "true" : "false"} aria-label=${shown ? "Hide the password" : "Show the password"}
+        @click=${() => { if (shown) this.shown.delete(id); else this.shown.add(id); this.requestUpdate(); }}>${shown ? "Hide" : "Show"}</md-text-button></span></div>`;
   }
 
   private addForm() {
@@ -63,8 +81,7 @@ export class UxaUsers extends LightView {
       <label class="m3-field"><span>Name</span><input .value=${a.name} autocomplete="off" @input=${(e: Event) => set({ name: val(e) })}></label>
       <label class="m3-field"><span>Role</span><select .value=${a.role} @change=${(e: Event) => set({ role: val(e) })}>
         ${Object.entries(ROLE_LABEL).map(([k, l]) => html`<option value=${k} ?selected=${a.role === k}>${l}</option>`)}</select></label>
-      <label class="m3-field"><span>First password, at least 10 characters</span><input type="text" required minlength="10" autocomplete="off" spellcheck="false"
-        .value=${a.password} @input=${(e: Event) => set({ password: val(e) })}></label>
+      ${this.pwField("First password, at least 10 characters", a.password, (v) => set({ password: v }), "new-password-add")}
       ${(this.list?.sites || []).length > 1 ? siteAccess(this.list.sites, a.sites ?? null, a.role, (v) => set({ sites: v })) : nothing}
       <p class="m3-note">Send the password to the person yourself, for example in person or by phone. They can change it in the account menu after signing in.</p>
       <div class="m3-actions"><md-text-button type="button" @click=${() => { this.adding = null; }}>Cancel</md-text-button>
@@ -89,22 +106,22 @@ export class UxaUsers extends LightView {
         ${this.reset === u.id ? html`<form class="m3-inline-form" @submit=${(e: Event) => { e.preventDefault();
             const pw = (e.target as HTMLFormElement).querySelector("input")!.value;
             change({ password: pw }, `New password set for ${u.email}`).then((ok) => { if (ok) this.reset = null; }); }}>
-          <label class="m3-field grow"><span>New password, at least 10 characters</span><input type="text" required minlength="10" autocomplete="off" spellcheck="false"></label>
+          ${this.pwField("New password, at least 10 characters", undefined, undefined, `new-password-${u.id}`, true)}
           <md-text-button type="button" @click=${() => { this.reset = null; }}>Cancel</md-text-button>
           <md-filled-tonal-button type="submit">Set password</md-filled-tonal-button></form>` : nothing}
       </div>
       <label class="m3-field bare m3-role-pick"><span class="sr-only">Role of ${u.email}</span>
         <select ?disabled=${self} @change=${(e: Event) => change({ role: val(e) }, `${u.email} is now ${ROLE_LABEL[val(e)].toLowerCase()}`)}>
           ${Object.entries(ROLE_LABEL).map(([k, l]) => html`<option value=${k} ?selected=${u.role === k}>${l}</option>`)}</select></label>
-      <span class="m3-row-actions">
-        ${(this.list.sites || []).length > 1 && u.role !== "admin" ? html`<md-icon-button aria-label=${`Choose the sites ${u.email} can open`} title="Choose sites"
-          @click=${() => { this.access = { id: u.id, sites: u.sites ?? null }; }}>${icon("web")}</md-icon-button>` : nothing}
-        <md-icon-button aria-label=${`Set a new password for ${u.email}`} title="Set a new password" @click=${() => { this.reset = u.id; }}>${icon("key")}</md-icon-button>
-        ${self ? nothing : html`<md-icon-button aria-label=${u.active ? `Turn off ${u.email}` : `Turn on ${u.email}`} title=${u.active ? "Turn off" : "Turn on"}
-          @click=${() => change({ active: !u.active }, u.active ? `${u.email} can't sign in any more` : `${u.email} can sign in again`)}>${icon(u.active ? "ban" : "check")}</md-icon-button>
-        <md-icon-button aria-label=${`Remove ${u.email}`} title="Remove" @click=${async () => {
+      <span class="m3-row-actions m3-row-labelled">
+        ${(this.list.sites || []).length > 1 && u.role !== "admin" ? html`<md-text-button aria-label=${`Choose the sites ${u.email} can open`}
+          @click=${() => { this.access = { id: u.id, sites: u.sites ?? null }; }}><span slot="icon">${icon("web")}</span>Sites</md-text-button>` : nothing}
+        <md-text-button aria-label=${`Set a new password for ${u.email}`} @click=${() => { this.reset = u.id; }}><span slot="icon">${icon("key")}</span>New password</md-text-button>
+        ${self ? nothing : html`<md-text-button aria-label=${u.active ? `Turn off ${u.email}` : `Turn on ${u.email}`}
+          @click=${() => change({ active: !u.active }, u.active ? `${u.email} can't sign in any more` : `${u.email} can sign in again`)}><span slot="icon">${icon(u.active ? "ban" : "check")}</span>${u.active ? "Turn off" : "Turn on"}</md-text-button>
+        <md-text-button aria-label=${`Remove ${u.email}`} @click=${async () => {
           if (!(await window.uxaUI?.confirm({ icon: "delete", title: `Remove ${u.email}?`, text: "The account is deleted and signed out everywhere. What it changed stays.", confirm: "Remove" }))) return;
-          this.act(() => send("DELETE", `/api/users/${u.id}`), `${u.email} removed`, "Could not remove the account"); }}>${icon("delete")}</md-icon-button>`}
+          this.act(() => send("DELETE", `/api/users/${u.id}`), `${u.email} removed`, "Could not remove the account"); }}><span slot="icon">${icon("delete")}</span>Remove</md-text-button>`}
       </span>
     </li>`;
   }

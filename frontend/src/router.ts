@@ -10,6 +10,7 @@ export const DEFAULT_TAB = "overview";
 /** view id -> its path under /admin (keep in step with ADMIN_PATHS in uxa/schemas.py and uxa/web/app.js) */
 export const ADMIN_PATH: Record<string, string> = {
   admin: "", "page-mapping": "page-mapping", goals: "goals", "jtbd-setup": "jtbd", "tasks-setup": "tasks",
+  "personas-setup": "personas", "releases-setup": "releases", "privacy-ops": "privacy",
   connectors: "connectors", alerts: "alerts", sites: "sites", users: "users",
 };
 const ADMIN_VIEW: Record<string, string> = Object.fromEntries(Object.entries(ADMIN_PATH).map(([k, v]) => [v, k]));

@@ -86,10 +86,10 @@ function S() {
 // Tabs whose content doesn't change with the persona: the scope bar is hidden there.
 // Setup sections only the roles that may change them can open (the server checks every change too).
 // The admin area (/admin/...) is for editors and admins; Privacy (under Trust & GDPR) is open to every role.
-const TAB_ROLE = { admin: "editor", sites: "admin", connectors: "admin", users: "admin", alerts: "admin", tracker: "admin", goals: "editor", "page-mapping": "editor", "tasks-setup": "editor", "jtbd-setup": "editor" };
-const UNSCOPED_TABS = new Set(["overview", "orgs", "connectors", "privacy", "goals", "page-mapping", "tasks-setup", "jtbd-setup", "users", "alerts", "releases", "tracker", "admin"]);
+const TAB_ROLE = { admin: "editor", sites: "admin", connectors: "admin", users: "admin", alerts: "admin", tracker: "admin", goals: "editor", "page-mapping": "editor", "tasks-setup": "editor", "jtbd-setup": "editor", "personas-setup": "editor", "releases-setup": "editor", "privacy-ops": "admin" };
+const UNSCOPED_TABS = new Set(["overview", "orgs", "connectors", "privacy", "goals", "page-mapping", "tasks-setup", "jtbd-setup", "personas-setup", "releases-setup", "privacy-ops", "users", "alerts", "releases", "tracker", "admin"]);
 // /admin/<path> -> view id (keep in step with ADMIN_PATH in frontend/src/router.ts)
-const ADMIN_VIEW = { "": "admin", "page-mapping": "page-mapping", goals: "goals", jtbd: "jtbd-setup", tasks: "tasks-setup",
+const ADMIN_VIEW = { "": "admin", "page-mapping": "page-mapping", goals: "goals", jtbd: "jtbd-setup", tasks: "tasks-setup", personas: "personas-setup", releases: "releases-setup", privacy: "privacy-ops",
   connectors: "connectors", alerts: "alerts", sites: "sites", users: "users", tracker: "admin" };
 // bundled destinations: /traffic/channels -> "marketing" (keep in step with BUNDLE_PATH in frontend/src/router.ts)
 const BUNDLE_VIEW = { "traffic/": "pages", "traffic/channels": "marketing", "traffic/organisations": "orgs", "trends/": "trends",
@@ -725,7 +725,7 @@ async function uploadCards(file) {
     const r = await fetch("/api/persona-cards", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content }) });
     if (!r.ok) throw new Error((await r.json()).detail || r.status);
     await load();
-    render("connectors");
+    render();
     afterRender(() => document.getElementById("sedcards")?.scrollIntoView({ block: "start" }));
     const cr = DATA.cards;
     ui.snackbar(`${cr.uploaded} sedcard${cr.uploaded === 1 ? "" : "s"} checked: ${cr.matched.length} matched to the data`);
@@ -835,7 +835,7 @@ async function removeCards() {
   try {
     const r = await fetch("/api/persona-cards", { method: "DELETE" });
     if (!(await checkOk(r))) return;
-    await load(); render("connectors"); afterRender(() => document.getElementById("sedcards")?.scrollIntoView({ block: "start" })); ui.snackbar("Sedcards removed");
+    await load(); render(); afterRender(() => document.getElementById("sedcards")?.scrollIntoView({ block: "start" })); ui.snackbar("Sedcards removed");
   } finally { busy(null); }
 }
 
