@@ -6,7 +6,7 @@ import "@material/web/button/text-button.js";
 import "@material/web/button/outlined-button.js";
 import { LightView, cardHead, filterRow, h, icon, pageHeader, raw, statRow, type Data } from "./ui";
 import { pathFor } from "../router";
-import { legacy } from "../legacy";
+import { legacy } from "../state";
 import { getJson } from "./settings-ui";
 import { findJob, jobContext, singleTaskId } from "./job-context";
 

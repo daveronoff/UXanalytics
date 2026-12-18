@@ -6,7 +6,7 @@ import "@material/web/menu/menu.js";
 import "@material/web/menu/menu-item.js";
 import type { MdMenu } from "@material/web/menu/menu.js";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
-import { legacy } from "../legacy";
+import { legacy } from "../state";
 import { ADMIN_TABS, STUDIO_FOR, groupFor } from "../nav";
 import { pathFor } from "../router";
 import "../components/context-bar";

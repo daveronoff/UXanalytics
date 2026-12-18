@@ -2,7 +2,7 @@
 // M3 has no data table, so the old table becomes a list: headline, supporting text, metric columns.
 import { html, nothing } from "lit";
 import { LightView, cardHead, exportMenu, filterRow, h, icon, pageHeader, periodLine, raw, type Data } from "./ui";
-import { legacy } from "../legacy";
+import { legacy } from "../state";
 import { DIM_COLOR, ZONE_LABEL, jtbdMap, zoneOf } from "./jtbd-map";
 import "./task-detail";
 

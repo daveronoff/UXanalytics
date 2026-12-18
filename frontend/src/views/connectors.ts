@@ -1,5 +1,5 @@
 // Connectors: where the data comes from. A banner says whose data is shown, then one card per connector, grouped by status. Buttons keep the data-* hooks of the plain-JS
-// dashboard (uxa/web/app.js), which does the uploads, demo switches and syncs and answers with M3
+// dashboard (frontend/src/state.ts), which does the uploads, demo switches and syncs and answers with M3
 // dialogs and snackbars.
 import { html, nothing } from "lit";
 import "@material/web/button/filled-button.js";

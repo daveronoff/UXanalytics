@@ -14,7 +14,7 @@ import "@material/web/focus/md-focus-ring.js";
 import "@material/web/ripple/ripple.js";
 import type { MdMenu } from "@material/web/menu/menu.js";
 import type { MdDialog } from "@material/web/dialog/dialog.js";
-import { legacy } from "../legacy";
+import { legacy } from "../state";
 import { iconStyles } from "../styles";
 import { chipStyles } from "./persona-filter";
 

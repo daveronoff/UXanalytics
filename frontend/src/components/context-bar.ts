@@ -6,7 +6,7 @@
 // Both render into light DOM, so the evidence markers keep the dashboard's own styles (uxa/web/app.css).
 import { LitElement, html, nothing } from "lit";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
-import { legacy } from "../legacy";
+import { legacy } from "../state";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const BASES: [string, string, string][] = [

@@ -1,7 +1,7 @@
 // Overview: headline KPIs, sortable Persona Health Scorecard with inline visuals,
 // Journey Friction Ribbon, grouped Period Insights, and Who they are cards.
 import { html, nothing, svg } from "lit";
-import { legacy } from "../legacy";
+import { legacy } from "../state";
 import { LightView, cardHead, exportMenu, h, icon, pageHeader, periodLine, siteWideRow, raw, statRow, type Data } from "./ui";
 
 export function periodStats(d: Data, open?: (tab: string) => void) {

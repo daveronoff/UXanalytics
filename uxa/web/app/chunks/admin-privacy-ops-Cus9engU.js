@@ -1,0 +1,38 @@
+import{F as e,H as t,R as n}from"../shell.js";import"./filled-button-CYoe0gx5.js";import{n as r,t as i}from"./api-CQKtp3If.js";import"./filled-tonal-button-CHhh_o48.js";import"./outlined-button-LPBlF5NZ.js";import{a,f as o,n as s,o as c,s as l,t as u}from"./ui-BQrpFxLR.js";import{a as d,n as f,r as p}from"./settings-ui-CuhAXF54.js";var m=25,h={dsar_export:`Data export (DSAR)`,dsar_erase:`Erasure (DSAR)`,share_link_created:`Share link made`,share_link_revoked:`Share link revoked`,draft_created:`Hypothesis drafted`,draft_accepted:`Hypothesis accepted`,connector:`Connector changed`},g=e=>h[e]||e.replace(/_/g,` `),_=class extends u{constructor(...e){super(...e),this.entries=null,this.filter=``,this.query=``,this.page=0,this.source=`ga4`,this.visitor=``,this.result=null,this.busy=!1,this.error=``}static{this.properties={...u.properties,entries:{state:!0},filter:{state:!0},query:{state:!0},page:{state:!0},source:{state:!0},visitor:{state:!0},result:{state:!0},busy:{state:!0},error:{state:!0}}}get hasChanges(){return!!this.visitor.trim()&&!this.result}connectedCallback(){super.connectedCallback(),this.release=p(this),this.load()}disconnectedCallback(){super.disconnectedCallback(),this.release?.()}async load(){try{this.entries=await i(`/api/privacy/audit?limit=1000`),this.error=``}catch(e){this.error=e instanceof Error?e.message:String(e)}}async run(e){let n=this.visitor.trim(),i=this.source.trim();if(n&&i&&(e!==`erase`||await window.uxaUI?.confirm({icon:`delete`,title:`Erase this visitor's data?`,text:`Every stored visit of the id “${n}” from ${i} is deleted, and the analysis is rebuilt without it. This can't be undone. The erasure is written to the audit log (without the id).`,confirm:`Erase`}))){this.busy=!0;try{let a=await r(`POST`,`/api/dsar/${e}`,{source:i,visitor_id:n});this.result={kind:e,id:n,body:a},e===`erase`&&await t()?.refresh(`Rebuilding the analysis without that visitor…`),await this.load(),window.uxaUI?.snackbar(e===`erase`?`${a.sessions_deleted} visits erased`:`${a.sessions.length} visits found`)}catch(t){f(e===`erase`?`Could not erase the data`:`Could not look up the data`,t)}finally{this.busy=!1}}}download(){let e=this.result;if(!e||e.kind!==`export`)return;let t=Object.assign(document.createElement(`a`),{href:URL.createObjectURL(new Blob([JSON.stringify(e.body,null,2)],{type:`application/json`})),download:`dsar-export.json`});t.click(),URL.revokeObjectURL(t.href)}dsar(t){let r=[...new Set([`ga4`,`mouseflow`,...(t.connectors||[]).filter(e=>e.status===`connected`).map(e=>e.id)])],i=this.result;return n`<section class="m3-card" id="dsar">
+      ${s(`id-card`,`Data-subject requests`)}
+      <p class="m3-body">Someone asks what the site holds about them, or asks to be erased. Enter the id as their source knows it (for Google Analytics the client id,
+        the value of the <code>_ga</code> cookie). The app finds the matching pseudonyms and works only on those. The id is not stored.</p>
+      <form class="m3-event-form" @submit=${e=>{e.preventDefault(),this.run(`export`)}}>
+        <label class="m3-field"><span>Source</span><input list="dsar-sources" .value=${this.source} required @input=${e=>{this.source=d(e)}}>
+          <datalist id="dsar-sources">${r.map(e=>n`<option value=${e}></option>`)}</datalist></label>
+        <label class="m3-field grow"><span>Visitor id</span><input .value=${this.visitor} required autocomplete="off" spellcheck="false" placeholder="1234567890.1700000000"
+          @input=${e=>{this.visitor=d(e),this.result=null}}></label>
+        <div class="m3-actions">
+          <md-filled-tonal-button type="submit" ?disabled=${this.busy||!this.visitor.trim()}><span slot="icon">${c(`download`,``,!1)}</span>Look up (export)</md-filled-tonal-button>
+          <md-outlined-button type="button" ?disabled=${this.busy||!this.visitor.trim()} @click=${()=>this.run(`erase`)}><span slot="icon">${c(`delete`,``,!1)}</span>Erase</md-outlined-button>
+        </div>
+      </form>
+      ${i?n`<div class="m3-banner ${i.kind===`erase`?`tonal`:``}" role="status">${c(i.kind===`erase`?`circle-check`:`info`)}
+        <p>${i.kind===`erase`?n`<strong>${i.body.sessions_deleted} stored visits erased</strong> for that id.`:n`<strong>${i.body.sessions.length} stored visits</strong> found for that id. ${i.body.note}`}</p>
+        ${i.kind===`export`&&i.body.sessions.length?n`<md-text-button @click=${()=>this.download()}>Download as JSON</md-text-button>`:e}</div>`:e}
+    </section>`}detail(e){return Object.entries(e.detail||{}).map(([e,t])=>`${e.replace(/_/g,` `)}: ${t}`).join(` · `)}audit(){let e=a(),t=this.entries;if(this.error)return n`<section class="m3-card m3-banner error">${c(`circle-alert`)}<p>${this.error}</p><md-text-button @click=${()=>this.load()}>Try again</md-text-button></section>`;if(!t)return n`<section class="m3-card"><p class="m3-supporting">Loading the audit log…</p></section>`;let r=[...new Set(t.map(e=>e.action))].sort(),i=this.query.trim().toLowerCase(),o=t.filter(e=>(!this.filter||e.action===this.filter)&&(!i||`${g(e.action)} ${this.detail(e)}`.toLowerCase().includes(i))),l=Math.max(1,Math.ceil(o.length/m)),u=Math.min(this.page,l-1),f=o.slice(u*m,(u+1)*m);return n`<section class="m3-card" id="audit">
+      ${s(`history`,`Audit log`,n`<span class="m3-hint">${o.length} of ${t.length}${t.length>=1e3?` (the newest 1,000)`:``}</span>`)}
+      <div class="m3-event-form">
+        <label class="m3-field"><span>Kind</span><select .value=${this.filter} @change=${e=>{this.filter=d(e),this.page=0}}>
+          <option value="" ?selected=${!this.filter}>Everything</option>${r.map(e=>n`<option value=${e} ?selected=${this.filter===e}>${g(e)}</option>`)}</select></label>
+        <label class="m3-field grow"><span>Search</span><input type="search" .value=${this.query} placeholder="A name, a connector, an e-mail" @input=${e=>{this.query=d(e),this.page=0}}></label>
+      </div>
+      ${o.length?n`<div class="m3-table-wrap" tabindex="0" role="region" aria-label="Audit log"><table class="m3-table">
+        <thead><tr><th scope="col">When</th><th scope="col">What</th><th scope="col">Details</th></tr></thead>
+        <tbody>${f.map(t=>n`<tr><td>${e.fmtDateTime(t.ts)}</td><th scope="row">${g(t.action)}</th><td>${this.detail(t)||`–`}</td></tr>`)}</tbody></table></div>
+        <div class="m3-actions">
+          <span class="m3-hint" role="status">Page ${u+1} of ${l}</span>
+          <md-text-button ?disabled=${u===0} @click=${()=>{this.page=u-1}}>Newer</md-text-button>
+          <md-text-button ?disabled=${u>=l-1} @click=${()=>{this.page=u+1}}>Older</md-text-button></div>`:n`<p class="m3-supporting">No entry matches.</p>`}
+    </section>`}render(){let t=this.data;if(!t)return e;let r=a(),i=t.privacy;return n`
+      ${l(`GDPR operations & audit`,`Answer data-subject requests and see who changed or looked up what. How data is filtered and pseudonymised is described under Trust & GDPR.`)}
+      ${o([{icon:`calendar`,label:`Retention`,value:`${i.retention_days} days`},{icon:`lock`,label:`Pseudonyms rotate`,value:String(i.pseudonym_rotation)},{icon:`users`,label:`k-anonymity`,value:`k = ${i.k_anonymity}`},{icon:`eye`,label:`Breakdown cells hidden`,value:r.num(i.cells_suppressed)}])}
+      ${i.using_dev_secret?n`<section class="m3-card m3-banner error">${c(`triangle-alert`)}<p><strong>Development secret in use.</strong>
+        Set <code>UXA_PSEUDONYM_SECRET</code> before processing real data; with the development secret, pseudonyms can be reproduced by anyone.</p></section>`:e}
+      ${this.dsar(t)}
+      ${this.audit()}`}};customElements.define(`uxa-admin-privacy-ops`,_);export{_ as UxaAdminPrivacyOps};

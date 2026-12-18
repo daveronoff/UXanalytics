@@ -8,7 +8,7 @@ import "@material/web/button/filled-tonal-button.js";
 import "@material/web/button/outlined-button.js";
 import "@material/web/button/text-button.js";
 import { LightView, cardHead, h, icon, pageHeader, statRow, type Data } from "./ui";
-import { legacy } from "../legacy";
+import { legacy } from "../state";
 import { failed, getJson, guard, send, val } from "./settings-ui";
 
 const PAGE = 25;

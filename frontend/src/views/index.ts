@@ -1,5 +1,5 @@
 // Sections rebuilt as Material 3 views. Each view is code-split and loaded on demand when navigated to
-// (see render() in uxa/web/app.js).
+// (see render() in frontend/src/state.ts).
 import "./views.css";
 
 declare global {
@@ -60,7 +60,3 @@ window.uxaLoadView = (tab: string): Promise<void> => {
   }
   return p;
 };
-
-// the dashboard may already have data ready before the shell module loads: draw the current section now
-const b = window.uxa;
-if (b && b.data()) { const s = b.state(); b.navigate(s.tab, s.scope, s.item, s.period); }

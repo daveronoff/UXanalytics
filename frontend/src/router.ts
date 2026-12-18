@@ -3,11 +3,11 @@
 // /jobs?persona=robin&period=month:2026-11. A custom period is "<from>_<to>" (ISO dates).
 // The admin area lives under /admin: /admin is the Setup health overview, /admin/jtbd the "jtbd-setup" view,
 // /admin/tasks/<task id> one task's rules. The old setup URLs (/connectors, /jtbd-setup/<id>) still open.
-import type { ViewState } from "./legacy";
+import type { ViewState } from "./state";
 
 export const DEFAULT_TAB = "overview";
 
-/** view id -> its path under /admin (keep in step with ADMIN_PATHS in uxa/schemas.py and uxa/web/app.js) */
+/** view id -> its path under /admin (keep in step with ADMIN_PATHS in uxa/schemas.py, and TAB_ROLE in state.ts) */
 export const ADMIN_PATH: Record<string, string> = {
   admin: "", "page-mapping": "page-mapping", goals: "goals", "jtbd-setup": "jtbd", "tasks-setup": "tasks",
   "personas-setup": "personas", "releases-setup": "releases", "privacy-ops": "privacy",
@@ -18,8 +18,7 @@ const ADMIN_VIEW: Record<string, string> = Object.fromEntries(Object.entries(ADM
 const RENAMED: Record<string, string> = { tracker: "admin" };
 
 /** Bundled destinations: view id -> [URL root, sub-path]. /traffic, /trends/impact, /trust/privacy, /pains/signals ...
- *  The first view of a bundle has no sub-path. Keep in step with BUNDLE_VIEW in uxa/web/app.js and
- *  BUNDLES/LEGACY_BUNDLE in uxa/schemas.py. */
+ *  The first view of a bundle has no sub-path. Keep in step with BUNDLES/LEGACY_BUNDLE in uxa/schemas.py. */
 export const BUNDLE_PATH: Record<string, [string, string]> = {
   pages: ["traffic", ""], marketing: ["traffic", "channels"], orgs: ["traffic", "organisations"],
   releases: ["trends", "impact"], assumptions: ["trust", ""], privacy: ["trust", "privacy"],

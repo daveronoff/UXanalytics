@@ -6,7 +6,7 @@ import "@material/web/chips/chip-set.js";
 import "../components/select-chip";
 import "@material/web/chips/filter-chip.js";
 import "@material/web/button/text-button.js";
-import { legacy } from "../legacy";
+import { legacy } from "../state";
 import { LightView, cardHead, filterRow, h, icon, pageHeader, raw, type Data } from "./ui";
 
 const filter = { area: "all", confidence: "all" };   // kept across re-renders

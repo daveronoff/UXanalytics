@@ -390,8 +390,9 @@ cd frontend && npm install && npm run build     # or: npm run watch while workin
 - Jobs to be done: an opportunity landscape with the three zones (underserved, appropriately served,
   overserved), bubbles sized by visitors and colored by job dimension, numbered like the list.
 - Every section is a Lit view in `frontend/src/views` on M3 canonical layouts (feed, list-detail,
-  supporting pane): cards, lists, filter and assist chips, tabs, banners, buttons. Data loading, charts and
-  uploads stay in `uxa/web/app.js`, which reaches the views through `window.uxa`.
+  supporting pane): cards, lists, filter and assist chips, tabs, banners, buttons. State, navigation, data loading
+  and uploads live in the typed store `frontend/src/state.ts`, which reaches the views through `window.uxa`;
+  `uxa/web/app.js` only holds the chart and evidence helpers (`window.uxa.h`).
 - Dialogs confirm steps that remove or replace data, and snackbars report finished actions (`window.uxaUI`).
 - Motion: fade through between sections, and a container transform from a persona in the list to its
   detail (View Transitions API, where the browser has it).

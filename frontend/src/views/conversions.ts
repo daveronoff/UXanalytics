@@ -4,7 +4,7 @@ import { html, nothing } from "lit";
 import "@material/web/button/outlined-button.js";
 import "@material/web/button/text-button.js";
 import { LightView, cardHead, filterRow, h, icon, pageHeader, periodLine, raw, statRow, type Data } from "./ui";
-import { legacy } from "../legacy";
+import { legacy } from "../state";
 
 export class UxaConversions extends LightView {
   render() {

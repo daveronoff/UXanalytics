@@ -17,7 +17,7 @@ import type { MdMenu } from "@material/web/menu/menu.js";
 import type { MdDialog } from "@material/web/dialog/dialog.js";
 import "./nav-rail";
 import type { RailMode } from "./nav-rail";
-import { legacy, type AnalysisData, type Persona, type SiteRef, type ViewState } from "../legacy";
+import { legacy, type AnalysisData, type Persona, type SiteRef, type ViewState } from "../state";
 import { ADMIN_ALIAS, ADMIN_TABS, BOTTOM_BAR, adminSections, allDestinations, groupFor, sections } from "../nav";
 import "./context-bar";
 import { format, parse, pathFor } from "../router";

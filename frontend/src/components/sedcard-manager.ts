@@ -9,7 +9,7 @@ import "@material/web/button/outlined-button.js";
 import "@material/web/button/text-button.js";
 import "@material/web/iconbutton/icon-button.js";
 import type { MdDialog } from "@material/web/dialog/dialog.js";
-import { legacy } from "../legacy";
+import { legacy } from "../state";
 import { h, icon, type Data } from "../views/ui";
 import { fitPct, fitStrength } from "../views/fit";
 import { failed, val } from "../views/settings-ui";

@@ -11,7 +11,7 @@ import "@material/web/divider/divider.js";
 import "@material/web/focus/md-focus-ring.js";
 import "@material/web/ripple/ripple.js";
 import type { MdMenu } from "@material/web/menu/menu.js";
-import { legacy } from "../legacy";
+import { legacy } from "../state";
 import { iconStyles } from "../styles";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
