@@ -7,7 +7,7 @@ import "../components/select-chip";
 import "@material/web/chips/filter-chip.js";
 import "@material/web/button/text-button.js";
 import { legacy } from "../state";
-import { LightView, cardHead, filterRow, h, icon, pageHeader, raw, type Data } from "./ui";
+import { LightView, cardHead, exportMenu, filterRow, h, icon, pageHeader, raw, type Data } from "./ui";
 
 const filter = { area: "all", confidence: "all" };   // kept across re-renders
 const LEVELS = ["low", "medium", "high"];
@@ -43,7 +43,7 @@ export class UxaAssumptions extends LightView {
     const entries = Object.entries(groups);
     const filtered = this.area !== "all" || this.confidence !== "all";
     return html`
-      ${pageHeader("Assumptions", "Everything interpreted rather than counted, least certain first", undefined, filterRow(this, "assumptions", html`
+      ${pageHeader("Assumptions", "Everything interpreted rather than counted, least certain first", exportMenu(this, "assumptions"), filterRow(this, "assumptions", html`
         <uxa-select-chip label="Topic" icon="tag" .value=${this.area}
           .options=${areas.map((a) => ({ value: a, label: areaName(a), count: rows.filter((r) => r.area === a).length }))}
           @change=${(e: CustomEvent<string>) => { this.area = filter.area = e.detail; }}></uxa-select-chip>

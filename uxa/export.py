@@ -11,7 +11,8 @@ import io
 from typing import Any, Callable, Iterable, Optional
 
 Table = tuple[str, list[str], list[list[Any]]]
-SECTIONS = ("overview", "personas", "journeys", "jobs", "pains", "trends", "marketing")
+SECTIONS = ("overview", "personas", "journeys", "jobs", "pains", "trends", "marketing", "pages", "orgs", "assumptions",
+            "releases")
 
 
 def _pct(x: Optional[float]) -> Optional[float]:
@@ -153,9 +154,59 @@ def _marketing(r: dict) -> list[Table]:
     ]
 
 
+def _pages(r: dict) -> list[Table]:
+    """Every page with how it does (the page explorer); `_pages` is the explorer's answer, added by the route."""
+    p = r.get("_pages") or {}
+    if p.get("visitors") is None:
+        return [("Pages", ["Page"], [])]    # fewer than k visitors match: nothing to list, like the app
+    rows = [[x["path"], x.get("name"), x.get("topic"), x.get("stage"), x.get("goal"),
+             "; ".join(t["label"] for t in x.get("tasks") or []), x["visitors"], x["views"], x["entries"], _pct(x["exit_rate"]),
+             x.get("seconds"), _pct(x.get("struggle_rate")), x.get("top_signal_label"), _pct(x.get("click_friction_rate")),
+             _pct(x.get("converted_rate"))] for x in p.get("pages", [])]
+    return [("Pages", ["Page", "Name", "Topic", "Stage", "Goal", "Tasks", "Visitors", "Views", "Entries", "Exit rate (%)",
+                       "Seconds on page", "Struggled (%)", "Most common signal", "Click friction (%)", "Reached a goal later (%)"], rows)]
+
+
+def _orgs(r: dict) -> list[Table]:
+    o = r.get("organizations") or {}
+    rows = [[x["name"], x.get("industry"), x.get("size_band"), x.get("country"), x["visitors"], x["committee_breadth"],
+             x.get("furthest_stage"), x["avg_intent"], "yes" if x.get("converted") else "", "; ".join(x.get("top_topics") or [])]
+            for x in o.get("organizations", [])]
+    return [("Organisations", ["Organisation", "Industry", "Size", "Country", "Visitors", "Roles", "Furthest stage",
+                               "Average intent", "Converted", "Top topics"], rows)]
+
+
+def _assumptions(r: dict) -> list[Table]:
+    rows = r.get("assumptions", [])
+    if "_persona" in r:
+        rows = [a for a in rows if a.get("persona") == r["_persona"]["id"]]
+    elif "_group" in r:
+        rows = [a for a in rows if a.get("persona") in (r["_group"].get("personas") or [])]
+    return [("Assumptions", ["Topic", "About", "Claim", "Confidence", "Evidence", "Why we believe it", "How to check it",
+                             "More certain with"],
+             [[a["area"], a.get("subject"), a["claim"], a["confidence"], a.get("basis"), a.get("why"), a.get("validate"),
+               "; ".join(a.get("improve_with") or [])] for a in rows])]
+
+
+def _releases(r: dict) -> list[Table]:
+    rows = []
+    for x in r.get("_releases") or []:
+        if x.get("status") != "ok":
+            rows.append([x["label"], x["kind"], x["start"], x.get("end"), x.get("status"), x.get("overall"), None, None, None, None, None, None])
+            continue
+        for m in x.get("metrics", []):
+            rows.append([x["label"], x["kind"], x["start"], x.get("end"), x.get("status"), x.get("overall"), m["label"],
+                         m["before"]["n"], _pct(m["before"]["rate"]), m["after"]["n"], _pct(m["after"]["rate"]),
+                         _pct(m.get("change_points")) if m.get("change_points") is not None else None, m.get("verdict")])
+    return [("Releases and campaigns, before and after",
+             ["Event", "Kind", "Start", "End", "Status", "Overall", "Measure", "Before: visitors", "Before (%)",
+              "After: visitors", "After (%)", "Change (points)", "Verdict"], rows)]
+
+
 BUILDERS: dict[str, Callable[[dict], list[Table]]] = {
     "overview": _overview, "personas": _personas, "journeys": _journeys, "jobs": _jobs, "pains": _pains,
-    "trends": _trends, "marketing": _marketing,
+    "trends": _trends, "marketing": _marketing, "pages": _pages, "orgs": _orgs, "assumptions": _assumptions,
+    "releases": _releases,
 }
 
 
@@ -171,10 +222,10 @@ def _cell(v: Any) -> Any:
     return v
 
 
-def to_csv(r: dict, section: str, persona: Optional[str] = None, sep: str = ",") -> str:
+def to_csv(r: dict, section: str, persona: Optional[str] = None, sep: str = ",", extra: Optional[dict] = None) -> str:
     # the personas table lists every persona of the period, so a persona chosen in the app does not narrow it
     scoped = r if section == "personas" else _scope(r, persona)
-    tables = BUILDERS[section](scoped)
+    tables = BUILDERS[section]({**scoped, **(extra or {})})
     buf = io.StringIO()
     w = csv.writer(buf, delimiter=sep, lineterminator="\r\n")
     who = (f", persona {scoped['_persona']['alias']}" if "_persona" in scoped

@@ -9,7 +9,7 @@ import "@material/web/button/text-button.js";
 import "@material/web/checkbox/checkbox.js";
 import "@material/web/iconbutton/icon-button.js";
 import { legacy } from "../state";
-import { LightView, cardHead, h, icon, pageHeader, siteWideRow, statRow, type Data } from "./ui";
+import { LightView, cardHead, exportMenu, h, icon, pageHeader, siteWideRow, statRow, type Data } from "./ui";
 import { failed, getJson, send, val } from "./settings-ui";
 
 const KIND_LABEL: Record<string, string> = { campaign: "Campaign", release: "Release", other: "Other", season: "Season", event: "Event" };
@@ -177,7 +177,7 @@ export class UxaReleases extends LightView {
     const count = (v: string) => judged.filter((r) => r.overall === v).length;
     return html`
       ${pageHeader("Releases and campaigns", "Did it change what it was meant to change? Each release and campaign compares the same number of days before and after its start.",
-        can && !this.draft ? html`<md-filled-tonal-button @click=${() => this.newDraft()}><span slot="icon">${icon("add")}</span>Log an event</md-filled-tonal-button>` : undefined,
+        html`${can && !this.draft ? html`<md-filled-tonal-button @click=${() => this.newDraft()}><span slot="icon">${icon("add")}</span>Log an event</md-filled-tonal-button>` : nothing}${exportMenu(this, "releases")}`,
         siteWideRow(this, "releases", undefined, false))}
       ${this.error ? html`<section class="m3-card m3-banner error">${icon("circle-alert")}<p>${this.error}</p>
         <md-text-button @click=${() => this.load()}>Try again</md-text-button></section>` : nothing}

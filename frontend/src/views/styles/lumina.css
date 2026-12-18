@@ -15,6 +15,7 @@
 .m3-card-head { flex-wrap: nowrap; align-items: center; gap: 10px; margin-bottom: 14px; }
 .m3-card-head h2 { min-width: 0; overflow-wrap: anywhere; }
 .m3-card-head .m3-hint { flex-shrink: 0; }
+@media (max-width: 599px) { .m3-card-head { flex-wrap: wrap; } .m3-card-head .m3-hint { flex: 1 1 100%; margin-left: 0; min-width: 0; } }   /* a long hint drops under the title instead of widening the page */
 .m3-icon-box { width: 34px; height: 34px; border-radius: 8px; background: var(--inset); }
 .m3-icon-box .ico { width: 18px; height: 18px; }
 :root[data-palette="wireframe"] .m3-card, :root[data-palette="wireframe"] .m3-stat { border-radius: 10px; }

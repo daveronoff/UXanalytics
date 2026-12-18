@@ -55,7 +55,7 @@ import{F as e,H as t,R as n}from"../shell.js";import"./filled-button-CYoe0gx5.js
           <span class="m3-lead">${f(`link`)}</span>
           <div class="m3-list-text"><div class="m3-list-headline wrap">${e.persona_alias||e.persona_id}
             <span class="m3-hint">${i(e)}</span></div>
-            <div class="m3-list-supporting">Made by ${e.created_by||`unknown`}${e.created_at?`, ${t.fmtDate(e.created_at.slice(0,10))}`:``}.
+            <div class="m3-list-supporting">Made by ${e.created_by||`unknown`}${e.created_at?`, ${t.fmtDate(e.created_at.slice(0,10))}`:``}.${e.expires_at?` Expires ${t.fmtDate(e.expires_at)}.`:``}
               <a class="m3-link" href=${e.url} target="_blank" rel="noopener">Open the link</a></div></div>
           <md-text-button class="m3-trailing" aria-label=${`Revoke the link to ${e.persona_alias||e.persona_id}`} @click=${()=>this.revoke(e)}><span slot="icon">${f(`delete`)}</span>Revoke</md-text-button>
         </li>`)}</ul>`:n`<p class="m3-supporting">No persona is shared by link. Use “Share brief” on a persona page to make one.</p>`:n`<p class="m3-supporting">Loading…</p>`}

@@ -6,7 +6,7 @@ import { html, nothing } from "lit";
 import "../components/select-chip";
 import "@material/web/button/text-button.js";
 import { legacy } from "../state";
-import { LightView, cardHead, filterRow, h, icon, pageHeader, statRow, type Data } from "./ui";
+import { LightView, cardHead, exportMenu, filterRow, h, icon, pageHeader, statRow, type Data } from "./ui";
 import { getJson, val } from "./settings-ui";
 
 const DIMS: { key: string; label: string; icon: string; name?: (v: string) => string }[] = [
@@ -107,7 +107,7 @@ export class UxaPages extends LightView {
     const seg = Object.entries(this.segment).map(([k, v]) => { const dm = DIMS.find((x) => x.key === k); return dm?.name ? dm.name(v) : v; }).join(", ");
     return html`
       ${pageHeader("Pages", `${d.period.label}${seg ? `, ${seg}` : ""}. How each page does: who arrives, how long they stay, whether they struggle and whether they reach a goal afterwards.`,
-        undefined, filterRow(this, "pages", html`${chips}${rowChips}`))}
+        exportMenu(this, "pages", "Print or save as PDF", this.segment), filterRow(this, "pages", html`${chips}${rowChips}`))}
       ${this.error ? html`<section class="m3-card m3-banner error">${icon("circle-alert")}<p>${this.error}</p>
         <md-text-button @click=${() => this.load()}>Try again</md-text-button></section>` : nothing}
       ${!P ? html`<p class="m3-supporting">Loading…</p>` : html`
