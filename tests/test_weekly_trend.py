@@ -46,3 +46,22 @@ def test_no_period_comparison_when_data_starts_inside_the_previous_period():
         pts = [v for v in wt["points"] if v is not None]
         if wt["change"] is not None:
             assert (wt["change"] > 0) == (pts[-1] > pts[0]) or wt["change"] == 0
+
+
+def test_weeks_after_the_data_stops_are_not_counted_as_zero():
+    # Data loaded on Dec 3 (an upload, a stalled sync), app opened on Dec 18: weeks of Dec 7 and
+    # Dec 14 have no data at all. They must not turn every persona into -100%.
+    clock = {"now": datetime(2026, 12, 3, 12, 0, tzinfo=timezone.utc)}
+    eng = Engine(Settings(site="miltenyi", db_path=":memory:", secret="test-secret-0123456789"),
+                 clock=lambda: clock["now"])
+    eng.load_demo(["ga4"], visitors=1500)
+    clock["now"] = datetime(2026, 12, 18, 12, 0, tzinfo=timezone.utc)
+    r = eng.analyze()
+    weeks = [w["week"] for w in r["trends"]["weeks"]]
+    assert weeks[-1] <= "2026-11-30" and r["trends"]["weeks"][-1]["partial"]
+    assert r["trends"]["periods"]["previous_complete"] is False     # the current 30 days miss 15 days
+    changes = [p["trend"]["week_trend"]["change"] for p in r["personas"]]
+    assert any(c is not None for c in changes)
+    assert all(c is None or c > -1 for c in changes)
+    for p in r["personas"]:
+        assert "2026-11-30" not in p["trend"]["week_trend"]["weeks"]  # in progress when the data stops
