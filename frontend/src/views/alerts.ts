@@ -9,7 +9,7 @@ import "@material/web/button/text-button.js";
 import "@material/web/checkbox/checkbox.js";
 import "@material/web/switch/switch.js";
 import { LightView, cardHead, h, icon, pageHeader, type Data } from "./ui";
-import { failed, getJson, send, val } from "./settings-ui";
+import { failed, getJson, guard, send, val } from "./settings-ui";
 
 const RULE_HINT: Record<string, string> = {
   new_pain: "A pain with at least 5 visitors in the last 7 days that wasn't there the week before.",
@@ -24,7 +24,11 @@ export class UxaAlerts extends LightView {
   busy = "";
   error = "";
 
-  connectedCallback() { super.connectedCallback(); this.load(); }
+  private release?: () => void;
+  connectedCallback() { super.connectedCallback(); this.release = guard(this); this.load(); }
+  disconnectedCallback() { super.disconnectedCallback(); this.release?.(); }
+  get hasChanges() { return !!(this.view && this.draft) && this.dirty; }
+
   private async load() {
     try { this.take(await getJson("/api/alerts")); this.error = ""; }
     catch (e) { this.error = e instanceof Error ? e.message : String(e); }

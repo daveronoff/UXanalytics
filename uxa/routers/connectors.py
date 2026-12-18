@@ -129,6 +129,11 @@ def build_connectors_router(eng, need) -> APIRouter:
         eng.redraft(key)
         return {"ok": True}
 
+    @router.get("/api/hypotheses/accepted", dependencies=[Depends(need("editor"))])
+    def accepted_hypotheses() -> dict:
+        """The drafts a person accepted as hypotheses (the Persona Studio lists them, so each can be removed again)."""
+        return {"hypotheses": eng.store.get_kv("accepted_hypotheses", []) or []}
+
     @router.delete("/api/hypotheses/{hypothesis_id}", dependencies=[Depends(need("editor"))])
     def remove_hypothesis(hypothesis_id: str) -> dict:
         eng.remove_accepted(hypothesis_id)

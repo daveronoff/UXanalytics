@@ -82,8 +82,9 @@ export function adminSections(role: string = "admin"): Section[] {
     { label: "Measurement studio", items: [
       { id: "page-mapping", label: "Page mapping", short: "Mapping", icon: "map" },
       { id: "goals", label: "Goals", icon: "flag" },
-      { id: "jtbd-setup", label: "Jobs", icon: "target" },
-      { id: "tasks-setup", label: "Tasks", icon: "list-checks" },
+      { id: "jtbd-setup", label: "Jobs & tasks", short: "Jobs", icon: "target" },
+      { id: "personas-setup", label: "Personas & sedcards", short: "Personas", icon: "users" },
+      { id: "releases-setup", label: "Releases & campaigns", short: "Releases", icon: "rocket" },
     ] },
     ...(admin ? [
       { label: "Data & operations", items: [
@@ -93,6 +94,7 @@ export function adminSections(role: string = "admin"): Section[] {
       { label: "Governance & access", items: [
         { id: "sites", label: "Sites", icon: "web" },
         { id: "users", label: "Users & roles", short: "Users", icon: "user-cog" },
+        { id: "privacy-ops", label: "GDPR operations & audit", short: "GDPR", icon: "shield-check" },
       ] },
     ] : []),
   ];
@@ -103,16 +105,20 @@ export const SHORT_SECTION: Record<string, string> = {
   "Measurement studio": "Studio", "Data & operations": "Data", "Governance & access": "Access", Overview: "",
 };
 
+/** Views of the admin area that open inside another one: a task's rules sit under Jobs & tasks. */
+export const ADMIN_ALIAS: Record<string, string> = { "tasks-setup": "jtbd-setup" };
+
 /** Every view of the admin area, whatever the role. */
-export const ADMIN_TABS = new Set(adminSections().flatMap((s) => s.items.map((d) => d.id)));
+export const ADMIN_TABS = new Set([...adminSections().flatMap((s) => s.items.map((d) => d.id)), ...Object.keys(ADMIN_ALIAS)]);
 
 /** The role a view of the admin area needs (the server checks every change too). */
 export const ADMIN_ROLE: Record<string, Role> = Object.fromEntries([...ADMIN_TABS].map((t) =>
-  [t, adminSections("editor").some((s) => s.items.some((d) => d.id === t)) ? "editor" : "admin"]));
+  [t, adminSections("editor").some((s) => s.items.some((d) => d.id === (ADMIN_ALIAS[t] || t))) ? "editor" : "admin"]));
 
 /** Where "Edit in Studio" in an Insights page header leads, for editors and admins. */
 export const STUDIO_FOR: Record<string, { tab: string; item?: string; label: string }> = {
   jobs: { tab: "jtbd-setup", label: "Rate and edit the jobs" },
+  releases: { tab: "releases-setup", label: "Log releases and campaigns" },
   pages: { tab: "page-mapping", label: "Map pages to stages" },
   journeys: { tab: "page-mapping", label: "Map pages to stages" },
   conversions: { tab: "goals", label: "Change the goals" },

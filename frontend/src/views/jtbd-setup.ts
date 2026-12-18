@@ -1,12 +1,17 @@
-// Setup › Jobs: the jobs to be done behind the tasks. A quick-rate table sets importance and dimension
+// Studio › Jobs & tasks: the jobs to be done behind the tasks. A quick-rate table sets importance and dimension
 // for every job at a glance; each job's card holds its statement (When … I want to … so I can …), whose
 // job it is (roles) and the tasks that measure it. Jobs from the site file can be changed, jobs added
-// in the app can be removed again.
+// in the app can be removed again. Below the jobs the tasks sit in the same page (<uxa-task-setup embedded>),
+// so a job's statement, its importance and the tasks and funnel steps that measure it are kept in one flow.
+// One save bar saves both.
 import { html, nothing } from "lit";
 import "@material/web/button/text-button.js";
 import { h, cardHead, icon, pageHeader, type Data } from "./ui";
 import { smooth } from "./catalog";
 import { SettingsView, failed, saveSettings, val } from "./settings-ui";
+import "./task-setup";
+import type { UxaTaskSetup } from "./task-setup";
+import { legacy } from "../legacy";
 import { dimensionPicker, importanceStepper, jobCard, type JobDraft } from "./jtbd-setup-card";
 
 const SYNC = ["label", "situation", "motivation", "outcome", "dimension", "importance", "roles", "task_ids"] as const;
@@ -26,6 +31,7 @@ export class UxaJtbdSetup extends SettingsView {
   }
 
   updated() {
+    if (this.item && this.loaded && this.scrolled !== this.item && this.onTasksRoute) return;   // the tasks card scrolls itself
     if (this.item && this.loaded && this.scrolled !== this.item) {
       this.scrolled = this.item;
       const el = this.querySelector(`#job-${CSS.escape(this.item)}`) as HTMLDetailsElement | null;
@@ -33,27 +39,54 @@ export class UxaJtbdSetup extends SettingsView {
     }
   }
 
+  /** /admin/tasks/<task id> opens this view with the item naming a task, not a job */
+  private get onTasksRoute() { return legacy()?.state().tab === "tasks-setup"; }
+  private get tasksEl() { return this.querySelector("uxa-task-setup") as UxaTaskSetup | null; }
+  private get anyChanges() { return this.hasChanges || !!this.tasksEl?.hasChanges; }
+
   private editJob(i: number, patch: Partial<JobDraft>) {
     this.set({ jobs: (this.draft.jobs as JobDraft[]).map((j, k) => (k === i ? { ...j, ...patch } : j)) });
   }
 
   render() {
-    if (!this.loaded || !this.draft) return html`${pageHeader("Jobs")}${this.loading()}`;
+    if (!this.loaded || !this.draft) return html`${pageHeader("Jobs & tasks")}${this.loading()}`;
     const s = this.loaded, jobs: JobDraft[] = this.draft.jobs;
     return html`
-      ${pageHeader("Jobs", "The jobs people come to the site to get done. Their importance and the tasks that measure them set each job's place in the opportunity landscape.")}
+      ${pageHeader("Jobs & tasks", "The jobs people come to the site to get done, and the tasks that measure them. A job's importance and its tasks set its place in the opportunity landscape.")}
       ${this.quickRate(jobs)}
       <div class="m3-stack">${jobs.map((j, i) => jobCard(j, i, {
         loaded: s, edit: (p) => this.editJob(i, p),
         remove: () => this.set({ jobs: jobs.filter((_, k) => k !== i) }),
-        openTask: (tid) => this.go("tasks-setup", "all", null, tid),
-        newTask: () => this.go("tasks-setup", "all", null, `new-${j.id}`),
+        openTask: (tid) => this.tasksEl?.focusTask(tid),
+        newTask: () => this.tasksEl?.addForJob((this.loaded.jobs as Data[]).find((x) => x.id === j.id) || j),
       }))}</div>
       <div class="m3-actions"><md-text-button @click=${() => this.add()}><span slot="icon">${icon("add")}</span>Add a job</md-text-button></div>
       ${this.situations(s)}
+      <uxa-task-setup embedded .item=${this.onTasksRoute ? this.item : ""} @tasks-changed=${() => this.requestUpdate()}></uxa-task-setup>
       ${s.customised ? html`<section class="m3-card m3-banner">${icon("info")}<p>Jobs were changed in the app. The site file (<code>taxonomy.yaml</code>) still holds the originals.</p>
         <md-text-button @click=${() => this.reset()}>Reset to the site file</md-text-button></section>` : nothing}
-      ${this.saveBar(() => this.save())}`;
+      ${this.bar()}`;
+  }
+
+  /** the one save bar for jobs and tasks */
+  private bar() {
+    if (!this.anyChanges) return nothing;
+    return html`<div class="m3-save-bar" role="region" aria-label="Unsaved changes">
+      ${icon("info", "sm")}<span>Unsaved changes. Saving rebuilds the analysis, which takes about 30 seconds.</span>
+      <md-text-button @click=${() => this.discard()}>Discard</md-text-button>
+      <md-filled-button @click=${() => this.saveAll()}>Save</md-filled-button></div>`;
+  }
+
+  discard() {
+    super.discard();
+    this.tasksEl?.discard();
+  }
+
+  private async saveAll() {
+    // tasks first: a job may link to a task, and both end in one rebuild each
+    const t = this.tasksEl;
+    if (t?.hasChanges) await t.save();
+    if (this.hasChanges) { await this.save(); await t?.refreshJobs(); }
   }
 
   private quickRate(jobs: JobDraft[]) {

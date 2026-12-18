@@ -217,6 +217,21 @@ def build_share_router(eng, sites: site_reg.Sites, default_eng, need) -> APIRout
         items.sort(key=lambda x: x.get("created_at") or "", reverse=True)
         return {"links": items}
 
+    @router.get("/api/share-links", dependencies=[Depends(need("editor"))])
+    def all_share_links(request: Request) -> dict[str, Any]:
+        """Every public link of this site, whoever made it (the Persona Studio's overview; editors and admins)."""
+        sid = _current_site_id(request)
+        with _LOCK:
+            links = _load()
+        try:
+            alias = {p["id"]: p["alias"] for p in eng.analyze().get("personas", [])}
+        except Exception:   # the analysis may not be ready; the ids still identify the links
+            alias = {}
+        items = [{**_public_entry(v), "persona_alias": alias.get(v["persona_id"])}
+                 for v in links.values() if v.get("site_id") == sid]
+        items.sort(key=lambda x: x.get("created_at") or "", reverse=True)
+        return {"links": items}
+
     @router.post("/api/personas/{persona_id}/share-links", dependencies=[Depends(need("viewer"))])
     def create_share_link(persona_id: str, request: Request, body: Optional[dict[str, Any]] = Body(default=None)) -> dict[str, Any]:
         body = body or {}

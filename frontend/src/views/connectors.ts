@@ -1,5 +1,4 @@
-// Connectors: where the data comes from. A banner says whose data is shown, the sedcard check comes
-// next, then one card per connector, grouped by status. Buttons keep the data-* hooks of the plain-JS
+// Connectors: where the data comes from. A banner says whose data is shown, then one card per connector, grouped by status. Buttons keep the data-* hooks of the plain-JS
 // dashboard (uxa/web/app.js), which does the uploads, demo switches and syncs and answers with M3
 // dialogs and snackbars.
 import { html, nothing } from "lit";
@@ -8,10 +7,7 @@ import "@material/web/button/filled-tonal-button.js";
 import "@material/web/button/outlined-button.js";
 import "@material/web/button/text-button.js";
 import "@material/web/iconbutton/icon-button.js";
-import { legacy } from "../legacy";
-import { openSedcardManager } from "../components/sedcard-manager";
-import { LightView, cardHead, h, icon, pageHeader, raw, type Data } from "./ui";
-import { fitExplainer, fitParts, fitPct, fitStrength } from "./fit";
+import { LightView, h, icon, pageHeader, type Data } from "./ui";
 import { gaLinkPanel, linkImportPanel, mouseflowLivePanel } from "./connector-panels";
 
 const STATE_ICON: Record<string, string> = { connected: "circle-check", available: "circle", planned: "clock" };
@@ -44,53 +40,12 @@ export class UxaConnectors extends LightView {
           <md-text-button data-reset-demo>Back to demo data</md-text-button></section>`
         : html`<section class="m3-card m3-banner">${icon("info")}<p>You're looking at demo data. Connectors that are implemented can be tried with demo data first:
           the whole analysis is rebuilt as if the source were connected. Connectors whose tool can export data also take a file, and your first file with visits replaces the demo data.</p></section>`}
-      ${this.sedcards(d)}
       ${SECTIONS.map(([status, title, hint]) => {
         const list = cs.filter((c) => c.status === status);
         return list.length ? html`<section class="m3-conn-section" aria-labelledby=${`sec-${status}`}>
           <div class="m3-section-head"><h2 class="m3-section-title" id=${`sec-${status}`}>${title} <span class="m3-count">${list.length}</span></h2><p class="m3-supporting">${hint}</p></div>
           <div class="m3-conn-grid">${list.map((c) => this.card(c, own))}</div></section>` : nothing;
       })}`;
-  }
-
-  private sedcards(d: Data) {
-    const H = h(), u = legacy()!, cr = d.cards;
-    const canEdit = u.can("editor");
-    const unmatched: Data[] = cr.unmatched || [];
-    const suggested: Data[] = (cr.suggested_new || []).map((id: string) => H.persona(id)).filter(Boolean);
-    const chip = (p: Data, extra = "") => html`<button class="m3-assist" data-scope=${p.id} style="--gc:${H.gc(p.group)}">${raw(u.avatar(p, 20))}${p.alias}${extra}</button>`;
-    return html`<section class="m3-card" id="sedcards">
-      ${cardHead("id-card", "Check your own persona sedcards", cr.uploaded ? html`<span class="m3-hint">${cr.uploaded} uploaded</span>` : nothing)}
-      <p class="m3-body">Upload your team's persona cards as JSON or YAML. Each card is matched to a behaviour group, every field is checked against the data,
-        and you get concrete suggestions. Matched personas then carry your names and titles across the app.</p>
-      <div class="m3-actions">
-        <span class="m3-file"><md-filled-button @click=${pick}><span slot="icon">${icon("upload", "", false)}</span>Upload sedcards</md-filled-button>
-          <input type="file" id="cards-file" accept=".json,.yaml,.yml,application/json" class="sr-only" tabindex="-1" aria-hidden="true"></span>
-        ${cr.uploaded ? html`<md-filled-tonal-button @click=${() => openSedcardManager()}>
-          <span slot="icon">${icon(canEdit ? "pencil" : "eye", "", false)}</span>${canEdit ? "View & edit sedcards" : "View sedcards"}
-        </md-filled-tonal-button>` : nothing}
-        <md-outlined-button data-download-template>Download the template</md-outlined-button>
-        ${cr.uploaded ? html`<md-text-button data-remove-cards>Remove uploaded cards</md-text-button>` : nothing}
-      </div>
-      ${cr.uploaded ? html`<div class="m3-grid-2 m3-sedcard-result">
-        <div><h3 class="m3-subhead">Matched to the data</h3>${cr.matched.length ? html`<ul class="m3-list dense">${cr.matched.map((m: Data) => { const p = H.persona(m.persona); return p ? html`<li class="m3-list-item">
-            <span class="m3-lead tone-positive">${icon("circle-check")}</span><div class="m3-list-text"><div class="m3-fit-line">${chip(p)}<span class="m3-fit" title="Match score ${m.fit.toFixed(2)} on a 0 to 1 scale"><strong>${fitPct(m.fit)}</strong> ${fitStrength(m.fit)}</span></div>
-            ${m.topic != null ? html`<div class="m3-list-supporting">${fitParts(m)}</div>` : nothing}</div>
-            <md-icon-button class="m3-trailing" aria-label=${`${canEdit ? "View or edit" : "View"} ${p.alias}'s sedcard`} title=${canEdit ? "View or edit sedcard" : "View sedcard"}
-              @click=${() => openSedcardManager({ cardId: m.card_id })}>${icon(canEdit ? "pencil" : "eye")}</md-icon-button></li>` : nothing; })}</ul>`
-          : html`<p class="m3-supporting">None.</p>`}</div>
-        <div><h3 class="m3-subhead">Not found in the data</h3>${unmatched.length ? html`<ul class="m3-list dense">${unmatched.map((x) => html`<li class="m3-list-item">
-            <span class="m3-lead tone-negative">${icon("circle-x")}</span><div class="m3-list-text"><div class="m3-list-headline wrap"><strong>${x.name}</strong>${x.title ? `, ${x.title}` : ""}</div>
-            <div class="m3-list-supporting">No behaviour group fits (best match ${fitPct(x.best_fit)}, a card needs at least 30%). Check whether this persona uses the website at all.</div></div>
-            <md-icon-button class="m3-trailing" aria-label=${`${canEdit ? "View or edit" : "View"} ${x.name}'s sedcard`} title=${canEdit ? "View or edit sedcard" : "View sedcard"}
-              @click=${() => openSedcardManager({ cardId: x.card_id })}>${icon(canEdit ? "pencil" : "eye")}</md-icon-button></li>`)}</ul>`
-          : html`<p class="m3-supporting">Every card matches a group.</p>`}</div>
-        <div class="m3-expanders m3-fit-help">${fitExplainer()}</div>
-        ${suggested.length ? html`<div><h3 class="m3-subhead">Groups your cards don't describe yet</h3>
-          <div class="m3-chips-inline">${suggested.map((p) => chip(p, `, ${p.title}, ${H.pct(p.share)}`))}</div>
-          <p class="m3-note">Consider writing new sedcards for these groups.</p></div>` : nothing}
-      </div>` : nothing}
-    </section>`;
   }
 
   /** Every card follows the Mouseflow pattern: a status panel first (what is in the analysis, a few facts, the
@@ -175,7 +130,7 @@ export class UxaConnectors extends LightView {
       : c.export ? html`<md-outlined-button data-demo=${c.demo_source} data-enable="true"><span slot="icon">${icon("sparkles", "", false)}</span>Try with demo data</md-outlined-button>`
         : html`<md-filled-tonal-button data-demo=${c.demo_source} data-enable="true"><span slot="icon">${icon("sparkles", "", false)}</span>Try with demo data</md-filled-tonal-button>`;
     const actions = [
-      c.upload ? html`<md-filled-tonal-button data-tab-link="connectors" data-anchor="sedcards"><span slot="icon">${icon("id-card", "", false)}</span>${cards ? "Review sedcards" : "Upload sedcards"}</md-filled-tonal-button>` : nothing,
+      c.upload ? html`<md-filled-tonal-button data-tab-link="personas-setup"><span slot="icon">${icon("id-card", "", false)}</span>${cards ? "Review sedcards in the Persona studio" : "Upload sedcards in the Persona studio"}</md-filled-tonal-button>` : nothing,
       c.export ? this.upload(c, !last) : nothing,
       sy ? html`<md-outlined-button data-sync-now><span slot="icon">${icon("cloud-sync", "", false)}</span>Sync now</md-outlined-button>` : nothing,
       demoBtn,

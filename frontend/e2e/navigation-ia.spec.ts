@@ -76,8 +76,8 @@ test("a job's page has a breadcrumb back to the jobs", async ({ page }) => {
 });
 
 test("old setup URLs open their page in the admin area", async ({ page }) => {
-  for (const [old, now, title] of [["/connectors", "/admin/connectors", "Connectors"], ["/jtbd-setup", "/admin/jtbd", "Jobs"],
-    ["/tasks-setup/procurement_order", "/admin/tasks/procurement_order", "Tasks"], ["/tracker", "/admin", "Setup health"]]) {
+  for (const [old, now, title] of [["/connectors", "/admin/connectors", "Connectors"], ["/jtbd-setup", "/admin/jtbd", "Jobs & tasks"],
+    ["/tasks-setup/procurement_order", "/admin/tasks/procurement_order", "Jobs & tasks"], ["/tracker", "/admin", "Setup health"]]) {
     await open(page, old);
     await expect(page).toHaveURL(new RegExp(`${now.replace(/\//g, "\\/")}$`));
     await expect(page.locator("#app h1")).toHaveText(title);
@@ -91,7 +91,7 @@ test("the admin area has its own bar and grouped navigation", async ({ page }) =
   await expect(page.getByRole("link", { name: "Back to Insights" }).first()).toBeVisible();
   if (isCompact(page)) await page.getByRole("button", { name: "Open navigation" }).click();
   const nav = page.getByRole("navigation", { name: "Studio and admin sections", exact: true });
-  for (const name of ["Setup health", "Page mapping", "Goals", "Jobs", "Tasks", "Connectors", "Alerts", "Sites", "Users & roles"])
+  for (const name of ["Setup health", "Page mapping", "Goals", "Jobs & tasks", "Personas & sedcards", "Releases & campaigns", "Connectors", "Alerts", "Sites", "Users & roles", "GDPR operations & audit"])
     await expect(nav.getByRole("link", { name: new RegExp(`^${name.split(" ")[0]}`) }).first()).toBeVisible();
   await expect(nav.getByRole("link", { name: /Issue tracker/ })).toHaveCount(0);
   // the group names stay visible at every width where the rail is shown
@@ -123,7 +123,7 @@ test("a viewer sees no Studio & Admin entry, no setup banners and no links into 
     await expect(page.locator("#app [data-uxa-notice]")).toHaveCount(0);
     const locked = await page.locator("#app").evaluate((el) => [...el.querySelectorAll("a[href], [data-tab-link]")]
       .map((a) => (a as HTMLElement).dataset.tabLink || a.getAttribute("href") || "")
-      .filter((h) => /^\/admin|^(connectors|goals|page-mapping|jtbd-setup|tasks-setup|sites|users|alerts|tracker|admin)$/.test(h)));
+      .filter((h) => /^\/admin|^(connectors|goals|page-mapping|jtbd-setup|tasks-setup|personas-setup|releases-setup|privacy-ops|sites|users|alerts|tracker|admin)$/.test(h)));
     expect(locked, path).toEqual([]);
   }
   // and an admin URL sends a viewer back to the Overview

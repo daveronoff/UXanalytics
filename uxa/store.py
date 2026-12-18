@@ -191,6 +191,10 @@ class Store:
                         (datetime.now(timezone.utc).isoformat(), action, json.dumps(detail)))
         self.db.commit()
 
-    def audit_entries(self, limit: int = 50) -> list[dict]:
-        return [{"ts": ts, "action": a, "detail": json.loads(d)} for ts, a, d in
-                self.db.execute("SELECT ts, action, detail FROM audit_log ORDER BY ts DESC LIMIT ?", (limit,))]
+    def audit_entries(self, limit: int = 50, action: str | None = None) -> list[dict]:
+        sql, args = "SELECT ts, action, detail FROM audit_log", []
+        if action:
+            sql += " WHERE action = ?"
+            args.append(action)
+        rows = self.db.execute(sql + " ORDER BY ts DESC LIMIT ?", (*args, limit))
+        return [{"ts": ts, "action": a, "detail": json.loads(d)} for ts, a, d in rows]

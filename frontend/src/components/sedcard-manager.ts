@@ -126,7 +126,11 @@ export class UxaSedcardManager extends LitElement {
     this.editing = true;
   }
 
-  private deleteSelected() {
+  private async deleteSelected() {
+    const c = this.cards[this.selected];
+    const name = (c && (asStr(c.name) || asStr(c.alias))) || "this persona";
+    if (window.uxaUI && !(await window.uxaUI.confirm({ icon: "delete", title: `Remove ${name}?`,
+      text: "The card is removed from the list. It only disappears for good when you save.", confirm: "Remove" }))) return;
     const next = this.cards.filter((_, i) => i !== this.selected);
     this.cards = next;
     this.selected = Math.max(0, Math.min(this.selected, next.length - 1));

@@ -13,7 +13,9 @@ const SECTIONS: [string, string, string][] = [
   ["/traffic/organisations", "Traffic", "Organisations"],
   ["/conversions", "Key conversion rate", "Key conversions"],
   ["/admin", "Setup health", "Setup health"], ["/admin/connectors", "Connectors", "Connectors"],
-  ["/admin/tasks", "Tasks", "Tasks"], ["/admin/jtbd", "Jobs", "Jobs"], ["/admin/goals", "Goals", "Goals"],
+  ["/admin/tasks", "Jobs & tasks", "Jobs & tasks"], ["/admin/jtbd", "Jobs & tasks", "Jobs & tasks"],
+  ["/admin/personas", "Personas & sedcards", "Personas & sedcards"], ["/admin/releases", "Releases & campaigns", "Releases & campaigns"],
+  ["/admin/privacy", "GDPR operations & audit", "GDPR operations & audit"], ["/admin/goals", "Goals", "Goals"],
   ["/admin/page-mapping", "Page mapping", "Page mapping"], ["/admin/alerts", "Alerts", "Alerts"],
 ];
 

@@ -18,7 +18,7 @@ import type { MdDialog } from "@material/web/dialog/dialog.js";
 import "./nav-rail";
 import type { RailMode } from "./nav-rail";
 import { legacy, type AnalysisData, type Persona, type SiteRef, type ViewState } from "../legacy";
-import { ADMIN_TABS, BOTTOM_BAR, adminSections, allDestinations, groupFor, sections } from "../nav";
+import { ADMIN_ALIAS, ADMIN_TABS, BOTTOM_BAR, adminSections, allDestinations, groupFor, sections } from "../nav";
 import "./context-bar";
 import { format, parse, pathFor } from "../router";
 import { theme, THEMES, type Contrast, type ThemeMode } from "../theme";
@@ -80,7 +80,7 @@ export class UxaAppShell extends LitElement {
     }
     this.firstRender = false;
     const hasOrgs = !!this.data?.available.organizations;
-    const d = [...allDestinations(hasOrgs), ...adminSections().flatMap((s) => s.items)].find((x) => x.id === v.tab);
+    const d = [...allDestinations(hasOrgs), ...adminSections().flatMap((s) => s.items)].find((x) => x.id === (ADMIN_ALIAS[v.tab] || v.tab));
     const title = v.tab === "conversions" ? "Key conversions" : d ? d.label : "Lumina";
     const group = ADMIN_TABS.has(v.tab) ? undefined : groupFor(v.tab, hasOrgs);
     // a bundled view names its destination too: "Channels & campaigns · Traffic · Lumina"
@@ -255,7 +255,7 @@ export class UxaAppShell extends LitElement {
     const site = this.data?.site.name;
     const admin = ADMIN_TABS.has(this.view.tab);
     const hasOrgs = !!this.data?.available.organizations;
-    const active = admin ? this.view.tab : (groupFor(this.view.tab, hasOrgs)?.id || this.view.tab);
+    const active = admin ? (ADMIN_ALIAS[this.view.tab] || this.view.tab) : (groupFor(this.view.tab, hasOrgs)?.id || this.view.tab);
     const mayStudio = adminSections(this.accountRole).length > 0;
     const compact = mode === "modal";
     const back = () => this.navigate(this.lastInsight, this.lastScope, this.lastItem);

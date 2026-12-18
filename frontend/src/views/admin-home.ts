@@ -79,7 +79,7 @@ export class UxaAdminHome extends LightView {
     // persona cards: the hypotheses the behaviour is tested against
     if (d.cards && !d.cards.uploaded) out.push({ id: "cards", tone: "todo", icon: "id-card", title: "No persona cards uploaded",
       text: "The personas are drafted from behaviour alone. Upload your persona cards (sedcards) to test them as hypotheses.",
-      fix: admin ? { label: "Upload persona cards", tab: "connectors", anchor: "sedcards" } : undefined });
+      fix: { label: "Upload persona cards", tab: "personas-setup" } });
     // admin only: data sources and server settings
     if (admin) {
       const cs: Data[] = d.connectors || [];

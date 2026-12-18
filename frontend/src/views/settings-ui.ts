@@ -21,9 +21,12 @@ export const failed = (title: string, err: unknown) => window.uxaUI?.alert(title
 
 declare global { interface Window { uxaConfirmLeave?: () => Promise<boolean> } }
 
-/** Setup views on screen, to warn before unsaved changes are lost. */
-const open = new Set<SettingsView>();
+/** Views of the admin area that hold unsaved changes: the settings pages and the forms of Users, Sites, Alerts, Releases. */
+export interface Guarded extends HTMLElement { hasChanges: boolean }
+const open = new Set<Guarded>();
 const unsaved = () => [...open].some((v) => v.isConnected && v.hasChanges);
+/** Warn before the page is left with unsaved changes. Call in connectedCallback; call the result in disconnectedCallback. */
+export function guard(view: Guarded): () => void { open.add(view); return () => { open.delete(view); }; }
 
 /** Ask before leaving a Setup page with unsaved changes; the app calls this before it navigates. */
 window.uxaConfirmLeave = async () => !unsaved() || !!(await window.uxaUI?.confirm({ icon: "triangle-alert", title: "Leave without saving?",
@@ -39,13 +42,16 @@ export class SettingsView extends LightView {
   error = "";
   protected url = "";
 
-  connectedCallback() { super.connectedCallback(); open.add(this); this.reload(); }
-  disconnectedCallback() { super.disconnectedCallback(); open.delete(this); }
+  private release?: () => void;
+  connectedCallback() { super.connectedCallback(); this.release = guard(this); this.reload(); }
+  disconnectedCallback() { super.disconnectedCallback(); this.release?.(); }
   get hasChanges() { return !!(this.loaded && this.draft) && this.dirty; }
   protected async reload() {
     try { this.loaded = await getJson(this.url); this.draft = this.toDraft(this.loaded); this.error = ""; }
     catch (e) { this.error = e instanceof Error ? e.message : String(e); }
   }
+  /** throw the unsaved changes away */
+  discard() { this.draft = this.toDraft(this.loaded); }
   /** the editable part of the loaded document */
   protected toDraft(_loaded: Data): Data { return {}; }
   protected get dirty() { return JSON.stringify(this.draft) !== JSON.stringify(this.toDraft(this.loaded)); }
@@ -55,7 +61,7 @@ export class SettingsView extends LightView {
   protected saveBar(save: () => void) {
     return this.dirty ? html`<div class="m3-save-bar" role="region" aria-label="Unsaved changes">
       ${icon("info", "sm")}<span>Unsaved changes. Saving rebuilds the analysis, which takes about 30 seconds.</span>
-      <md-text-button @click=${() => { this.draft = this.toDraft(this.loaded); }}>Discard</md-text-button>
+      <md-text-button @click=${() => this.discard()}>Discard</md-text-button>
       <md-filled-button @click=${save}>Save</md-filled-button></div>` : nothing;
   }
 
