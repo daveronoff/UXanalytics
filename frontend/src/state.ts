@@ -263,6 +263,11 @@ async function mayLeave(tab: string, item: string): Promise<boolean> {
 
 /** go to a section, changing the persona focus and/or the period if asked (a new period reloads the analysis) */
 async function navigate(tab: string, id = store.scope, item = "", p = store.period): Promise<void> {
+  if (tab === "conversions") {   // not a page: a side sheet over the page you are on
+    const { openConversionSheet } = await import("./components/conversion-sheet");
+    openConversionSheet();
+    return;
+  }
   if ((p || "") !== store.period) {
     const before = store.period;
     store.period = p || "";

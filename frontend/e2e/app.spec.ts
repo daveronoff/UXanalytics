@@ -11,7 +11,6 @@ const SECTIONS: [string, string, string][] = [
   ["/trust", "Trust & GDPR", "Assumptions"], ["/trust/privacy", "Trust & GDPR", "Privacy"],
   ["/traffic/channels", "Traffic", "Channels & campaigns"], ["/traffic", "Traffic", "Pages"],
   ["/traffic/organisations", "Traffic", "Organisations"],
-  ["/conversions", "Key conversion rate", "Key conversions"],
   ["/admin", "Setup health", "Setup health"], ["/admin/connectors", "Connectors", "Connectors"],
   ["/admin/tasks", "Jobs & tasks", "Jobs & tasks"], ["/admin/jtbd", "Jobs & tasks", "Jobs & tasks"],
   ["/admin/personas", "Personas & sedcards", "Personas & sedcards"], ["/admin/releases", "Releases & campaigns", "Releases & campaigns"],
@@ -44,11 +43,34 @@ test("a job opens its task page with steps, measurement and personas, and passes
   expect(errors).toEqual([]);
 });
 
-test("the key conversion rate opens its explanation", async ({ page }) => {
+test("the key conversion rate opens a side sheet over the page, with no page change", async ({ page }) => {
   await open(page, "/");
   await page.locator("button.m3-stat.interactive").click();
-  await expect(page).toHaveURL(/\/conversions$/);
-  await expect(page.getByRole("heading", { name: "Goals that make up the rate" })).toBeVisible();
+  const sheet = page.locator("dialog.m3-sheet");
+  await expect(sheet).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(sheet.getByRole("heading", { name: "Goals that make up the rate" })).toBeVisible();
+  const axe = await new AxeBuilder({ page }).include("dialog.m3-sheet").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(", ")}`)).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(page.locator("#app h1")).toHaveText("Overview");
+});
+
+test("the old /conversions address opens the Overview with the sheet", async ({ page }) => {
+  await page.goto("/conversions");
+  await expect(page.locator("dialog.m3-sheet")).toBeVisible();
+  await expect(page.locator("#app h1")).toHaveText("Overview");
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test("the rate on Trends opens the same sheet and the page stays Trends", async ({ page }) => {
+  await open(page, "/trends");
+  await page.getByRole("button", { name: /How it's counted/ }).click();
+  await expect(page.locator("dialog.m3-sheet")).toBeVisible();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(page.locator("dialog.m3-sheet")).toBeHidden();
+  await expect(page).toHaveURL(/\/trends$/);
 });
 
 const isCompact = (page: Page) => (page.viewportSize()?.width ?? 0) < 600;

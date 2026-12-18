@@ -46,3 +46,18 @@ test("logged events that fail to load show an error with a retry, not 'No events
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByText("Could not load the logged events")).toHaveCount(0);
 });
+
+test("releases are logged in Studio only; the Insights page is read-only and points there", async ({ page }) => {
+  await ready(page, "/trends/impact");
+  await expect(page.getByRole("button", { name: /Log an event/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Change name or dates|Choose tasks and pages|Remove/ })).toHaveCount(0);
+  await ready(page, "/admin/releases");
+  await expect(page.getByRole("button", { name: /Log an event/ })).toBeVisible();
+});
+
+test("a persona group can be chosen as the focus (a journey for Researchers, not one persona)", async ({ page }) => {
+  await ready(page, "/journeys");
+  await page.getByRole("button", { name: /^Researchers/ }).first().click();
+  await expect(page).toHaveURL(/persona=group%3Aresearch/);
+  await expect(page.locator("#app h1.m3-headline")).toBeVisible();
+});

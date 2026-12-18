@@ -1,23 +1,20 @@
-// Key conversions (/conversions): what the "Key conversion rate" on Overview and Trends means, which
-// goals make it up, how often each was reached, and which tasks they complete. Opened from the rate.
+// Key conversions: what the "Key conversion rate" means, which goals make it up, how often each was
+// reached, and which tasks they complete. Shown in the side sheet (components/conversion-sheet.ts) that
+// opens from the rate on Overview, Journeys, Traffic and Trends.
 import { html, nothing } from "lit";
-import "@material/web/button/outlined-button.js";
 import "@material/web/button/text-button.js";
-import { LightView, cardHead, filterRow, h, icon, pageHeader, periodLine, raw, statRow, type Data } from "./ui";
+import { cardHead, h, icon, raw, statRow, type Data } from "./ui";
 import { legacy } from "../state";
 
-export class UxaConversions extends LightView {
-  render() {
-    const d = this.data;
-    if (!d) return nothing;
+/** the sheet's content; `go` leaves for another view (the sheet closes first) */
+export function conversionBody(d: Data, go: (tab: string) => void) {
+  {
     const H = h(), per = d.trends.periods, c = per.current || {}, w = d.trends.weeks;
     const goals: Data[] = c.goals || [];
     const reached = goals.filter((g) => g.visitors);
     const pageGoals = goals.filter((g) => g.kind === "page").length;
     const canEdit = !!legacy()?.can("editor");
     return html`
-      <md-text-button class="m3-back" @click=${() => this.go("overview")}><span slot="icon">${icon("arrow-back")}</span>Overview</md-text-button>
-      ${pageHeader("Key conversion rate", periodLine(d), undefined, filterRow(this, "conversions"))}
       ${statRow([
         { icon: "target", label: "Key conversion rate", value: H.pct(c.conversion_rate, 1) },
         { icon: "users", label: "Visitors", value: H.num(c.visitors) },
@@ -35,7 +32,7 @@ export class UxaConversions extends LightView {
         </ul>
       </section>
       ${c.visitors && !reached.length ? html`<section class="m3-card m3-banner">${icon("circle-alert")}<p>No visitor reached a goal in this period.${canEdit ? " Check that the page goals match your confirmation pages, for example by testing an address in Page mapping." : ""}</p>
-        ${canEdit ? html`<md-text-button @click=${() => this.go("page-mapping")}>Test an address</md-text-button>` : nothing}</section>` : nothing}
+        ${canEdit ? html`<md-text-button @click=${() => go("page-mapping")}>Test an address</md-text-button>` : nothing}</section>` : nothing}
       <section class="m3-card">
         ${cardHead("flag", "Goals that make up the rate")}
         ${goals.length ? html`<div class="m3-cols-head" aria-hidden="true"><span>Goal</span><span>Visitors</span><span>Share of visitors</span></div>
@@ -57,4 +54,3 @@ export class UxaConversions extends LightView {
         series: [{ name: "Conversion rate", values: w.map((x: Data) => x.conversion_rate), color: "var(--series-1)" }], fmt: (v: number) => H.pct(v) }))}</section>`;
   }
 }
-customElements.define("uxa-conversions", UxaConversions);

@@ -15,7 +15,7 @@ export const ADMIN_PATH: Record<string, string> = {
 };
 const ADMIN_VIEW: Record<string, string> = Object.fromEntries(Object.entries(ADMIN_PATH).map(([k, v]) => [v, k]));
 /** old URLs that now open another view: the issue tracker is left out of the admin area for now */
-const RENAMED: Record<string, string> = { tracker: "admin" };
+const RENAMED: Record<string, string> = { tracker: "admin" };   // /conversions opens the Overview and its sheet (components/conversion-sheet.ts)
 
 /** Bundled destinations: view id -> [URL root, sub-path]. /traffic, /trends/impact, /trust/privacy, /pains/signals ...
  *  The first view of a bundle has no sub-path. Keep in step with BUNDLES/LEGACY_BUNDLE in uxa/schemas.py. */
@@ -42,6 +42,7 @@ export function parse(loc: Location | URL = location): ViewState {
   // the item is percent-encoded in the path (/personas/group%3Acore), so decode it: group ids contain a colon
   const [, rawTab = "", rawItem = ""] = loc.pathname.match(/^\/([a-z-]*)\/?([^/]*)/) || [];
   let tab = RENAMED[rawTab] || rawTab, item = decodeSafe(rawItem);
+  if (tab === "conversions") { tab = DEFAULT_TAB; item = ""; }   // the key conversion rate is a side sheet over the Overview now
   if (tab in BUNDLE_ROOT || tab === "pains" || tab === "trends") {
     tab = BUNDLE_VIEW[`${tab}/${item}`] || (tab in BUNDLE_ROOT ? BUNDLE_ROOT[tab] : tab === "pains" ? "backlog" : tab);
     item = "";

@@ -28,7 +28,6 @@ const LOADERS: Record<string, () => Promise<unknown>> = {
   "releases-setup": () => import("./admin-releases"),
   "privacy-ops": () => import("./admin-privacy-ops"),
   "jtbd-setup": () => import("./jtbd-setup"),
-  conversions: () => import("./conversions"),
   marketing: () => import("./marketing"),
   users: () => import("./users"),
   pages: () => import("./pages"),
@@ -45,7 +44,7 @@ const pending = new Map<string, Promise<void>>();
 window.uxaViews = { overview: "uxa-overview", personas: "uxa-personas", journeys: "uxa-journeys",
   jobs: "uxa-jobs", pains: "uxa-pains", needs: "uxa-needs", trends: "uxa-trends", assumptions: "uxa-assumptions",
   orgs: "uxa-orgs", connectors: "uxa-connectors", privacy: "uxa-privacy",
-  goals: "uxa-goals", "page-mapping": "uxa-page-mapping", "tasks-setup": "uxa-jtbd-setup", "personas-setup": "uxa-admin-personas", "releases-setup": "uxa-admin-releases", "privacy-ops": "uxa-admin-privacy-ops", "jtbd-setup": "uxa-jtbd-setup", conversions: "uxa-conversions",
+  goals: "uxa-goals", "page-mapping": "uxa-page-mapping", "tasks-setup": "uxa-jtbd-setup", "personas-setup": "uxa-admin-personas", "releases-setup": "uxa-admin-releases", "privacy-ops": "uxa-admin-privacy-ops", "jtbd-setup": "uxa-jtbd-setup",
   marketing: "uxa-marketing", users: "uxa-users", pages: "uxa-pages", alerts: "uxa-alerts",
   releases: "uxa-releases", backlog: "uxa-backlog", tracker: "uxa-tracker", sites: "uxa-sites", admin: "uxa-admin-home" };
 
