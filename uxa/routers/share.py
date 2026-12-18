@@ -1,4 +1,5 @@
-"""Tokenized public share links for single-page, manager-level persona briefs."""
+"""Tokenized public share links for single-page briefs: the persona brief and the journey brief
+(one persona's or group's journey, stage by stage, with a micro persona on top)."""
 from __future__ import annotations
 
 import os
@@ -187,6 +188,66 @@ def build_share_payload(report: dict[str, Any], persona: dict[str, Any]) -> dict
     }
 
 
+def _micro_persona(persona: dict[str, Any]) -> dict[str, Any]:
+    """The few lines that say who walks this journey: role, situation, what they want, top needs, where they come from."""
+    jt = [j for j in (persona.get("jtbd") or []) if isinstance(j, dict)]
+    main = next((j for j in jt if j.get("core")), jt[0] if jt else None)
+    job = (main or {}).get("job") or {}
+    needs = persona.get("needs") or {}
+    core_needs = [n for n in (needs.get("content_needs") or []) if n.get("core", True)] or (needs.get("content_needs") or [])
+    return {
+        "situation": job.get("situation") or None,
+        "motivation": job.get("motivation") or None,
+        "outcome": job.get("outcome") or None,
+        "main_task": (main or {}).get("label"),
+        "needs": [n.get("label") for n in core_needs[:3] if n.get("label")],
+        "quote": next(iter(persona.get("voice") or []), None),
+    }
+
+
+def build_journey_payload(report: dict[str, Any], persona: dict[str, Any]) -> dict[str, Any]:
+    """The journey brief: the persona brief's fields plus every stage in detail, the common
+    stage sequences and how long converting takes. Only k-anonymous cohort numbers."""
+    base = build_share_payload(report, persona)
+    jmap = persona.get("journey_map") or {}
+    jr = persona.get("journey") or {}
+    stages = []
+    for st in jmap.get("stages") or []:
+        pain = st.get("pain") if isinstance(st.get("pain"), dict) else None
+        nxt = st.get("next") or []
+        stages.append({
+            "stage": st.get("stage") or "",
+            "visitors": st.get("visitors"),
+            "share": st.get("share"),
+            "doing": [{"topic": d.get("topic"), "share": d.get("share")} for d in (st.get("doing") or [])[:3] if d.get("topic")],
+            "feeling": st.get("feeling") or "neutral",
+            "emotion": st.get("emotion"),
+            "struggle_share": st.get("struggle_share"),
+            "seconds_per_page": st.get("median_seconds_per_page"),
+            "pain": {"statement": pain.get("statement"), "signal": pain.get("signal_label"), "visitors": pain.get("visitors")} if pain else None,
+            "next": [{"to": n.get("to"), "share": n.get("share")} for n in nxt[:3] if n.get("to")],
+            "left_share": next((n.get("share") for n in nxt if n.get("to") == "left the site"), None),
+            "converted_later": st.get("converted_later"),
+        })
+    first_claim = next(((s.get("claims") or {}).get("feeling") for s in jmap.get("stages") or [] if (s.get("claims") or {}).get("feeling")), None) or {}
+    hardest = sorted((s for s in stages if s["pain"]), key=lambda s: -(s["struggle_share"] or 0))[:3]
+    base["kind"] = "journey"
+    base["micro"] = _micro_persona(persona)
+    base["journey"] = {
+        "stages": stages,
+        "top_paths": [{"path": p.get("path"), "share": p.get("share")} for p in (jr.get("top_paths") or [])[:5] if p.get("path")],
+        "conversion_rate": jr.get("conversion_rate", (persona.get("metrics") or {}).get("conversion_rate")),
+        "median_sessions": jr.get("median_sessions"),
+        "median_sessions_to_convert": jr.get("median_sessions_to_convert"),
+        "median_days_to_convert": jr.get("median_days_to_convert"),
+        "struggle_baseline": jmap.get("struggle_baseline"),
+        "feeling_basis": first_claim.get("basis") or "assumption",
+        "feeling_why": first_claim.get("why"),
+        "act_on": [{"stage": s["stage"], "statement": s["pain"]["statement"], "struggle_share": s["struggle_share"]} for s in hardest],
+    }
+    return base
+
+
 def group_as_persona(g: dict[str, Any]) -> dict[str, Any]:
     """A persona group in the shape of a persona, so the one-page brief can show it too (members are named in the summary)."""
     aliases = g.get("member_aliases") or []
@@ -203,6 +264,7 @@ def group_as_persona(g: dict[str, Any]) -> dict[str, Any]:
         "goals": [{"task": t.get("label"), "success_rate": t.get("success_rate"), "visitors": t.get("visitors")}
                   for t in (g.get("tasks") or [])],
         "who": g.get("who") or {}, "claims": {}, "continuity": {},
+        "journey": g.get("journey") or {}, "jtbd": jt if isinstance(jt, list) else [],
     }
 
 
@@ -215,6 +277,13 @@ def find_subject(report: dict[str, Any], pid: str) -> Optional[dict[str, Any]]:
         names = {p["id"]: p["alias"] for p in report.get("personas", [])}
         return group_as_persona({**g, "member_aliases": [names[i] for i in g.get("personas", []) if i in names]})
     return next((p for p in report.get("personas", []) if p["id"] == pid or p["alias"].lower() == pid.lower()), None)
+
+
+KINDS = ("persona", "journey")
+
+
+def _kind(entry: dict[str, Any]) -> str:
+    return entry.get("kind") or "persona"   # links made before journey briefs existed are persona briefs
 
 
 def build_share_router(eng, sites: site_reg.Sites, default_eng, need) -> APIRouter:
@@ -245,7 +314,8 @@ def build_share_router(eng, sites: site_reg.Sites, default_eng, need) -> APIRout
     def _public_entry(entry: dict[str, Any]) -> dict[str, Any]:
         return {
             "token": entry["token"],
-            "url": f"/share/p/{entry['token']}",
+            "url": f"/share/{'j' if _kind(entry) == 'journey' else 'p'}/{entry['token']}",
+            "kind": _kind(entry),
             "persona_id": entry["persona_id"],
             "period": entry.get("period"),
             "from": entry.get("from"),
@@ -258,7 +328,7 @@ def build_share_router(eng, sites: site_reg.Sites, default_eng, need) -> APIRout
     # ------------------------------------------------------------------ authenticated management
 
     @router.get("/api/personas/{persona_id}/share-links", dependencies=[Depends(need("viewer"))])
-    def list_share_links(persona_id: str, request: Request) -> dict[str, Any]:
+    def list_share_links(persona_id: str, request: Request, kind: str = "persona") -> dict[str, Any]:
         sid = _current_site_id(request)
         persona_id = _canonical(persona_id)
         with _LOCK:
@@ -266,7 +336,7 @@ def build_share_router(eng, sites: site_reg.Sites, default_eng, need) -> APIRout
         items = [
             _public_entry(v)
             for v in links.values()
-            if v.get("site_id") == sid and v.get("persona_id") == persona_id
+            if v.get("site_id") == sid and v.get("persona_id") == persona_id and _kind(v) == kind
         ]
         items.sort(key=lambda x: x.get("created_at") or "", reverse=True)
         return {"links": items}
@@ -296,6 +366,9 @@ def build_share_router(eng, sites: site_reg.Sites, default_eng, need) -> APIRout
         from_str = (body.get("from") or "").strip() or None
         to_str = (body.get("to") or "").strip() or None
         fresh = bool(body.get("fresh", False))
+        kind = body.get("kind") or "persona"
+        if kind not in KINDS:
+            raise HTTPException(400, "kind must be 'persona' or 'journey'.")
         now = eng.clock()
         if "expires_in_days" in body:
             raw_days = body.get("expires_in_days")
@@ -346,6 +419,7 @@ def build_share_router(eng, sites: site_reg.Sites, default_eng, need) -> APIRout
                         and existing.get("from") == from_str
                         and existing.get("to") == to_str
                         and existing.get("expires_at") == expires_at
+                        and _kind(existing) == kind
                         and not _expired(existing, now)
                     ):
                         return _public_entry(existing)
@@ -355,6 +429,7 @@ def build_share_router(eng, sites: site_reg.Sites, default_eng, need) -> APIRout
                 "token": token,
                 "site_id": sid,
                 "persona_id": canonical_id,
+                "kind": kind,
                 "period": period_val,
                 "from": from_str,
                 "to": to_str,
@@ -366,7 +441,7 @@ def build_share_router(eng, sites: site_reg.Sites, default_eng, need) -> APIRout
             links[token] = entry
             _save(links)
 
-        eng.store.audit("share_link_created", {"persona_id": canonical_id, "period": period_val or f"{from_str or ''}:{to_str or ''}"})
+        eng.store.audit("share_link_created", {"persona_id": canonical_id, "kind": kind, "period": period_val or f"{from_str or ''}:{to_str or ''}"})
         return _public_entry(entry)
 
     @router.delete("/api/personas/{persona_id}/share-links/{token}", dependencies=[Depends(need("viewer"))])
@@ -408,6 +483,13 @@ def build_share_router(eng, sites: site_reg.Sites, default_eng, need) -> APIRout
             headers={"X-Robots-Tag": "noindex, nofollow"},
         )
 
+    @router.get("/share/j/{token}", include_in_schema=False)
+    def public_journey_page(token: str):
+        return FileResponse(
+            WEB / "journey-share.html",
+            headers={"X-Robots-Tag": "noindex, nofollow"},
+        )
+
     @router.get("/api/public/share/{token}")
     def public_share_data(token: str):
         with _LOCK:
@@ -439,7 +521,7 @@ def build_share_router(eng, sites: site_reg.Sites, default_eng, need) -> APIRout
         if persona is None:
             raise HTTPException(404, "This persona is not active in the linked period.")
 
-        payload = build_share_payload(report, persona)
+        payload = build_journey_payload(report, persona) if _kind(entry) == "journey" else build_share_payload(report, persona)
         return JSONResponse(
             payload,
             headers={

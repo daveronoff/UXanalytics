@@ -1,4 +1,5 @@
-// Share dialog for generating, copying, previewing, and revoking tokenized public persona briefs.
+// Share dialog for generating, copying, previewing, and revoking tokenized public briefs:
+// the persona brief and the journey brief (kind "journey": the journey stage by stage, with a micro persona).
 import { LitElement, html, nothing } from "lit";
 import "@material/web/dialog/dialog.js";
 import "@material/web/button/filled-button.js";
@@ -21,7 +22,10 @@ export interface ShareLinkItem {
   created_at?: string | null;
   created_by?: string | null;
   expires_at?: string | null;
+  kind?: ShareKind;
 }
+
+export type ShareKind = "persona" | "journey";
 
 export interface SharePeriodContext {
   period?: string;
@@ -60,6 +64,7 @@ export class UxaPersonaShareDialog extends LitElement {
     current: { state: true },
     links: { state: true },
     expiry: { state: true },
+    kind: { state: true },
   };
 
   open = false;
@@ -73,11 +78,13 @@ export class UxaPersonaShareDialog extends LitElement {
   links: ShareLinkItem[] = [];
   /** "" = the workspace default; "0" = never expires; otherwise a number of days */
   expiry = "";
+  kind: ShareKind = "persona";
 
   createRenderRoot() { return this; }
 
-  async show(persona: Data, periodCtx: SharePeriodContext = {}) {
+  async show(persona: Data, periodCtx: SharePeriodContext = {}, kind: ShareKind = "persona") {
     this.persona = persona;
+    this.kind = kind;
     this.periodCtx = periodCtx;
     this.open = true;
     this.loading = true;
@@ -101,7 +108,7 @@ export class UxaPersonaShareDialog extends LitElement {
 
   private async refreshList() {
     if (!this.persona) return;
-    const res = await getJson(`/api/personas/${encodeURIComponent(this.persona.id)}/share-links`);
+    const res = await getJson(`/api/personas/${encodeURIComponent(this.persona.id)}/share-links?kind=${this.kind}`);
     this.links = res.links || [];
   }
 
@@ -118,6 +125,7 @@ export class UxaPersonaShareDialog extends LitElement {
           from: this.periodCtx.from || null,
           to: this.periodCtx.to || null,
           fresh,
+          kind: this.kind,
           ...(this.expiry === "" ? {} : { expires_in_days: Number(this.expiry) }),
         },
       );
@@ -184,11 +192,13 @@ export class UxaPersonaShareDialog extends LitElement {
     return html`<md-dialog ?open=${this.open} @closed=${() => { this.open = false; }} style="min-width:min(540px,92vw);max-width:600px">
       <div slot="headline" style="display:flex;align-items:center;gap:10px">
         ${icon("share-2")}
-        <span>Share ${p ? `${p.alias}'s` : "persona"} manager brief</span>
+        <span>${this.kind === "journey" ? `Share ${p ? `${p.alias}'s` : "the"} journey brief` : `Share ${p ? `${p.alias}'s` : "persona"} manager brief`}</span>
       </div>
       <div slot="content" style="display:flex;flex-direction:column;gap:14px">
         <p class="m3-supporting" style="margin:0">
-          Creates a single-page, manager-level summary with primary JTBD, KPIs, journey stages, tasks, needs, and obstacles.
+          ${this.kind === "journey"
+            ? "Creates a single page with a micro persona (situation, job, needs, where they come from) and the journey stage by stage: reach, what they do, how it feels, the main problem, where they go next and who converts later."
+            : "Creates a single-page, manager-level summary with primary JTBD, KPIs, journey stages, tasks, needs, and obstacles."}
           Anyone with the link can view or print it as PDF without signing in (cohort-level k-anonymous data only).
         </p>
 
@@ -273,10 +283,10 @@ if (!customElements.get("uxa-persona-share-dialog")) {
 
 let _inst: UxaPersonaShareDialog | null = null;
 
-export function openPersonaShareDialog(persona: Data, periodCtx: SharePeriodContext = {}) {
+export function openPersonaShareDialog(persona: Data, periodCtx: SharePeriodContext = {}, kind: ShareKind = "persona") {
   if (!_inst || !_inst.isConnected) {
     _inst = document.createElement("uxa-persona-share-dialog") as UxaPersonaShareDialog;
     document.body.appendChild(_inst);
   }
-  return _inst.show(persona, periodCtx);
+  return _inst.show(persona, periodCtx, kind);
 }

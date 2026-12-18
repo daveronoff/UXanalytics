@@ -81,3 +81,21 @@ test("Share brief is offered on the Overview list, on Journeys (persona or group
   await expect(brief.getByText("Persona group", { exact: true })).toBeVisible();
   await expect(brief.getByText("Researchers").first()).toBeVisible();
 });
+
+test("Journey brief: Journeys offers it for a persona or group, and the page shows a micro persona and every stage", async ({ page }) => {
+  await ready(page, "/journeys");
+  await expect(page.getByRole("button", { name: "Journey brief" })).toHaveCount(0);   // all visitors: no persona to describe
+  await page.getByRole("button", { name: /^Researchers/ }).first().click();
+  await page.getByRole("button", { name: "Journey brief" }).click();
+  const dialog = page.locator("uxa-persona-share-dialog");
+  await expect(dialog.getByText(/journey brief/)).toBeVisible();
+  const url = await dialog.locator("input[aria-label='Public share link']").inputValue();
+  expect(url).toContain("/share/j/");
+  const brief = await page.context().newPage();
+  await brief.goto(url);
+  await expect(brief.getByRole("heading", { name: /How Researchers moves through the site/ })).toBeVisible();
+  await expect(brief.getByLabel("Micro persona")).toBeVisible();
+  await expect(brief.getByRole("columnheader", { name: "Stage" })).toBeVisible();
+  await expect(brief.getByRole("rowheader", { name: "How it feels" })).toBeVisible();
+  await expect(brief.getByText("Where to act first")).toBeVisible();
+});
