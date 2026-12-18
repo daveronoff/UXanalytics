@@ -10,7 +10,7 @@ import "@material/web/button/outlined-button.js";
 import "@material/web/button/text-button.js";
 import "@material/web/iconbutton/icon-button.js";
 import { legacy } from "../state";
-import { openPersonaShareDialog, type SharePeriodContext } from "../components/persona-share-dialog";
+import { openPersonaShareDialog, sharePeriodFor } from "../components/persona-share-dialog";
 import { openSedcardManager } from "../components/sedcard-manager";
 import { LightView, cardHead, exportMenu, h, icon, pageHeader, periodLine, periodRow, raw, statRow, type Data } from "./ui";
 import { fitExplainer, fitParts, fitPct, fitStrength } from "./fit";
@@ -89,6 +89,9 @@ export class UxaPersonas extends LightView {
           <p class="m3-body-large">Aggregated behaviour for all personas in ${g.label}. Choose any persona below to inspect their individual journeys, jobs and pains.</p>
           <div class="m3-actions">
             <md-filled-button @click=${() => this.go("journeys")}>Group journey map</md-filled-button>
+            <md-filled-tonal-button @click=${() => openPersonaShareDialog({ id: `group:${g.id}`, alias: g.label }, sharePeriodFor(d))}>
+              <span slot="icon">${icon("share-2", "", false)}</span>Share brief
+            </md-filled-tonal-button>
             <md-text-button @click=${() => this.go("jobs")}>Jobs to be done</md-text-button>
             <md-text-button @click=${() => this.go("pains")}>Pains and needs</md-text-button>
             <md-text-button @click=${() => this.go("personas", "all")}>Show all visitors</md-text-button></div>
@@ -151,16 +154,6 @@ export class UxaPersonas extends LightView {
     </div>`;
   }
 
-  private sharePeriod(d: Data): SharePeriodContext {
-    const rawPeriod = legacy()?.state().period || "";
-    const label = d.period?.label || "";
-    if (rawPeriod.includes("_")) {
-      const [from, to] = rawPeriod.split("_", 2);
-      return { from, to, label };
-    }
-    return rawPeriod ? { period: rawPeriod, label } : { label };
-  }
-
   private dormantDetail(d: Data, dp: Data) {
     const H = h(), u = window.uxa!;
     const hist = dp.history || [];
@@ -176,6 +169,7 @@ export class UxaPersonas extends LightView {
           <p class="m3-supporting">${dp.group?.icon ? icon(dp.group.icon, "sm") : nothing} ${dp.group?.label || "Unassigned"}${dp.role ? ` · ${dp.role}` : ""}${dp.last_seen ? ` · Last seen ${H.fmtDate(dp.last_seen)}` : ""}${dp.last_share != null ? ` (${H.pct(dp.last_share, 1)})` : ""}</p>
           ${dp.status_detail ? html`<p class="m3-body-medium">${dp.status_detail}</p>` : nothing}
           ${dp.summary ? html`<p class="m3-body-large">${dp.summary}</p>` : nothing}
+          <p class="m3-note" data-no-brief>No brief to share while ${dp.alias} has too few visitors in this period. Expand the period, or share the persona group instead${dp.group?.label ? ` (${dp.group.label})` : ""}.</p>
           <div class="m3-actions">
             ${dp.status === "low_in_period" && dp.can_expand_period ? html`<md-filled-tonal-button @click=${() => legacy()?.navigate("personas", dp.id, "", "90d")}>
               <span slot="icon">${icon("calendar", "", false)}</span>Expand period to 90 days</md-filled-tonal-button>` : nothing}
@@ -228,7 +222,7 @@ export class UxaPersonas extends LightView {
           <p class="m3-body-large">${p.summary}</p>
           <div class="m3-actions">
             <md-filled-button @click=${() => this.go("journeys", p.id)}>Journey map</md-filled-button>
-            <md-filled-tonal-button @click=${() => openPersonaShareDialog(p, this.sharePeriod(d))}>
+            <md-filled-tonal-button @click=${() => openPersonaShareDialog(p, sharePeriodFor(d))}>
               <span slot="icon">${icon("share-2", "", false)}</span>Share brief
             </md-filled-tonal-button>
             <button type="button" class="m3-btn-sec" @click=${() => this.go("jobs", p.id)}>Jobs</button>

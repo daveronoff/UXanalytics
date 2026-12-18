@@ -61,3 +61,23 @@ test("a persona group can be chosen as the focus (a journey for Researchers, not
   await expect(page).toHaveURL(/persona=group%3Aresearch/);
   await expect(page.locator("#app h1.m3-headline")).toBeVisible();
 });
+
+test("Share brief is offered on the Overview list, on Journeys (persona or group) and on a group page", async ({ page }) => {
+  await ready(page, "/");
+  await expect(page.getByRole("button", { name: /^Share .*'s brief$/ }).first()).toBeVisible();
+  await page.getByRole("button", { name: /^Share .*'s brief$/ }).first().click();
+  await expect(page.locator("uxa-persona-share-dialog").getByText(/manager brief/)).toBeVisible();
+  await expect(page.locator("uxa-persona-share-dialog input[aria-label='Public share link']")).toHaveValue(/\/share\/p\//);
+  await page.keyboard.press("Escape");
+
+  await ready(page, "/journeys");
+  await expect(page.getByRole("button", { name: "Share brief" })).toHaveCount(0);   // all visitors: nothing to share
+  await page.getByRole("button", { name: /^Researchers/ }).first().click();
+  await page.getByRole("button", { name: "Share brief" }).click();
+  const url = await page.locator("uxa-persona-share-dialog input[aria-label='Public share link']").inputValue();
+  expect(url).toContain("/share/p/");
+  const brief = await page.context().newPage();
+  await brief.goto(url);
+  await expect(brief.getByText("Persona group", { exact: true })).toBeVisible();
+  await expect(brief.getByText("Researchers").first()).toBeVisible();
+});

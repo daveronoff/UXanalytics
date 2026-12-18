@@ -161,3 +161,27 @@ def test_share_link_default_expiry_comes_from_the_environment(monkeypatch):
     assert c.post(f"/api/personas/{pid}/share-links", json={"fresh": True}).json()["expires_at"] == "2027-03-01"
     never = c.post(f"/api/personas/{pid}/share-links", json={"fresh": True, "expires_in_days": 0}).json()
     assert never["expires_at"] is None
+
+
+def test_a_persona_group_can_be_shared_and_a_dormant_persona_gets_a_clear_answer():
+    eng = Engine(Settings(site="miltenyi", db_path=":memory:", secret=SECRET), clock=lambda: NOW)
+    eng.load_demo(("ga4",), visitors=400)
+    c = TestClient(create_app(engine=eng))
+    rep = eng.analyze()
+    g = rep["groups"][0]
+    gid = f"group:{g['id']}"
+
+    link = c.post(f"/api/personas/{gid}/share-links", json={"fresh": True}).json()
+    assert link["persona_id"] == gid
+    body = TestClient(create_app(engine=eng)).get(f"/api/public/share/{link['token']}").json()
+    p = body["persona"]
+    assert p["alias"] == g["label"] and p["title"] == "Persona group"
+    assert p["kpis"]["visitors"] == g["visitors"] and p["journey_stages"]
+    assert any(l["persona_id"] == gid and l["persona_alias"].endswith("(group)") for l in c.get("/api/share-links").json()["links"])
+    assert c.get(f"/api/personas/{gid}/share-links").json()["links"]
+    assert c.post("/api/personas/group:nobody/share-links", json={}).status_code == 404
+
+    dormant = rep.get("dormant_personas") or []
+    if dormant:
+        r = c.post(f"/api/personas/{dormant[0]['id']}/share-links", json={})
+        assert r.status_code == 400 and "too few visitors" in r.json()["detail"]

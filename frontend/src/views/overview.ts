@@ -2,6 +2,7 @@
 // Journey Friction Ribbon, grouped Period Insights, and Who they are cards.
 import { html, nothing, svg } from "lit";
 import { legacy } from "../state";
+import { openPersonaShareDialog, sharePeriodFor } from "../components/persona-share-dialog";
 import { LightView, cardHead, exportMenu, h, icon, pageHeader, periodLine, siteWideRow, raw, statRow, type Data } from "./ui";
 
 export function periodStats(d: Data, open?: (tab: string) => void) {
@@ -222,6 +223,7 @@ export class UxaOverview extends LightView {
                 </td>
                 <td class="right" data-label="Profile">
                   <button type="button" class="ov-focus-btn" @click=${() => this.go("personas", p.id)} aria-label=${`Open ${p.alias}'s profile`}>Open</button>
+                  <button type="button" class="ov-focus-btn" @click=${() => openPersonaShareDialog(p, sharePeriodFor(d))} aria-label=${`Share ${p.alias}'s brief`}>Share</button>
                 </td>
               </tr>`;
             })}

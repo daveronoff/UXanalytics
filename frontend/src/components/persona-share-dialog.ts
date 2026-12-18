@@ -30,6 +30,24 @@ export interface SharePeriodContext {
   label?: string;
 }
 
+/** the period the brief links to, as the page shows it */
+export function sharePeriodFor(d: Data): SharePeriodContext {
+  const rawPeriod = legacy()?.state().period || "";
+  const label = d.period?.label || "";
+  if (rawPeriod.includes("_")) {
+    const [from, to] = rawPeriod.split("_", 2);
+    return { from, to, label };
+  }
+  return rawPeriod ? { period: rawPeriod, label } : { label };
+}
+
+/** what the person has chosen as the focus: one persona or a persona group, else nothing to share */
+export function shareSubject(d: Data): Data | null {
+  if (d._persona) return d._persona;
+  if (d._group) return { id: `group:${d._group.id}`, alias: d._group.label };
+  return null;
+}
+
 export class UxaPersonaShareDialog extends LitElement {
   static properties = {
     open: { state: true },
