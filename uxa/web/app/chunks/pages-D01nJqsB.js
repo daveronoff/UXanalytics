@@ -18,7 +18,7 @@ import{F as e,H as t,R as n}from"../shell.js";import"./select-chip-TlPYA9xQ.js";
             <thead><tr><th scope="col" aria-sort=${this.sortState(`path`)}>${this.head(`path`,`Page`)}</th>${h.map(e=>n`<th scope="col" class="num" aria-sort=${this.sortState(e.key)}>${this.head(e.key,e.label)}</th>`)}</tr></thead>
             <tbody>${w.map(t=>n`<tr>
               <th scope="row"><span class="m3-page-name">${t.name||t.path}</span><span class="m3-hint m3-page-path">${t.path}</span>${t.topic||t.stage?n`<span class="m3-hint">${[t.topic?r.cap(t.topic):``,t.stage?`${r.cap(t.stage)} stage`:``].filter(Boolean).join(`, `)}</span>`:e}${this.badges(t)}</th>
-              ${h.map(r=>n`<td class="num">${r.fmt(t)}${r.key===`struggle_rate`&&t.top_signal_label?n`<span class="m3-hint">${t.top_signal_label}</span>`:r.key===`click_friction_rate`&&t.click_signal_label?n`<span class="m3-hint">${t.click_signal_label}</span>`:e}</td>`)}
+              ${h.map(r=>n`<td class="num" data-label=${r.label}>${r.fmt(t)}${r.key===`struggle_rate`&&t.top_signal_label?n`<span class="m3-hint">${t.top_signal_label}</span>`:r.key===`click_friction_rate`&&t.click_signal_label?n`<span class="m3-hint">${t.click_signal_label}</span>`:e}</td>`)}
             </tr>`)}</tbody></table></div>
             ${y.length>p?n`<md-text-button @click=${()=>{this.all=!this.all}}><span slot="icon">${c(this.all?`chevron-up`:`chevron-down`)}</span>
               ${this.all?`Show fewer`:`Show all ${y.length}`}</md-text-button>`:e}`:n`<p class="m3-supporting">No page matches “${this.query}”.</p>`}
