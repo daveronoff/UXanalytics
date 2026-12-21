@@ -88,8 +88,10 @@ CONNECTORS = [
         "helps": ["Turns an unexplained group into a named, testable hypothesis within minutes",
                   "Without it, drafts are written by rules from the same data"],
         "improves": ["persona"],
-        "setup": ["Python 3.10 or newer: pip install anthropic",
-                  "Set ANTHROPIC_API_KEY (or run `ant auth login`) and UXA_AI_DRAFTS=1, then restart"],
+        "setup": ["An admin pastes a Claude API key in the panel above (create one in the Claude Console under API keys). "
+                  "Saving it switches drafting on; removing it switches drafting off",
+                  "The key is stored encrypted on the server and is never shown again, only its last 4 characters",
+                  "Alternative for servers: set ANTHROPIC_API_KEY and UXA_AI_DRAFTS=1, then restart. A key saved here wins over the variable"],
         "privacy": "Only the group's aggregated, k-anonymous profile is sent to Anthropic (shares of content, tasks, "
                    "channels, roles, and searches used by at least 5 visitors). Needs a data processing agreement "
                    "and an entry in the record of processing.",

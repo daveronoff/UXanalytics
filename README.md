@@ -103,8 +103,10 @@ is unambiguous (careers, purchase-order upload); motivations and causes are capp
   demo data. "Sync now" on the Connectors page runs it on demand. Turn the built-in schedule off
   with `UXA_DAILY_SYNC=0` if you prefer cron (`python -m uxa sync --source ga4`).
 - **Drafted hypotheses.** Every unexplained group gets a draft: by rules by default, or by Claude
-  when you opt in (`pip install anthropic` on Python 3.10+, an Anthropic credential, and
-  `UXA_AI_DRAFTS=1`). The drafter only sees the group's aggregated, k-anonymous profile, shown in
+  when you opt in: an admin pastes a Claude API key under **Studio & Admin › Connectors › AI drafting
+  with Claude** (stored encrypted, shown only as its last 4 characters, with *Test key* and *Remove*),
+  or the server sets `ANTHROPIC_API_KEY` and `UXA_AI_DRAFTS=1`. A key saved in the app wins over the
+  variable. The drafter only sees the group's aggregated, k-anonymous profile, shown in
   the app under "What the drafter saw". Claude requests use `claude-opus-5-5` with structured JSON
   output and Anthropic's server-side fallback on refusals; any failure falls back to the rule draft.
   You can accept a draft (it becomes a hypothesis the data is tested against), draft again, or
@@ -356,6 +358,7 @@ Never commit API keys.
 | `UXA_ADMIN_EMAIL`, `UXA_ADMIN_PASSWORD` | unset | First admin account; turns sign-in on |
 | `UXA_USERS` | unset | Accounts copied from Studio › Users, for hosts without a volume |
 | `UXA_SESSION_SECRET` | derived from the pseudonym secret | Key that signs the session cookie |
+| `UXA_ENCRYPTION_KEY` | derived from the pseudonym secret | Key that encrypts the Claude API key saved in Connectors. If it (or the pseudonym secret) changes, save the Claude key again |
 | `UXA_SESSION_DAYS` | `7` | How long a sign-in lasts |
 | `UXA_DEMO` | `1` | Load synthetic data when the store is empty |
 | `UXA_TRUST_PROXY` | `0` | Read the client IP from `X-Forwarded-For`; enable only behind your own proxy |

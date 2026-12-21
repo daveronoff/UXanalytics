@@ -9,6 +9,7 @@ import "@material/web/button/text-button.js";
 import "@material/web/iconbutton/icon-button.js";
 import { LightView, h, icon, pageHeader, type Data } from "./ui";
 import { gaLinkPanel, linkImportPanel, mouseflowLivePanel } from "./connector-panels";
+import "./ai-key-panel";
 
 const STATE_ICON: Record<string, string> = { connected: "circle-check", available: "circle", planned: "clock" };
 const SECTIONS: [string, string, string][] = [
@@ -61,7 +62,8 @@ export class UxaConnectors extends LightView {
       <header class="m3-conn-head"><span class="m3-icon-box">${icon(c.icon)}</span>
         <div class="m3-list-text"><h3 class="m3-conn-name">${c.name}</h3><div class="m3-list-supporting">${c.category}</div></div>
         <span class="m3-status ${c.status}">${icon(STATE_ICON[c.status], "sm")}${h().cap(c.status)}${c.mode ? `, ${c.mode}` : ""}</span></header>
-      ${planned ? html`<p class="m3-supporting m3-conn-lead">${c.helps[0]}.</p>` : live ? mouseflowLivePanel(c.live) : this.panel(c, uploads, demo)}
+      ${planned ? html`<p class="m3-supporting m3-conn-lead">${c.helps[0]}.</p>` : live ? mouseflowLivePanel(c.live)
+        : c.id === "ai_drafts" ? html`<uxa-ai-key-panel ?on=${c.status === "connected"}></uxa-ai-key-panel>` : this.panel(c, uploads, demo)}
       <div class="m3-expanders">
         ${c.live ? gaLinkPanel(c.live) : nothing}
         ${this.row("info", ABOUT_LABEL[c.id] || `What ${short} ${planned ? "would add" : "adds"}`, nothing, this.about(c))}
@@ -107,11 +109,9 @@ export class UxaConnectors extends LightView {
     const isDemo = c.mode === "demo data", sy: Data | undefined = c.sync, cards = this.data?.cards?.uploaded || 0;
     const short = c.name.replace(/ \(.*\)$/, "");
     const title = c.id === "persona_cards" ? (cards ? "Your sedcards in the app" : "No sedcards yet")
-      : c.id === "ai_drafts" ? (connected ? "Drafting with Claude is on" : "Drafting with Claude is off")
       : last ? `Uploaded from ${short}` : isDemo ? "Running on demo data" : connected ? `Pulled from ${short}` : "Not connected yet";
     const ways = [c.export && "upload an export", demo && "try it with demo data", c.live && "set up the live API"].filter(Boolean) as string[];
     const source = c.id === "persona_cards" ? "JSON or YAML upload · matched to the behaviour groups"
-      : c.id === "ai_drafts" ? (connected ? "Groups nothing explains yet get a drafted persona hypothesis" : "Drafts are written by rules from the same data. Turn it on under Setup and privacy.")
       : last ? `Uploaded file${uploads.length > 1 ? ` · ${uploads.length} uploads so far` : ""}`
       : isDemo ? "Simulated, as if the source were connected"
       : ways.length ? `You can ${ways.join(", or ")}` : "";

@@ -13,11 +13,12 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 
-from . import auth
+from . import ai_key, auth
 from . import sites as site_reg
 from .connectors.demo import DEFAULT_SOURCES, DemoConnector, demo_resolver
 from .engine import Engine, Settings, start_daily_sync
 from .model import Consent, Event, RawSession
+from .routers.ai import build_ai_router
 from .routers.connectors import build_connectors_router
 from .routers.settings import build_settings_router
 from .routers.share import build_share_router
@@ -110,6 +111,10 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
     if boot_email and boot_pw:
         accounts.ensure_admin(boot_email, boot_pw)
     app.state.accounts = accounts
+    # the Claude API key admins set in Connectors: one for all sites, next to the accounts, encrypted
+    ai_keys = ai_key.AIKeys(default_eng.store, default_eng.settings.secret)
+    ai_key.use(ai_keys)
+    app.state.ai_keys = ai_keys
     throttle = auth.Throttle()
 
     def client_ip(request: Request) -> str:
@@ -418,6 +423,7 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
 
 
     app.include_router(build_connectors_router(eng, need))
+    app.include_router(build_ai_router(ai_keys, need))
     app.include_router(build_settings_router(eng, need, period))
     app.include_router(build_share_router(eng, sites, default_eng, need))
 
