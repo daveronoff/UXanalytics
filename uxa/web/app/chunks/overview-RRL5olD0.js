@@ -3,6 +3,7 @@ import{$ as e,G as t,K as n,Y as r,Z as i,c as a,d as o,f as s,i as c,l,n as u,o
         <p class="m3-body">${i}</p>
         ${!t.ai_on&&s?r`<div class="m3-actions"><md-outlined-button @click=${()=>e()?.navigate(`connectors`,`all`)}>Open connectors</md-outlined-button></div>`:n}
         ${u}</section>`}return r`<section class="m3-card uxa-briefing" aria-label="Weekly briefing">${l}
+      ${i.data_to?r`<p class="m3-note m3-inline-note">${m(`history`,`sm`)}<span>No visits in the last 7 days, so this briefing covers the newest week of stored data: ${i.period?.label}.</span></p>`:n}
       <p class="uxa-briefing-headline">${i.headline}</p>
       <p class="m3-body">${i.summary}</p>
       <div class="uxa-briefing-cols">

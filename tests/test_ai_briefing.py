@@ -157,3 +157,44 @@ def test_routes(monkeypatch, tmp_path):
     stop = c.post("/api/briefing")
     assert stop.status_code == 400 and stop.json()["detail"]["reason"] == "budget"
     assert c.put("/api/admin/ai-budget", json={"usd": 5, "site": "nope"}).status_code == 400
+
+
+STORY = {"title": "Cart accepts valid VAT numbers on the first try", "story": "As a lab buyer, I want to check out once, so that my order goes through.",
+         "context": "37% of cart visitors start the form twice.", "hypothesis": "The VAT field rejects valid numbers.",
+         "validate_first": "Try 5 real VAT numbers.", "acceptance_criteria": ["Valid EU VAT numbers pass", "Errors say what is wrong", "x"],
+         "measure": {"metric": "Forms started twice on Cart", "baseline": "37%", "target": "15%"}, "effort_guess": "XL",
+         "open_questions": ["Which countries fail?"]}
+
+
+def test_briefing_on_an_older_export_uses_the_newest_week_with_data(engine, monkeypatch):
+    calls = _fake(monkeypatch)
+    later = datetime(2027, 1, 20, 12, 0, tzinfo=timezone.utc)          # 7 weeks after the newest demo visit
+    monkeypatch.setattr(engine, "clock", lambda: later)
+    ai_service.use(ai_service.AIService(engine.store, clock=lambda: later))
+    try:
+        b = briefing.generate(engine)
+    finally:
+        monkeypatch.setattr(engine, "clock", lambda: NOW)
+        engine._cache = None
+    sent = json.loads(calls[0]["messages"][0]["content"].split("\n\n", 1)[1])
+    assert b["data_to"] == "2026-12-01" and b["period"]["to"] == "2026-12-01"
+    assert sent["this_week"]["visitors"] and "older export" in sent["note"]
+
+
+def test_user_story_from_a_pain_works_on_any_period(monkeypatch, tmp_path):
+    c = TestClient(_app(monkeypatch, tmp_path, accounts=False))
+    pains = c.get("/api/pains?period=90d").json()
+    pid = pains[0]["id"]
+    r = c.get("/api/backlog/stories").json()
+    assert r["ai_on"] is False and r["stories"] == {}
+    assert c.post("/api/backlog/stories", json={"pain_id": pid}).json()["detail"]["reason"] == "off"
+    calls = _fake(monkeypatch, body=STORY, usage=(3_000, 1_200))
+    st = c.post("/api/backlog/stories?period=90d", json={"pain_id": pid}).json()
+    assert st["title"].startswith("Cart") and st["pain_id"] == pid and st["effort_guess"] == ""   # XL isn't S/M/L
+    assert st["model_name"] == "Claude Sonnet 5.5" and st["cost_usd"] == pytest.approx(0.018)
+    sent = json.loads(calls[0]["messages"][0]["content"].split("\n\n", 1)[1])
+    assert sent["pain"]["statement"] == pains[0]["statement"] and "visitor_id" not in json.dumps(sent)
+    assert c.get("/api/backlog/stories").json()["stories"][pid]["story"] == STORY["story"]
+    assert c.post("/api/backlog/stories", json={"pain_id": "nope"}).status_code == 404
+    u = c.get("/api/admin/ai-usage").json()
+    assert u["sites"][0]["features"][0]["label"] == "User stories"

@@ -20,6 +20,7 @@ from .engine import Engine, Settings, start_daily_sync
 from .model import Consent, Event, RawSession
 from .routers.ai import build_ai_router
 from .routers.briefing import build_briefing_router
+from .routers.stories import build_stories_router
 from .routers.connectors import build_connectors_router
 from .routers.settings import build_settings_router
 from .routers.share import build_share_router
@@ -430,6 +431,7 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
     app.include_router(build_connectors_router(eng, need))
     app.include_router(build_ai_router(ai_keys, need, sites))
     app.include_router(build_briefing_router(eng, need))
+    app.include_router(build_stories_router(eng, need, period))
     app.include_router(build_settings_router(eng, need, period))
     app.include_router(build_share_router(eng, sites, default_eng, need))
 

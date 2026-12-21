@@ -117,6 +117,13 @@ is unambiguous (careers, purchase-order upload); motivations and causes are capp
   product, each linked to the page with the numbers. Written by `claude-sonnet-5-5` from the same
   aggregated numbers as the Overview, once per ISO week by the daily sync, or on demand by editors
   ("Write again"). About 5 cents a briefing; the last 12 weeks are kept per site (`GET /api/briefing`).
+  With an older export (no visits in the last 7 days) it covers the newest 7 days that have data and
+  says so on the card.
+- **User stories from pains.** In the Backlog, editors can let Claude Sonnet 5.5 draft a user story
+  for any pain: story, likely cause, what to check first, acceptance criteria, success measure with
+  baseline and target. It uses only that pain's aggregated numbers for the period on screen, so it
+  works with any export, old or new. About 2 cents a story; the newest draft per pain is kept
+  (`GET/POST /api/backlog/stories`). "Copy story" puts it on the clipboard for Jira or Azure DevOps.
 - **AI usage and budget.** Every Claude call goes through `uxa/ai_service.py`: it is logged with its
   tokens and cost in USD (never the prompt or the answer), and each site has a monthly budget
   (default `UXA_AI_BUDGET_USD`, else 20 USD) after which its AI features pause until the next month.

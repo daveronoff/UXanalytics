@@ -73,6 +73,7 @@ export class UxaBriefingCard extends LitElement {
     }
 
     return html`<section class="m3-card uxa-briefing" aria-label="Weekly briefing">${head}
+      ${b.data_to ? html`<p class="m3-note m3-inline-note">${icon("history", "sm")}<span>No visits in the last 7 days, so this briefing covers the newest week of stored data: ${b.period?.label}.</span></p>` : nothing}
       <p class="uxa-briefing-headline">${b.headline}</p>
       <p class="m3-body">${b.summary}</p>
       <div class="uxa-briefing-cols">
