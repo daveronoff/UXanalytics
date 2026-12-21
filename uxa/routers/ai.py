@@ -1,9 +1,12 @@
 """Claude API key routes (admins only). The key goes in, never out: answers show the last 4 characters."""
 from __future__ import annotations
 
+from typing import Optional
+
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
+from .. import ai_service
 from ..ai_key import AIKeys, KeyFormatError, check_format
 
 
@@ -11,12 +14,17 @@ class AIKeyBody(BaseModel):
     key: str
 
 
+class AIBudgetBody(BaseModel):
+    usd: float
+    site: Optional[str] = None
+
+
 def _who(request: Request) -> str:
     u = getattr(request.state, "user", None)
     return (u or {}).get("email") or "local admin"
 
 
-def build_ai_router(keys: AIKeys, need) -> APIRouter:
+def build_ai_router(keys: AIKeys, need, sites=None) -> APIRouter:
     router = APIRouter(dependencies=[Depends(need("admin"))])
 
     @router.get("/api/admin/ai-key")
@@ -47,5 +55,22 @@ def build_ai_router(keys: AIKeys, need) -> APIRouter:
     @router.delete("/api/admin/ai-key")
     def ai_key_remove(request: Request) -> dict:
         return keys.remove(_who(request))
+
+    def _sites() -> list[dict]:
+        return [{"id": s.id, "name": s.name} for s in sites.all() if s.status == "active"] if sites else []
+
+    @router.get("/api/admin/ai-usage")
+    def ai_usage() -> dict:
+        """This month's Claude spend per site and feature, the budgets, and the last calls."""
+        return ai_service.current().usage(_sites())
+
+    @router.put("/api/admin/ai-budget")
+    def ai_budget(body: AIBudgetBody) -> dict:
+        if body.usd < 0:
+            raise HTTPException(400, "The budget can't be negative.")
+        if body.site and sites and body.site not in sites.ids():
+            raise HTTPException(400, "Unknown site.")
+        ai_service.current().set_budget(body.usd, body.site)
+        return ai_service.current().usage(_sites())
 
     return router

@@ -1,0 +1,7 @@
+import{K as e,Y as t,a as n,c as r,d as i,i as a,l as o,o as s,r as c,t as l}from"../shell.js";var u=class extends l{render(){let l=this.data;if(!l)return e;let u=s(),d=l.needs;return t`
+      ${r(`Needs and search gaps`,`${o(l,!1)}. What people read up on and what they search for but can't find.`,a(this,`pains`),n(this,`needs`))}
+      <div class="m3-grid-3">
+        <section class="m3-card">${c(`book-open`,`What people read up on`,i(u.ev({basis:`assumption`,confidence:`medium`,why:`Needs are attached to pages in taxonomy.yaml; reading a page suggests the need.`})))}${i(u.bars(d.content_needs,{icon:()=>`book-open`}))}</section>
+        <section class="m3-card">${c(`search-x`,d.content_gaps_basis===`measured`?`Searches that find nothing`:`Searches people struggle with`,i(u.ev(d.claim)))}${i(u.bars(d.content_gaps,{label:`label`,icon:()=>`search-x`,color:`var(--bad)`,tip:e=>`${e.query}: ${u.num(e.visitors)} visitors${e.struggle_rate?`, ${u.pct(e.struggle_rate)} of those who searched it reworded or left`:``}`}))}</section>
+        <section class="m3-card">${c(`search`,`Top search terms`)}${i(u.bars(d.search_terms,{label:`label`,icon:()=>`search`}))}</section>
+      </div>`}};customElements.define(`uxa-needs`,u);export{u as UxaNeeds};

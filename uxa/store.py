@@ -27,6 +27,13 @@ CREATE TABLE IF NOT EXISTS annotations (
 CREATE TABLE IF NOT EXISTS audit_log (
   ts TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS ai_usage (
+  ts TEXT NOT NULL, site TEXT NOT NULL, feature TEXT NOT NULL, model TEXT NOT NULL,
+  input_tokens INTEGER NOT NULL, output_tokens INTEGER NOT NULL,
+  cache_read_tokens INTEGER NOT NULL, cache_write_tokens INTEGER NOT NULL,
+  cost_usd REAL NOT NULL, ok INTEGER NOT NULL, note TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_ai_usage_ts ON ai_usage(ts);
 """
 
 
@@ -190,6 +197,20 @@ class Store:
         self.db.execute("INSERT INTO audit_log VALUES (?,?,?)",
                         (datetime.now(timezone.utc).isoformat(), action, json.dumps(detail)))
         self.db.commit()
+
+    # ------------------------------------------------------------------ Claude API usage (uxa/ai_service.py)
+    def add_ai_usage(self, row: dict) -> None:
+        self.db.execute("INSERT INTO ai_usage VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                        (row["ts"], row["site"], row["feature"], row["model"], row["input_tokens"], row["output_tokens"],
+                         row["cache_read_tokens"], row["cache_write_tokens"], row["cost_usd"], int(row["ok"]), row.get("note", "")))
+        self.db.commit()
+
+    def ai_usage(self, since: str = "", limit: int = 10000) -> list[dict]:
+        """Usage rows from `since` (ISO time) on, newest first."""
+        cols = ("ts", "site", "feature", "model", "input_tokens", "output_tokens", "cache_read_tokens",
+                "cache_write_tokens", "cost_usd", "ok", "note")
+        rows = self.db.execute(f"SELECT {', '.join(cols)} FROM ai_usage WHERE ts >= ? ORDER BY ts DESC LIMIT ?", (since, limit))
+        return [{**dict(zip(cols, r)), "ok": bool(r[9])} for r in rows]
 
     def audit_entries(self, limit: int = 50, action: str | None = None) -> list[dict]:
         sql, args = "SELECT ts, action, detail FROM audit_log", []

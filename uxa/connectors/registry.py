@@ -82,18 +82,22 @@ CONNECTORS = [
         "privacy": "Research consent required; free text is scrubbed; never asks for special-category data.",
     },
     {
-        "id": "ai_drafts", "name": "AI drafting with Claude (optional)", "icon": "sparkles", "category": "Assistant",
+        "id": "ai_drafts", "name": "AI with Claude (optional)", "icon": "sparkles", "category": "Assistant",
         "implemented": True,
-        "provides": ["Drafted persona hypotheses for behaviour groups nothing explains yet"],
+        "provides": ["Drafted persona hypotheses for behaviour groups nothing explains yet",
+                     "A weekly briefing on the Overview: what changed, likely reasons, what to do next"],
         "helps": ["Turns an unexplained group into a named, testable hypothesis within minutes",
-                  "Without it, drafts are written by rules from the same data"],
+                  "Gives marketing and product owners a two-minute read of the week without opening every page",
+                  "Without it, drafts are written by rules from the same data and the briefing stays off"],
         "improves": ["persona"],
         "setup": ["An admin pastes a Claude API key in the panel above (create one in the Claude Console under API keys). "
-                  "Saving it switches drafting on; removing it switches drafting off",
+                  "Saving it switches AI on; removing it switches AI off",
+                  "Every call is logged with its tokens and cost; each site has a monthly budget (default 20 USD), after which AI stops for that site until next month",
                   "The key is stored encrypted on the server and is never shown again, only its last 4 characters",
                   "Alternative for servers: set ANTHROPIC_API_KEY and UXA_AI_DRAFTS=1, then restart. A key saved here wins over the variable"],
-        "privacy": "Only the group's aggregated, k-anonymous profile is sent to Anthropic (shares of content, tasks, "
-                   "channels, roles, and searches used by at least 5 visitors). Needs a data processing agreement "
+        "privacy": "Only aggregated, k-anonymous numbers are sent to Anthropic: a group's profile for drafts (shares of content, tasks, "
+                   "channels, roles, and searches used by at least 5 visitors) and the site's weekly totals, trends and pains for the briefing. "
+                   "The usage log keeps only tokens and cost, never prompts or answers. Needs a data processing agreement "
                    "and an entry in the record of processing.",
     },
     {
