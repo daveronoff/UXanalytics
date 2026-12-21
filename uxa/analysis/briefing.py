@@ -5,6 +5,7 @@ from the same aggregated, k-anonymous numbers the Overview shows (no visitor ids
 parameters), so it needs no new privacy decision.
 
 * Model: Claude Sonnet 5.5 (texts at half the price of Opus; see reviews/ai-potential-analysis.md).
+* With an older export (no visits in the last 7 days) it covers the last 7 days that have data and says so.
 * Made once a week by the daily sync (on the first sync of an ISO week) when AI is on, or on demand by an
   editor. Kept per site in kv "briefings", newest first, the last 12 weeks.
 * A briefing is an interpretation: the UI marks it as written by Claude and links every point to the
@@ -14,7 +15,7 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Optional
 
 from .. import ai_service
@@ -144,8 +145,21 @@ def generate(engine, trigger: str = "manual") -> dict:
     start, end, name = engine.parse_period("7d")
     r = engine.analyze(start, end, name)
     data = briefing_input(r)
+    stale_from = None
     if not (data["this_week"].get("visitors") or 0):
-        raise ai_service.AIUnavailable("no_data", "There are no visits in the last 7 days to write a briefing about.")
+        # an older export (or a stalled sync): brief the last 7 days that have data instead of an empty week
+        last = (r.get("period") or {}).get("data_to")
+        if last:
+            end = date.fromisoformat(str(last))
+            r = engine.analyze(end - timedelta(days=6), end, None)
+            data = briefing_input(r)
+            stale_from = str(last)
+        if not (data["this_week"].get("visitors") or 0):
+            raise ai_service.AIUnavailable("no_data", "There are no stored visits to write a briefing about yet.")
+    if stale_from:
+        data["note"] = (f"The newest stored data is from {stale_from}, "
+                        f"{(engine.clock().date() - date.fromisoformat(stale_from)).days} days ago (an older export). "
+                        "Write about that week as it was; don't call it 'this week'.")
     res = ai_service.current().call(
         feature="weekly_briefing", site=engine.settings.site, model=MODEL, system=SYSTEM, schema=SCHEMA,
         max_tokens=8000, effort="medium",
@@ -160,6 +174,7 @@ def generate(engine, trigger: str = "manual") -> dict:
         "model": res.model,
         "model_name": ai_service.MODEL_NAMES.get(res.model, res.model),
         "cost_usd": round(res.cost_usd, 4),
+        "data_to": stale_from,          # set when the briefing covers an older export, not the last 7 days
     }
     engine.store.set_kv(KV, ([item] + [b for b in history(engine.store) if b.get("week") != item["week"]])[:KEEP])
     engine.store.audit("briefing_created", {"week": item["week"], "model": res.model, "trigger": trigger})

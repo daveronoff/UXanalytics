@@ -15,3 +15,12 @@
   border: 1px solid var(--md-sys-color-outline-variant); color: var(--md-sys-color-on-surface-variant); }
 .uxa-briefing p.uxa-briefing-foot { display: flex; gap: 6px; align-items: flex-start; justify-content: flex-start; text-align: start; margin: 16px 0 0; }
 .uxa-ai-usage { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--md-sys-color-outline-variant); }
+
+/* ---------------------------------------------------------------- drafted user story (Backlog) */
+.uxa-story { margin-top: 12px; padding: 16px; border-radius: 12px; border: 1px solid var(--md-sys-color-outline-variant); background: var(--md-sys-color-surface); }
+.uxa-story p.uxa-story-title { font-size: 1.125rem; line-height: 1.5rem; font-weight: 500; margin: 0 0 8px; color: var(--md-sys-color-on-surface); }
+.uxa-story-list { margin: 4px 0 12px; padding-left: 20px; }
+.uxa-story-list li { margin: 4px 0; }
+.uxa-story p.uxa-story-foot { display: flex; gap: 6px; align-items: flex-start; justify-content: flex-start; text-align: start; margin: 12px 0 0; }
+.uxa-story .m3-facts { margin: 12px 0; }
+.uxa-story .m3-subhead { margin: 12px 0 4px; }

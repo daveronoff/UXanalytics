@@ -42,7 +42,7 @@ PRICES: dict[str, tuple[float, float, float, float]] = {
 
 MODEL_NAMES = {OPUS: "Claude Opus 5.5", SONNET: "Claude Sonnet 5.5", HAIKU: "Claude Haiku 5.5"}
 
-FEATURES = {"persona_draft": "Persona drafts", "weekly_briefing": "Weekly briefing"}
+FEATURES = {"persona_draft": "Persona drafts", "weekly_briefing": "Weekly briefing", "user_story": "User stories"}
 
 BUDGET_KV = "ai_budget"
 
