@@ -13,12 +13,13 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 
-from . import ai_key, auth
+from . import ai_key, ai_service, auth
 from . import sites as site_reg
 from .connectors.demo import DEFAULT_SOURCES, DemoConnector, demo_resolver
 from .engine import Engine, Settings, start_daily_sync
 from .model import Consent, Event, RawSession
 from .routers.ai import build_ai_router
+from .routers.briefing import build_briefing_router
 from .routers.connectors import build_connectors_router
 from .routers.settings import build_settings_router
 from .routers.share import build_share_router
@@ -115,6 +116,10 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
     ai_keys = ai_key.AIKeys(default_eng.store, default_eng.settings.secret)
     ai_key.use(ai_keys)
     app.state.ai_keys = ai_keys
+    # every Claude call goes through one service: usage log and monthly budget per site, in the default site's DB
+    ai_svc = ai_service.AIService(default_eng.store)
+    ai_service.use(ai_svc)
+    app.state.ai_service = ai_svc
     throttle = auth.Throttle()
 
     def client_ip(request: Request) -> str:
@@ -423,7 +428,8 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
 
 
     app.include_router(build_connectors_router(eng, need))
-    app.include_router(build_ai_router(ai_keys, need))
+    app.include_router(build_ai_router(ai_keys, need, sites))
+    app.include_router(build_briefing_router(eng, need))
     app.include_router(build_settings_router(eng, need, period))
     app.include_router(build_share_router(eng, sites, default_eng, need))
 

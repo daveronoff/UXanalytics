@@ -333,7 +333,7 @@ class Engine(EngineSyncMixin, EngineSettingsMixin):
         for p in personas:
             if p["identity_source"] == "unexplained":
                 if p["id"] not in drafts:
-                    drafts[p["id"]] = draft(p, tax, existing, used)
+                    drafts[p["id"]] = draft(p, tax, existing, used, self.settings.site)
                     used.add(drafts[p["id"]]["alias"])
                     self.store.audit("draft_created", {"key": p["id"], "drafted_by": drafts[p["id"]]["drafted_by"]})
                 p["draft"] = drafts[p["id"]]

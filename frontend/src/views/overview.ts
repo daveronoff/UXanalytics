@@ -2,6 +2,7 @@
 // Journey Friction Ribbon, grouped Period Insights, and Who they are cards.
 import { html, nothing, svg } from "lit";
 import { legacy } from "../state";
+import "./briefing";
 import { openPersonaShareDialog, sharePeriodFor } from "../components/persona-share-dialog";
 import { LightView, cardHead, exportMenu, h, icon, pageHeader, periodLine, siteWideRow, raw, statRow, type Data } from "./ui";
 
@@ -308,6 +309,7 @@ export class UxaOverview extends LightView {
           : "An admin needs to connect a data source first. Every page fills in once there is data."}</p>
         ${legacy()?.can("admin") ? html`<md-text-button @click=${() => this.go("connectors", "all")}>Open connectors</md-text-button>` : nothing}</section>` : nothing}
       ${periodStats(d, (tab) => this.go(tab))}
+      <uxa-briefing-card .site=${d.site?.name || ""}></uxa-briefing-card>
 
       ${hasMulti ? html`
         ${this.scorecardCard(d, personas)}

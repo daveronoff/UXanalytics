@@ -103,7 +103,7 @@ is unambiguous (careers, purchase-order upload); motivations and causes are capp
   demo data. "Sync now" on the Connectors page runs it on demand. Turn the built-in schedule off
   with `UXA_DAILY_SYNC=0` if you prefer cron (`python -m uxa sync --source ga4`).
 - **Drafted hypotheses.** Every unexplained group gets a draft: by rules by default, or by Claude
-  when you opt in: an admin pastes a Claude API key under **Studio & Admin › Connectors › AI drafting
+  when you opt in: an admin pastes a Claude API key under **Studio & Admin › Connectors › AI
   with Claude** (stored encrypted, shown only as its last 4 characters, with *Test key* and *Remove*),
   or the server sets `ANTHROPIC_API_KEY` and `UXA_AI_DRAFTS=1`. A key saved in the app wins over the
   variable. The drafter only sees the group's aggregated, k-anonymous profile, shown in
@@ -112,6 +112,15 @@ is unambiguous (careers, purchase-order upload); motivations and causes are capp
   You can accept a draft (it becomes a hypothesis the data is tested against), draft again, or
   download it as YAML for `personas.yaml`. Accepted drafts stay **low confidence**: they were written
   from the same group's data, so their fit is circular until people confirm them.
+- **Weekly briefing.** With Claude on, the Overview starts with a short read of the last 7 days
+  against the 7 before: a headline, what changed, likely reasons and next steps for UX, marketing and
+  product, each linked to the page with the numbers. Written by `claude-sonnet-5-5` from the same
+  aggregated numbers as the Overview, once per ISO week by the daily sync, or on demand by editors
+  ("Write again"). About 5 cents a briefing; the last 12 weeks are kept per site (`GET /api/briefing`).
+- **AI usage and budget.** Every Claude call goes through `uxa/ai_service.py`: it is logged with its
+  tokens and cost in USD (never the prompt or the answer), and each site has a monthly budget
+  (default `UXA_AI_BUDGET_USD`, else 20 USD) after which its AI features pause until the next month.
+  Admins see this month's use per site and feature, and set the budget, in Connectors › AI with Claude.
 
 ## Connectors
 
@@ -359,6 +368,7 @@ Never commit API keys.
 | `UXA_USERS` | unset | Accounts copied from Studio › Users, for hosts without a volume |
 | `UXA_SESSION_SECRET` | derived from the pseudonym secret | Key that signs the session cookie |
 | `UXA_ENCRYPTION_KEY` | derived from the pseudonym secret | Key that encrypts the Claude API key saved in Connectors. If it (or the pseudonym secret) changes, save the Claude key again |
+| `UXA_AI_BUDGET_USD` | `20` | Default monthly Claude budget per site in USD; admins can change it in Connectors › AI with Claude |
 | `UXA_SESSION_DAYS` | `7` | How long a sign-in lasts |
 | `UXA_DEMO` | `1` | Load synthetic data when the store is empty |
 | `UXA_TRUST_PROXY` | `0` | Read the client IP from `X-Forwarded-For`; enable only behind your own proxy |

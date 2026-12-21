@@ -14,10 +14,12 @@ import { legacy } from "../state";
 const URL = "/api/admin/ai-key";
 
 export class UxaAiKeyPanel extends LitElement {
-  static properties = { on: { type: Boolean }, st: { state: true }, busy: { state: true }, note: { state: true }, editing: { state: true } };
+  static properties = { on: { type: Boolean }, st: { state: true }, use: { state: true }, busy: { state: true }, note: { state: true }, editing: { state: true } };
   /** is drafting with Claude on (from the connector list)? */
   on = false;
   st: Data | null = null;
+  /** this month's spend and the budgets (admins) */
+  use: Data | null = null;
   busy = "";
   note: { ok: boolean; text: string } | null = null;
   editing = false;
@@ -32,6 +34,44 @@ export class UxaAiKeyPanel extends LitElement {
 
   private async load() {
     try { this.st = await getJson(URL); } catch { this.st = null; }
+    try { this.use = await getJson("/api/admin/ai-usage"); } catch { this.use = null; }
+  }
+
+  private async saveBudget(e: Event) {
+    e.preventDefault();
+    const f = this.querySelector<MdOutlinedTextField>("md-outlined-text-field[data-ai-budget]");
+    const usd = Number((f?.value || "").replace(",", "."));
+    if (!Number.isFinite(usd) || usd < 0) { this.note = { ok: false, text: "Enter an amount in USD, such as 20." }; return; }
+    this.busy = "budget"; this.note = null;
+    try {
+      this.use = await send("PUT", "/api/admin/ai-budget", { usd });
+      this.note = { ok: true, text: `Monthly budget set to $${usd.toFixed(2)} per site.` };
+    } catch (err) {
+      this.note = { ok: false, text: err instanceof Error ? err.message : String(err) };
+    } finally { this.busy = ""; }
+  }
+
+  private usage() {
+    const u = this.use;
+    if (!u) return nothing;
+    const money = (v: number) => `$${(v || 0).toFixed(v >= 1 ? 2 : 3)}`;
+    return html`<div class="uxa-ai-usage">
+      <h5 class="m3-subhead">Use this month</h5>
+      <dl class="m3-facts">
+        <div><dt>All sites</dt><dd>${money(u.total_usd)}<div class="m3-hint">${u.calls} ${u.calls === 1 ? "call" : "calls"} in ${u.month}</div></dd></div>
+        ${u.sites.map((s: Data) => html`<div><dt>${s.name}</dt><dd>${money(s.cost_usd)} of $${Number(s.budget_usd).toFixed(2)}
+          <div class="m3-hint">${s.features.length ? s.features.map((f: Data) => `${f.label}: ${f.calls}× ${money(f.cost_usd)}`).join(" · ") : "No calls yet"}</div></dd></div>`)}
+      </dl>
+      <form class="m3-link-import" @submit=${this.saveBudget}>
+        <div class="m3-link-row">
+          <md-outlined-text-field data-ai-budget label="Monthly budget per site (USD)" inputmode="decimal"
+            value=${String(u.budgets?.default_usd ?? 20)} ?disabled=${!!this.busy}></md-outlined-text-field>
+          <md-outlined-button type="submit" ?disabled=${!!this.busy}>${this.busy === "budget" ? "Saving…" : "Save budget"}</md-outlined-button>
+        </div>
+        <p class="m3-note">Costs are worked out from Anthropic's list prices and the tokens of each call; your Anthropic invoice is what counts.
+          When a site reaches its budget, its AI features pause until the next month.</p>
+      </form>
+    </div>`;
   }
 
   private get field() { return this.querySelector<MdOutlinedTextField>("md-outlined-text-field[data-ai-key]"); }
@@ -45,7 +85,7 @@ export class UxaAiKeyPanel extends LitElement {
       const r = await send("PUT", URL, { key });
       if (this.field) this.field.value = "";
       this.st = r; this.editing = false;
-      this.note = r.test?.ok ? { ok: true, text: "Saved and checked with Anthropic. Drafting with Claude is on." }
+      this.note = r.test?.ok ? { ok: true, text: "Saved and checked with Anthropic. Claude is on." }
         : { ok: false, text: `Saved, but not checked: ${r.test?.error || "Anthropic could not be reached"}. Test it again later.` };
       await legacy()?.refresh("Switching on drafting with Claude…");
     } catch (err) {
@@ -66,7 +106,7 @@ export class UxaAiKeyPanel extends LitElement {
   private async removeKey() {
     const ok = await window.uxaUI?.confirm({ title: "Remove the Claude API key?", icon: "key",
       text: this.st?.env_fallback ? "The app then uses the key set on the server (ANTHROPIC_API_KEY)."
-        : "Drafting with Claude switches off, and new drafts are written by rules. Drafts you already have stay.",
+        : "Claude switches off: new drafts are written by rules and no new weekly briefings are written. What you already have stays.",
       confirm: "Remove" });
     if (!ok) return;
     this.busy = "remove"; this.note = null;
@@ -81,10 +121,10 @@ export class UxaAiKeyPanel extends LitElement {
 
   render() {
     const H = h(), st = this.st, admin = !!legacy()?.can("admin");
-    const title = this.on ? "Drafting with Claude is on" : "Drafting with Claude is off";
-    const source = !admin ? (this.on ? "Groups nothing explains yet get a drafted persona hypothesis" : "Drafts are written by rules from the same data. An admin can add a Claude API key.")
-      : this.on ? "Groups nothing explains yet get a drafted persona hypothesis"
-      : "Drafts are written by rules from the same data. Add a Claude API key to switch Claude on.";
+    const title = this.on ? "Claude is on" : "Claude is off";
+    const source = this.on ? "Persona drafts for unexplained groups, and the weekly briefing on the Overview"
+      : !admin ? "Drafts are written by rules and there is no weekly briefing. An admin can add a Claude API key."
+      : "Drafts are written by rules and there is no weekly briefing. Add a Claude API key to switch Claude on.";
     const facts: [string, unknown][] = [];
     if (admin && st) {
       facts.push(["API key", st.source === "admin" ? html`<code>sk-ant-…${st.last4}</code><div class="m3-hint">Saved in the app, encrypted</div>`
@@ -95,7 +135,7 @@ export class UxaAiKeyPanel extends LitElement {
     }
     const hasKey = !!st && (st.source === "admin" || st.source === "env");
     const showForm = admin && st && (this.editing || st.source !== "admin");
-    return html`<section class="m3-live" aria-label="AI drafting with Claude: status">
+    return html`<section class="m3-live" aria-label="AI with Claude: status">
       <div class="m3-live-head"><div><h4 class="m3-live-title">${title}</h4><p class="m3-live-source">${source}</p></div></div>
       ${facts.length ? html`<dl class="m3-facts">${facts.map(([k, v]) => html`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>` : nothing}
       ${showForm ? html`<form class="m3-link-import" @submit=${this.saveKey}>
@@ -114,6 +154,7 @@ export class UxaAiKeyPanel extends LitElement {
             <md-text-button @click=${() => { this.editing = true; this.note = null; }} ?disabled=${!!this.busy}>Replace key</md-text-button>
             <md-text-button @click=${this.removeKey} ?disabled=${!!this.busy}>Remove key</md-text-button>` : nothing}
         </div>` : nothing}
+      ${admin && (hasKey || this.on) && !this.editing ? this.usage() : nothing}
       ${this.note ? html`<p class="m3-note m3-inline-note" role="status">${icon(this.note.ok ? "circle-check" : "triangle-alert", "sm")}<span>${this.note.text}</span></p>` : nothing}
     </section>`;
   }

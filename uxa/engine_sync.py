@@ -9,6 +9,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable, Iterable, Optional
 
 from .analysis.continuity import active_registry_identities, faded, fingerprint, hypothesis_fingerprint, migrate_registry, update_registry
+from .analysis import briefing
 from .analysis.drafting import ai_enabled, draft
 from .analysis.hypotheses import compare_card, group_signature, load_hypotheses
 from .analysis.personas import build_personas, summarize
@@ -559,6 +560,12 @@ class EngineSyncMixin:
                     entry["alerts"] = {"new": len(a["new"]), "delivery": a["delivery"]}
                 except Exception as e:                   # alerts must never break the sync
                     entry["alerts"] = {"error": f"{type(e).__name__}: {str(e)[:200]}"}
+            if trigger == "schedule" and entry.get("ok") and briefing.due(self):   # the week's briefing, once per ISO week
+                try:
+                    b = briefing.generate(self, trigger)
+                    entry["briefing"] = {"week": b["week"], "cost_usd": b["cost_usd"]}
+                except Exception as e:                   # nor must the briefing
+                    entry["briefing"] = {"error": f"{type(e).__name__}: {str(e)[:200]}"}
             status["last"] = entry
             status["history"] = ([entry] + status.get("history", []))[:14]
             self.store.set_kv("sync_status", status)

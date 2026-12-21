@@ -21,7 +21,7 @@ import json
 import logging
 from typing import Any, Optional
 
-from .. import ai_key
+from .. import ai_key, ai_service
 from ..taxonomy import Taxonomy
 
 log = logging.getLogger(__name__)
@@ -113,14 +113,9 @@ def ai_enabled() -> bool:
     return ai_key.drafting_on()
 
 
-def claude_draft(profile: dict, tax: Taxonomy, existing: list[str], used_aliases: set[str]) -> Optional[dict]:
-    """Ask Claude for a hypothesis. Returns None if unavailable or anything fails (the caller
-    then uses the rule draft)."""
-    try:
-        import anthropic
-    except ImportError:
-        log.info("AI drafting enabled but the anthropic package is not installed")
-        return None
+def claude_draft(profile: dict, tax: Taxonomy, existing: list[str], used_aliases: set[str], site: str = "") -> Optional[dict]:
+    """Ask Claude for a hypothesis (through uxa/ai_service.py: key, budget, usage log). Returns None if
+    unavailable or anything fails (the caller then uses the rule draft)."""
     prompt = {
         "site": tax.site.get("name"),
         "allowed_roles": {k: v for k, v in tax.roles.items()},
@@ -129,38 +124,14 @@ def claude_draft(profile: dict, tax: Taxonomy, existing: list[str], used_aliases
         "group_profile": profile,
     }
     try:
-        key = ai_key.api_key()          # the admin's key, else ANTHROPIC_API_KEY, else the SDK's own lookup
-        client = anthropic.Anthropic(**({"api_key": key} if key else {}), timeout=90.0, max_retries=2)
-        response = client.beta.messages.create(
-            model=MODEL,
-            max_tokens=4000,
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",                         # retried on another model if declined
-            system=SYSTEM,
-            output_config={"format": {"type": "json_schema", "schema": SCHEMA}},
-            messages=[{"role": "user", "content": "Draft a persona hypothesis for this group.\n\n"
-                                                   + json.dumps(prompt, indent=1)}],
-        )
-    except anthropic.AuthenticationError:
-        log.warning("AI drafting: no valid Anthropic credential")
+        res = ai_service.current().call(
+            feature="persona_draft", site=site or str(tax.site.get("id") or "default"), model=MODEL,
+            system=SYSTEM, schema=SCHEMA, max_tokens=4000, effort="medium", timeout=90.0,
+            prompt="Draft a persona hypothesis for this group.\n\n" + json.dumps(prompt, indent=1))
+    except ai_service.AIUnavailable as e:
+        log.warning("AI drafting not available (%s), using the rule draft", e.reason)
         return None
-    except anthropic.RateLimitError:
-        log.warning("AI drafting: rate limited, using the rule draft")
-        return None
-    except anthropic.APIStatusError as e:
-        log.warning("AI drafting failed with HTTP %s", e.status_code)
-        return None
-    except anthropic.APIConnectionError:
-        log.warning("AI drafting: could not reach the Anthropic API")
-        return None
-    if response.stop_reason in ("refusal", "max_tokens"):
-        log.warning("AI drafting stopped: %s", response.stop_reason)
-        return None
-    text = next((b.text for b in response.content if b.type == "text"), "")
-    try:
-        d = json.loads(text)
-    except json.JSONDecodeError:
-        return None
+    d = res.data if isinstance(res.data, dict) else {}
     role = d.get("role") if d.get("role") in tax.roles else None
     return {
         "alias": d["alias"][:20] if d.get("alias") and d["alias"] not in used_aliases else _free_alias(used_aliases),
@@ -173,7 +144,7 @@ def claude_draft(profile: dict, tax: Taxonomy, existing: list[str], used_aliases
         "rationale": d.get("rationale", "")[:600],
         "validate": d.get("validate", "")[:300],
         "uncertainties": d.get("uncertainties", "")[:400],
-        "drafted_by": f"Claude ({getattr(response, 'model', MODEL)})",
+        "drafted_by": f"Claude ({res.model})",
     }
 
 
@@ -186,9 +157,9 @@ def _free_alias(used: set[str]) -> str:
     return _pick_alias(used, _DRAFT_ALIASES, fallback="New persona")
 
 
-def draft(p: dict, tax: Taxonomy, existing: list[str], used_aliases: set[str]) -> dict:
+def draft(p: dict, tax: Taxonomy, existing: list[str], used_aliases: set[str], site: str = "") -> dict:
     profile = group_profile(p, tax)
-    d = claude_draft(profile, tax, existing, used_aliases) if ai_enabled() else None
+    d = claude_draft(profile, tax, existing, used_aliases, site) if ai_enabled() else None
     if d is None:
         d = rule_draft(profile, tax, used_aliases)
         if ai_enabled():
