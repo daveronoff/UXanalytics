@@ -4,8 +4,9 @@ Two drafters:
 
 * rules (always available): picks the most likely role, the main tasks and needs, and
   writes a hypothesis from templates.
-* Claude (opt-in): set UXA_AI_DRAFTS=1 and an Anthropic credential (ANTHROPIC_API_KEY or an
-  `ant auth login` profile), and install the SDK (`pip install anthropic`, Python 3.10+).
+* Claude (opt-in): an admin saves a Claude API key in Studio & Admin › Connectors (see uxa/ai_key.py),
+  or the server sets UXA_AI_DRAFTS=1 and an Anthropic credential (ANTHROPIC_API_KEY or an
+  `ant auth login` profile).
 
 Privacy: the drafter only ever sees the group's aggregated, k-anonymous profile (shares of
 content, tasks, channels, devices, inferred roles, and search terms used by at least k
@@ -18,9 +19,9 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 from typing import Any, Optional
 
+from .. import ai_key
 from ..taxonomy import Taxonomy
 
 log = logging.getLogger(__name__)
@@ -109,7 +110,7 @@ SYSTEM = (
 
 
 def ai_enabled() -> bool:
-    return os.environ.get("UXA_AI_DRAFTS") == "1"
+    return ai_key.drafting_on()
 
 
 def claude_draft(profile: dict, tax: Taxonomy, existing: list[str], used_aliases: set[str]) -> Optional[dict]:
@@ -128,7 +129,8 @@ def claude_draft(profile: dict, tax: Taxonomy, existing: list[str], used_aliases
         "group_profile": profile,
     }
     try:
-        client = anthropic.Anthropic(timeout=90.0, max_retries=2)
+        key = ai_key.api_key()          # the admin's key, else ANTHROPIC_API_KEY, else the SDK's own lookup
+        client = anthropic.Anthropic(**({"api_key": key} if key else {}), timeout=90.0, max_retries=2)
         response = client.beta.messages.create(
             model=MODEL,
             max_tokens=4000,
