@@ -72,5 +72,21 @@ export class SettingsView extends LightView {
   }
 }
 
+/** Move unsaved edits onto a newer version of the same list (matched by id): a field the user changed keeps the edit,
+ *  every other field takes the newer value. Items added on the server appear, items the user removed stay removed. */
+export function rebase<T extends { id: string }>(draft: T[], before: T[], fresh: T[]): T[] {
+  const eq = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const mine = new Map(draft.map((x) => [x.id, x])), old = new Map(before.map((x) => [x.id, x]));
+  const kept = fresh.filter((f) => mine.has(f.id) || !old.has(f.id)).map((f) => {
+    const d = mine.get(f.id), o = old.get(f.id);
+    if (!d || !o) return d || f;
+    return Object.fromEntries(Object.entries(f).map(([k, v]) => {
+      const edited = (d as Data)[k];
+      return [k, eq(edited, (o as Data)[k]) ? v : edited];
+    })) as T;
+  });
+  return [...kept, ...draft.filter((x) => !x.id)];
+}
+
 /** value of an input event */
 export const val = (e: Event) => (e.target as HTMLInputElement).value;

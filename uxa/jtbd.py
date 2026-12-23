@@ -177,6 +177,19 @@ def reconcile_deletions(base: dict, cur_ov: dict, ov: dict, changes: dict) -> No
             ov["jobs"] = jobs
 
 
+def keep_job_fields(tasks: list | None, tax) -> list | None:
+    """Tasks sent without `importance` or `job` keep the current ones: those are edited under Jobs, and the
+    Tasks form must not write back the copy it loaded earlier."""
+    out = []
+    for t in tasks or ():
+        cur = tax.task(str(t.get("id") or "")) if isinstance(t, dict) else None
+        if cur:
+            t = {**({} if "importance" in t else {"importance": cur.importance}),
+                 **({} if "job" in t else {"job": dict(cur.job)}), **t}
+        out.append(t)
+    return out if tasks is not None else None
+
+
 def sync_jobs_from_tasks(jobs: list[dict] | None, tasks: list[dict] | None) -> list[dict] | None:
     """When tasks are saved, their job fields win over an older Jobs edit of the same 1:1 job (roles stay)."""
     if not jobs or not tasks:

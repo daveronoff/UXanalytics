@@ -106,3 +106,23 @@ def test_pages_mark_goal_and_task_pages():
             assert any(rx.search(r["path"]) for rx in hit)
     if eng.taxonomy.goal_pages:
         assert all(isinstance(r["goal"], (str, type(None))) for r in rows)
+
+
+def test_saving_tasks_without_job_fields_keeps_the_rating_made_under_jobs():
+    eng, c = _client()
+    job = next(j for j in c.get("/api/settings/jtbd").json()["jobs"] if j["task_ids"] == [j["id"]])
+    tasks = c.get("/api/settings/tasks").json()["tasks"]      # loaded before the job is changed, like an open page
+    edited = {**job, "importance": 3, "motivation": "do it faster", "dimension": "social"}
+    assert c.put("/api/settings/jtbd", json={"jobs": [edited]}).status_code == 200
+
+    for t in tasks:
+        del t["importance"], t["job"]
+        if t["id"] == job["id"]:
+            t["label"] = "A clearer name"
+    assert c.put("/api/settings/tasks", json={"tasks": tasks}).status_code == 200
+
+    after = {j["id"]: j for j in c.get("/api/settings/jtbd").json()["jobs"]}
+    got = after[job["id"]]
+    assert (got["importance"], got["motivation"], got["dimension"]) == (3, "do it faster", "social")
+    assert got["label"] == "A clearer name"
+    assert eng.taxonomy.task(job["id"]).importance == 3

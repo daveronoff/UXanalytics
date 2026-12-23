@@ -40,6 +40,8 @@ class EngineSettingsMixin:
     def update_site_settings(self, changes: dict) -> dict:
         """Apply changes from the settings pages; a key set to None goes back to taxonomy.yaml."""
         cur_ov = self.site_overrides()
+        if isinstance(changes.get("tasks"), list):
+            changes = {**changes, "tasks": jtbd.keep_job_fields(changes["tasks"], self.taxonomy)}
         cleaned = site_settings.clean({k: v for k, v in changes.items() if v is not None})
         if "goal_pages" in cleaned and cleaned["goal_pages"] is not None and "tasks" not in changes:
             cascaded = jtbd.cascade_goal_renames(self.base_taxonomy, cur_ov, cleaned["goal_pages"])

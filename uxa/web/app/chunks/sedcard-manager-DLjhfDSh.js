@@ -1,4 +1,4 @@
-import{U as e,W as t,Z as n,o as r,q as i,s as a}from"../shell.js";import"./filled-button-CzNPgMZt.js";import"./filled-tonal-button-1QF-iiYc.js";import"./outlined-button-BwwJKQM8.js";import{a as o,n as s}from"./settings-ui-CiLL9P4P.js";import{n as c,t as l}from"./api-CQKtp3If.js";var u=.3,d=.45,f=.6,p=e=>`${Math.round(100*e)}%`,m=e=>e>=f?`Strong match`:e>=d?`Moderate match`:e>=u?`Weak match`:`No match`,h=e=>`Content mix ${p(e.topic)} · Role ${p(e.role)} · Tasks ${p(e.tasks)}`,g=()=>i`<details class="m3-expand"><summary>${a(`info`,`sm`)}<span>How is the match calculated?</span>${a(`arrow-drop-down`,`m3-chevron`)}</summary>
+import{U as e,W as t,Z as n,o as r,q as i,s as a}from"../shell.js";import"./filled-button-CzNPgMZt.js";import"./filled-tonal-button-1QF-iiYc.js";import"./outlined-button-BwwJKQM8.js";import{n as o,o as s}from"./settings-ui-B02GAM5x.js";import{n as c,t as l}from"./api-CQKtp3If.js";var u=.3,d=.45,f=.6,p=e=>`${Math.round(100*e)}%`,m=e=>e>=f?`Strong match`:e>=d?`Moderate match`:e>=u?`Weak match`:`No match`,h=e=>`Content mix ${p(e.topic)} · Role ${p(e.role)} · Tasks ${p(e.tasks)}`,g=()=>i`<details class="m3-expand"><summary>${a(`info`,`sm`)}<span>How is the match calculated?</span>${a(`arrow-drop-down`,`m3-chevron`)}</summary>
   <p class="m3-body">The match says how well a persona's description agrees with what one group of real visitors actually does on the website.
     It combines three comparisons:</p>
   <ul class="m3-bullets">
@@ -8,10 +8,10 @@ import{U as e,W as t,Z as n,o as r,q as i,s as a}from"../shell.js";import"./fill
   </ul>
   <p class="m3-note">Below 30%: no match. 30 to 44%: weak, worth checking. 45 to 59%: moderate. 60% and up: strong.
     Each group is matched to at most one persona, best matches first. Behaviour alone can't prove who someone is, so even a strong match is a lead, not proof.</p>
-</details>`,_=new Set([`name`,`title`,`role`,`description`,`goals`,`key_pages`,`channels`,`devices`,`age`,`gender`]);function v(e){return JSON.parse(JSON.stringify(e||[]))}function y(e){return e==null?``:String(e)}function b(e){return Array.isArray(e)?e.map(e=>String(e)):typeof e==`string`&&e.trim()?[e.trim()]:[]}function x(e){let t=e.replace(/_/g,` `).trim();return t?t[0].toUpperCase()+t.slice(1):e}function S(e){if(typeof e==`number`)return e;if(!e)return 0;let t=String(e).match(/^team_(\d+)$/);return t?Number(t[1]):0}function C(){return{name:``,title:``,role:``,description:``,goals:[],key_pages:[],channels:[],devices:[]}}function w(e){let t={};for(let[n,r]of Object.entries(e))if(n===`goals`||n===`key_pages`||n===`channels`||n===`devices`){let e=Array.isArray(r)?r.map(e=>String(e).trim()).filter(Boolean):[];e.length&&(t[n]=e)}else if(_.has(n)){let e=y(r).trim();e&&(t[n]=e)}else if(Array.isArray(r)&&r.every(e=>typeof e==`string`)){let e=r.map(e=>e.trim()).filter(Boolean);e.length&&(t[n]=e)}else if(typeof r==`string`){let e=r.trim();e&&(t[n]=e)}else r!=null&&(t[n]=r);return t}function T(e){let t={personas:e.map(w)},n=new Blob([JSON.stringify(t,null,2)],{type:`application/json`}),r=URL.createObjectURL(n),i=Object.assign(document.createElement(`a`),{href:r,download:`persona-sedcards.json`});document.body.append(i),i.click(),i.remove(),URL.revokeObjectURL(r)}var E=()=>l(`/api/persona-cards`),D=e=>c(`PUT`,`/api/persona-cards`,{personas:e}),O=class extends e{constructor(...e){super(...e),this.open=!1,this.loading=!1,this.saving=!1,this.error=``,this.original=[],this.cards=[],this.selected=0,this.editing=!1,this.filter=``}static{this.properties={open:{state:!0},loading:{state:!0},saving:{state:!0},error:{state:!0},original:{state:!0},cards:{state:!0},selected:{state:!0},editing:{state:!0},filter:{state:!0}}}createRenderRoot(){return this}get canEdit(){return n()?.can(`editor`)??!0}get dirty(){return JSON.stringify(this.cards.map(w))!==JSON.stringify(this.original.map(w))}async show(e){this.open=!0,this.loading=!0,this.error=``,this.filter=``,this.editing=!!(e?.edit&&this.canEdit),await this.updateComplete;let t=this.querySelector(`md-dialog`);t&&(t.open=!0);try{let t=await E();this.original=v(t),this.cards=v(t);let n=S(e?.cardId);this.selected=n>=0&&n<this.cards.length?n:0,!this.cards.length&&this.canEdit&&this.addCard()}catch(e){this.error=e instanceof Error?e.message:String(e)}finally{this.loading=!1}}async closeDialog(e=!1){if(!e&&this.dirty&&window.uxaUI&&!await window.uxaUI.confirm({icon:`id-card`,title:`Discard unsaved changes?`,text:`You edited your persona sedcards without saving. Close anyway?`,confirm:`Discard`}))return;let t=this.querySelector(`md-dialog`);t&&(t.open=!1),this.open=!1,this.editing=!1}onDialogClosed(){this.open=!1,this.editing=!1}matchInfo(e){let t=n()?.data()?.cards;if(!t)return{};let i=`team_${e}`,a=(t.matched||[]).find(e=>e.card_id===i);if(a)return{matched:a,persona:r().persona(a.persona)};let o=(t.unmatched||[]).find(e=>e.card_id===i);return o?{unmatched:o}:{}}patchSelected(e){this.cards=this.cards.map((t,n)=>n===this.selected?{...t,...e}:t)}addCard(){this.cards.length>=30?window.uxaUI?.snackbar(`You can store up to 30 persona sedcards.`):(this.cards=[...this.cards,C()],this.selected=this.cards.length-1,this.editing=!0)}async deleteSelected(){let e=this.cards[this.selected],t=e&&(y(e.name)||y(e.alias))||`this persona`;if(window.uxaUI&&!await window.uxaUI.confirm({icon:`delete`,title:`Remove ${t}?`,text:`The card is removed from the list. It only disappears for good when you save.`,confirm:`Remove`}))return;let n=this.cards.filter((e,t)=>t!==this.selected);this.cards=n,this.selected=Math.max(0,Math.min(this.selected,n.length-1)),n.length||(this.editing=!1)}downloadJson(){T(this.cards)}async save(){let e=this.cards.map(w);for(let t=0;t<e.length;t++)if(!y(e[t].name).trim()&&!y(e[t].title).trim()){this.selected=t,this.editing=!0,window.uxaUI?.alert(`Missing name or title`,`Persona card #${t+1} needs a name or a title before saving.`);return}this.saving=!0;try{let t=await D(e);this.original=v(t.personas??e),this.cards=v(t.personas??e),this.editing=!1,await n()?.refresh(`Updating your sedcards and comparing them with the data…`);let r=t.cards??e.length,i=t.report?.matched?.length??0;window.uxaUI?.snackbar(r?`${r} sedcard${r===1?``:`s`} saved: ${i} matched to the data`:`All sedcards removed`)}catch(e){s(`Could not save persona sedcards`,e)}finally{this.saving=!1}}renderList(){let e=this.filter.trim().toLowerCase(),n=this.cards.map((e,t)=>({c:e,idx:t})).filter(({c:t})=>!e||`${y(t.name)} ${y(t.title)} ${y(t.role)} ${y(t.segment)}`.toLowerCase().includes(e));return i`<aside class="m3-sc-list" aria-label="Uploaded persona sedcards">
+</details>`,_=new Set([`name`,`title`,`role`,`description`,`goals`,`key_pages`,`channels`,`devices`,`age`,`gender`]);function v(e){return JSON.parse(JSON.stringify(e||[]))}function y(e){return e==null?``:String(e)}function b(e){return Array.isArray(e)?e.map(e=>String(e)):typeof e==`string`&&e.trim()?[e.trim()]:[]}function x(e){let t=e.replace(/_/g,` `).trim();return t?t[0].toUpperCase()+t.slice(1):e}function S(e){if(typeof e==`number`)return e;if(!e)return 0;let t=String(e).match(/^team_(\d+)$/);return t?Number(t[1]):0}function C(){return{name:``,title:``,role:``,description:``,goals:[],key_pages:[],channels:[],devices:[]}}function w(e){let t={};for(let[n,r]of Object.entries(e))if(n===`goals`||n===`key_pages`||n===`channels`||n===`devices`){let e=Array.isArray(r)?r.map(e=>String(e).trim()).filter(Boolean):[];e.length&&(t[n]=e)}else if(_.has(n)){let e=y(r).trim();e&&(t[n]=e)}else if(Array.isArray(r)&&r.every(e=>typeof e==`string`)){let e=r.map(e=>e.trim()).filter(Boolean);e.length&&(t[n]=e)}else if(typeof r==`string`){let e=r.trim();e&&(t[n]=e)}else r!=null&&(t[n]=r);return t}function T(e){let t={personas:e.map(w)},n=new Blob([JSON.stringify(t,null,2)],{type:`application/json`}),r=URL.createObjectURL(n),i=Object.assign(document.createElement(`a`),{href:r,download:`persona-sedcards.json`});document.body.append(i),i.click(),i.remove(),URL.revokeObjectURL(r)}var E=()=>l(`/api/persona-cards`),D=e=>c(`PUT`,`/api/persona-cards`,{personas:e}),O=class extends e{constructor(...e){super(...e),this.open=!1,this.loading=!1,this.saving=!1,this.error=``,this.original=[],this.cards=[],this.selected=0,this.editing=!1,this.filter=``}static{this.properties={open:{state:!0},loading:{state:!0},saving:{state:!0},error:{state:!0},original:{state:!0},cards:{state:!0},selected:{state:!0},editing:{state:!0},filter:{state:!0}}}createRenderRoot(){return this}get canEdit(){return n()?.can(`editor`)??!0}get dirty(){return JSON.stringify(this.cards.map(w))!==JSON.stringify(this.original.map(w))}async show(e){this.open=!0,this.loading=!0,this.error=``,this.filter=``,this.editing=!!(e?.edit&&this.canEdit),await this.updateComplete;let t=this.querySelector(`md-dialog`);t&&(t.open=!0);try{let t=await E();this.original=v(t),this.cards=v(t);let n=S(e?.cardId);this.selected=n>=0&&n<this.cards.length?n:0,!this.cards.length&&this.canEdit&&this.addCard()}catch(e){this.error=e instanceof Error?e.message:String(e)}finally{this.loading=!1}}async closeDialog(e=!1){if(!e&&this.dirty&&window.uxaUI&&!await window.uxaUI.confirm({icon:`id-card`,title:`Discard unsaved changes?`,text:`You edited your persona sedcards without saving. Close anyway?`,confirm:`Discard`}))return;let t=this.querySelector(`md-dialog`);t&&(t.open=!1),this.open=!1,this.editing=!1}onDialogClosed(){this.open=!1,this.editing=!1}matchInfo(e){let t=n()?.data()?.cards;if(!t)return{};let i=`team_${e}`,a=(t.matched||[]).find(e=>e.card_id===i);if(a)return{matched:a,persona:r().persona(a.persona)};let o=(t.unmatched||[]).find(e=>e.card_id===i);return o?{unmatched:o}:{}}patchSelected(e){this.cards=this.cards.map((t,n)=>n===this.selected?{...t,...e}:t)}addCard(){this.cards.length>=30?window.uxaUI?.snackbar(`You can store up to 30 persona sedcards.`):(this.cards=[...this.cards,C()],this.selected=this.cards.length-1,this.editing=!0)}async deleteSelected(){let e=this.cards[this.selected],t=e&&(y(e.name)||y(e.alias))||`this persona`;if(window.uxaUI&&!await window.uxaUI.confirm({icon:`delete`,title:`Remove ${t}?`,text:`The card is removed from the list. It only disappears for good when you save.`,confirm:`Remove`}))return;let n=this.cards.filter((e,t)=>t!==this.selected);this.cards=n,this.selected=Math.max(0,Math.min(this.selected,n.length-1)),n.length||(this.editing=!1)}downloadJson(){T(this.cards)}async save(){let e=this.cards.map(w);for(let t=0;t<e.length;t++)if(!y(e[t].name).trim()&&!y(e[t].title).trim()){this.selected=t,this.editing=!0,window.uxaUI?.alert(`Missing name or title`,`Persona card #${t+1} needs a name or a title before saving.`);return}this.saving=!0;try{let t=await D(e);this.original=v(t.personas??e),this.cards=v(t.personas??e),this.editing=!1,await n()?.refresh(`Updating your sedcards and comparing them with the data…`);let r=t.cards??e.length,i=t.report?.matched?.length??0;window.uxaUI?.snackbar(r?`${r} sedcard${r===1?``:`s`} saved: ${i} matched to the data`:`All sedcards removed`)}catch(e){o(`Could not save persona sedcards`,e)}finally{this.saving=!1}}renderList(){let e=this.filter.trim().toLowerCase(),n=this.cards.map((e,t)=>({c:e,idx:t})).filter(({c:t})=>!e||`${y(t.name)} ${y(t.title)} ${y(t.role)} ${y(t.segment)}`.toLowerCase().includes(e));return i`<aside class="m3-sc-list" aria-label="Uploaded persona sedcards">
       ${this.cards.length>5?i`<div class="m3-sc-search">
         <label class="m3-field bare"><span class="sr-only">Filter personas</span>
-          <input type="search" placeholder="Filter personas…" .value=${this.filter} @input=${e=>{this.filter=o(e)}}>
+          <input type="search" placeholder="Filter personas…" .value=${this.filter} @input=${e=>{this.filter=s(e)}}>
         </label></div>`:t}
       <ul class="m3-list dense">
         ${n.map(({c:e,idx:n})=>{let r=n===this.selected,o=this.matchInfo(n),s=y(e.name)||y(e.title)||`Persona #${n+1}`,c=y(e.name)&&y(e.title)||y(e.role),l=o.matched?i`<span class="m3-sc-dot matched" title=${`Matched (${p(o.matched.fit)})`}>${a(`circle-check`,`sm`)}</span>`:o.unmatched?i`<span class="m3-sc-dot unmatched" title="Not matched to a behaviour group">${a(`circle`,`sm`)}</span>`:t;return i`<li><button type="button" class="m3-list-item interactive ${r?`selected`:``}"
@@ -75,8 +75,8 @@ import{U as e,W as t,Z as n,o as r,q as i,s as a}from"../shell.js";import"./fill
         <h4 class="m3-overline">${x(e)}</h4>
         ${Array.isArray(t)?i`<ul class="m3-bullets">${t.map(e=>i`<li>${typeof e==`string`?e:JSON.stringify(e)}</li>`)}</ul>`:i`<p class="m3-body">${typeof t==`string`?t:JSON.stringify(t)}</p>`}
       </div>`)}
-    </div>`}renderEdit(e){let n=Object.keys(e).filter(e=>!_.has(e)),r=e=>o(e).split(`
-`),s=e=>o(e).split(`,`).map(e=>e.trimStart());return i`<div class="m3-sc-detail m3-sc-form">
+    </div>`}renderEdit(e){let n=Object.keys(e).filter(e=>!_.has(e)),r=e=>s(e).split(`
+`),o=e=>s(e).split(`,`).map(e=>e.trimStart());return i`<div class="m3-sc-detail m3-sc-form">
       <div class="m3-sc-head">
         <div>
           <h3 class="m3-title-large">${y(e.name)||y(e.title)||`New persona`}</h3>
@@ -92,29 +92,29 @@ import{U as e,W as t,Z as n,o as r,q as i,s as a}from"../shell.js";import"./fill
 
       <div class="m3-sc-grid-2">
         <label class="m3-field"><span>Name</span>
-          <input .value=${y(e.name)} placeholder="Dr. Lena" @input=${e=>this.patchSelected({name:o(e)})}>
+          <input .value=${y(e.name)} placeholder="Dr. Lena" @input=${e=>this.patchSelected({name:s(e)})}>
         </label>
         <label class="m3-field"><span>Title</span>
-          <input .value=${y(e.title)} placeholder="Immunology postdoc" @input=${e=>this.patchSelected({title:o(e)})}>
+          <input .value=${y(e.title)} placeholder="Immunology postdoc" @input=${e=>this.patchSelected({title:s(e)})}>
         </label>
       </div>
 
       <div class="m3-sc-grid-3">
         <label class="m3-field"><span>Role</span>
-          <input .value=${y(e.role)} placeholder="Postdoctoral researcher" @input=${e=>this.patchSelected({role:o(e)})}>
+          <input .value=${y(e.role)} placeholder="Postdoctoral researcher" @input=${e=>this.patchSelected({role:s(e)})}>
         </label>
         <label class="m3-field"><span>Age</span>
-          <input .value=${y(e.age)} placeholder="25-34" @input=${e=>this.patchSelected({age:o(e)})}>
+          <input .value=${y(e.age)} placeholder="25-34" @input=${e=>this.patchSelected({age:s(e)})}>
         </label>
         <label class="m3-field"><span>Gender</span>
-          <input .value=${y(e.gender)} placeholder="female" @input=${e=>this.patchSelected({gender:o(e)})}>
+          <input .value=${y(e.gender)} placeholder="female" @input=${e=>this.patchSelected({gender:s(e)})}>
         </label>
       </div>
 
       <label class="m3-field"><span>Description</span>
         <textarea class="m3-prose-input" rows="4" .value=${y(e.description)}
           placeholder="Short summary of who this persona is and what matters to them."
-          @input=${e=>this.patchSelected({description:o(e)})}></textarea>
+          @input=${e=>this.patchSelected({description:s(e)})}></textarea>
       </label>
 
       <div class="m3-sc-grid-2">
@@ -135,12 +135,12 @@ import{U as e,W as t,Z as n,o as r,q as i,s as a}from"../shell.js";import"./fill
       <div class="m3-sc-grid-2">
         <label class="m3-field"><span>Channels (comma-separated)</span>
           <input .value=${b(e.channels).join(`, `)} placeholder="organic, referral, email"
-            @input=${e=>this.patchSelected({channels:s(e)})}>
+            @input=${e=>this.patchSelected({channels:o(e)})}>
           <small>e.g. organic, referral, social, email, paid, direct, ai_assistant</small>
         </label>
         <label class="m3-field"><span>Devices (comma-separated)</span>
           <input .value=${b(e.devices).join(`, `)} placeholder="desktop, mobile"
-            @input=${e=>this.patchSelected({devices:s(e)})}>
+            @input=${e=>this.patchSelected({devices:o(e)})}>
           <small>e.g. desktop, mobile, tablet</small>
         </label>
       </div>
@@ -154,8 +154,8 @@ import{U as e,W as t,Z as n,o as r,q as i,s as a}from"../shell.js";import"./fill
                 @input=${e=>this.patchSelected({[n]:r(e)})}></textarea>
             </label>`;if(typeof a==`string`||a==null){let e=y(a);return e.length>90?i`<label class="m3-field"><span>${x(n)}</span>
                   <textarea class="m3-prose-input" rows="3" .value=${e}
-                    @input=${e=>this.patchSelected({[n]:o(e)})}></textarea></label>`:i`<label class="m3-field"><span>${x(n)}</span>
-                  <input .value=${e} @input=${e=>this.patchSelected({[n]:o(e)})}></label>`}return t})}
+                    @input=${e=>this.patchSelected({[n]:s(e)})}></textarea></label>`:i`<label class="m3-field"><span>${x(n)}</span>
+                  <input .value=${e} @input=${e=>this.patchSelected({[n]:s(e)})}></label>`}return t})}
       </fieldset>`:t}
     </div>`}render(){let e=this.cards[this.selected],n=this.dirty;return i`<md-dialog class="m3-sc-dialog" aria-label="Uploaded persona sedcards"
         @cancel=${e=>{this.dirty&&(e.preventDefault(),this.closeDialog())}}
