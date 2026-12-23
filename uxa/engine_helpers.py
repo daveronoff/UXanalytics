@@ -20,16 +20,16 @@ def _annotate(view: dict, has_clicks: bool) -> None:
     """Attach evidence labels to tasks, jobs, pains, journey stages and trend links."""
     for t in [*view["tasks"], *view.get("jobs", ())]:
         t["claims"] = {
-            "success": claim("derived", 0.7, why="A task counts as attempted when someone opens one of its start pages, "
+            "success": claim("derived", 0.7, why="A job counts as attempted when someone opens one of its start pages, "
                                                  "and as successful when its success page or key event follows in the same visit.",
-                             validate="Check the task rules in taxonomy.yaml with the product team."),
+                             validate="Check the job's rules in the site file with the product team."),
             "job": claim("assumption", 0.4 + min(0.2, t["visitors"] / 2000),
-                         why="The job statement, including its situation, is a hypothesis written for this task.",
+                         why="The job statement, including its situation, is a hypothesis written for this job.",
                          validate="Jobs-to-be-done interviews.", improve_with=["survey"]),
             "importance": claim("assumption", 0.4 if t.get("importance_source") == "team" else 0.2,
-                                why=("Rated by your team in Setup › Tasks: how much this job matters to the people who do it."
+                                why=("Rated by your team in Setup › Jobs: how much this job matters to the people who do it."
                                      if t.get("importance_source") == "team" else
-                                     "Not rated yet, so it sits in the middle of the scale (5 of 10). Rate it in Setup › Tasks."),
+                                     "Not rated yet, so it sits in the middle of the scale (5 of 10). Rate it in Setup › Jobs."),
                                 validate="Ask people who do the job how important it is to them, in a survey or interviews.",
                                 improve_with=["survey"]),
         }
@@ -194,6 +194,6 @@ def _assumption_register(r: dict, has_clicks: bool) -> list[dict]:
         add("need", "Site search", None, "People don't find what they search for: "
             + ", ".join(f"“{g['query']}”" for g in r["needs"]["content_gaps"][:4]) + ".", r["needs"]["claim"])
     if r["tasks"]:
-        add("job", "All tasks", None, "Task attempts and success follow the rules defined per task.", r["tasks"][0]["claims"]["success"])
+        add("job", "All jobs", None, "Job attempts and success follow the rules defined per job.", r["tasks"][0]["claims"]["success"])
     order = {"low": 0, "medium": 1, "high": 2}
     return sorted(out, key=lambda a: (order.get(a.get("confidence"), 3), a["area"]))

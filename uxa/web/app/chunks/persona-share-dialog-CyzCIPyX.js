@@ -5,7 +5,7 @@ import{E as e,ct as t,ft as n,gt as r,lt as i,v as a,y as o}from"../shell.js";im
       </div>
       <div slot="content" style="display:flex;flex-direction:column;gap:14px">
         <p class="m3-supporting" style="margin:0">
-          ${this.kind===`journey`?`Creates a single page with a micro persona (situation, job, needs, where they come from) and the journey stage by stage: reach, what they do, how it feels, the main problem, where they go next and who converts later.`:`Creates a single-page, manager-level summary with primary JTBD, KPIs, journey stages, tasks, needs, and obstacles.`}
+          ${this.kind===`journey`?`Creates a single page with a micro persona (situation, job, needs, where they come from) and the journey stage by stage: reach, what they do, how it feels, the main problem, where they go next and who converts later.`:`Creates a single-page, manager-level summary with primary JTBD, KPIs, journey stages, jobs, needs, and obstacles.`}
           Anyone with the link can view or print it as PDF without signing in (cohort-level k-anonymous data only).
         </p>
 

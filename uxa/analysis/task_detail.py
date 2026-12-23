@@ -53,7 +53,7 @@ def _pattern_words(rx: str, tax: Optional[Taxonomy]) -> str:
 
 
 def describe(t: TaskDef, tax: Optional[Taxonomy] = None) -> dict:
-    """The task's rules, in words and as the raw patterns."""
+    """The job's rules, in words and as the raw patterns."""
     success = [f"the goal “{g}”" for g in t.success_goals]
     success += [f"the event “{e.split(':', 1)[-1]}”" if e.startswith("conversion:") else f"a “{e}” event" for e in t.success_events]
     success += [pattern_words(p.pattern, tax) for p in t.success_pages]
@@ -67,10 +67,10 @@ def describe(t: TaskDef, tax: Optional[Taxonomy] = None) -> dict:
         "start_words": [pattern_words(p.pattern, tax) for p in t.start],
         "source": t.source,
         "text": {
-            "start": "A visit starts the task on " + " or ".join(dict.fromkeys(pattern_words(p.pattern, tax) for p in t.start)) + ".",
+            "start": "A visit starts the job on " + " or ".join(dict.fromkeys(pattern_words(p.pattern, tax) for p in t.start)) + ".",
             "success": ("It succeeds when the same visit reaches " + " or ".join(success) + "."
-                        if success else "No success rule is set, so the task can never succeed."),
-            "count": "Each visit counts at most once. Success rate = visitors with a successful visit ÷ visitors who started.",
+                        if success else "No success rule is set, so the job can never succeed."),
+            "count": "Each visit counts at most once. Job success = visitors with a successful visit ÷ visitors who started.",
         },
     }
 
@@ -98,6 +98,8 @@ def task_detail(t: TaskDef, scope: list[Profile], personas: list[dict], members:
         "median_seconds": med([a.seconds for a in atts]),
         "friction_per_attempt": round(mean(a.friction for a in atts), 2),
     })
+    other = len({a.visitor_id for a in atts if a.other_goal} - succ)     # started here, finished on another goal
+    out["other_goal_visitors"] = other if other >= k or other == 0 else None
 
     # ---- funnel: started → each step in order → succeeded (furthest point per visitor)
     best: dict[str, int] = defaultdict(int)

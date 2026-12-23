@@ -5,7 +5,7 @@ import{D as e,E as t,S as n,T as r,b as i,ft as a,gt as o,lt as s,v as c,y as l}
     ${e.errors.length?a`<div class="m3-banner m3-card error">${t(`circle-alert`)}<div><p><strong>${e.errors.length} ${e.errors.length===1?`mistake`:`mistakes`} to fix before the file can be used</strong></p>
         <ul class="m3-msgs">${e.errors.map(e=>a`<li>${e}</li>`)}</ul>
         <md-text-button @click=${()=>h(`Please fix these problems in the setup file and answer with the complete corrected file only:\n- ${e.errors.join(`
-- `)}`,`Copied. Paste it into the same AI chat.`)}>Copy as a request to the AI</md-text-button></div></div>`:a`<div class="m3-banner m3-card">${t(`circle-check`,`tone-positive`)}<p><strong>The file can be used.</strong> ${n.roles} roles, ${n.topics} topics, ${n.tasks} tasks,
+- `)}`,`Copied. Paste it into the same AI chat.`)}>Copy as a request to the AI</md-text-button></div></div>`:a`<div class="m3-banner m3-card">${t(`circle-check`,`tone-positive`)}<p><strong>The file can be used.</strong> ${n.roles} roles, ${n.topics} topics, ${n.tasks} jobs,
         ${n.personas} persona hypotheses${n.pages?a`, and ${g(n.covered)} of the ${n.pages.toLocaleString(`en`)} pages in the page list get a topic`:``}.</p></div>`}
     ${e.warnings?.length?a`<div class="m3-banner m3-card">${t(`info`)}<div><p><strong>Worth a look</strong></p>
         <ul class="m3-msgs">${e.warnings.map(e=>a`<li>${e}</li>`)}</ul></div></div>`:s}
@@ -20,7 +20,7 @@ import{D as e,E as t,S as n,T as r,b as i,ft as a,gt as o,lt as s,v as c,y as l}
     <ul class="m3-list divided">${c.map((n,r)=>a`<li class="m3-list-item">
       <span class="m3-lead">${r===0?t(`circle-check`,`tone-positive`):t(`history`)}</span>
       <div class="m3-list-text"><div class="m3-list-headline">Version ${n.n}${r===0?`, in use`:``} · ${n.note}</div>
-        <div class="m3-list-supporting">${o.fmtDateTime(n.at)} by ${n.by} · ${n.stats.topics} topics, ${n.stats.tasks} tasks, ${n.stats.personas} personas${n.stats.covered==null?``:`, ${g(n.stats.covered)} of pages covered`}</div></div>
+        <div class="m3-list-supporting">${o.fmtDateTime(n.at)} by ${n.by} · ${n.stats.topics} topics, ${n.stats.tasks} jobs, ${n.stats.personas} personas${n.stats.covered==null?``:`, ${g(n.stats.covered)} of pages covered`}</div></div>
       <span class="m3-row-actions">
         <md-text-button @click=${()=>p(`/api/sites/${e.id}/setup.yaml?v=${n.n}`)}>Download</md-text-button>
         ${r===0?s:a`<md-text-button @click=${()=>i(n.n)}>Use again</md-text-button>`}</span>
@@ -44,7 +44,7 @@ import{D as e,E as t,S as n,T as r,b as i,ft as a,gt as o,lt as s,v as c,y as l}
     </li>`}listPage(){return a`${e(`Sites`,`Every website this app analyses. Switch between them with the site name in the top bar.`,a`<md-filled-button @click=${()=>this.go(`sites`,`all`,null,`new`)}><span slot="icon">${t(`add`)}</span>Add site</md-filled-button>`)}
       <section class="m3-card">${n(`web`,`Sites`)}
         <ul class="m3-list divided">${this.sites.map(e=>this.siteRow(e))}</ul>
-        <p class="m3-note">Each site keeps its own visits, goals, page mapping, tasks, personas and audit log. Accounts are shared:
+        <p class="m3-note">Each site keeps its own visits, goals, page mapping, jobs, personas and audit log. Accounts are shared:
           under Users you can limit an account to some sites, with a role per site.</p></section>
       ${this.liveCard()}`}liveCard(){let e=this.sites.find(e=>e.current);if(this.error)return this.errorCard();let r=this.live,i=this.draft;if(!r||!i)return a`<p class="m3-supporting">Loading…</p>`;let o=JSON.stringify(i)!==JSON.stringify(r.ids),c=(e,t,n,r)=>a`<label class="m3-field"><span>${t}</span>
       <input .value=${i[e]||``} placeholder=${n||``} spellcheck="false" autocomplete="off" @input=${t=>{this.draft={...this.draft,[e]:u(t)}}}>
@@ -121,8 +121,8 @@ import{D as e,E as t,S as n,T as r,b as i,ft as a,gt as o,lt as s,v as c,y as l}
       <section class="m3-card">${n(`file-text`,`Setup file`,a`<span class="m3-head-actions">
           <md-outlined-button @click=${()=>p(`/api/sites/${r.id}/setup.yaml`)}><span slot="icon">${t(`download`)}</span>Download</md-outlined-button>
           ${this.uploadOpen?s:a`<md-filled-tonal-button @click=${()=>{this.uploadOpen=!0}}><span slot="icon">${t(`upload`)}</span>Upload a new version</md-filled-tonal-button>`}</span>`)}
-        <p class="m3-body">The topics, roles, tasks, goals and persona hypotheses of this site, in one file. Download it, change it (by hand or with an AI
-          assistant) and upload it again. Changes made under Goals, Page mapping and Tasks stay on top of it.</p>
+        <p class="m3-body">The topics, roles, jobs, goals and persona hypotheses of this site, in one file. Download it, change it (by hand or with an AI
+          assistant) and upload it again. Changes made under Jobs, Goals and Page mapping stay on top of it.</p>
         ${this.uploadOpen?a`<div class="m3-upload-area">${this.uploadBody(r)}
           <div class="m3-actions start"><md-text-button @click=${()=>{this.uploadOpen=!1,this.answer=``,this.result=null}}>Cancel</md-text-button></div></div>`:s}
       </section>

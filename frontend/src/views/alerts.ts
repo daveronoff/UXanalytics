@@ -1,5 +1,5 @@
 // Setup › Alerts (admins): after the daily sync, the app compares the last 7 days with the 7 days
-// before and tells the team by e-mail and/or in Teams when a new pain appears, a task's success drops or
+// before and tells the team by e-mail and/or in Teams when a new pain appears, a job's success drops or
 // a page breaks. Here: turn alerts on, choose the rules and who gets them, send a test, check now, and
 // see what was found. The channels themselves (SMTP, Teams webhook) are server variables, never stored.
 import { html, nothing } from "lit";
@@ -13,7 +13,7 @@ import { failed, getJson, guard, send, val } from "./settings-ui";
 
 const RULE_HINT: Record<string, string> = {
   new_pain: "A pain with at least 5 visitors in the last 7 days that wasn't there the week before.",
-  task_drop: "A task's success falls by at least the points below, with at least 20 visitors starting it.",
+  task_drop: "A job's success falls by at least the points below, with at least 20 visitors starting it.",
   broken_page: "Pages not found (404) or errors appear on a page, or at least double.",
 };
 
@@ -89,7 +89,7 @@ export class UxaAlerts extends LightView {
             @change=${(e: Event) => this.set({ rules: { ...d.rules, [k]: (e.target as HTMLInputElement).checked } })}></md-checkbox>
           <span class="m3-list-text"><span class="m3-list-headline">${label}</span><span class="m3-list-supporting">${RULE_HINT[k]}</span></span></label></li>`)}</ul>
         <div class="m3-inline-form">
-          <label class="m3-field"><span>Task drop, in percentage points</span><input type="number" min="1" max="50" step="1" .value=${String(d.task_drop_points)}
+          <label class="m3-field"><span>Job success drop, in percentage points</span><input type="number" min="1" max="50" step="1" .value=${String(d.task_drop_points)}
             @input=${(e: Event) => this.set({ task_drop_points: Number(val(e)) })}></label>
         </div>
       </section>

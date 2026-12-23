@@ -271,12 +271,12 @@ def compare_card(card_h: dict, persona: dict, sig: dict, f: dict, tax: Taxonomy)
         words = {w for w in g.lower().split() if len(w) > 3}
         best = max(persona["tasks"], key=lambda t: len(words & set((t["label"] + " " + t["job"]["motivation"]).lower().split())), default=None)
         if best and words & set((best["label"] + " " + best["job"]["motivation"]).lower().split()):
-            goal_checks.append(f"“{g}” matches the task “{best['label']}” ({round(100 * best['visitors'] / max(1, persona['visitors']))}% try it, {round(100 * best['success_rate'])}% succeed)")
+            goal_checks.append(f"“{g}” matches the job “{best['label']}” ({round(100 * best['visitors'] / max(1, persona['visitors']))}% try it, {round(100 * best['success_rate'])}% succeed)")
         else:
             goal_checks.append(f"“{g}” cannot be checked with web analytics")
     if goal_checks:
         checks.append({"field": "Goals", "card": "; ".join(card_h["goals"]), "data": "; ".join(goal_checks),
-                       "verdict": "partly", **claim("assumption", 0.4, why="Goals are matched to observed tasks by keywords.")})
+                       "verdict": "partly", **claim("assumption", 0.4, why="Goals are matched to observed jobs by keywords.")})
 
     suggestions = []
     card_text = " ".join(card_h.get("goals", [])).lower()

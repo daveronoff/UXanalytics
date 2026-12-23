@@ -162,7 +162,7 @@ users). The old setup URLs (`/connectors`, `/jtbd-setup/<id>`, ...) redirect to 
   or 90 days, this month, a past month or a custom range (default: the last 30 days). Every number
   on the page is for that period and is compared with the same number of days right before it.
   Each metric has one definition everywhere: the *key conversion rate* is the share of visitors
-  who reached a key conversion; *task success* is the share of (visitor, task) pairs where the
+  who reached a key conversion; *job success* is the share of (visitor, job) pairs where the
   visitor succeeded at least once.
 - **Download and print.** Every insight page has a download menu: the tables behind the page as
   CSV (semicolons for German spreadsheets) for the chosen period and persona, or a print view.
@@ -190,7 +190,7 @@ users). The old setup URLs (`/connectors`, `/jtbd-setup/<id>`, ...) redirect to 
   Pages and segment values under k visitors are left out.
 - **Jobs to be done**: job statements, opportunity scores, success drivers, drop-off pages.
   Opportunity follows Ulwick: importance + max(importance − satisfaction, 0), where satisfaction
-  is 10 × task success and importance is the team's 1–10 rating per job (Studio › Jobs, or
+  is 10 × job success and importance is the team's 1–10 rating per job (Studio › Jobs, or
   `importance:` in `taxonomy.yaml`; unrated jobs count as 5). Traffic does not change the score.
   An attempt that ends in another goal (for example a quote request while looking for a reagent)
   is not counted as a drop-off.
@@ -459,7 +459,7 @@ api.py (FastAPI)  →  web/ (dashboard)
 
 ## Roadmap ideas
 
-- Embeddable consent-aware micro-survey widget (role, goal, task success, optional gender/age).
+- Embeddable consent-aware micro-survey widget (role, goal, job success, optional gender/age).
 - LLM-assisted persona narratives and job statements on top of the cohort data (never sending raw sessions).
 - Hotjar, Matomo and Contentsquare connectors; GA4 Data API demographics shown next to the survey composition.
 - Differential-privacy noise on small counts as an alternative to suppression.

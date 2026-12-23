@@ -16,7 +16,7 @@ export function periodStats(d: Data, open?: (tab: string) => void) {
     { icon: "users", label: "Visitors", value: H.num(c.visitors), delta: H.delta(per.change.visitors, true) },
     { icon: "target", label: "Key conversion rate", value: H.pct(c.conversion_rate, 1), delta: pts(c.conversion_rate, p.conversion_rate, true),
       open: open && (() => open("conversions")), hint: "See which goals it counts and how it is defined" },
-    { icon: "circle-check", label: "Task success rate", value: H.pct(c.task_success_rate), delta: pts(c.task_success_rate, p.task_success_rate, true) },
+    { icon: "circle-check", label: "Job success rate", value: H.pct(c.task_success_rate), delta: pts(c.task_success_rate, p.task_success_rate, true) },
     { icon: "triangle-alert", label: "Friction signals per visit", value: (c.friction_per_session ?? 0).toFixed(2), delta: H.delta(per.change.friction_per_session, false) },
     { icon: "layers", label: "Pages per visit", value: (c.pages_per_session ?? 0).toFixed(1), delta: H.delta(per.change.pages_per_session, null) },
   ]);
@@ -153,7 +153,7 @@ export class UxaOverview extends LightView {
       <div class="ov-card-top">
         <div>
           <h2 id="ov-score-h" class="ov-card-title">Persona Health Scorecard</h2>
-          <p class="m3-supporting">Weekly sparklines over the last 6 complete weeks, task-success bullet bars (tick = ${avgTsPct}% avg), friction severity dots, and conversion rings</p>
+          <p class="m3-supporting">Weekly sparklines over the last 6 complete weeks, job-success bullet bars (tick = ${avgTsPct}% avg), friction severity dots, and conversion rings</p>
         </div>
         ${d.groups?.length > 1 || dormant.length ? html`<uxa-select-chip class="ov-group-filter" label="Group" icon="users" .value=${this.groupFilter}
           .options=${[...(d.groups || []).map((g: Data) => ({ value: g.id, label: g.label, count: g.personas.length })),
@@ -167,7 +167,7 @@ export class UxaOverview extends LightView {
             <tr>
               <th scope="col" aria-sort=${ariaSort("share")}>${sortBtn("share", "Persona & Share")}</th>
               <th scope="col" aria-sort=${ariaSort("change")}>${sortBtn("change", "Weekly Trend")}</th>
-              <th scope="col" aria-sort=${ariaSort("taskSuccess")}>${sortBtn("taskSuccess", "Task Success")}</th>
+              <th scope="col" aria-sort=${ariaSort("taskSuccess")}>${sortBtn("taskSuccess", "Job success")}</th>
               <th scope="col" aria-sort=${ariaSort("friction")}>${sortBtn("friction", "Friction")}</th>
               <th scope="col" class="right" aria-sort=${ariaSort("conv")}>${sortBtn("conv", "Converts", true)}</th>
               <th scope="col" class="right"><span class="ov-th-plain">Profile</span></th>
@@ -196,7 +196,7 @@ export class UxaOverview extends LightView {
                     <span class="ov-num ${chg != null && chg > 0 ? "tone-pos" : chg != null && chg < 0 ? "tone-neg" : ""}">${fmtSignedPct(chg)}</span>
                   </div>
                 </td>
-                <td data-label="Task Success">
+                <td data-label="Job success">
                   <div class="ov-cell-flex">
                     <div class="ov-bullet" aria-hidden="true">
                       <span class="ov-bullet-fill" style="width:${tsPct}%;background:${col}"></span>

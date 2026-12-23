@@ -40,21 +40,22 @@ export class UxaTaskDetail extends LightView {
   render() {
     const t = (this.data?.tasks as Data[] | undefined)?.find((x) => x.id === this.item) || this.job;
     const job = this.job, ctx = job ? jobContext(job, this.taskId, !this.ownJob) : nothing;
-    const label = this.detail?.label || (this.taskId ? t?.label : job?.label) || "Task";
+    const label = this.detail?.label || (this.taskId ? t?.label : job?.label) || "Job";
     const back = nothing;   // the breadcrumb in the header leads back to the jobs
     const studio = this.taskId || job ? { tab: "jtbd-setup", item: job?.id || this.taskId, label: "Edit the job" } : null;
     const head = pageHeader(label, job ? undefined : t?.job?.text, undefined, filterRow(this, "jobs"),
       { crumbs: [{ label: "Jobs to be done", tab: "jobs" }], studio });
     if (!this.taskId) return html`${back}${head}${ctx}`;
-    if (this.error) return html`${back}${head}<section class="m3-card m3-banner error">${icon("circle-alert")}<p>Could not load this task: ${this.error}</p>
+    if (this.error) return html`${back}${head}<section class="m3-card m3-banner error">${icon("circle-alert")}<p>Could not load this job: ${this.error}</p>
       <md-text-button @click=${() => this.load()}>Try again</md-text-button></section>`;
     const d = this.detail;
     if (!d) return html`${back}${head}<p class="m3-supporting">Loading…</p>`;
     return html`${back}${head}${ctx}
       ${d.enough ? this.stats(d) : nothing}
+      ${d.enough ? this.twoNumbers(d) : nothing}
       ${this.measured(d)}
       ${d.enough ? html`${this.funnel(d)}${this.who(d)}${this.pages(d)}${this.routes(d)}${this.exits(d)}`
-        : html`<section class="m3-card m3-banner">${icon("info")}<p>Fewer than ${d.k} visitors ${this.scope !== "all" ? "in this persona " : ""}started this task,
+        : html`<section class="m3-card m3-banner">${icon("info")}<p>Fewer than ${d.k} visitors ${this.scope !== "all" ? "in this persona " : ""}started this job,
           so no numbers are shown. Small groups could point to individual people.</p></section>`}`;
   }
 
@@ -62,11 +63,21 @@ export class UxaTaskDetail extends LightView {
     const H = h();
     return statRow([
       { icon: "users", label: "Visitors who started", value: H.num(d.visitors) },
-      { icon: "circle-check", label: "Succeeded", value: H.pct(d.success_rate) },
+      { icon: "circle-check", label: "Job success", value: H.pct(d.success_rate) },
       { icon: "layers", label: "Median pages", value: String(d.median_steps) },
       { icon: "clock", label: "Median time", value: secs(d.median_seconds) },
       { icon: "triangle-alert", label: "Friction per attempt", value: (d.friction_per_attempt ?? 0).toFixed(2) },
     ]);
+  }
+
+  /** why the job's success can differ from how many people reached its goal anywhere on the site */
+  private twoNumbers(d: Data) {
+    const H = h(), goals: string[] = d.definition.success_goals || [], other = d.other_goal_visitors;
+    return html`<section class="m3-card">
+      ${cardHead("info", "Job success and the goal")}
+      <p class="m3-body">Job success counts only visitors who opened this job's start pages and then reached its goal${goals.length ? html` (${goals.map((g, i) => html`${i ? ", " : ""}“${g}”`)})` : nothing} in the same visit.
+        A goal can also be reached without starting here, so the total for the goal on the whole site is usually higher.${other ? html` ${H.num(other)} ${other === 1 ? "visitor" : "visitors"} started this job and finished on a different goal.` : nothing}</p>
+    </section>`;
   }
 
   private measured(d: Data) {
@@ -87,7 +98,7 @@ export class UxaTaskDetail extends LightView {
           ${(def.steps as Data[]).map((s, i) => html`<span>${i + 1}. ${s.label} <code>${s.pattern}</code></span>`)}
           ${(def.success_pages as string[]).map((p) => html`<span>Success <code>${p}</code></span>`)}</div></details>` : nothing}
       ${canEdit && goalsMissing.length ? html`<p class="m3-note">${icon("info", "sm")} No such goal in Studio › Goals: ${goalsMissing.map((g) => `“${g}”`).join(", ")}.
-        <a href=${pathFor("goals")} data-tab-link="goals">Add it there</a> or change the task.</p>` : nothing}
+        <a href=${pathFor("goals")} data-tab-link="goals">Add it there</a> or change the job.</p>` : nothing}
     </section>`;
   }
 
@@ -133,12 +144,12 @@ export class UxaTaskDetail extends LightView {
         return html`<li><button class="m3-list-item interactive" data-scope=${r.id} style="--gc:${H.gc(r.group || {})}">
           <span class="m3-lead">${p ? raw(u.avatar(p, 40)) : icon("user")}</span>
           <span class="m3-list-text"><span class="m3-list-headline">${r.alias}, ${r.title}</span>
-            <span class="m3-list-supporting">${H.pct(r.share_of_task)} of the people doing this task · ${H.pct(r.share_of_persona)} of this persona try it
+            <span class="m3-list-supporting">${H.pct(r.share_of_task)} of the people doing this job · ${H.pct(r.share_of_persona)} of this persona try it
               ${r.fits_role ? html` · <span class="m3-tag">${icon("badge-check", "sm")}Their own job</span>` : nothing}</span></span>
           <span class="m3-trailing">${raw(H.statusFor(r.success_rate))}</span></button></li>`;
-      })}</ul>` : html`<p class="m3-supporting">No persona has at least ${d.k} visitors doing this task.</p>`}
+      })}</ul>` : html`<p class="m3-supporting">No persona has at least ${d.k} visitors doing this job.</p>`}
       ${d.no_persona ? html`<p class="m3-note">${H.num(d.no_persona)} visitors doing it belong to no persona.</p>` : nothing}
-      <p class="m3-note">Counted across all visitors, also when a persona is in focus. The trailing number is each persona's success rate. Choose a persona to see the task through its eyes.</p>
+      <p class="m3-note">Counted across all visitors, also when a persona is in focus. The trailing number is each persona's success rate. Choose a persona to see the job through its eyes.</p>
     </section>`;
   }
 

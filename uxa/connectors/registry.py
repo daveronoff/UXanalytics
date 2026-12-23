@@ -17,7 +17,7 @@ CONNECTORS = [
         "provides": ["Page views with page titles", "Site searches (search term)", "Downloads, form starts and submits",
                      "Key events (orders, leads, registrations)", "Channel, campaign, device, country, language",
                      "Engagement time"],
-        "helps": ["The basis for personas, journeys, tasks and trends",
+        "helps": ["The basis for personas, journeys, jobs and trends",
                   "Indirect frustration signals: going straight back, unsent or restarted forms, reworded searches, 404s"],
         "improves": ["persona", "journey", "job", "pain", "trend"],
         "setup": ["Link BigQuery in GA4 admin (daily export)", "Set GA4_BQ_PROJECT and GA4_BQ_DATASET",
@@ -74,7 +74,7 @@ CONNECTORS = [
     {
         "id": "survey", "name": "On-site micro-survey", "icon": "notebook-pen", "category": "Research",
         "implemented": True, "demo_source": "survey",
-        "provides": ["Self-reported role, goal and task success from consenting visitors"],
+        "provides": ["Self-reported role, goal and job success from consenting visitors"],
         "helps": ["Validates or rejects the assumed role of each persona",
                   "Raises confidence of jobs to be done from “assumption” to “validated”"],
         "improves": ["persona", "job"],
@@ -95,7 +95,7 @@ CONNECTORS = [
                   "Every call is logged with its tokens and cost; each site has a monthly budget (default 20 USD), after which AI stops for that site until next month",
                   "The key is stored encrypted on the server and is never shown again, only its last 4 characters",
                   "Alternative for servers: set ANTHROPIC_API_KEY and UXA_AI_DRAFTS=1, then restart. A key saved here wins over the variable"],
-        "privacy": "Only aggregated, k-anonymous numbers are sent to Anthropic: a group's profile for drafts (shares of content, tasks, "
+        "privacy": "Only aggregated, k-anonymous numbers are sent to Anthropic: a group's profile for drafts (shares of content, jobs, "
                    "channels, roles, and searches used by at least 5 visitors) and the site's weekly totals, trends and pains for the briefing. "
                    "The usage log keeps only tokens and cost, never prompts or answers. Needs a data processing agreement "
                    "and an entry in the record of processing.",

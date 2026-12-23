@@ -85,7 +85,7 @@ export class UxaSites extends LightView {
         html`<md-filled-button @click=${() => this.go("sites", "all", null, "new")}><span slot="icon">${icon("add")}</span>Add site</md-filled-button>`)}
       <section class="m3-card">${cardHead("web", "Sites")}
         <ul class="m3-list divided">${this.sites.map((s) => this.siteRow(s))}</ul>
-        <p class="m3-note">Each site keeps its own visits, goals, page mapping, tasks, personas and audit log. Accounts are shared:
+        <p class="m3-note">Each site keeps its own visits, goals, page mapping, jobs, personas and audit log. Accounts are shared:
           under Users you can limit an account to some sites, with a role per site.</p></section>
       ${this.liveCard()}`;
   }
@@ -294,8 +294,8 @@ export class UxaSites extends LightView {
       <section class="m3-card">${cardHead("file-text", "Setup file", html`<span class="m3-head-actions">
           <md-outlined-button @click=${() => download(`/api/sites/${s.id}/setup.yaml`)}><span slot="icon">${icon("download")}</span>Download</md-outlined-button>
           ${this.uploadOpen ? nothing : html`<md-filled-tonal-button @click=${() => { this.uploadOpen = true; }}><span slot="icon">${icon("upload")}</span>Upload a new version</md-filled-tonal-button>`}</span>`)}
-        <p class="m3-body">The topics, roles, tasks, goals and persona hypotheses of this site, in one file. Download it, change it (by hand or with an AI
-          assistant) and upload it again. Changes made under Goals, Page mapping and Tasks stay on top of it.</p>
+        <p class="m3-body">The topics, roles, jobs, goals and persona hypotheses of this site, in one file. Download it, change it (by hand or with an AI
+          assistant) and upload it again. Changes made under Jobs, Goals and Page mapping stay on top of it.</p>
         ${this.uploadOpen ? html`<div class="m3-upload-area">${this.uploadBody(s)}
           <div class="m3-actions start"><md-text-button @click=${() => { this.uploadOpen = false; this.answer = ""; this.result = null; }}>Cancel</md-text-button></div></div>` : nothing}
       </section>

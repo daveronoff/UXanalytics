@@ -45,7 +45,7 @@ const SIGNAL_DESC: Record<string, string> = {
   filter_exit: "Used filters and left without opening a result",
   not_found: "Landed on a missing page (404)",
   quick_exit: "Landed on the page and left within 10 seconds",
-  task_fail: "Started a task and exited before completing it",
+  task_fail: "Started a job and exited before finishing it",
 };
 
 /** Extract the scannable target name and optional context from a pain statement so rows inside a

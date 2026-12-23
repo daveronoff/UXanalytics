@@ -1,4 +1,4 @@
-import{C as e,D as t,E as n,O as r,S as i,T as a,b as o,ft as s,gt as c,k as l,lt as u,w as d}from"../shell.js";import{periodStats as f}from"./overview-CGTnL-go.js";var p=class extends o{render(){let o=this.data;if(!o)return u;let p=a(),m=o.trends,h=m.weeks,g=m.annotations,_=e=>h.map(t=>t[e]),v=(e,t,n)=>l(p.lineChart({weeks:h,annotations:g,title:e,series:t,...n?{fmt:n}:{}})),y=m.pains.filter(e=>Math.min(e.exposed_visitors.current,e.exposed_visitors.previous)>=20).slice(0,8),b={basis:o.available.click_signals?`measured`:`derived`,confidence:`medium`,why:o.available.click_signals?`Click-level friction from session analytics plus GA4 behaviour.`:`Derived from GA4 behaviour only.`};return s`
+import{C as e,D as t,E as n,O as r,S as i,T as a,b as o,ft as s,gt as c,k as l,lt as u,w as d}from"../shell.js";import{periodStats as f}from"./overview-CB4Xmx7w.js";var p=class extends o{render(){let o=this.data;if(!o)return u;let p=a(),m=o.trends,h=m.weeks,g=m.annotations,_=e=>h.map(t=>t[e]),v=(e,t,n)=>l(p.lineChart({weeks:h,annotations:g,title:e,series:t,...n?{fmt:n}:{}})),y=m.pains.filter(e=>Math.min(e.exposed_visitors.current,e.exposed_visitors.previous)>=20).slice(0,8),b={basis:o.available.click_signals?`measured`:`derived`,confidence:`medium`,why:o.available.click_signals?`Click-level friction from session analytics plus GA4 behaviour.`:`Derived from GA4 behaviour only.`};return s`
       ${t(`Trends`,`${r(o)}. The weekly charts show all ${h.length} stored weeks; a dashed line is the week in progress.`,e(this,`trends`),d(this,`trends`))}
       ${f(o,e=>this.go(e))}
       ${g.length?s`<section class="m3-card">${i(`flag`,`Logged events`,s`<span class="m3-hint">Marked on every chart</span>`)}
@@ -9,7 +9,7 @@ import{C as e,D as t,E as n,O as r,S as i,T as a,b as o,ft as s,gt as c,k as l,l
         <section class="m3-card">${i(`target`,`Key conversion rate`,s`<md-text-button class="m3-head-action" @click=${()=>this.go(`conversions`)}>How it's counted</md-text-button>`)}${v(`Conversion rate per week`,[{name:`Conversion rate`,values:_(`conversion_rate`),color:`var(--series-1)`}],e=>p.pct(e))}
           <p class="m3-note">Each point counts one week's visitors and visits, so it sits below the ${m.periods.days}-day rate of ${p.pct(o.metrics.conversion_rate,1)}:
             over a longer period people have more visits in which to convert.</p></section>
-        <section class="m3-card">${i(`circle-check`,`Task success rate`,o.tasks[0]?l(p.ev(o.tasks[0].claims.success)):u)}${v(`Task success per week`,[{name:`Task success`,values:_(`task_success_rate`),color:`var(--series-1)`}],e=>p.pct(e))}</section>
+        <section class="m3-card">${i(`circle-check`,`Job success rate`,o.tasks[0]?l(p.ev(o.tasks[0].claims.success)):u)}${v(`Job success per week`,[{name:`Job success`,values:_(`task_success_rate`),color:`var(--series-1)`}],e=>p.pct(e))}</section>
         <section class="m3-card">${i(`triangle-alert`,`Friction signals per visit`,l(p.ev(b)))}${v(`Friction per visit per week`,[{name:`Friction per visit`,values:_(`friction_per_session`),color:`var(--series-1)`}],e=>e.toFixed(2))}</section>
       </div>
       <div class="m3-grid-2">
@@ -39,7 +39,7 @@ import{C as e,D as t,E as n,O as r,S as i,T as a,b as o,ft as s,gt as c,k as l,l
             <div class="m3-list-text"><div class="m3-list-headline">${p.cap(e.channel)}</div></div>
             <span class="m3-trailing m3-num-stack"><strong>${p.pct(e.current_share)}</strong>${l(p.delta(e.change,null))}</span></li>`)}</ul>
           <p class="m3-note">Share of visitors arriving through each channel at least once in this period, so the shares add up to more than 100%.</p></section>
-        <section class="m3-card">${i(`list-checks`,`Task success change`,s`<span class="m3-hint">Against the ${m.periods.days} days before</span>`)}
+        <section class="m3-card">${i(`list-checks`,`Job success change`,s`<span class="m3-hint">Against the ${m.periods.days} days before</span>`)}
           <ul class="m3-list dense no-lead">${m.tasks.map(e=>s`<li class="m3-list-item">
             <div class="m3-list-text"><div class="m3-list-headline wrap">${e.label}</div></div>
             <span class="m3-trailing m3-num-stack"><strong>${p.pct(e.current)}</strong>${l(p.delta(e.change_points,!0,{points:!0}))}</span></li>`)}</ul></section>

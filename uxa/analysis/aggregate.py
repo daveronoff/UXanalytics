@@ -26,7 +26,7 @@ FRICTION_LABELS = {
     "filter_exit": "Visits ending right after filtering",
     "not_found": "Pages not found (404)",
     "quick_exit": "One-page visits under 10 seconds",
-    "task_fail": "Task given up",
+    "task_fail": "Job given up",
 }
 FRICTION_WEIGHT = {"rage_click": 1.0, "dead_click": 0.6, "u_turn": 0.5, "form_abandon": 1.0,
                    "form_error": 0.7, "error": 1.0, "zero_results": 0.8, "task_fail": 0.7,
@@ -262,7 +262,7 @@ def pain_stats(profiles: list[Profile], tax: Taxonomy, k: int, log: SuppressionL
             # how we know: measured by a tool, or derived from GA4 behaviour by a rule
             "basis": "measured" if key in measured else "derived",
             "source": "mouseflow" if is_overlay_only else NEEDS_SOURCE.get(sig, "ga4"),
-            "rule": rules.get(key) or ("task started but its success page or event never came"
+            "rule": rules.get(key) or ("job started but its success page or event never came"
                                        if sig == "task_fail" else None),
         })
     rows.sort(key=lambda r: -r["severity"])

@@ -467,8 +467,8 @@ def build_personas(profiles: dict[str, Profile], tax: Taxonomy, k_anon: int, log
                                          "(pricing and quotes = deciding, documents and terms = gatekeeping, protocols and FAQs = using).",
                                      validate="Ask sales who signs off purchases in 5 recent deals.", improve_with=["crm", "survey"]),
                 "jobs": claim("assumption", min(0.6, 0.25 + (core(tasks)[0]["share"] if core(tasks) else 0)),
-                              why="Job statements are written hypotheses attached to tasks we can observe. That people attempt "
-                                  "the task is measured; their motivation is assumed. Only tasks that fit the persona's role, "
+                              why="Job statements are written hypotheses attached to jobs we can observe. That people attempt "
+                                  "the job is measured; their motivation is assumed. Only jobs that fit the persona's role, "
                                   f"or that at least {round(100 * CORE_MIN_SHARE)}% of it attempt, count as its jobs.",
                               validate="Five jobs-to-be-done interviews per persona.", improve_with=["survey"]),
                 "needs": claim("assumption", 0.55 if needs.get("content_gaps_basis") == "derived" else 0.65,

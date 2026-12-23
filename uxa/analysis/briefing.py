@@ -77,7 +77,7 @@ SYSTEM = (
     "and product owners. They read it in two minutes on Monday morning. You get the site's aggregated numbers for "
     "the last 7 days and the 7 days before, plus findings the app already made with rules.\n\n"
     "Write plainly, in English, in short sentences, without jargon. Lead with what matters most for the business "
-    "(conversions, tasks that fail, new or growing pains), not with small moves. Every number you mention must be "
+    "(conversions, jobs that fail, new or growing pains), not with small moves. Every number you mention must be "
     "in the input; round shares to whole percent. Say 'likely' or 'may' when you explain a cause, because the data "
     "shows behaviour, not reasons. Changes of a few points on small numbers are noise: leave them out. If little "
     "changed, say so in the headline. Actions must be concrete and doable this week, and name who would do them. "

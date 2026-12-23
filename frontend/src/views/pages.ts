@@ -141,7 +141,7 @@ export class UxaPages extends LightView {
     return html`<span class="m3-page-badges">
       ${r.goal ? html`<span class="m3-page-badge" data-tip="Reaching this page counts as converting">${icon("flag", "sm")}Goal: ${r.goal}</span>` : nothing}
       ${tasks.slice(0, 2).map((t) => html`<a class="m3-page-badge" href=${`/jobs/${t.id}`} data-tab-link="jobs" data-item=${t.id}>${icon("list-checks", "sm")}${roleWord[t.role] || "Part of"} ${t.label}</a>`)}
-      ${tasks.length > 2 ? html`<span class="m3-page-badge" data-tip=${tasks.slice(2).map((t) => t.label).join(", ")}>+${tasks.length - 2} more tasks</span>` : nothing}
+      ${tasks.length > 2 ? html`<span class="m3-page-badge" data-tip=${tasks.slice(2).map((t) => t.label).join(", ")}>+${tasks.length - 2} more jobs</span>` : nothing}
       ${r.stage ? nothing : html`<span class="m3-page-badge" data-tip="Not part of any journey stage, so it is left out of the journey map">${icon("file-x", "sm")}No stage</span>`}</span>`;
   }
 

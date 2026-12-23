@@ -23,7 +23,7 @@ export class UxaJobs extends LightView {
         ${jtbdMap(jobs, this.hl, (id) => { this.hl = id; })}
         <p class="m3-note"><strong>Opportunity = importance + max(importance − satisfaction, 0).</strong>
           Importance: how much the job matters to the people who do it, rated 1 to 10 by your team (an assumption until a survey confirms it; unrated jobs sit in the middle of the scale).
-          Satisfaction: observed task success in this period, 0 to 10. How many people try a job doesn't change its importance; it shows as the bubble size.
+          Satisfaction: observed job success in this period, 0 to 10. How many people try a job doesn't change its importance; it shows as the bubble size.
           Underserved: opportunity above 10. Overserved: satisfaction above importance.</p></section>
       <section class="m3-card">${cardHead("list-checks", "Jobs, most opportunity first", c0 ? raw(H.ev(c0.success, { compact: true })) : nothing)}
         <div class="m3-cols-head" aria-hidden="true"><span>Job</span><span>Visitors</span><span>Success</span><span>Change</span><span>Opportunity</span></div>
@@ -33,7 +33,7 @@ export class UxaJobs extends LightView {
           <div class="m3-list-text">
             <div class="m3-list-headline"><a class="m3-link" href=${`/jobs/${t.id}`} data-tab-link="jobs" data-item=${t.id}>${t.label}</a></div>
             <div class="m3-list-supporting">${t.job.text} ${raw(H.ev(t.claims.job, { compact: true }))}</div>
-            ${(t.tasks?.length ?? 0) > 1 ? html`<ul class="m3-job-tasks" aria-label=${`Tasks that measure ${t.label}`}>${(t.tasks as Data[]).map((x) => html`<li>
+            ${(t.tasks?.length ?? 0) > 1 ? html`<ul class="m3-job-tasks" aria-label=${`Ways ${t.label} is measured`}>${(t.tasks as Data[]).map((x) => html`<li>
               <a class="m3-link" href=${`/jobs/${x.id}`} data-tab-link="jobs" data-item=${x.id}>${x.label}</a>
               <span class="m3-hint">${H.num(x.visitors)} visitors, ${H.pct(x.success_rate)} succeed</span></li>`)}</ul>` : nothing}
             <div class="m3-job-meta">

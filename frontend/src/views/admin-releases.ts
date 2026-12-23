@@ -1,5 +1,5 @@
 // Studio › Releases & campaigns (editors and admins): log, change and remove the product releases and marketing
-// campaigns, and say which tasks and pages each one is meant to change. The before/after comparison itself
+// campaigns, and say which jobs and pages each one is meant to change. The before/after comparison itself
 // stays under Insights › Trends & impact. A form with typed-in changes warns before it is left.
 import { html, nothing } from "lit";
 import "@material/web/button/filled-tonal-button.js";
@@ -94,7 +94,7 @@ export class UxaAdminReleases extends LightView {
     const t = this.targeting!, tasks: Data[] = this.view.tasks;
     const toggle = (id: string, on: boolean) => { this.targeting = { ...t, tasks: on ? [...t.tasks, id] : t.tasks.filter((x) => x !== id) }; };
     return html`<form class="m3-targets-form" @submit=${(e: Event) => { e.preventDefault(); this.saveTargets(); }}>
-      <fieldset><legend>Tasks it should make easier</legend>
+      <fieldset><legend>Jobs it should make easier</legend>
         <div class="m3-check-grid">${tasks.map((x) => html`<label class="m3-check"><md-checkbox touch-target="wrapper" ?checked=${t.tasks.includes(x.id)}
           @change=${(e: Event) => toggle(x.id, (e.target as HTMLInputElement).checked)}></md-checkbox>${x.label}</label>`)}</div></fieldset>
       <label class="m3-field grow"><span>Pages it changed (addresses, separated by commas)</span>
@@ -127,7 +127,7 @@ export class UxaAdminReleases extends LightView {
   render() {
     if (!this.data) return nothing;
     return html`
-      ${pageHeader("Releases & campaigns", "Log what changed on the site and when, and say which tasks and pages it is meant to change. Insights › Trends & impact compares the same number of days before and after each one.",
+      ${pageHeader("Releases & campaigns", "Log what changed on the site and when, and say which jobs and pages it is meant to change. Insights › Trends & impact compares the same number of days before and after each one.",
         !this.draft ? html`<md-filled-tonal-button @click=${() => this.newDraft()}><span slot="icon">${icon("add")}</span>Log an event</md-filled-tonal-button>` : undefined)}
       ${this.error ? html`<section class="m3-card m3-banner error">${icon("circle-alert")}<p>${this.error}</p><md-text-button @click=${() => this.load()}>Try again</md-text-button></section>` : nothing}
       ${this.form()}

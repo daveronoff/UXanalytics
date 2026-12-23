@@ -187,7 +187,7 @@
       m.situation ? [el("div", { class: "label" }, "Situation"), el("p", null, `When ${m.situation}.`)] : null,
       m.motivation ? [el("div", { class: "label" }, "Wants to"), el("p", null, `“I want to ${m.motivation}${m.outcome ? `, so I can ${m.outcome}` : ""}.”`)]
         : p.primary_jtbd ? [el("div", { class: "label" }, "Main job"), el("p", null, p.primary_jtbd)] : null,
-      m.main_task ? [el("div", { class: "label" }, "Main task on the site"), el("p", null, m.main_task)] : null,
+      m.main_task ? [el("div", { class: "label" }, "Main job on the site"), el("p", null, m.main_task)] : null,
       (m.needs || []).length ? [el("div", { class: "label" }, "Needs"), el("ul", null, m.needs.map((n) => el("li", null, n)))] : null,
       tps.length ? [el("div", { class: "label" }, "Comes via"), el("div", { class: "tags" },
         tps.map((t) => el("span", { class: "tag" }, t.share != null ? `${t.label} · ${pct(t.share)}` : t.label)))] : null,

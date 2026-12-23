@@ -1,4 +1,4 @@
-import{$ as e,C as t,D as n,E as r,O as i,Q as a,S as o,T as s,X as c,Y as l,Z as u,b as d,ct as f,et as p,ft as m,gt as h,ht as g,j as _,k as v,lt as y,nt as b,rt as x,tt as S,w as C}from"../shell.js";import{t as w}from"./focusable-rg9eXsPS.js";import"./filled-button-CY1hxnT_.js";import"./filled-tonal-button-DoUMUOSE.js";import"./outlined-button-B4JoFRqE.js";import{n as T,t as E}from"./persona-share-dialog-CmNSKCHh.js";import{a as D,i as O,n as k,r as A,t as j}from"./sedcard-manager-bowtRy4v.js";var M=Symbol(`animateIndicator`),N=w(f),P=class extends N{get selected(){return this.active}set selected(e){this.active=e}constructor(){super(),this.isTab=!0,this.active=!1,this.hasIcon=!1,this.iconOnly=!1,this.fullWidthIndicator=!1,this.internals=this.attachInternals(),this.internals.role=`tab`,this.addEventListener(`keydown`,this.handleKeydown.bind(this))}render(){let e=m`<div class="indicator"></div>`;return m`<div
+import{$ as e,C as t,D as n,E as r,O as i,Q as a,S as o,T as s,X as c,Y as l,Z as u,b as d,ct as f,et as p,ft as m,gt as h,ht as g,j as _,k as v,lt as y,nt as b,rt as x,tt as S,w as C}from"../shell.js";import{t as w}from"./focusable-rg9eXsPS.js";import"./filled-button-CY1hxnT_.js";import"./filled-tonal-button-DoUMUOSE.js";import"./outlined-button-B4JoFRqE.js";import{n as T,t as E}from"./persona-share-dialog-CyzCIPyX.js";import{a as D,i as O,n as k,r as A,t as j}from"./sedcard-manager-lDahmk4g.js";var M=Symbol(`animateIndicator`),N=w(f),P=class extends N{get selected(){return this.active}set selected(e){this.active=e}constructor(){super(),this.isTab=!0,this.active=!1,this.hasIcon=!1,this.iconOnly=!1,this.fullWidthIndicator=!1,this.internals=this.attachInternals(),this.internals.role=`tab`,this.addEventListener(`keydown`,this.handleKeydown.bind(this))}render(){let e=m`<div class="indicator"></div>`;return m`<div
       class="button"
       role="presentation"
       @click=${this.handleContentClick}>
@@ -73,13 +73,13 @@ import{$ as e,C as t,D as n,E as r,O as i,Q as a,S as o,T as s,X as c,Y as l,Z a
             <md-text-button @click=${()=>this.go(`personas`,`all`)}>Show all visitors</md-text-button></div>
         </div>
       </section>
-      ${t.metrics?_([{icon:`target`,label:`Converts`,value:n.pct(t.metrics.conversion_rate)},{icon:`circle-check`,label:`Task success`,value:n.pct(t.metrics.task_success_rate)},{icon:`triangle-alert`,label:`Friction per visit`,value:(t.metrics.friction_per_session??0).toFixed(2)},{icon:`layers`,label:`Pages per visit`,value:(t.metrics.pages_per_session??0).toFixed(1)}],`compact`):y}
+      ${t.metrics?_([{icon:`target`,label:`Converts`,value:n.pct(t.metrics.conversion_rate)},{icon:`circle-check`,label:`Job success`,value:n.pct(t.metrics.task_success_rate)},{icon:`triangle-alert`,label:`Friction per visit`,value:(t.metrics.friction_per_session??0).toFixed(2)},{icon:`layers`,label:`Pages per visit`,value:(t.metrics.pages_per_session??0).toFixed(1)}],`compact`):y}
       <section class="m3-card">${o(`users`,`Personas in ${t.label}`)}
         <ul class="m3-list divided">${c.map(e=>m`<li class="m3-list-item">
           <span class="m3-lead">${v(i.avatar(e,44))}</span>
           <div class="m3-list-text">
             <div class="m3-list-headline">${e.alias}, ${e.title}</div>
-            <div class="m3-list-supporting">${n.num(e.visitors)} visitors (${n.pct(e.share)}) · Converts ${n.pct(e.metrics.conversion_rate)} · Task success ${n.pct(e.metrics.task_success_rate)}</div>
+            <div class="m3-list-supporting">${n.num(e.visitors)} visitors (${n.pct(e.share)}) · Converts ${n.pct(e.metrics.conversion_rate)} · Job success ${n.pct(e.metrics.task_success_rate)}</div>
             <div class="m3-actions" style="margin-top:8px">
               <md-text-button @click=${()=>this.go(`personas`,e.id)}>Open profile</md-text-button>
               <md-text-button @click=${()=>this.go(`journeys`,e.id)}>Journey</md-text-button>
@@ -130,7 +130,7 @@ import{$ as e,C as t,D as n,E as r,O as i,Q as a,S as o,T as s,X as c,Y as l,Z a
           </div>
         </div>
       </section>
-      ${t.metrics?_([{icon:`target`,label:`Last converts`,value:t.metrics.conversion_rate==null?`–`:n.pct(t.metrics.conversion_rate)},{icon:`circle-check`,label:`Last task success`,value:t.metrics.task_success_rate==null?`–`:n.pct(t.metrics.task_success_rate)},{icon:`triangle-alert`,label:`Last friction / visit`,value:t.metrics.friction_per_session==null?`–`:t.metrics.friction_per_session.toFixed(2)},{icon:`layers`,label:`Last pages / visit`,value:t.metrics.pages_per_session==null?`–`:t.metrics.pages_per_session.toFixed(1)}],`compact`):y}
+      ${t.metrics?_([{icon:`target`,label:`Last converts`,value:t.metrics.conversion_rate==null?`–`:n.pct(t.metrics.conversion_rate)},{icon:`circle-check`,label:`Last job success`,value:t.metrics.task_success_rate==null?`–`:n.pct(t.metrics.task_success_rate)},{icon:`triangle-alert`,label:`Last friction / visit`,value:t.metrics.friction_per_session==null?`–`:t.metrics.friction_per_session.toFixed(2)},{icon:`layers`,label:`Last pages / visit`,value:t.metrics.pages_per_session==null?`–`:t.metrics.pages_per_session.toFixed(1)}],`compact`):y}
       ${a.length?m`<section class="m3-card">${o(`clock`,`Snapshot history`)}
         <p class="m3-supporting">${t.first_seen?`First seen ${n.fmtDate(t.first_seen)}`:``}${t.last_seen?` · Last seen ${n.fmtDate(t.last_seen)}`:``}</p>
         ${c.length>=2?m`<div style="margin:8px 0">${v(n.sparkline(c,`var(--md-sys-color-on-surface-variant)`,260,40))}</div>`:y}
@@ -169,16 +169,16 @@ import{$ as e,C as t,D as n,E as r,O as i,Q as a,S as o,T as s,X as c,Y as l,Z a
             <md-text-button @click=${()=>this.go(`personas`,`all`)}>Show all visitors</md-text-button></div>
         </div>
       </section>
-      ${_([{icon:`target`,label:`Converts`,value:n.pct(t.metrics.conversion_rate)},{icon:`circle-check`,label:`Task success`,value:n.pct(t.metrics.task_success_rate)},{icon:`triangle-alert`,label:`Friction / visit`,value:t.metrics.friction_per_session},{icon:`gauge`,label:`Intent (0–100)`,value:t.metrics.avg_intent},{icon:`trending-up`,label:`30-day change`,value:o==null?`–`:`${o>0?`+`:``}${Math.round(100*o)}%`}],`compact`)}
+      ${_([{icon:`target`,label:`Converts`,value:n.pct(t.metrics.conversion_rate)},{icon:`circle-check`,label:`Job success`,value:n.pct(t.metrics.task_success_rate)},{icon:`triangle-alert`,label:`Friction / visit`,value:t.metrics.friction_per_session},{icon:`gauge`,label:`Intent (0–100)`,value:t.metrics.avg_intent},{icon:`trending-up`,label:`30-day change`,value:o==null?`–`:`${o>0?`+`:``}${Math.round(100*o)}%`}],`compact`)}
       <md-tabs aria-label="Persona details" .activeTabIndex=${this.tab} @change=${e=>{this.tab=e.target.activeTabIndex}}>
         ${W.map(e=>m`<md-secondary-tab>${e}</md-secondary-tab>`)}
       </md-tabs>
       <div class="m3-tab-panel" role="tabpanel" aria-label=${W[this.tab]}>${this.panel(e,t)}</div>
     </article>`}panel(e,t){let n=s(),i=n.gc(t.group);switch(this.tab){case 0:return v(n.whoCards(e,t));case 1:return m`<div class="m3-grid-2">
-        <section class="m3-card">${o(`target`,`Jobs to be done`,v(n.ev(t.claims.jobs)))}${t.jobs.length?m`<ol class="m3-numbered">${t.jobs.map(e=>m`<li>${e}</li>`)}</ol>`:m`<p class="m3-supporting">No task fits this role yet or reaches 10% of this persona.</p>`}
+        <section class="m3-card">${o(`target`,`Jobs to be done`,v(n.ev(t.claims.jobs)))}${t.jobs.length?m`<ol class="m3-numbered">${t.jobs.map(e=>m`<li>${e}</li>`)}</ol>`:m`<p class="m3-supporting">No job fits this role yet or reaches 10% of this persona.</p>`}
           ${K(t.jobs_also_seen,n)}</section>
-        <section class="m3-card">${o(`list-checks`,`Tasks and how well they go`,t.tasks[0]?v(n.ev(t.tasks[0].claims.success)):y)}
-          ${v(n.bars(t.goals,{label:`task`,value:`success_rate`,fmt:e=>n.pct(e),max:1,color:i,tip:e=>`${e.task}: ${n.pct(e.success_rate)} success across ${n.num(e.visitors)} visitors`}))}<p class="m3-note">Bar = task success rate.</p></section>
+        <section class="m3-card">${o(`list-checks`,`Jobs and how well they go`,t.tasks[0]?v(n.ev(t.tasks[0].claims.success)):y)}
+          ${v(n.bars(t.goals,{label:`task`,value:`success_rate`,fmt:e=>n.pct(e),max:1,color:i,tip:e=>`${e.task}: ${n.pct(e.success_rate)} success across ${n.num(e.visitors)} visitors`}))}<p class="m3-note">Bar = job success rate.</p></section>
         <section class="m3-card">${o(`triangle-alert`,`Pains`)}
           ${t.pains.length?m`<ul class="m3-list">${t.pains.slice(0,5).map(e=>m`<li class="m3-list-item"><span class="m3-lead tone-negative">${r(n.SIGNAL_ICON[e.signal]||`triangle-alert`)}</span>
             <div class="m3-list-text"><div class="m3-list-headline wrap">${e.statement}</div><div class="m3-list-supporting">${n.pct(e.share)} of this persona ${v(n.ev(e.claims.cause,{compact:!0}))}</div></div></li>`)}</ul>`:m`<p class="m3-supporting">No pain clears the threshold.</p>`}</section>
