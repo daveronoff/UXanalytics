@@ -541,14 +541,18 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
     def admin_section(section: str, request: Request) -> Response:
         if section == "tracker":       # left out of the admin area for now (decision 2026-12-17)
             return RedirectResponse("/admin", status_code=301)
+        if section == "tasks":
+            return RedirectResponse("/admin/jtbd", status_code=301)
         if section not in ADMIN_PATHS:
             raise HTTPException(status_code=404)
         return _admin_page(request)
 
-    # one item inside an admin view: a task's rules, a job, or a site
+    # one item inside an admin view: a job, a goal or a site
     @app.get("/admin/{section}/{item}", include_in_schema=False)
     def admin_item(section: str, item: str, request: Request) -> Response:
-        if section not in ("tasks", "jtbd", "sites"):
+        if section == "tasks":         # a task's rules are part of its job: the page finds the job by the task's id
+            return RedirectResponse(f"/admin/jtbd/{quote(item, safe=':')}", status_code=301)
+        if section not in ("goals", "jtbd", "sites"):
             raise HTTPException(status_code=404)
         return _admin_page(request)
 

@@ -169,6 +169,21 @@ def build_settings_router(eng, need, period) -> APIRouter:
         _apply({k: body[k] for k in ("tasks",) if k in body})
         return eng.tasks_settings()
 
+    @router.get("/api/settings/jobs", dependencies=[Depends(need("editor"))])
+    def get_jobs() -> dict:
+        return eng.jobs_settings()
+
+    @router.put("/api/settings/jobs", dependencies=[Depends(need("editor"))])
+    def put_jobs(body: dict = Body(...)) -> dict:
+        """{jobs: [{id?, label, situation, motivation, outcome, dimension, importance, roles, ways: [{id?, label, start,
+        success_goals, success_events, success_pages, steps}]}], situations?, new_goals?}: every job of the page,
+        saved in one go. A job added in the app that is left out is deleted; jobs: null resets to the site file."""
+        try:
+            eng.save_jobs(body)
+        except site_settings.SettingsError as e:
+            raise HTTPException(400, str(e))
+        return eng.jobs_settings()
+
     @router.get("/api/settings/jtbd", dependencies=[Depends(need("editor"))])
     def get_jtbd() -> dict:
         return eng.jtbd_settings()

@@ -80,9 +80,9 @@ export function adminSections(role: string = "admin"): Section[] {
   return [
     { label: "Overview", items: [{ id: "admin", label: "Setup health", short: "Health", icon: "gauge" }] },
     { label: "Measurement studio", items: [
-      { id: "page-mapping", label: "Page mapping", short: "Mapping", icon: "map" },
+      { id: "jtbd-setup", label: "Jobs", icon: "target" },
       { id: "goals", label: "Goals", icon: "flag" },
-      { id: "jtbd-setup", label: "Jobs & tasks", short: "Jobs", icon: "target" },
+      { id: "page-mapping", label: "Page mapping", short: "Mapping", icon: "map" },
       { id: "personas-setup", label: "Personas & sedcards", short: "Personas", icon: "users" },
       { id: "releases-setup", label: "Releases & campaigns", short: "Releases", icon: "rocket" },
     ] },
@@ -105,15 +105,12 @@ export const SHORT_SECTION: Record<string, string> = {
   "Measurement studio": "Studio", "Data & operations": "Data", "Governance & access": "Access", Overview: "",
 };
 
-/** Views of the admin area that open inside another one: a task's rules sit under Jobs & tasks. */
-export const ADMIN_ALIAS: Record<string, string> = { "tasks-setup": "jtbd-setup" };
-
 /** Every view of the admin area, whatever the role. */
-export const ADMIN_TABS = new Set([...adminSections().flatMap((s) => s.items.map((d) => d.id)), ...Object.keys(ADMIN_ALIAS)]);
+export const ADMIN_TABS = new Set(adminSections().flatMap((s) => s.items.map((d) => d.id)));
 
 /** The role a view of the admin area needs (the server checks every change too). */
 export const ADMIN_ROLE: Record<string, Role> = Object.fromEntries([...ADMIN_TABS].map((t) =>
-  [t, adminSections("editor").some((s) => s.items.some((d) => d.id === (ADMIN_ALIAS[t] || t))) ? "editor" : "admin"]));
+  [t, adminSections("editor").some((s) => s.items.some((d) => d.id === t)) ? "editor" : "admin"]));
 
 /** Where "Edit in Studio" in an Insights page header leads, for editors and admins. */
 export const STUDIO_FOR: Record<string, { tab: string; item?: string; label: string }> = {

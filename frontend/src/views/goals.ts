@@ -8,12 +8,11 @@ import "@material/web/switch/switch.js";
 import "../components/uxa-autocomplete";
 import { h, icon, pageHeader, type Data } from "./ui";
 import { SettingsView, failed, saveSettings, val } from "./settings-ui";
-import { MATCH_MODES, eventOptions, eventWords, loadCatalog, matchBadge, modeOf, pageOptions, toPattern, toSpec, validRegex, type Catalog, type MatchMode } from "./catalog";
+import { smooth, MATCH_MODES, eventOptions, eventWords, loadCatalog, matchBadge, modeOf, pageOptions, patternWords, sentence, toPattern, toSpec, validEvent, validRegex, type Catalog, type MatchMode } from "./catalog";
 
 interface PageRule { pattern: string; mode: MatchMode }
 /** `k`: stable key of the row, also for goals that have no id yet */
 interface Goal { k: string; id: string; label: string; key: boolean; pages: PageRule[]; events: string[] }
-const validEvent = (v: string) => (/^[\w.\-:]{1,80}$/.test(v) ? null : "Use letters, digits, _ . - and : only.");
 const jobs = (names: string[]) => (names.length > 2 ? `${names.length} jobs` : names.map((n) => `“${n}”`).join(" and "));
 
 export class UxaGoals extends SettingsView {
@@ -21,6 +20,7 @@ export class UxaGoals extends SettingsView {
   cat: Catalog | null = null;
   open: string[] = [];
   private added = 0;
+  private shown = "";
   protected url = "/api/settings/goals";
 
   protected async reload() {
@@ -31,6 +31,14 @@ export class UxaGoals extends SettingsView {
   protected toDraft(g: Data) {
     return { goals: (g.goals as Data[]).map((x) => ({ k: x.id, id: x.id, label: x.label, key: x.key, events: [...x.events],
       pages: (x.pages as string[]).map((p) => ({ pattern: p, mode: modeOf(p).mode })) })) };
+  }
+
+  /** /admin/goals/<goal id> (from a job) opens that goal */
+  updated() {
+    if (!this.item || !this.loaded || this.shown === this.item) return;
+    this.shown = this.item;
+    if (!this.open.includes(this.item)) this.open = [...this.open, this.item];
+    this.updateComplete.then(() => this.querySelector(`#goal-${CSS.escape(this.item)}`)?.scrollIntoView({ block: "center", behavior: smooth() }));
   }
 
   render() {
@@ -63,7 +71,7 @@ export class UxaGoals extends SettingsView {
       <div class="m3-goal-line">
         <button type="button" class="m3-goal-open" aria-expanded=${open ? "true" : "false"} aria-controls=${`goal-form-${r.k}`} @click=${() => this.toggleOpen(r.k)}>
           <span class="m3-goal-name">${name}</span>
-          <span class="m3-goal-words">${words.length ? words.map((w) => w[0].toUpperCase() + w.slice(1)).join(" · ") : "Add a page or an event"}</span>
+          <span class="m3-goal-words">${words.length ? words.map(sentence).join(" · ") : "Add a page or an event"}</span>
           ${used.length ? html`<span class="m3-goal-words">Finishes ${jobs(used)}</span>` : nothing}
           ${icon("arrow-drop-down", "m3-chevron")}</button>
         <span class="m3-goal-count"><span class="m3-goal-cap">Visitors: </span>${count}</span>
@@ -77,8 +85,7 @@ export class UxaGoals extends SettingsView {
 
   private pageWords(pattern: string) {
     for (const x of this.loaded.goals as Data[]) { const j = x.pages.indexOf(pattern); if (j >= 0) return x.page_words[j] as string; }
-    const m = modeOf(pattern);
-    return m.mode === "regex" ? "a page matching the pattern" : `a page ${m.mode === "exact" ? "at" : m.mode === "starts" ? "starting with" : "with"} “${m.text}”${m.mode === "contains" ? " in its address" : ""}`;
+    return patternWords(pattern);
   }
 
   private form(r: Goal, i: number, used: string[], was?: Data) {

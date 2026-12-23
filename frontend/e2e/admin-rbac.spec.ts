@@ -31,7 +31,7 @@ async function adminRail(page: Page) {
 
 test("a viewer cannot open any studio page and sees no way in", async ({ page }) => {
   await asRole(page, "viewer");
-  for (const path of ["/admin/personas", "/admin/releases", "/admin/privacy", "/admin/jtbd", "/admin/tasks"]) {
+  for (const path of ["/admin/personas", "/admin/releases", "/admin/privacy", "/admin/jtbd", "/admin/jtbd/order_online"]) {
     await open(page, path);
     await expect(page.locator("#app h1")).toHaveText("Overview");
   }
@@ -43,7 +43,7 @@ test("an editor sees the measurement studio, but not data sources, access or GDP
   const errors = await open(page, "/admin/personas");
   await expect(page.locator("#app h1")).toHaveText("Personas & sedcards");
   const nav = await adminRail(page);
-  for (const name of ["Setup health", "Page mapping", "Goals", "Jobs & tasks", "Personas & sedcards", "Releases & campaigns"])
+  for (const name of ["Setup health", "Jobs", "Goals", "Page mapping", "Personas & sedcards", "Releases & campaigns"])
     await expect(nav.getByRole("link", { name: new RegExp(`^${name.split(" ")[0]}`) }).first()).toBeVisible();
   for (const name of ["Connectors", "Alerts", "Sites", "Users & roles", "GDPR operations"])
     await expect(nav.getByRole("link", { name: new RegExp(`^${name.split(" ")[0]}`) })).toHaveCount(0);
@@ -87,23 +87,6 @@ test("a data-subject request asks before it erases, and the lookup lands in the 
   await expect(page.locator("#audit tbody tr").first()).toContainText("Data export (DSAR)");
   await page.locator("#audit").getByLabel("Kind").selectOption("dsar_export");
   await expect(page.locator("#audit tbody tr").first()).toContainText("Data export (DSAR)");
-});
-
-test("Jobs & tasks keeps a job and the tasks that measure it in one page with one save bar", async ({ page }) => {
-  await asRole(page, "editor");
-  await open(page, "/admin/jtbd");
-  await expect(page.locator("#app h1")).toHaveText("Jobs & tasks");
-  await expect(page.locator("#tasks-section")).toBeVisible();
-  await expect(page.locator("#app .m3-task-card").first()).toBeVisible();
-  await expect(page.locator(".m3-save-bar")).toHaveCount(0);
-  // a change to a task shows the one bar; so does a change to a job; Discard clears both
-  await page.locator("uxa-task-setup .m3-task-card summary").first().click();
-  await page.locator("uxa-task-setup .m3-task-card input").first().fill("A changed task name");
-  await expect(page.locator(".m3-save-bar")).toHaveCount(1);
-  await page.locator(".m3-rate-row").nth(1).getByRole("button", { name: /^Raise importance/ }).click();
-  await expect(page.locator(".m3-save-bar")).toHaveCount(1);
-  await page.locator(".m3-save-bar").getByRole("button", { name: "Discard" }).click();
-  await expect(page.locator(".m3-save-bar")).toHaveCount(0);
 });
 
 test("a form with typed-in changes warns before the page is left", async ({ page }) => {

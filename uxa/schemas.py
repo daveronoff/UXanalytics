@@ -105,10 +105,10 @@ BUNDLES = {"traffic": {"channels", "organisations"}, "trends": {"impact"}, "trus
 LEGACY_BUNDLE = {"pages": "/traffic", "marketing": "/traffic/channels", "orgs": "/traffic/organisations",
                  "releases": "/trends/impact", "assumptions": "/trust", "privacy": "/trust/privacy", "backlog": "/pains"}
 # The admin area: /admin, and /admin/<path> for each of its views (keep in step with frontend/src/router.ts).
-ADMIN_PATHS = {"page-mapping", "goals", "jtbd", "tasks", "personas", "releases", "connectors", "alerts", "sites", "users", "privacy"}
+ADMIN_PATHS = {"page-mapping", "goals", "jtbd", "personas", "releases", "connectors", "alerts", "sites", "users", "privacy"}
 # Old setup URLs and where they live now. Bookmarks and links keep working through a permanent redirect.
 LEGACY_ADMIN = {"connectors": "connectors", "goals": "goals", "page-mapping": "page-mapping", "jtbd-setup": "jtbd",
-                "tasks-setup": "tasks", "sites": "sites", "users": "users", "alerts": "alerts", "tracker": ""}
+                "tasks-setup": "jtbd", "sites": "sites", "users": "users", "alerts": "alerts", "tracker": ""}
 
 
 class _CurrentEngine:

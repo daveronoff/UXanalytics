@@ -79,9 +79,9 @@ const RANK: Record<Role, number> = { viewer: 0, editor: 1, admin: 2 };
 /** Setup sections only the roles that may change them can open (the server checks every change too).
  *  The admin area (/admin/...) is for editors and admins; Privacy (under Trust & GDPR) is open to every role. */
 const TAB_ROLE: Record<string, Role> = { admin: "editor", sites: "admin", connectors: "admin", users: "admin", alerts: "admin", tracker: "admin",
-  goals: "editor", "page-mapping": "editor", "tasks-setup": "editor", "jtbd-setup": "editor", "personas-setup": "editor", "releases-setup": "editor", "privacy-ops": "admin" };
+  goals: "editor", "page-mapping": "editor", "jtbd-setup": "editor", "personas-setup": "editor", "releases-setup": "editor", "privacy-ops": "admin" };
 /** tabs whose content doesn't change with the persona: the scope bar is hidden there */
-const UNSCOPED_TABS = new Set(["overview", "orgs", "connectors", "privacy", "goals", "page-mapping", "tasks-setup", "jtbd-setup", "personas-setup",
+const UNSCOPED_TABS = new Set(["overview", "orgs", "connectors", "privacy", "goals", "page-mapping", "jtbd-setup", "personas-setup",
   "releases-setup", "privacy-ops", "users", "alerts", "releases", "tracker", "admin"]);
 const UPLOAD_REPLACES = new Set(["ga4", "file_import", "mouseflow"]);   // these bring visits of their own
 
@@ -258,7 +258,8 @@ function setScope(id: string) {
 let shownUrl = location.href;
 window.addEventListener("uxa:render", () => setTimeout(() => { shownUrl = location.href; }));
 async function mayLeave(tab: string, item: string): Promise<boolean> {
-  if (tab === store.tab && item === store.item) return true;
+  // Setup › Jobs keeps its draft while you move between the list and a job
+  if (tab === store.tab && (item === store.item || tab === "jtbd-setup")) return true;
   if (!window.uxaConfirmLeave || await window.uxaConfirmLeave()) return true;
   if (location.href !== shownUrl) history.pushState(null, "", shownUrl);
   return false;

@@ -27,6 +27,7 @@ from .site_setup_sitemap import (
     section_summary,
     to_paths,
 )
+from .jtbd import expand_jobs
 from .taxonomy import STAGES, Taxonomy
 
 VERSIONS = "versions"
@@ -78,6 +79,7 @@ def check(text: str, paths: list[str]) -> dict:
         return {"ok": False, "errors": ["The file should start with “site:”, “roles:” and the other sections of the template."],
                 "warnings": [], "topics": [], "unmatched": {"count": 0, "examples": []}}
 
+    original, data = data, expand_jobs(data)
     site = data.get("site") if isinstance(data.get("site"), dict) else {}
     if not site.get("name"):
         errors.append("site: give the site a name.")
@@ -138,15 +140,17 @@ def check(text: str, paths: list[str]) -> dict:
         goal_labels.add(g.get("label") or g.get("pattern"))
 
     tasks = _list(data.get("tasks"))
+    word = "tasks" if _list(original.get("tasks")) else "jobs"      # jobs may also be written as tasks (older files)
+    ends = "success_goals, success_events or success_pages" if word == "tasks" else "goals"
     if not tasks:
-        warnings.append("tasks: no tasks yet, so Jobs to be done stays empty.")
+        warnings.append("jobs: no jobs yet, so Jobs to be done stays empty.")
     task_ids: set[str] = set()
     for i, t in enumerate(tasks, 1):
         if not isinstance(t, dict):
-            errors.append(f"tasks › {i}: write each task with id, label, start and a way to succeed.")
+            errors.append(f"{word} › {i}: write each one with id, label, start and the goals that finish it.")
             continue
         tid = t.get("id")
-        where = f"tasks › {tid or i}"
+        where = f"{word} › {tid or i}"
         if not tid or not re.fullmatch(r"[a-z0-9_]+", str(tid)):
             errors.append(f"{where}: give it an id in lower_case_with_underscores.")
         elif tid in task_ids:
@@ -167,7 +171,7 @@ def check(text: str, paths: list[str]) -> dict:
             else:
                 _rx(st.get("pattern"), f"{where} › step “{st['label']}”", errors)
         if not (t.get("success_pages") or t.get("success_events") or t.get("success_goals")):
-            errors.append(f"{where}: add a way to succeed (success_goals, success_events or success_pages).")
+            errors.append(f"{where}: add what finishes it ({ends}).")
         for g in _list(t.get("success_goals")):
             if g not in goal_labels:
                 errors.append(f"{where}: the goal “{g}” is neither a goal nor a key conversion.")
@@ -182,8 +186,8 @@ def check(text: str, paths: list[str]) -> dict:
         if isinstance(r, dict):
             unknown = set(_list(r.get("tasks"))) - task_ids
             if unknown:
-                errors.append(f"roles › {rid}: the task{'s' if len(unknown) > 1 else ''} {', '.join(sorted(unknown))} "
-                              f"{'are' if len(unknown) > 1 else 'is'} not defined under tasks.")
+                errors.append(f"roles › {rid}: the job{'s' if len(unknown) > 1 else ''} {', '.join(sorted(unknown))} "
+                              f"{'are' if len(unknown) > 1 else 'is'} not defined under {word}.")
 
     groups = data.get("role_groups") if isinstance(data.get("role_groups"), dict) else {}
     grouped = set()
@@ -213,7 +217,7 @@ def check(text: str, paths: list[str]) -> dict:
     pids = set()
     for i, h in enumerate(personas, 1):
         if not isinstance(h, dict):
-            errors.append(f"personas › {i}: write each persona with id, alias, title, role, tasks and topics.")
+            errors.append(f"personas › {i}: write each persona with id, alias, title, role, jobs and topics.")
             continue
         where = f"personas › {h.get('alias') or h.get('id') or i}"
         for k in ("id", "alias", "title"):
@@ -226,8 +230,8 @@ def check(text: str, paths: list[str]) -> dict:
             errors.append(f"{where}: the role “{h['role']}” is not defined under roles.")
         unknown = set(_list(h.get("tasks"))) - task_ids
         if unknown:
-            errors.append(f"{where}: the task{'s' if len(unknown) > 1 else ''} {', '.join(sorted(unknown))} "
-                          f"{'are' if len(unknown) > 1 else 'is'} not defined under tasks.")
+            errors.append(f"{where}: the job{'s' if len(unknown) > 1 else ''} {', '.join(sorted(unknown))} "
+                          f"{'are' if len(unknown) > 1 else 'is'} not defined under {word}.")
         if not isinstance(h.get("topics") or {}, dict):
             errors.append(f"{where}: write topics as {{topic name: weight}}.")
         else:
@@ -272,7 +276,7 @@ def check(text: str, paths: list[str]) -> dict:
         try:
             tax_data, _ = split(data)
             Taxonomy(tax_data)
-            out_data = data
+            out_data = original
         except ValueError as e:
             msg = str(e)
             if "special-category" in msg:

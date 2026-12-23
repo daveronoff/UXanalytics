@@ -64,8 +64,8 @@ def test_check_explains_mistakes_in_plain_words():
     data["pages"][0]["pattern"] = "^/books/(["
     data["pages"][1]["stage"] = "buying"
     data["pages"][2]["roles"] = {"grandma": 1}
-    data["tasks"][1]["success_goals"] = ["Order sent"]
-    data["personas"][0]["tasks"] = ["nope"]
+    data["jobs"][1]["goals"] = ["Order sent"]
+    data["personas"][0]["jobs"] = ["nope"]
     r = setup.check("Here you go:\n```yaml\n" + yaml.safe_dump(data) + "```\nHope it helps", [])
     assert not r["ok"]
     text = " ".join(r["errors"])
@@ -115,8 +115,8 @@ def test_add_a_site_end_to_end(env, monkeypatch):  # noqa: F811
 
     # edit and upload again: a new version, and the old one can come back
     data = yaml.safe_load(c.get(f"/api/sites/{sid}/setup.yaml").text)
-    data["tasks"] = [t for t in data["tasks"] if t["id"] != "find_job"]
-    data["roles"]["job_seeker"]["tasks"] = []
+    data["jobs"] = [t for t in data["jobs"] if t["id"] != "find_job"]
+    data["roles"]["job_seeker"]["jobs"] = []
     assert c.post(f"/api/sites/{sid}/setup", json={"content": yaml.safe_dump(data)}).status_code == 200
     assert "find_job" not in {t["id"] for t in c.get(f"/api/settings/tasks?site={sid}").json()["tasks"]}
     assert [v["n"] for v in c.get(f"/api/sites/{sid}").json()["versions"]] == [2, 1]

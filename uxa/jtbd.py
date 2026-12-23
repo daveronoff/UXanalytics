@@ -39,6 +39,43 @@ def _job_entry(jid: str, lbl: str, sit: Any, mot: Any, outc: Any, dim: Any, imp:
     }
 
 
+def expand_jobs(data: dict) -> dict:
+    """A site file may write a job together with how it is measured (`start`, `goals`, `steps` inside `jobs:`), and
+    name `jobs` instead of `tasks` for roles and personas. Returns the data in the form the app works with."""
+    data = dict(data)
+    if isinstance(data.get("roles"), dict):
+        data["roles"] = {k: use_jobs(r) for k, r in data["roles"].items()}
+    if isinstance(data.get("personas"), list):
+        data["personas"] = [use_jobs(p) for p in data["personas"]]
+    if not isinstance(data.get("jobs"), list):
+        return data
+    inline = [j for j in data["jobs"] if isinstance(j, dict) and "task_ids" not in j and (j.get("start") or j.get("goals"))]
+    if not inline:
+        return data
+    tasks, jobs = list(data.get("tasks") or ()), []
+    for j in data["jobs"]:
+        if not any(j is x for x in inline):
+            jobs.append(j)
+            continue
+        story = {k: j[k] for k in ("situation", "motivation", "outcome", "dimension") if j.get(k)}
+        tasks.append({**{k: j[k] for k in ("id", "label", "start", "success_events", "success_pages", "steps", "importance") if k in j},
+                      "success_goals": list(j.get("goals") or j.get("success_goals") or ()), "job": story})
+        jobs.append({**{k: v for k, v in j.items() if k in ("id", "label", "roles", "importance", *story)}, "task_ids": [j.get("id")]})
+    data["tasks"] = tasks
+    if len(inline) == len(data["jobs"]) == len(tasks) and not any("roles" in j for j in inline):
+        del data["jobs"]          # one task per job: the app derives the same jobs, and the roles' lists count
+    else:
+        data["jobs"] = jobs
+    return data
+
+
+def use_jobs(item: Any) -> Any:
+    """A role or persona that lists `jobs` by id, in the older form (`tasks`)."""
+    if not isinstance(item, dict) or "jobs" not in item:
+        return item
+    return {**{k: v for k, v in item.items() if k != "jobs"}, "tasks": [*(item.get("tasks") or ()), *(item["jobs"] or ())]}
+
+
 def hydrate_jobs(data: dict) -> list[dict]:
     """Build normalized job dicts from explicit `jobs:` or 1:1 from `tasks:` + `roles.<r>.tasks`."""
     rft: dict[str, list[str]] = defaultdict(list)
@@ -57,6 +94,8 @@ def hydrate_jobs(data: dict) -> list[dict]:
         return out
     out = []
     for t in data.get("tasks") or ():
+        if t.get("way_of"):       # one more way to do another job, not a job of its own
+            continue
         tid, lbl, job = str(t["id"]), str(t["label"]), t.get("job") or {}
         out.append(_job_entry(tid, lbl, job.get("situation"), job.get("motivation"), job.get("outcome"),
                               job.get("dimension"), t.get("importance"), list(rft.get(tid, ())), [tid], t.get("source")))
@@ -184,7 +223,8 @@ def keep_job_fields(tasks: list | None, tax) -> list | None:
         cur = tax.task(str(t.get("id") or "")) if isinstance(t, dict) else None
         if cur:
             t = {**({} if "importance" in t else {"importance": cur.importance}),
-                 **({} if "job" in t else {"job": dict(cur.job)}), **t}
+                 **({} if "job" in t else {"job": dict(cur.job)}),
+                 **({"way_of": cur.way_of} if cur.way_of else {}), **t}
         out.append(t)
     return out if tasks is not None else None
 

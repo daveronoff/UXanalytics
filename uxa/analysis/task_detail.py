@@ -17,6 +17,13 @@ MAX_PATHS = 5
 
 
 def pattern_words(rx: str, tax: Optional[Taxonomy] = None) -> str:
+    """A page pattern in words, with what a look-ahead leaves out: "^/checkout/(?!confirmation)" -> '..., except “confirmation”'."""
+    words = _pattern_words(rx, tax)
+    out = [re.sub(r"[^a-z0-9]+", " ", b.lower()).strip() for m in re.findall(r"\(\?!([\w/|-]+)\)", rx) for b in m.split("|")]
+    return words + (", except " + " and ".join(f"“{b}”" for b in out if b) if tax and any(out) else "")
+
+
+def _pattern_words(rx: str, tax: Optional[Taxonomy]) -> str:
     """A page pattern in words, for people who don't read regular expressions:
     "^/support/ordering/(eprocurement|...)" -> 'a page under “Ordering” (ordering and webshop help)'."""
     if not tax:

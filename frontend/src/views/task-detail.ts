@@ -42,8 +42,7 @@ export class UxaTaskDetail extends LightView {
     const job = this.job, ctx = job ? jobContext(job, this.taskId, !this.ownJob) : nothing;
     const label = this.detail?.label || (this.taskId ? t?.label : job?.label) || "Task";
     const back = nothing;   // the breadcrumb in the header leads back to the jobs
-    const studio = this.taskId ? { tab: "tasks-setup", item: this.taskId, label: "Change how it's measured" }
-      : job ? { tab: "jtbd-setup", label: "Edit the job" } : null;
+    const studio = this.taskId || job ? { tab: "jtbd-setup", item: job?.id || this.taskId, label: "Edit the job" } : null;
     const head = pageHeader(label, job ? undefined : t?.job?.text, undefined, filterRow(this, "jobs"),
       { crumbs: [{ label: "Jobs to be done", tab: "jobs" }], studio });
     if (!this.taskId) return html`${back}${head}${ctx}`;
@@ -121,7 +120,7 @@ export class UxaTaskDetail extends LightView {
         </li>`;
       })}</ol>
       <p class="m3-note">Each visitor counts once, at the furthest step reached in order. A visitor who succeeded counts as having passed every step.
-        ${steps.length <= 2 ? html`No steps are defined yet, so the funnel only shows start and success. The pages and routes below show what people actually do${legacy()?.can("editor") ? html`; add steps in <a href=${pathFor("tasks-setup", d.id)} data-tab-link="tasks-setup" data-item=${d.id}>Studio › Tasks</a>` : ""}.` : nothing}</p>
+        ${steps.length <= 2 ? html`No steps are defined yet, so the funnel only shows start and success. The pages and routes below show what people actually do${legacy()?.can("editor") ? html`; add steps in <a href=${pathFor("jtbd-setup", d.id)} data-tab-link="jtbd-setup" data-item=${d.id}>Studio › Jobs</a>` : ""}.` : nothing}</p>
     </section>`;
   }
 

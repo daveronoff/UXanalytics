@@ -48,7 +48,7 @@ def test_admin_area_has_its_own_urls(open_client):
     for seg in ("tasks", "jtbd", "sites"):           # one item inside an admin view
         assert _html(c.get(f"/admin/{seg}/procurement_order")), seg
     assert c.get("/admin/nonsense").status_code == 404
-    assert c.get("/admin/goals/x").status_code == 404
+    assert c.get("/admin/alerts/x").status_code == 404
     # the issue tracker is left out of the admin area for now
     r = c.get("/admin/tracker", follow_redirects=False)
     assert r.status_code == 301 and r.headers["location"] == "/admin"
@@ -56,9 +56,9 @@ def test_admin_area_has_its_own_urls(open_client):
 
 @pytest.mark.parametrize("old,new", [
     ("/connectors", "/admin/connectors"), ("/goals", "/admin/goals"), ("/page-mapping", "/admin/page-mapping"),
-    ("/jtbd-setup", "/admin/jtbd"), ("/tasks-setup", "/admin/tasks"), ("/sites", "/admin/sites"),
+    ("/jtbd-setup", "/admin/jtbd"), ("/tasks-setup", "/admin/jtbd"), ("/sites", "/admin/sites"),
     ("/users", "/admin/users"), ("/alerts", "/admin/alerts"), ("/tracker", "/admin"),
-    ("/tasks-setup/procurement_order", "/admin/tasks/procurement_order"),
+    ("/tasks-setup/procurement_order", "/admin/jtbd/procurement_order"), ("/admin/tasks/procurement_order", "/admin/jtbd/procurement_order"), ("/admin/tasks", "/admin/jtbd"),
     ("/jtbd-setup/find_reagent", "/admin/jtbd/find_reagent"), ("/sites/new", "/admin/sites/new"),
     ("/connectors?x=1", "/admin/connectors?x=1"),
 ])
@@ -95,7 +95,7 @@ def test_viewers_have_no_admin_area(monkeypatch, tmp_path):
                                               "password": f"{role}-pass-1234"}).status_code == 200
     viewer, editor = login("viewer@example.com", "viewer-pass-1234"), login("editor@example.com", "editor-pass-1234")
 
-    for path in ("/admin", "/admin/goals", "/admin/connectors", "/admin/tasks/procurement_order"):
+    for path in ("/admin", "/admin/goals", "/admin/connectors", "/admin/jtbd/procurement_order", "/admin/goals/form_sent"):
         r = viewer.get(path, follow_redirects=False)
         assert r.status_code == 303 and r.headers["location"] == "/", path
         assert _html(editor.get(path)), path       # the page; the admin-only views say so in the app
