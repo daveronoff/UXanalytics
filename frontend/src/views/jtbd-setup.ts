@@ -8,7 +8,7 @@ import { html, nothing } from "lit";
 import "@material/web/button/text-button.js";
 import { h, cardHead, icon, pageHeader, type Data } from "./ui";
 import { smooth } from "./catalog";
-import { SettingsView, failed, saveSettings, val } from "./settings-ui";
+import { SettingsView, failed, getJson, rebase, saveSettings, val } from "./settings-ui";
 import "./task-setup";
 import type { UxaTaskSetup } from "./task-setup";
 import { legacy } from "../state";
@@ -85,8 +85,17 @@ export class UxaJtbdSetup extends SettingsView {
   private async saveAll() {
     // tasks first: a job may link to a task, and both end in one rebuild each
     const t = this.tasksEl;
-    if (t?.hasChanges) await t.save();
-    if (this.hasChanges) { await this.save(); await t?.refreshJobs(); }
+    try {
+      if (t?.hasChanges) { await t.save(); await this.refresh(); await t.refreshJobs(); }
+      if (this.hasChanges) { await this.save(); await t?.refreshJobs(); }
+    } catch (e) { failed("Could not load the saved jobs and tasks", e); }
+  }
+
+  /** saving the tasks can rename or add jobs: take those over, or saving the jobs would undo them */
+  private async refresh() {
+    const fresh = await getJson(this.url), now = this.toDraft(fresh);
+    this.draft = { ...this.draft, jobs: rebase(this.draft.jobs as JobDraft[], this.toDraft(this.loaded).jobs, now.jobs) };
+    this.loaded = fresh;
   }
 
   private quickRate(jobs: JobDraft[]) {

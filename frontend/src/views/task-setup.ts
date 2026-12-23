@@ -7,7 +7,7 @@ import "@material/web/checkbox/checkbox.js";
 import "@material/web/iconbutton/icon-button.js";
 import "../components/uxa-autocomplete";
 import { h, icon, pageHeader, type Data } from "./ui";
-import { SettingsView, failed, getJson, saveSettings, val } from "./settings-ui";
+import { SettingsView, failed, getJson, rebase, saveSettings, val } from "./settings-ui";
 import { smooth, eventOptions, loadCatalog, matchBadge, pageOptions, validRegex, type Catalog } from "./catalog";
 import { DIMENSIONS } from "./jtbd-setup-card";
 
@@ -37,8 +37,13 @@ export class UxaTaskSetup extends SettingsView {
     getJson("/api/settings/jtbd").then((j) => { this.jobs = j.jobs || []; }).catch(() => { this.jobs = []; });
   }
 
-  /** the jobs changed elsewhere on the page: show their statements again */
-  async refreshJobs() { this.jobs = (await getJson("/api/settings/jtbd")).jobs || []; }
+  /** the jobs changed elsewhere on the page: show their statements again, and the tasks as they are now */
+  async refreshJobs() {
+    const [j, fresh] = await Promise.all([getJson("/api/settings/jtbd"), getJson(this.url)]);
+    this.jobs = j.jobs || [];
+    this.draft = rebase(this.draft as Task[], this.toDraft(this.loaded), this.toDraft(fresh));
+    this.loaded = fresh;
+  }
 
   protected toDraft(s: Data): Task[] {
     return (s.tasks as Data[]).map((t) => ({ id: t.id, label: t.label, start: [...t.start], success_goals: [...t.success_goals],
@@ -180,7 +185,8 @@ export class UxaTaskSetup extends SettingsView {
     const clean = (xs: string[]) => xs.map((x) => x.trim()).filter(Boolean);
     const tasks = (this.draft as Task[]).map((t) => ({ id: t.id, label: t.label.trim(), start: clean(t.start), success_goals: t.success_goals,
       success_events: clean(t.success_events), success_pages: clean(t.success_pages), steps: t.steps.filter((x) => x.pattern.trim()),
-      importance: t.importance, job: t.job }));
+      // an existing task's importance and statement belong to its job (edited above): the server keeps them
+      ...(t.id ? {} : { importance: t.importance, job: t.job }) }));
     try {
       this.loaded = await saveSettings(this.url, { tasks }, "Saving the tasks and rebuilding the analysis…", "Tasks saved");
       this.draft = this.toDraft(this.loaded);
