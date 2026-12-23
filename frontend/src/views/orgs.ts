@@ -1,5 +1,6 @@
 // Organisations: identifiable corporate networks as a list with metric columns, like the jobs list.
 import { html, nothing } from "lit";
+import "../components/select-chip";
 import { LightView, cardHead, exportMenu, h, icon, pageHeader, siteWideRow, type Data } from "./ui";
 
 type OrgSort = "visitors" | "intent";
@@ -16,16 +17,15 @@ export class UxaOrgs extends LightView {
     // the list always reads in the order the person picked; ties keep the other measure as the tie-break
     const rows: Data[] = [...o.organizations].sort((a: Data, b: Data) => b[key] - a[key] || b.visitors - a.visitors || b.avg_intent - a.avg_intent);
     return html`
-      ${pageHeader("Organisations", `${H.pct(o.coverage)} of visitors on identifiable corporate networks`, exportMenu(this, "orgs"), siteWideRow(this, "orgs", undefined, false))}
+      ${pageHeader("Organisations", `${H.pct(o.coverage)} of visitors on identifiable corporate networks`, exportMenu(this, "orgs"), siteWideRow(this, "orgs", false))}
       ${d.available?.organizations ? nothing : html`<section class="m3-card">${cardHead("building-2", "Organisations aren't resolved on this site")}
         <p class="m3-supporting">Organisation names come from looking up the network a visit comes from, and only for identifiable corporate networks.
           That lookup is not switched on here, so no organisation is listed. Home and mobile networks are never resolved, and nothing leaves your
           own collector: visits are not sent to a third party to find out who they are.</p></section>`}
       <section class="m3-card">${cardHead("building-2", this.sortBy === "intent" ? "Organisations, highest intent first" : "Organisations, most visitors first")}
-        ${o.organizations.length > 1 ? html`<span class="m3-sort-group" role="group" aria-label="Sort organisations">
-          ${([["visitors", "By visitors"], ["intent", "By intent"]] as const).map(([k, lbl]) => html`
-            <button type="button" class="m3-sort-pill" aria-pressed=${this.sortBy === k ? "true" : "false"} @click=${() => { this.sortBy = k; }}>${lbl}</button>`)}
-        </span>` : nothing}
+        ${o.organizations.length > 1 ? html`<uxa-select-chip sort label="Sort" .value=${this.sortBy}
+          .options=${[{ value: "visitors", label: "By visitors" }, { value: "intent", label: "By intent" }]}
+          @change=${(e: CustomEvent<OrgSort>) => { this.sortBy = e.detail; }}></uxa-select-chip>` : nothing}
         ${o.organizations.length ? html`
         <div class="m3-cols-head m3-org" aria-hidden="true"><span>Organisation</span><span>Visitors</span><span>Roles</span><span>Intent</span></div>
         <ul class="m3-list divided">${rows.map((r: Data) => html`<li class="m3-list-item m3-org">

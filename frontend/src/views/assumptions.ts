@@ -2,9 +2,6 @@
 // for topic and confidence, then one card per topic with each assumption as a list item: claim, why,
 // how to check it, and assist chips for the connectors that would make it more certain.
 import { html, nothing } from "lit";
-import "@material/web/chips/chip-set.js";
-import "../components/select-chip";
-import "@material/web/chips/filter-chip.js";
 import "@material/web/button/text-button.js";
 import { legacy } from "../state";
 import { LightView, cardHead, exportMenu, filterRow, h, icon, pageHeader, raw, type Data } from "./ui";
@@ -17,11 +14,6 @@ export class UxaAssumptions extends LightView {
   area = filter.area;
   confidence = filter.confidence;
   allOpen = false;
-
-  private set(k: "area" | "confidence", v: string) {
-    const next = this[k] === v ? "all" : v;
-    this[k] = filter[k] = next;
-  }
 
   render() {
     const d = this.data;
@@ -43,14 +35,11 @@ export class UxaAssumptions extends LightView {
     const entries = Object.entries(groups);
     const filtered = this.area !== "all" || this.confidence !== "all";
     return html`
-      ${pageHeader("Assumptions", "Everything interpreted rather than counted, least certain first", exportMenu(this, "assumptions"), filterRow(this, "assumptions", html`
-        <uxa-select-chip label="Topic" icon="tag" .value=${this.area}
-          .options=${areas.map((a) => ({ value: a, label: areaName(a), count: rows.filter((r) => r.area === a).length }))}
-          @change=${(e: CustomEvent<string>) => { this.area = filter.area = e.detail; }}></uxa-select-chip>
-        <md-chip-set class="m3-filters" aria-label="Filter by confidence">
-          ${LEVELS.map((c) => html`<md-filter-chip label=${`${H.cap(c)} confidence`} ?selected=${this.confidence === c} ?disabled=${!counts[c]}
-            @click=${() => this.set("confidence", c)}></md-filter-chip>`)}
-        </md-chip-set>`))}
+      ${pageHeader("Assumptions", "Everything interpreted rather than counted, least certain first", exportMenu(this, "assumptions"), filterRow(this, "assumptions", [
+        { label: "Topic", icon: "tag", value: this.area, options: areas.map((a) => ({ value: a, label: areaName(a), count: rows.filter((r) => r.area === a).length })),
+          change: (v) => { this.area = filter.area = v; } },
+        { label: "Confidence", icon: "circle-check", value: this.confidence, options: LEVELS.filter((c) => counts[c] || c === this.confidence).map((c) => ({ value: c, label: H.cap(c), count: counts[c] })),
+          change: (v) => { this.confidence = filter.confidence = v; } }]))}
       <section class="m3-card">
         ${cardHead("lightbulb", `${rows.length} assumptions`, html`<span class="m3-hint">${counts.low} low, ${counts.medium} medium, ${counts.high} high confidence</span>
           ${entries.length > 1 ? html`<button type="button" class="m3-btn-sec sm" @click=${() => { this.allOpen = !this.allOpen; }}>${this.allOpen ? "Collapse groups" : `Expand all ${entries.length} groups`}</button>` : nothing}`)}

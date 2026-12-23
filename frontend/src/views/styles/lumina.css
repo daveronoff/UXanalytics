@@ -40,10 +40,21 @@
 .m3-stat.interactive:hover { border-color: var(--md-sys-color-primary); }
 :root[data-palette="wireframe"] .m3-stat, :root[data-palette="wireframe"] .m3-stat.interactive { border-top-width: 1px; }
 
-/* Filter row: no dangling vertical divider, clean grouping */
-.m3-filter-row { gap: 8px 10px; min-height: 40px; }
-.m3-filter-controls { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.m3-filter-divider { display: none; }
+/* Filter bar (components/filter-bar.ts): one row of filter buttons, then the active filters as removable chips.
+   Everything here that can be clicked is in the primary color; frames and fills stay neutral */
+uxa-filter-bar { display: grid; gap: 8px; min-width: 0; }
+.m3-filter-row { gap: 8px; min-height: 40px; }
+.m3-active-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.m3-active-filter, .m3-clear-filters { position: relative; display: inline-flex; align-items: center; gap: 4px; height: 28px; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--inset); color: var(--md-sys-color-primary); font: 500 12.5px / 1.4 var(--md-ref-typeface-plain); }
+.m3-active-filter { max-width: 100%; padding: 0 8px 0 12px; }
+.m3-active-filter > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m3-active-filter .ico { width: 16px; height: 16px; flex: none; }
+.m3-clear-filters { padding: 0 8px; background: transparent; }
+.m3-active-filter::after, .m3-clear-filters::after { content: ""; position: absolute; inset: -4px 0; }
+.m3-active-filter:hover, .m3-clear-filters:hover { background: color-mix(in srgb, var(--md-sys-color-primary) 10%, var(--inset)); }
+.m3-active-filter:focus-visible, .m3-clear-filters:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+@media print { .m3-active-filter .ico, .m3-clear-filters { display: none; } }
 
 /* Overview feed: natural card heights (no empty stretched voids) */
 .m3-feed-main { align-items: start; align-content: start; }
@@ -79,11 +90,6 @@
 .m3-btn-sec:hover { background: var(--inset); border-color: var(--md-sys-color-outline); }
 .m3-detail-notes { display: grid; gap: 16px; margin-top: 8px; }
 .m3-detail { animation: none; }
-.m3-sort-group { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-.m3-sort-pill { height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--lumina-border, var(--line));
-  background: var(--card); color: var(--ink-2); font: 600 12.5px / 1 var(--md-ref-typeface-plain); cursor: pointer; }
-.m3-sort-pill:hover { background: var(--inset); color: var(--ink); }
-.m3-sort-pill[aria-pressed="true"] { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); border-color: transparent; }
 
 /* Journey map: all 6 stages fit cleanly at 1440px without right-edge clipping or header collision */
 .jm { --label: 118px; --col: minmax(134px, 1fr); }
@@ -164,7 +170,7 @@
 .m3-studio-link:hover { background: color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent); }
 .m3-studio-link:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
 
-/* "Scope: Site-wide": where the persona chip would be, on pages that don't change with the persona (not clickable: neutral) */
+/* "Scope: Site-wide": where the Audience button would be, on pages that don't change with the persona (not clickable: neutral) */
 .m3-scope-badge { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 8px;
   border: 1px dashed var(--lumina-border, var(--md-sys-color-outline)); color: var(--ink-2, var(--md-sys-color-on-surface-variant));
   font: 500 13px / 1 var(--md-ref-typeface-plain); white-space: nowrap; cursor: help; }
@@ -311,11 +317,7 @@ uxa-evidence-button { position: relative; display: inline-flex; margin-left: aut
 }
 
 /* Persona Health Scorecard */
-.ov-group-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
+.ov-group-filter { flex: none; }
 .ov-table-wrap {
   width: 100%;
   overflow-x: auto;
@@ -569,13 +571,12 @@ uxa-evidence-button { position: relative; display: inline-flex; margin-left: aut
   gap: 6px;
 }
 
-/* Phones (under 600 px): the other filters form one compact, scrollable line under the persona chips,
+/* Phones (under 600 px): the filters form one compact, scrollable line,
    and the Pages table becomes one card per page with the column name in front of each value. */
 @media (max-width: 599px) {
   .m3-page-head, .m3-page-title, .m3-page-trailing, .m3-filter-row { min-width: 0; max-width: 100%; }
-  .m3-filter-row { flex-direction: column; align-items: stretch; }
-  .m3-filter-controls { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; width: 100%; min-width: 0; padding-bottom: 2px; }
-  .m3-filter-controls > * { flex: none; }
+  .m3-filter-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 4px 3px; margin: -4px -3px; }
+  .m3-filter-row > * { flex: none; }
   .m3-card-table { min-width: 0; }
   .m3-card-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .m3-card-table, .m3-card-table tbody { display: block; width: 100%; }

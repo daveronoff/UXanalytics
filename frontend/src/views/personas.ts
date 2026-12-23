@@ -12,7 +12,7 @@ import "@material/web/iconbutton/icon-button.js";
 import { legacy } from "../state";
 import { openPersonaShareDialog, sharePeriodFor } from "../components/persona-share-dialog";
 import { openSedcardManager } from "../components/sedcard-manager";
-import { LightView, cardHead, exportMenu, h, icon, pageHeader, periodLine, periodRow, raw, statRow, type Data } from "./ui";
+import { LightView, cardHead, exportMenu, h, icon, pageHeader, periodLine, filterRow, raw, statRow, type Data } from "./ui";
 import { fitExplainer, fitParts, fitPct, fitStrength } from "./fit";
 
 const TABS = ["Profile", "Jobs and pains", "Journey", "Evidence"] as const;
@@ -304,25 +304,22 @@ export class UxaPersonas extends LightView {
     const d = this.data;
     if (!d) return nothing;
     const dormant: Data[] = d.dormant_personas || [];
-    if (!d.personas.length && !dormant.length) return html`${pageHeader("Personas", periodLine(d, false), undefined, periodRow(this, "personas"))}<p class="m3-supporting">Not enough active personas in this period.</p>`;
+    if (!d.personas.length && !dormant.length) return html`${pageHeader("Personas", periodLine(d, false), undefined, filterRow(this, "personas", [], "none"))}<p class="m3-supporting">Not enough active personas in this period.</p>`;
     const H = h(), p = d._persona, g = d._group, dp = d._dormant;
     const uploadedCount = d.cards?.uploaded || 0;
     const canEdit = legacy()?.can("editor");
-    const sortBar = html`<div class="m3-filter-row" role="group" aria-label="Filters">
-      <uxa-period-filter .data=${d} period=${legacy()?.state().period || ""} tab="personas"></uxa-period-filter>
-      <span class="m3-sort-group" role="group" aria-label="Sort persona groups">
-        ${([["share", "By share"], ["conv", "By conversion"], ["friction", "By friction"]] as const).map(([k, lbl]) => html`
-          <button type="button" class="m3-sort-pill" aria-pressed=${this.sortBy === k ? "true" : "false"} @click=${() => { this.sortBy = k; }}>${lbl}</button>`)}
-      </span>
-      ${uploadedCount ? html`<button type="button" class="m3-assist" @click=${() => openSedcardManager()}>
+    // no Audience button here: the list on this page is how a persona is chosen
+    const bar = filterRow(this, "personas", [{ label: "Sort", value: this.sortBy, sort: true,
+      options: [{ value: "share", label: "By share" }, { value: "conv", label: "By conversion" }, { value: "friction", label: "By friction" }],
+      change: (v) => { this.sortBy = v as typeof this.sortBy; } }], "none");
+    const uploaded = uploadedCount ? html`<button type="button" class="m3-assist m3-no-print" @click=${() => openSedcardManager()}>
         ${icon("id-card", "sm")} ${canEdit ? "Edit" : "View"} uploaded personas (${uploadedCount})
-      </button>` : nothing}
-    </div>`;
+      </button>` : nothing;
     return html`
       ${pageHeader("Personas", `${periodLine(d, false)}. ${d.personas.length} personas in ${d.groups.length} groups, from behaviour tested against our hypotheses.`
         + (d.metrics?.bounced_visitors ? ` ${H.num(d.metrics.engaged_visitors)} engaged visitors (${H.num(d.metrics.bounced_visitors)} single-page visits excluded).` : "")
         + (dormant.length ? ` ${dormant.length} dormant or low-volume in the drawer below.` : ""),
-        exportMenu(this, "personas", p ? `Print ${p.alias}'s brief or save it as PDF` : "Print or save as PDF"), sortBar)}
+        html`${uploaded}${exportMenu(this, "personas", p ? `Print ${p.alias}'s brief or save it as PDF` : "Print or save as PDF")}`, bar)}
       <div class="m3-list-detail ${p || g || dp ? "has-detail" : ""}">
         ${this.list(d)}
         <div class="m3-detail-pane">

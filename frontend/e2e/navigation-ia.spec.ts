@@ -108,8 +108,8 @@ for (const path of ["/", "/jobs", "/journeys", "/pains"]) {
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog", { name: "Evidence markers" })).toHaveCount(0);
     await expect(page.locator("#app uxa-period-filter")).toBeVisible();
-    // the persona chip, or "Site-wide" where the numbers don't change with the persona
-    await expect(page.locator("#app uxa-persona-filter, #app uxa-scope-badge").first()).toBeVisible();
+    // the Audience button, or "Site-wide" where the numbers don't change with the persona
+    await expect(page.locator("#app uxa-audience-filter, #app uxa-scope-badge").first()).toBeVisible();
   });
 }
 

@@ -19,7 +19,9 @@ export class UxaTaskDetail extends LightView {
   private loadedFor = "";
 
   /** the job this page is about, and the one task behind it (null: a job with several tasks has no task page of its own) */
-  private get job() { return findJob(this.data, this.item); }
+  private get ownJob() { return findJob(this.data, this.item); }
+  /** a job the chosen audience doesn't do is still named and explained, without numbers */
+  private get job() { return this.ownJob || findJob(legacy()?.data(), this.item); }
   private get taskId() { return singleTaskId(this.data, this.item, this.job); }
 
   updated() {
@@ -37,7 +39,7 @@ export class UxaTaskDetail extends LightView {
 
   render() {
     const t = (this.data?.tasks as Data[] | undefined)?.find((x) => x.id === this.item) || this.job;
-    const job = this.job, ctx = job ? jobContext(job, this.taskId, (tab, item) => this.go(tab, "all", null, item)) : nothing;
+    const job = this.job, ctx = job ? jobContext(job, this.taskId, !this.ownJob) : nothing;
     const label = this.detail?.label || (this.taskId ? t?.label : job?.label) || "Task";
     const back = nothing;   // the breadcrumb in the header leads back to the jobs
     const studio = this.taskId ? { tab: "tasks-setup", item: this.taskId, label: "Change how it's measured" }

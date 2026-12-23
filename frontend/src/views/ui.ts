@@ -9,10 +9,10 @@ import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import { legacy } from "../state";
 import { ADMIN_TABS, STUDIO_FOR, groupFor } from "../nav";
 import { pathFor } from "../router";
-import "../components/context-bar";
 import { containerTransform } from "../motion";
-import "../components/persona-filter";
-import "../components/period-filter";
+import "../components/audience-filter";
+import "../components/filter-bar";
+import type { PageFilter } from "../components/filter-bar";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type Data = any;
@@ -113,38 +113,16 @@ export function pageHeader(title: string, supporting?: TemplateResult | string, 
   </header>`;
 }
 
-/** The filter row under the headline: the persona focus first (or "Site-wide" where a page doesn't
- *  change with the persona), then the period, view-specific controls. The evidence
- *  legend sits in the top app bar, at every window size. */
-export function filterRow(v: LightView, tab: string, extra?: unknown) {
-  return html`<div class="m3-filter-row" role="group" aria-label="Filters">
-    <uxa-persona-filter .data=${v.data} .scope=${v.scope} tab=${tab}></uxa-persona-filter>
-    <div class="m3-filter-controls">
-      <uxa-period-filter .data=${v.data} period=${legacy()?.state().period || ""} tab=${tab}></uxa-period-filter>
-      ${extra ?? nothing}
-    </div>
-  </div>`;
+/** The filter bar under the headline (components/filter-bar.ts): Audience, Period, then the page's own
+ *  filters described as data, and what is set right now as removable chips. */
+export function filterRow(v: LightView, tab: string, filters: PageFilter[] = [], audience: "pick" | "site" | "none" = "pick", period = true) {
+  return html`<uxa-filter-bar .data=${v.data} .scope=${v.scope} .tab=${tab} .period=${legacy()?.state().period || ""}
+    .audience=${audience} .showPeriod=${period} .filters=${filters}></uxa-filter-bar>`;
 }
 
-/** The filter row for pages whose numbers are the same for every persona: a "Site-wide" note where the
- *  persona chip would be, so the focus doesn't seem to vanish (it comes back on the next page that uses it). */
-export function siteWideRow(v: LightView, tab: string, extra?: unknown, period = true) {
-  return html`<div class="m3-filter-row" role="group" aria-label="Filters">
-    <uxa-scope-badge .scope=${v.scope}></uxa-scope-badge>
-    <div class="m3-filter-controls">
-      ${period ? html`<uxa-period-filter .data=${v.data} period=${legacy()?.state().period || ""} tab=${tab}></uxa-period-filter>` : nothing}
-      ${extra ?? nothing}
-    </div>
-  </div>`;
-}
-
-/** The filter row with only the period, for pages that choose the persona another way (Personas). */
-export function periodRow(v: LightView, tab: string) {
-  return html`<div class="m3-filter-row" role="group" aria-label="Filters">
-    <div class="m3-filter-controls">
-      <uxa-period-filter .data=${v.data} period=${legacy()?.state().period || ""} tab=${tab}></uxa-period-filter>
-    </div></div>`;
-}
+/** The filter bar for pages whose numbers are the same for every persona: a "Site-wide" note where the
+ *  Audience button would be, so the focus doesn't seem to vanish (it comes back on the next page that uses it). */
+export const siteWideRow = (v: LightView, tab: string, period = true) => filterRow(v, tab, [], "site", period);
 
 /** "Nov 3 to Dec 2, 2026, compared with Oct 4 to Nov 2, 2026": the line under every page headline that
  *  says which days the numbers on the page cover. */

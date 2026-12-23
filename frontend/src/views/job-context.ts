@@ -20,7 +20,8 @@ export function singleTaskId(data: Data, id: string, job?: Data): string | null 
 
 const DIM_NAME: Record<string, string> = { functional: "Functional", emotional: "Emotional", social: "Social" };
 
-export function jobContext(job: Data, currentTask: string | null, go: (tab: string, item: string) => void) {
+/** `noNumbers`: too few people in the chosen audience do this job, so only what it is shows, not the site's numbers */
+export function jobContext(job: Data, currentTask: string | null, noNumbers = false) {
   const H = h(), zone = zoneOf(job);
   const others = ((job.tasks as Data[]) || []).filter((t) => t.id !== currentTask);
   return html`<section class="m3-card m3-job-context" style="--c:${DIM_COLOR[job.job_dimension] || "var(--series-1)"}">
@@ -28,14 +29,15 @@ export function jobContext(job: Data, currentTask: string | null, go: (tab: stri
     <p class="m3-job-statement">${job.job?.text} ${job.claims?.job ? raw(H.ev(job.claims.job, { compact: true })) : nothing}</p>
     <div class="m3-job-meta">
       <span class="m3-job-tag">${icon(H.DIM_ICON?.[job.job_dimension] || "wrench", "sm")}${DIM_NAME[job.job_dimension] || H.cap(job.job_dimension)}</span>
-      <span class="m3-job-tag zone-${zone}">${icon(zone === "underserved" ? "target" : zone === "overserved" ? "trending-down" : "circle-check", "sm")}${ZONE_LABEL[zone]}</span>
+      ${noNumbers ? nothing : html`<span class="m3-job-tag zone-${zone}">${icon(zone === "underserved" ? "target" : zone === "overserved" ? "trending-down" : "circle-check", "sm")}${ZONE_LABEL[zone]}</span>`}
       <span class="m3-job-fact">Importance ${job.importance}${job.importance_source === "team" ? "" : " (default)"}</span>
-      <span class="m3-job-fact">Satisfaction ${job.satisfaction}</span>
-      <span class="m3-job-fact">Opportunity ${Number(job.opportunity).toFixed(1)}</span>
+      ${noNumbers ? nothing : html`<span class="m3-job-fact">Satisfaction ${job.satisfaction}</span>
+      <span class="m3-job-fact">Opportunity ${Number(job.opportunity).toFixed(1)}</span>`}
     </div>
+    ${noNumbers && !currentTask ? html`<p class="m3-note">Too few visitors in this audience do this job, so no numbers are shown.</p>` : nothing}
     ${others.length || (!currentTask && (job.tasks || []).length) ? html`<h3 class="m3-sub">${currentTask ? "Other tasks that measure this job" : "Tasks that measure this job"}</h3>
       <ul class="m3-job-tasks" aria-label="Tasks that measure this job">${(currentTask ? others : job.tasks as Data[]).map((t) => html`<li>
         <a class="m3-link" href=${`/jobs/${t.id}`} data-tab-link="jobs" data-item=${t.id}>${t.label}</a>
-        <span class="m3-hint">${H.num(t.visitors)} visitors, ${H.pct(t.success_rate)} succeed</span></li>`)}</ul>` : nothing}
+        ${noNumbers ? nothing : html`<span class="m3-hint">${H.num(t.visitors)} visitors, ${H.pct(t.success_rate)} succeed</span>`}</li>`)}</ul>` : nothing}
   </section>`;
 }

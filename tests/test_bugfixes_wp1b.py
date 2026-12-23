@@ -92,3 +92,15 @@ def test_formula_like_cells_are_neutralised_and_empty_cells_stay_empty():
     assert row[1].startswith("'=HYPERLINK")
     assert row[2] == "'+1"
     assert "None" not in text
+
+
+def test_jobs_csv_follows_the_chosen_persona_or_group():
+    persona = {"id": "p1", "alias": "Mia", "title": "parent", "jobs": ["A sentence for the persona card"],
+               "jtbd": [_job(id="find_book", label="Find a book", visitors=9)]}
+    group = {"id": "families", "label": "Families", "personas": ["p1"], "jtbd": [_job(id="gift", label="Choose a gift")]}
+    r = _result(jobs=[_job(), _job(id="find_book", label="Find a book")], personas=[persona], groups=[group], journeys={})
+    def labels(scope):
+        return {row[0] for row in _rows(export.to_csv(r, "jobs", persona=scope)) if row} & {"Buy a book", "Find a book", "Choose a gift"}
+    assert labels(None) == {"Buy a book", "Find a book"}
+    assert labels("p1") == {"Find a book"}
+    assert labels("group:families") == {"Choose a gift"}
