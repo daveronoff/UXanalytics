@@ -280,7 +280,7 @@ class Engine(EngineSyncMixin, EngineSettingsMixin):
         tax = self.taxonomy
         log = SuppressionLog()
         needed_types = {r.type for r in getattr(tax, "event_rules", ())} | {
-            spec.split(":", 1)[0] for t in tax.tasks for spec in t.success_events
+            spec.split(":", 1)[0] for x in (*(t.success_events for t in tax.tasks), *(g.events for g in tax.goals)) for spec in x
         }
         drop_types = frozenset(t for t in ("scroll", "engagement") if t not in needed_types)
         strip_pv_title = not any(r.type == "pageview" and r.title for r in getattr(tax, "event_rules", ()))

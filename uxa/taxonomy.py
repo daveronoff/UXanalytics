@@ -8,6 +8,7 @@ from typing import Any
 
 import yaml
 
+from . import goals as goalcfg
 from .jtbd import DIMENSIONS, JobDef, hydrate_jobs
 from .model import Session
 from .privacy.policy import validate_taxonomy_tags
@@ -96,6 +97,9 @@ def _word(w: str, words: dict[str, str]) -> str:
 
 class Taxonomy:
     def __init__(self, data: dict[str, Any]):
+        data = dict(data)
+        goalcfg.merge_goals(data, {})        # also reads the older key_conversions / goal_pages
+        data["tasks"] = [goalcfg.adopt(t, data["goals"]) for t in data.get("tasks") or []]
         self.raw = data
         self.site = data.get("site", {})
         self.roles: dict[str, str] = {k: v.get("label", k) for k, v in data.get("roles", {}).items()}
@@ -104,7 +108,12 @@ class Taxonomy:
         # Optional "How it feels" tuning (struggle_at, band, floor, ceiling); see aggregate.FEELING_DEFAULTS.
         self.feeling: dict[str, float] = {k: float(v) for k, v in (data.get("feeling") or {}).items()
                                           if k in ("struggle_at", "band", "floor", "ceiling")}
-        self.key_conversions: set[str] | None = set(data["key_conversions"]) if data.get("key_conversions") else None
+        self.goals = [goalcfg.Goal(g["id"], g["label"], g["key"], [re.compile(p) for p in g["pages"]], g["events"]) for g in data["goals"]]
+        # Conversion events that count as a key conversion (None: every one does, for sites that never named any).
+        self.key_conversions: set[str] | None = None if data["count_all_conversions"] else goalcfg.conversions(data["goals"], key_only=True)
+        # Every conversion event a goal names: imports read these from the analytics data.
+        self.conversion_names: set[str] = goalcfg.conversions(data["goals"])
+        self._key_by_event = {ev: g.label for g in reversed(self.goals) if g.key for ev in g.events}
         # Optional short persona title per role ("cell therapy developer"), keyed by label.
         self.role_titles: dict[str, str] = {v.get("label", k): v["title"]
                                             for k, v in data.get("roles", {}).items() if v.get("title")}
@@ -156,9 +165,8 @@ class Taxonomy:
                                                            for k, v in data.get("roles", {}).items()}
         self.pages = [PageRule(re.compile(p["pattern"]), p["topic"], p["stage"], p.get("roles", {}),
                                p.get("needs", []), p.get("source", "site")) for p in data.get("pages", [])]
-        # Goals reached by visiting a page (a thank-you page), next to the event goals above.
-        self.goal_pages: list[tuple[re.Pattern, str]] = [(re.compile(g["pattern"]), g.get("label") or g["pattern"])
-                                                         for g in data.get("goal_pages", []) or []]
+        # Pages that count as a key conversion, in order: the first match names the goal.
+        self.goal_pages: list[tuple[re.Pattern, str]] = [(rx, g.label) for g in self.goals if g.key for rx in g.pages]
         self.tasks = [TaskDef(t["id"], t["label"], [re.compile(x) for x in t.get("start", []) or []],
                               [re.compile(x) for x in t.get("success_pages", []) or []],
                               list(t.get("success_events", []) or []), dict(t.get("job", {}) or {}),
@@ -300,13 +308,30 @@ class Taxonomy:
         return memo[url]
 
     def goal(self, e) -> str | None:
-        """The goal an event reaches, or None: a key event (GA4 conversion) or a visit to a goal page."""
+        """The key conversion an event reaches, or None. An event counts for one key conversion: the first match."""
+        if e.type == "pageview":
+            return self.goal_page(e.url) if self.goal_pages and e.url else None
         if e.type == "conversion":
-            g = e.props.get("goal")
-            return (g or "conversion") if self.key_conversions is None or g in self.key_conversions else None
-        if e.type == "pageview" and self.goal_pages and e.url:
-            return self.goal_page(e.url)
-        return None
+            name = e.props.get("goal")
+            if hit := self._key_by_event.get(goalcfg.CONV + str(name)):
+                return hit
+            if self.key_conversions is None:
+                return name or "conversion"
+            return None
+        return next((label for ev, label in self._key_by_event.items()
+                     if not ev.startswith(goalcfg.CONV) and goalcfg.event_matches(e, ev)), None) if self._key_by_event else None
+
+    def goals_reached(self, e) -> frozenset[str]:
+        """Every goal whose pages or events fit this event, key conversion or not: what a job's success checks."""
+        if e.type != "pageview":
+            return frozenset(g.label for g in self.goals if any(goalcfg.event_matches(e, ev) for ev in g.events))
+        if not e.url:
+            return frozenset()
+        memo = self.__dict__.setdefault("_goals_reached_memo", {})
+        if e.url not in memo:
+            path = self.normalize(e.url)
+            memo[e.url] = frozenset(g.label for g in self.goals if any(rx.search(path) for rx in g.pages))
+        return memo[e.url]
 
     def task(self, task_id: str) -> TaskDef | None:
         return next((t for t in self.tasks if t.id == task_id), None)

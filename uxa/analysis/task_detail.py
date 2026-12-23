@@ -53,6 +53,7 @@ def describe(t: TaskDef, tax: Optional[Taxonomy] = None) -> dict:
     return {
         "start": [p.pattern for p in t.start],
         "success_goals": list(t.success_goals),
+        "unknown_goals": [g for g in t.success_goals if tax and g not in {x.label for x in tax.goals}],
         "success_events": list(t.success_events),
         "success_pages": [p.pattern for p in t.success_pages],
         "steps": [{"label": st.label, "pattern": st.pattern.pattern, "words": pattern_words(st.pattern.pattern, tax)} for st in t.steps],

@@ -155,8 +155,8 @@ def catalog_view(store, tax, site_dir: Path, k: int) -> dict:
         })
     pages.sort(key=lambda p: (-(p["visitors"] or 0), p["path"]))
 
-    kc_set = set(tax.key_conversions or ())
-    task_ev_set = {sp for t in tax.tasks for sp in t.success_events}
+    kc_set = set(tax.conversion_names)
+    task_ev_set = {sp for t in tax.tasks for sp in t.success_events} | {sp for g in tax.goals for sp in g.events}
     ev_map: dict[str, dict] = {}
     for spec, rec in (cat.get("events") or {}).items():
         bare = spec.split(":", 1)[1] if spec.startswith("conversion:") else spec
@@ -190,5 +190,5 @@ def catalog_view(store, tax, site_dir: Path, k: int) -> dict:
     events = sorted(ev_map.values(), key=lambda e: (order.get(e["kind"], 9), -(e["visitors"] or 0), -(e["hits"] or 0), e["name"]))
     return {
         "events": events, "pages": pages, "topics": sorted({r.topic for r in tax.pages}),
-        "goals": [label for _, label in tax.goal_pages] + sorted(kc_set), "stages": list(STAGES), "k": k,
+        "goals": [g.label for g in tax.goals], "stages": list(STAGES), "k": k,
     }

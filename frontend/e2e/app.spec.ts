@@ -51,7 +51,7 @@ test("the key conversion rate opens a side sheet over the page, with no page cha
   const sheet = page.locator("dialog.m3-sheet");
   await expect(sheet).toBeVisible();
   await expect(page).toHaveURL(/\/$/);
-  await expect(sheet.getByRole("heading", { name: "Goals that make up the rate" })).toBeVisible();
+  await expect(sheet.getByRole("heading", { name: "Key conversions that make up the rate" })).toBeVisible();
   const axe = await new AxeBuilder({ page }).include("dialog.m3-sheet").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(", ")}`)).toEqual([]);
   await page.keyboard.press("Escape");

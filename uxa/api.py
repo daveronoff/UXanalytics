@@ -460,7 +460,7 @@ def create_app(engine: Engine | None = None, sites: Sites | None = None) -> Fast
             if not (o.get("project") or project) or not (o.get("dataset") or dataset):
                 raise HTTPException(400, "This site has no GA4 BigQuery dataset: set it in Setup › Connectors.")
             conn = GA4BigQueryConnector(o.get("project") or project, o.get("dataset") or dataset,
-                                        key_events=eng.taxonomy.key_conversions or ())
+                                        key_events=eng.taxonomy.conversion_names)
         else:
             from .connectors.file import FileConnector
             raw = str(o.get("path") or "").strip()

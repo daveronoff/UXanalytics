@@ -73,7 +73,7 @@ export class UxaTaskDetail extends LightView {
   private measured(d: Data) {
     const def = d.definition;
     const canEdit = !!legacy()?.can("editor");
-    const goalsMissing = (def.success_goals as string[]).filter((g) => !(this.data?.trends?.periods?.current?.goals || []).some((x: Data) => x.goal === g));
+    const goalsMissing: string[] = def.unknown_goals || [];
     return html`<section class="m3-card">
       ${cardHead("target", "How it's measured", def.source !== "site" ? html`<span class="m3-hint">Changed in Studio</span>` : nothing)}
       <ol class="m3-rules-explained">

@@ -61,9 +61,9 @@ export class UxaAdminHome extends LightView {
     if (c.visitors != null) {
       const reached = goals.filter((g) => g.visitors).length;
       out.push({ id: "goals", tone: !goals.length || (c.visitors && !reached) ? "warn" : "ok", icon: "flag", title: "Goals and conversions",
-        text: !goals.length ? "No goal is set, so the key conversion rate stays at 0%."
-          : c.visitors && !reached ? `No visitor reached any of the ${goals.length} goals in this period. Check that the page goals match your confirmation pages.`
-          : `${reached} of ${goals.length} goals were reached in the last 30 days.`,
+        text: !goals.length ? "No goal is a key conversion, so the key conversion rate stays at 0%."
+          : c.visitors && !reached ? `No visitor reached any of the ${goals.length} key conversions in this period. Check that their pages match your confirmation pages.`
+          : `${reached} of ${goals.length} key conversions were reached in the last 30 days.`,
         fix: !goals.length || (c.visitors && !reached) ? { label: "Check the goals", tab: "goals" } : undefined });
     }
     // Mouseflow and click friction

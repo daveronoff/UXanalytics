@@ -1,7 +1,6 @@
 """First-class Jobs to be Done (JTBD) model, overrides, goal-rename cascading, and aggregation."""
 from __future__ import annotations
 
-import copy
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
@@ -207,32 +206,6 @@ def sync_jobs_from_tasks(jobs: list[dict] | None, tasks: list[dict] | None) -> l
                  **({"label": t["label"]} if tid == j["id"] else {})}
         out.append(j)
     return out
-
-
-def cascade_goal_renames(base: dict, current_ov: dict, new_goal_pages: list[dict]) -> list[dict] | None:
-    """Update TaskDef.success_goals when a page goal's label is renamed."""
-    prev_gp = (current_ov["goal_pages"] if current_ov.get("goal_pages") is not None else base.get("goal_pages", [])) or []
-    new_labels = {g["label"] for g in new_goal_pages}
-    by_id = {str(g.get("id")): g["label"] for g in new_goal_pages if g.get("id")}
-    by_pat = {g["pattern"]: g["label"] for g in new_goal_pages}
-    renames: dict[str, str] = {}
-    for old in prev_gp:
-        old_lbl = old.get("label") or old.get("pattern")
-        if not old_lbl or old_lbl in new_labels:
-            continue
-        oid = str(old.get("id") or "")
-        new_lbl = by_id.get(oid) if oid and oid in by_id else by_pat.get(old.get("pattern"))
-        if new_lbl and new_lbl != old_lbl:
-            renames[old_lbl] = new_lbl
-    if not renames:
-        return None
-    tasks = copy.deepcopy(current_ov["tasks"] if current_ov.get("tasks") is not None else (base.get("tasks") or []))
-    changed = False
-    for t in tasks:
-        if (sg := t.get("success_goals") or []) and (updated := list(dict.fromkeys(renames.get(g, g) for g in sg))) != sg:
-            t["success_goals"] = updated
-            changed = True
-    return tasks if changed else None
 
 
 def job_stats(profiles: list, tax, k: int, log=None, role: str | None = None) -> list[dict]:

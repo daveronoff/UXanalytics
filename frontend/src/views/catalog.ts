@@ -40,6 +40,14 @@ export function eventOptions(cat: Catalog | null, form: "goal" | "spec"): Autoco
   return out;
 }
 
+const EVENT_WORDS: Record<string, string> = { download: "any download", "copy:sku": "SKU copied", "copy:product_identifier": "product name copied",
+  "product_finder:match": "product finder match", filter: "any filter", teaser_cta: "teaser click", form_submit: "any form sent", search: "any search", video_play: "video played" };
+/** An event in words: conversion:purchase is “event purchase”, download is “any download”. */
+export const eventWords = (spec: string) => EVENT_WORDS[spec] || `event ${spec.replace(/^conversion:/, "")}`;
+/** A typed event name in the form goals and tasks store: a bare analytics name is a conversion. */
+export const toSpec = (name: string, cat: Catalog | null) =>
+  (name.includes(":") || name in EVENT_WORDS || cat?.events.some((e) => e.kind === "interaction" && e.name === name) ? name : `conversion:${name}`);
+
 /** Page options: the path, with its title and topic to search by. `asPattern` offers ^/path$ values. */
 export function pageOptions(cat: Catalog | null, asPattern = false): AutocompleteOption[] {
   const pages = cat?.pages || [], seen = new Map<string, number>();

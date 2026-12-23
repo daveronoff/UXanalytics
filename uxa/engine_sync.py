@@ -108,7 +108,7 @@ class EngineSyncMixin:
         else:
             if kind == "visits":
                 sample: dict = {}
-                raws = (up.ga4_sessions(path, self.taxonomy.key_conversions or (), stats=sample) if connector_id == "ga4"
+                raws = (up.ga4_sessions(path, self.taxonomy.conversion_names, stats=sample) if connector_id == "ga4"
                         else up.file_sessions(path, stats=sample))
                 self._start_own_data()
                 stats = ingest_counts(raws)
@@ -540,7 +540,7 @@ class EngineSyncMixin:
             try:
                 if ga4:
                     from .connectors.ga4 import GA4BigQueryConnector
-                    conn = GA4BigQueryConnector(*ga4, key_events=self.taxonomy.key_conversions or ())
+                    conn = GA4BigQueryConnector(*ga4, key_events=self.taxonomy.conversion_names)
                     stats, mode = self.sync(conn, days=3), "GA4 BigQuery export, last 3 days"
                 elif self.data_mode == "uploaded" or live_mf or not self.settings.has_demo:
                     stats, mode = {"stored": 0}, "your own data is kept (no live GA4 connection to sync from)"

@@ -1,168 +1,171 @@
-// Goals: what counts as a conversion. Event goals (GA4 key events) as a checklist of the events found
-// in the data, and page goals (reaching a thank-you page), which also work with Mouseflow alone.
-// Conversion rates, "convert later" and the journey exits all read these. Names and addresses come
-// with suggestions from the discovery catalog; a goal that tasks use warns before it is renamed or removed.
+// Goals: the finish lines of the jobs, in one list. A goal has a name and is reached by a page, an event or both;
+// the switch decides whether it is a key conversion and counts in the key conversion rate. Names, pages and
+// events come with suggestions from the discovery catalog. Jobs follow a renamed goal, and keep what a removed one measured.
 import { html, nothing } from "lit";
 import "@material/web/button/text-button.js";
-import "@material/web/checkbox/checkbox.js";
 import "@material/web/iconbutton/icon-button.js";
+import "@material/web/switch/switch.js";
 import "../components/uxa-autocomplete";
-import { h, cardHead, icon, pageHeader, type Data } from "./ui";
-import { SettingsView, failed, getJson, saveSettings, val } from "./settings-ui";
-import { MATCH_MODES, eventOptions, loadCatalog, matchBadge, modeOf, pageOptions, toPattern, validRegex, type Catalog, type MatchMode } from "./catalog";
+import { h, icon, pageHeader, type Data } from "./ui";
+import { SettingsView, failed, saveSettings, val } from "./settings-ui";
+import { MATCH_MODES, eventOptions, eventWords, loadCatalog, matchBadge, modeOf, pageOptions, toPattern, toSpec, validRegex, type Catalog, type MatchMode } from "./catalog";
 
-interface PageGoal { id?: string; pattern: string; label: string; mode: MatchMode }
+interface PageRule { pattern: string; mode: MatchMode }
+/** `k`: stable key of the row, also for goals that have no id yet */
+interface Goal { k: string; id: string; label: string; key: boolean; pages: PageRule[]; events: string[] }
 const validEvent = (v: string) => (/^[\w.\-:]{1,80}$/.test(v) ? null : "Use letters, digits, _ . - and : only.");
+const jobs = (names: string[]) => (names.length > 2 ? `${names.length} jobs` : names.map((n) => `“${n}”`).join(" and "));
 
 export class UxaGoals extends SettingsView {
-  static properties = { ...SettingsView.properties, newEvent: { state: true }, cat: { state: true }, usedBy: { state: true } };
-  newEvent = "";
+  static properties = { ...SettingsView.properties, cat: { state: true }, open: { state: true } };
   cat: Catalog | null = null;
-  /** goal name -> labels of the tasks that count it as success */
-  usedBy: Record<string, string[]> = {};
+  open: string[] = [];
+  private added = 0;
   protected url = "/api/settings/goals";
 
   protected async reload() {
     await super.reload();
     loadCatalog().then((c) => { this.cat = c; });
-    getJson("/api/settings/tasks").then((s) => {
-      const by: Record<string, string[]> = {};
-      for (const t of s.tasks as Data[]) for (const g of t.success_goals || []) (by[g] ||= []).push(t.label);
-      this.usedBy = by;
-    }).catch(() => { this.usedBy = {}; });
   }
 
   protected toDraft(g: Data) {
-    return {
-      events: (g.events as Data[]).filter((e) => e.selected).map((e) => e.name).sort(),
-      goal_pages: (g.goal_pages as Data[]).map((p) => ({ id: p.id, pattern: p.pattern, label: p.label, mode: modeOf(p.pattern).mode })),
-    };
+    return { goals: (g.goals as Data[]).map((x) => ({ k: x.id, id: x.id, label: x.label, key: x.key, events: [...x.events],
+      pages: (x.pages as string[]).map((p) => ({ pattern: p, mode: modeOf(p).mode })) })) };
   }
 
   render() {
     if (!this.loaded || !this.draft) return html`${pageHeader("Goals")}${this.loading()}`;
-    const g = this.loaded, d = this.draft;
+    const g = this.loaded, rows: Goal[] = this.draft.goals, keys = rows.filter((r) => r.key).length;
     return html`
-      ${pageHeader("Goals", "What counts as a conversion. Conversion rates, “convert later” in the journey map and the trends all use these goals.")}
-      ${this.events(g, d)}
-      ${this.pages(g, d)}
+      ${pageHeader("Goals", "The finish lines of your jobs. A goal is reached by a page, an event or both.")}
+      <section class="m3-card">
+        <p class="m3-body"><strong>${keys} of ${rows.length}</strong> goals are key conversions. Only those make up the key conversion rate; the others show whether a job is done.</p>
+        ${rows.length ? html`<div class="m3-goal-head" aria-hidden="true"><span>Goal</span><span>Visitors</span><span>Key conversion</span></div>
+          <ul class="m3-goal-list">${rows.map((r, i) => this.row(r, i, g))}</ul>` : html`<p class="m3-supporting">No goals yet.</p>`}
+        <div class="m3-actions"><md-text-button id="add-goal" @click=${() => this.add()}><span slot="icon">${icon("add")}</span>Add a goal</md-text-button></div>
+        <p class="m3-note">Visitors in all stored data. A page or event counts for the first key conversion in the list that it matches.</p>
+      </section>
       ${g.customised ? html`<section class="m3-card m3-banner">${icon("info")}<p>These goals were changed in the app. The site file
           (<code>taxonomy.yaml</code>) still holds the original list.</p>
           <md-text-button @click=${() => this.reset()}>Reset to the site file</md-text-button></section>` : nothing}
       ${this.saveBar(() => this.save())}`;
   }
 
-  private used(name: string) {
-    const t = this.usedBy[name];
-    return t?.length ? html`<p class="m3-inline-warn neutral">${icon("list-checks", "sm")}<span>Counts as success for ${t.length === 1 ? "the task" : `${t.length} tasks:`} ${t.join(", ")}.</span></p>` : nothing;
-  }
+  private edit(i: number, patch: Partial<Goal>) { this.set({ goals: this.draft.goals.map((r: Goal, j: number) => (j === i ? { ...r, ...patch } : r)) }); }
+  private saved(r: Goal): Data | undefined { return (this.loaded.goals as Data[]).find((x) => x.id === r.id); }
+  private toggleOpen(k: string) { this.open = this.open.includes(k) ? this.open.filter((x) => x !== k) : [...this.open, k]; }
 
-  private async confirmRemove(name: string) {
-    const t = this.usedBy[name];
-    if (!t?.length) return true;
-    return !!(await window.uxaUI?.confirm({ icon: "triangle-alert", title: `Remove the goal “${name}”?`,
-      text: `${t.join(", ")} ${t.length === 1 ? "counts" : "count"} it as success. Without it, ${t.length === 1 ? "that task needs" : "those tasks need"} another goal, event or page.`, confirm: "Remove" }));
-  }
-
-  private events(g: Data, d: Data) {
-    const H = h(), chosen = new Set<string>(d.events);
-    const names: string[] = [...(g.events as Data[]).map((e) => e.name), ...d.events.filter((n: string) => !(g.events as Data[]).some((e) => e.name === n))];
-    const info = (n: string) => (g.events as Data[]).find((e) => e.name === n);
-    const toggle = async (n: string, on: boolean, box: HTMLInputElement) => {
-      if (!on && !(await this.confirmRemove(n))) { box.checked = true; return; }
-      this.set({ events: on ? [...chosen, n].sort() : d.events.filter((x: string) => x !== n) });
-    };
-    const add = (raw: string) => {
-      const n = raw.trim();
-      if (n && !validEvent(n) && !chosen.has(n)) this.set({ events: [...chosen, n].sort() });
-      this.newEvent = "";
-    };
-    const opts = eventOptions(this.cat, "goal").filter((o) => !chosen.has(o.value));
-    return html`<section class="m3-card">
-      ${cardHead("target", "Events that count as a goal")}
-      <p class="m3-body">Conversion events your analytics sends, such as <code>purchase</code> or <code>generate_lead</code>.
-        A visitor converts when one of the checked events happens.</p>
-      <ul class="m3-list dense m3-check-list">${names.map((n) => {
-        const e = info(n);
-        const count = !e || !e.seen ? "Not in your data yet" : e.visitors == null ? `Fewer than ${g.k} visitors` : `${H.num(e.visitors)} visitors`;
-        return html`<li class="m3-list-item"><label class="m3-check-row">
-          <md-checkbox touch-target="wrapper" ?checked=${chosen.has(n)} @change=${(ev: Event) => { const b = ev.target as HTMLInputElement; toggle(n, b.checked, b); }}></md-checkbox>
-          <code>${n}</code></label><span></span><span class="m3-trailing">${count}</span></li>`;
-      })}</ul>
-      <div class="m3-inline-form">
-        <uxa-autocomplete class="m3-ac-grow" .value=${this.newEvent} .options=${opts} .validate=${validEvent} custom-label="Add event"
-          label="Add an event" placeholder="Search events seen in your data, or type a name such as book_demo"
-          @change=${(e: CustomEvent) => { this.newEvent = e.detail as string; }} @commit=${(e: CustomEvent) => add(e.detail as string)}></uxa-autocomplete>
-        <md-text-button @click=${() => add(this.newEvent)} ?disabled=${!this.newEvent.trim()}>Add</md-text-button>
+  private row(r: Goal, i: number, g: Data) {
+    const H = h(), was = this.saved(r), used: string[] = was?.used_by || [], open = this.open.includes(r.k), name = r.label || "New goal";
+    const words = [...r.pages.filter((p) => p.pattern.trim()).map((p) => this.pageWords(p.pattern)), ...r.events.map(eventWords)];
+    const count = !was ? "New" : was.visitors == null ? `Fewer than ${g.k}` : H.num(was.visitors);
+    return html`<li class="m3-goal-item" id=${`goal-${r.k}`}>
+      <div class="m3-goal-line">
+        <button type="button" class="m3-goal-open" aria-expanded=${open ? "true" : "false"} aria-controls=${`goal-form-${r.k}`} @click=${() => this.toggleOpen(r.k)}>
+          <span class="m3-goal-name">${name}</span>
+          <span class="m3-goal-words">${words.length ? words.map((w) => w[0].toUpperCase() + w.slice(1)).join(" · ") : "Add a page or an event"}</span>
+          ${used.length ? html`<span class="m3-goal-words">Finishes ${jobs(used)}</span>` : nothing}
+          ${icon("arrow-drop-down", "m3-chevron")}</button>
+        <span class="m3-goal-count"><span class="m3-goal-cap">Visitors: </span>${count}</span>
+        <span class="m3-goal-cap" aria-hidden="true">Key conversion</span>
+        <md-switch aria-label=${`${name} is a key conversion`} ?selected=${r.key}
+          @change=${(e: Event) => this.edit(i, { key: (e.target as HTMLInputElement & { selected: boolean }).selected })}></md-switch>
       </div>
-      <p class="m3-note">Suggestions marked “Seen in GA4” arrive in your data but don't count as goals yet. Mark the same events as key events in
-        Google Analytics. A new name counts for data imported from now on; events that were never imported as conversions can't be counted for the past.</p>
-    </section>`;
+      <div id=${`goal-form-${r.k}`} class="m3-task-form" ?hidden=${!open}>${open ? this.form(r, i, used, was) : nothing}</div>
+    </li>`;
   }
 
-  private pages(g: Data, d: Data) {
-    const H = h(), rows: PageGoal[] = d.goal_pages;
-    const edit = (i: number, patch: Partial<PageGoal>) => this.set({ goal_pages: rows.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
-    const seen = (r: PageGoal) => (g.goal_pages as Data[]).find((x) => x.pattern === r.pattern && x.label === r.label);
-    const before = (r: PageGoal) => (g.goal_pages as Data[]).find((x) => r.id && x.id === r.id);
-    const remove = async (i: number) => {
-      const old = before(rows[i]);
-      if (old && !(await this.confirmRemove(old.label))) return;
-      this.set({ goal_pages: rows.filter((_, j) => j !== i) });
-    };
-    const paths = pageOptions(this.cat);
-    return html`<section class="m3-card">
-      ${cardHead("flag", "Pages that count as a goal")}
-      <p class="m3-body">Reaching one of these pages counts as converting, for example a thank-you page after a form.
-        This works with any source, including Mouseflow on its own.</p>
-      ${rows.length ? html`<div class="m3-goal-edit-list">${rows.map((r, i) => {
-        const s = seen(r), old = before(r), text = r.mode === "regex" ? r.pattern : modeOf(r.pattern).text;
-        const renamed = old && old.label !== r.label && this.usedBy[old.label]?.length;
-        return html`<div class="m3-goal-edit">
-          <label class="m3-field"><span>Goal name</span><input .value=${r.label} placeholder="Form sent" @input=${(e: Event) => edit(i, { label: val(e) })}></label>
-          <span class="m3-trailing">${s ? (s.visitors == null ? `Fewer than ${g.k} visitors` : `${H.num(s.visitors)} visitors`) : "–"}</span>
-          <md-icon-button aria-label=${`Remove ${r.label || "page goal"}`} @click=${() => remove(i)}>${icon("close")}</md-icon-button>
-          <fieldset class="m3-segmented compact" aria-label=${`How the address of ${r.label || "this goal"} matches`}>
-            ${MATCH_MODES.map(([m, l]) => html`<label class="m3-segment ${r.mode === m ? "on" : ""}"><input type="radio" name=${`gm-${i}`} .checked=${r.mode === m}
-              @change=${(e: Event) => this.switchMode(i, r, m, text, e.target as HTMLInputElement)}>${icon("check", "sm")}<span>${l}</span></label>`)}</fieldset>
-          <div class="m3-field m3-ac-field"><uxa-autocomplete .value=${text} .options=${paths} input-label=${`Page address of ${r.label || "this goal"}`}
-            .validate=${r.mode === "regex" ? validRegex : undefined} custom-label="Use" placeholder=${r.mode === "regex" ? "^/shop/checkout/(done|thanks)" : "thank-you"}
-            @change=${(e: CustomEvent) => edit(i, { pattern: toPattern(r.mode, e.detail as string) })}></uxa-autocomplete>${matchBadge(this.cat, r.pattern)}</div>
-          ${renamed ? html`<p class="m3-inline-warn">${icon("triangle-alert", "sm")}<span>${this.usedBy[old.label].join(", ")} will count “${r.label || "this goal"}” instead of “${old.label}”.</span></p>`
-            : this.used(r.label)}
-        </div>`;
-      })}</div>` : html`<p class="m3-supporting">No page goals yet.</p>`}
-      <div class="m3-actions"><md-text-button @click=${() => this.set({ goal_pages: [...rows, { label: "", pattern: "", mode: "contains" }] })}>
-        <span slot="icon">${icon("add")}</span>Add a page goal</md-text-button></div>
-      <p class="m3-note">The address is matched against the page path without the country prefix (such as /DE-en or /US-en).</p>
-    </section>`;
+  private pageWords(pattern: string) {
+    for (const x of this.loaded.goals as Data[]) { const j = x.pages.indexOf(pattern); if (j >= 0) return x.page_words[j] as string; }
+    const m = modeOf(pattern);
+    return m.mode === "regex" ? "a page matching the pattern" : `a page ${m.mode === "exact" ? "at" : m.mode === "starts" ? "starting with" : "with"} “${m.text}”${m.mode === "contains" ? " in its address" : ""}`;
+  }
+
+  private form(r: Goal, i: number, used: string[], was?: Data) {
+    const name = r.label || "this goal", paths = pageOptions(this.cat);
+    const page = (j: number, patch: Partial<PageRule>) => this.edit(i, { pages: r.pages.map((p, n) => (n === j ? { ...p, ...patch } : p)) });
+    return html`
+      <label class="m3-field"><span>Name</span><input .value=${r.label} maxlength="80" placeholder="Order placed" @input=${(e: Event) => this.edit(i, { label: val(e) })}></label>
+      ${was && used.length && was.label !== r.label ? html`<p class="m3-inline-warn neutral">${icon("info", "sm")}<span>${jobs(used)} will use the new name.</span></p>` : nothing}
+      <fieldset class="m3-fieldset"><legend>Reached by any of these pages</legend>
+        ${r.pages.map((p, j) => {
+          const text = p.mode === "regex" ? p.pattern : modeOf(p.pattern).text, nth = r.pages.length > 1 ? `Page ${j + 1} of ${name}` : `Page of ${name}`;
+          return html`<div class="m3-goal-edit">
+            <fieldset class="m3-segmented compact" aria-label=${`How the address matches: ${nth}`}>
+              ${MATCH_MODES.map(([m, l]) => html`<label class="m3-segment ${p.mode === m ? "on" : ""}"><input type="radio" name=${`gm-${r.k}-${j}`} .checked=${p.mode === m}
+                @change=${(e: Event) => this.switchMode(p, m, text, e.target as HTMLInputElement, (x) => page(j, x))}>${icon("check", "sm")}<span>${l}</span></label>`)}</fieldset>
+            <md-icon-button aria-label=${`Remove: ${nth}`} @click=${() => this.edit(i, { pages: r.pages.filter((_, n) => n !== j) })}>${icon("close")}</md-icon-button>
+            <div class="m3-field m3-ac-field"><uxa-autocomplete .value=${text} .options=${paths} input-label=${`Address: ${nth}`}
+              .validate=${p.mode === "regex" ? validRegex : undefined} custom-label="Use" placeholder=${p.mode === "regex" ? "^/shop/checkout/(done|thanks)" : "thank-you"}
+              @change=${(e: CustomEvent) => page(j, { pattern: toPattern(p.mode, e.detail as string) })}></uxa-autocomplete>${matchBadge(this.cat, p.pattern)}</div>
+          </div>`;
+        })}
+        <div class="m3-actions"><md-text-button @click=${() => this.edit(i, { pages: [...r.pages, { pattern: "", mode: "contains" }] })}><span slot="icon">${icon("add")}</span>Add a page</md-text-button></div>
+        <p class="m3-note">Matched against the page path without the country prefix, such as /DE-en. Pages also work with Mouseflow alone.</p>
+      </fieldset>
+      <fieldset class="m3-fieldset"><legend>Or by any of these events</legend>
+        <uxa-autocomplete mode="multi" .values=${r.events} .options=${this.eventChoices(r.events)} .validate=${validEvent} custom-label="Use event"
+          input-label=${`Events of ${name}`} placeholder="Search events, or type a name such as book_demo"
+          helper="An event that was never imported counts from the next import on, not for the past."
+          @change=${(e: CustomEvent) => this.edit(i, { events: [...new Set((e.detail as string[]).map((v) => toSpec(v, this.cat)))] })}></uxa-autocomplete>
+      </fieldset>
+      <div class="m3-actions"><md-text-button @click=${() => this.removeGoal(i, used)}>Remove this goal</md-text-button></div>`;
+  }
+
+  /** the catalog's events under readable names; events of this goal the catalog doesn't know keep a readable chip */
+  private eventChoices(mine: string[]) {
+    const opts = eventOptions(this.cat, "spec").map((o) => ({ ...o, label: eventWords(o.value), title: undefined, keywords: `${o.value} ${o.keywords || ""}` }));
+    return [...opts, ...mine.filter((v) => !opts.some((o) => o.value === v)).map((v) => ({ value: v, label: eventWords(v) }))];
   }
 
   /** leaving Regex turns the text into a literal: say so first when it uses regex syntax */
-  private async switchMode(i: number, r: PageGoal, m: MatchMode, text: string, box: HTMLInputElement) {
-    if (r.mode === "regex" && m !== "regex" && modeOf(r.pattern).mode === "regex" && !(await window.uxaUI?.confirm({ icon: "triangle-alert",
-      title: "Match the pattern as plain text?", text: `“${r.pattern}” uses pattern syntax. ${MATCH_MODES.find(([k]) => k === m)?.[1]} looks for these exact characters, so the goal may stop matching.`, confirm: "Switch" }))) {
+  private async switchMode(p: PageRule, m: MatchMode, text: string, box: HTMLInputElement, apply: (x: PageRule) => void) {
+    if (p.mode === "regex" && m !== "regex" && modeOf(p.pattern).mode === "regex" && !(await window.uxaUI?.confirm({ icon: "triangle-alert",
+      title: "Match the pattern as plain text?", text: `“${p.pattern}” uses pattern syntax. ${MATCH_MODES.find(([k]) => k === m)?.[1]} looks for these exact characters, so the goal may stop matching.`, confirm: "Switch" }))) {
       box.checked = false; this.requestUpdate(); return;
     }
-    this.set({ goal_pages: this.draft.goal_pages.map((x: PageGoal, j: number) => (j === i ? { ...x, mode: m, pattern: toPattern(m, text) } : x)) });
+    apply({ mode: m, pattern: toPattern(m, text) });
+  }
+
+  private add() {
+    const k = `new-${++this.added}`;
+    this.set({ goals: [...this.draft.goals, { k, id: "", label: "", key: false, pages: [], events: [] }] });
+    this.open = [...this.open, k];
+    this.updateComplete.then(() => (this.querySelector(`#goal-${k} .m3-field input`) as HTMLInputElement | null)?.focus());
+  }
+
+  private async removeGoal(i: number, used: string[]) {
+    const r: Goal = this.draft.goals[i];
+    if (used.length && !(await window.uxaUI?.confirm({ icon: "triangle-alert", title: `Remove the goal “${r.label}”?`,
+      text: `It finishes ${jobs(used)}. ${used.length === 1 ? "That job keeps" : "Those jobs keep"} counting the same pages and events, only without the goal's name.`, confirm: "Remove" }))) return;
+    this.set({ goals: this.draft.goals.filter((x: Goal) => x.k !== r.k) });
+    this.updateComplete.then(() => (this.querySelector("#add-goal") as HTMLElement | null)?.focus());
   }
 
   private async save() {
-    const d = this.draft;
-    const goal_pages = d.goal_pages.filter((p: PageGoal) => p.pattern.trim()).map(({ id, pattern, label }: PageGoal) => ({ id, pattern, label }));
-    try {
-      this.loaded = await saveSettings(this.url, { key_conversions: d.events, goal_pages }, "Saving the goals and rebuilding the analysis…", "Goals saved");
-      this.draft = this.toDraft(this.loaded);
-      this.reload();
-    } catch (e) { failed("Could not save the goals", e); }
+    const goals = (this.draft.goals as Goal[]).map((r) => ({ id: r.id, label: r.label.trim(), key: r.key, events: r.events,
+      pages: r.pages.map((p) => p.pattern.trim()).filter(Boolean) }));
+    const bad = goals.findIndex((x) => !x.label || !(x.pages.length || x.events.length));
+    if (bad >= 0) {
+      const r: Goal = this.draft.goals[bad];
+      if (!this.open.includes(r.k)) this.open = [...this.open, r.k];
+      return failed("This goal isn't finished", new Error(goals[bad].label ? `Add a page or an event that reaches “${goals[bad].label}”.` : "Give the new goal a name."));
+    }
+    await this.send({ goals }, "Saving the goals and rebuilding the analysis…", "Goals saved", "Could not save the goals");
   }
 
   private async reset() {
     if (!(await window.uxaUI?.confirm({ icon: "flag", title: "Go back to the goals from the site file?", text: "Your changes to the goals are removed.", confirm: "Reset" }))) return;
+    await this.send({ goals: null }, "Resetting the goals and rebuilding the analysis…", "Goals reset", "Could not reset the goals");
+  }
+
+  private async send(body: Data, busy: string, done: string, error: string) {
     try {
-      this.loaded = await saveSettings(this.url, { key_conversions: null, goal_pages: null }, "Resetting the goals and rebuilding the analysis…", "Goals reset");
+      this.loaded = await saveSettings(this.url, body, busy, done);
       this.draft = this.toDraft(this.loaded);
-    } catch (e) { failed("Could not reset the goals", e); }
+      this.open = [];
+      loadCatalog().then((c) => { this.cat = c; });
+    } catch (e) { failed(error, e); }
   }
 }
 customElements.define("uxa-goals", UxaGoals);

@@ -12,6 +12,7 @@ from datetime import datetime
 from statistics import median
 from typing import Any
 
+from ..goals import event_matches
 from ..model import Event, Organization, Session
 from ..taxonomy import STAGES, Taxonomy
 
@@ -99,30 +100,17 @@ class Profile:
         return sum(s.started_at.weekday() < 5 for s in self.sessions) / len(self.sessions)
 
 
-def _event_matches(e: Event, spec: str) -> bool:
-    if ":" in spec:
-        t, sub = spec.split(":", 1)
-        if e.type != t:
-            return False
-        if e.props.get("goal") == sub:
-            return True
-        sub_l = sub.lower()
-        return any(str(e.props.get(k) or "").lower() == sub_l for k in ("kind", "action"))
-    return e.type == spec
-
-
 def task_success(e: Event, t, tax: Taxonomy, first: bool) -> bool:
     """Does this event complete the task? A success page (not the page the attempt started on),
     a success event, or one of the task's goals from Setup > Goals."""
     if e.type == "pageview" and not first and any(p.search(tax.normalize(e.url)) for p in t.success_pages):
         return True
-    if any(_event_matches(e, spec) for spec in t.success_events):
+    if any(event_matches(e, spec) for spec in t.success_events):
         return True
     if t.success_goals:
         if e.type == "conversion" and (e.props.get("goal") or "conversion") in t.success_goals:
             return True
-        g = tax.goal(e)
-        if g and g in t.success_goals and not (first and e.type == "pageview"):
+        if not (first and e.type == "pageview") and not tax.goals_reached(e).isdisjoint(t.success_goals):
             return True
     return False
 
@@ -174,15 +162,14 @@ def detect_tasks(s: Session, tax: Taxonomy) -> list[TaskAttempt]:
             if not first and (ev_succ_mask[j] & bit):
                 success_i = j
                 break
-            if t.success_events and any(_event_matches(e, spec) for spec in t.success_events):
+            if t.success_events and any(event_matches(e, spec) for spec in t.success_events):
                 success_i = j
                 break
             if t.success_goals:
                 if e.type == "conversion" and (e.props.get("goal") or "conversion") in t.success_goals:
                     success_i = j
                     break
-                g = ev_goals[j]
-                if g and g in t.success_goals and not (first and e.type == "pageview"):
+                if not (first and e.type == "pageview") and not tax.goals_reached(e).isdisjoint(t.success_goals):
                     success_i = j
                     break
         end_i = success_i if success_i is not None else n_ev - 1

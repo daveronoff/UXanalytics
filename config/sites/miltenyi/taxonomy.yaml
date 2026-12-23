@@ -141,15 +141,23 @@ role_groups:
   business: {label: Purchasing, color: 3, icon: receipt, roles: [procurement]}
   other: {label: Other visitors, color: 4, icon: users, roles: [job_seeker]}
 
-key_conversions: [purchase, generate_lead, po_upload, training_registration, event_registration, job_application]
-# Goals reached by visiting a page. Mouseflow sends no conversion events, so with Mouseflow alone
-# these are the only goals. Paths seen in the Mouseflow export of December 1, 2026. The first
-# matching rule names the goal, so the specific ones come before "thank-you".
-goal_pages:
-  - {pattern: "^/(shop/)?checkout/confirmation", label: Online order placed}
-  - {pattern: "^/support/ordering/purchase-order-(confirmation|upload/thank-you)", label: Purchase order sent}
-  - {pattern: "^/lp/.*confirmation", label: Landing page form sent}
-  - {pattern: "thank-you", label: Form sent}
+# Goals: the finish lines of the jobs. A goal is reached by one of its pages or events. `key: true` makes it
+# a key conversion; only those count in the key conversion rate. Mouseflow sends no conversion events, so with
+# Mouseflow alone only the pages count (paths seen in the export of December 1, 2026). A page counts for
+# the first key conversion it matches, so the specific ones come before "thank-you".
+goals:
+  - {id: online_order_placed, label: Online order placed, key: true, pages: ["^/(shop/)?checkout/confirmation"], events: ["conversion:purchase"]}
+  - {id: purchase_order_sent, label: Purchase order sent, key: true, pages: ["^/support/ordering/purchase-order-(confirmation|upload/thank-you)"], events: ["conversion:po_upload"]}
+  - {id: landing_page_form_sent, label: Landing page form sent, key: true, pages: ["^/lp/.*confirmation"]}
+  - {id: form_sent, label: Form sent, key: true, pages: ["thank-you"]}
+  - {id: lead_sent, label: Lead sent, key: true, events: ["conversion:generate_lead"]}
+  - {id: event_registration, label: Event registration, key: true, events: ["conversion:event_registration"]}
+  - {id: training_registration, label: Training registration, key: true, events: ["conversion:training_registration"]}
+  - {id: job_application_sent, label: Job application sent, key: true, events: ["conversion:job_application"]}
+  - {id: document_downloaded, label: Document downloaded, key: false, events: [download]}
+  - {id: reagent_found, label: Reagent found, key: false, pages: ["^/products/[^/]+\\.html$"], events: ["copy:sku", "copy:product_identifier", "product_finder:match"]}
+  - {id: antibody_found, label: Antibody found, key: false, pages: ["^/products/[^/]*-(antibody|reafinity|realease|viobility|comp-bead|macsplex|immunophenotyping|stainexpress)[^/]*\\.html$"]}
+  - {id: support_answer_found, label: Support answer found, key: false, events: ["conversion:support_request", "conversion:faq_helpful"]}
 
 topic_groups:
   decision: [quote or demo request, instrument product page, service contracts, contact and sales reps, cell manufacturing platform]
@@ -333,27 +341,25 @@ tasks:
   - id: find_reagent
     label: Find the right reagent for an experiment
     start: ["^/products/(macs-cell-separation|macs-antibodies|macs-sample-preparation|macs-cell-culture|by-cell-type|by-research-area|all-product-categories)", "^/applications/by-cell-type", "^/search"]
-    success_pages: ["^/products/[^/]+\\.html$"]
-    success_events: ["copy:sku", "copy:product_identifier", "product_finder:match"]
+    success_goals: [Reagent found]
     importance: 9
     job: {situation: "I'm planning an experiment and need to isolate or detect a specific cell type", motivation: "find a reagent that isolates or detects exactly the cells I need", outcome: "get clean, reproducible results without wasting precious samples", dimension: functional}
   - id: follow_protocol
     label: Find and follow a protocol
     start: ["^/applications/all-protocols", "^/support/macs-handbook"]
-    success_events: ["download"]
+    success_goals: [Document downloaded]
     importance: 8
     job: {situation: "I'm about to run a method I haven't done before, or not in a while", motivation: "follow a proven, step-by-step protocol", outcome: "run the experiment right the first time", dimension: functional}
   - id: design_panel
     label: Design a multicolor flow cytometry panel
     start: ["^/resources/tools", "^/products/macs-antibodies"]
-    success_pages: ["^/products/[^/]*-(antibody|reafinity|realease|viobility|comp-bead|macsplex|immunophenotyping|stainexpress)[^/]*\\.html$"]
+    success_goals: [Antibody found]
     importance: 7
     job: {situation: "I'm setting up a flow cytometry experiment with several markers", motivation: "combine antibodies and fluorophores into a panel that works", outcome: "get clean data without endless compensation", dimension: functional}
   - id: order_online
     label: Order products in the webshop
     start: ["^/(shop/)?cart", "^/(shop/)?checkout/(?!confirmation)"]
     success_goals: [Online order placed]
-    success_events: ["conversion:purchase"]
     steps:
       - {label: Cart, pattern: "^/(shop/)?cart"}
       - {label: Contact and addresses, pattern: "^/(shop/)?checkout/(contact-details|quote-info|shipping-address|billing-address)"}
@@ -363,34 +369,31 @@ tasks:
   - id: request_quote_demo
     label: Request a quote or demo for an instrument
     start: ["request-a-quote|request-further-information|contact-local-[a-z-]*specialist|contact-your-local|contact-info-demo"]
-    success_pages: ["thank-you"]
-    success_events: ["conversion:generate_lead"]
+    success_goals: [Form sent, Lead sent]
     importance: 8
     job: {situation: "our lab is considering a new instrument", motivation: "get a quote and a demo tailored to my lab", outcome: "make a convincing case for a capital purchase", dimension: social}
   - id: evaluate_gmp_platform
     label: Evaluate a GMP cell manufacturing solution
     start: ["^/products/cell-manufacturing-platform", "^/products/cell-therapy", "^/services/cdmo-services", "^/applications/(by-research-area/)?cell-and-gene-therapy"]
-    success_pages: ["thank-you"]
-    success_events: ["conversion:generate_lead"]
+    success_goals: [Form sent, Lead sent]
     importance: 9
     job: {situation: "our cell therapy is moving from research towards the clinic", motivation: "find a closed, automated process that scales from research to the clinic", outcome: "bring a cell therapy to patients with a compliant, reproducible process", dimension: functional}
   - id: troubleshoot
     label: Troubleshoot an experiment
     start: ["^/support/technical-support"]
-    success_events: ["conversion:support_request", "conversion:faq_helpful"]
+    success_goals: [Support answer found]
     importance: 9
     job: {situation: "a separation or staining gave me results I didn't expect", motivation: "find out why my separation or staining did not work", outcome: "rescue the experiment and my timeline", dimension: emotional}
   - id: get_compliance_documents
     label: Get certificates, SDS, and manuals
     start: ["^/resources/technical-documents", "^/quality-management", "^/regulatory-notes"]
-    success_events: ["download"]
+    success_goals: [Document downloaded]
     importance: 8
     job: {situation: "an audit, a release or a new SOP needs documents for products we use", motivation: "collect certificates of analysis, SDS, and manuals", outcome: "pass audits with complete documentation", dimension: functional}
   - id: procurement_order
     label: Order through procurement
     start: ["^/support/ordering/(eprocurement|purchase-order-upload|b2b-webshop)"]
     success_goals: [Purchase order sent]
-    success_events: ["conversion:po_upload"]
     steps:
       - {label: Purchase order upload form, pattern: "^/support/ordering/purchase-order-upload"}
     importance: 7
@@ -398,13 +401,13 @@ tasks:
   - id: book_training
     label: Register for training or an event
     start: ["^/resources/miltenyi-university", "/registration"]
-    success_events: ["conversion:training_registration", "conversion:event_registration"]
+    success_goals: [Event registration, Training registration]
     importance: 6
     job: {situation: "I want to get more out of the technology we use", motivation: "learn from experts and peers", outcome: "use the technology confidently and grow my skills", dimension: emotional}
   - id: find_job
     label: Find and apply for a job
     start: ["^/about-us/careers", "^/job_detail_page"]
-    success_events: ["conversion:job_application"]
+    success_goals: [Job application sent]
     steps:
       - {label: Open positions, pattern: "^/about-us/careers/open-positions"}
       - {label: Job detail page, pattern: "^/about-us/careers/open-positions/job-details|^/job_detail_page"}
