@@ -4,7 +4,6 @@
 // (see the app review plan). trackerUrl() and the tracker settings stay in place for when that returns.
 import { html, nothing } from "lit";
 import "@material/web/button/text-button.js";
-import "../components/select-chip";
 import { legacy, periodQuery } from "../state";
 import { getJson, send } from "../api";
 import { LightView, cardHead, exportMenu, filterRow, h, icon, pageHeader, periodLine, statRow, type Data } from "./ui";
@@ -184,9 +183,9 @@ export class UxaBacklog extends LightView {
     const maxSev = ranked.reduce((m, p) => Math.max(m, Number(p.severity) || 0), 1);
     return html`
       ${pageHeader("Backlog", `${periodLine(d, false)}. Every pain, ranked by the key conversions it likely costs, then by severity. Copy any item as issue text, with its evidence and the persona and period you are looking at${this.ai?.ai_on ? ", or let Claude draft a user story from it" : ""}.`,
-        exportMenu(this, "pains"), filterRow(this, "backlog", Object.keys(bySignal).length > 1 ? html`<uxa-select-chip label="Signal" icon="triangle-alert" .value=${this.signal}
-          .options=${Object.entries(bySignal).map(([s, rows]) => ({ value: s, label: H.short(rows[0].signal_label), count: rows.length, icon: H.SIGNAL_ICON[s] || "triangle-alert" }))}
-          @change=${(e: CustomEvent<string>) => { this.signal = signalFilter = e.detail; }}></uxa-select-chip>` : nothing))}
+        exportMenu(this, "pains"), filterRow(this, "backlog", Object.keys(bySignal).length > 1 ? [{ label: "Signal", icon: "triangle-alert", value: this.signal,
+          options: Object.entries(bySignal).map(([s, rows]) => ({ value: s, label: H.short(rows[0].signal_label), count: rows.length, icon: H.SIGNAL_ICON[s] || "triangle-alert" })),
+          change: (v) => { this.signal = signalFilter = v; } }] : []))}
       ${statRow([
         { icon: "list-checks", label: "Pains ranked", value: ranked.length },
         { icon: "triangle-alert", label: "Signals", value: Object.keys(bySignal).length },

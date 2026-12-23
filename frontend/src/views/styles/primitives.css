@@ -29,8 +29,6 @@
 .m3-page-title { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: flex-end; justify-content: space-between; }
 /* filter row right under the headline: persona focus first, then the section's own filters */
 .m3-filter-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 48px; }
-.m3-filter-divider { width: 1px; height: 24px; margin: 0 4px; background: var(--md-sys-color-outline-variant); }
-.m3-filter-row md-chip-set { display: contents; }
 .m3-page-trailing { color: var(--md-sys-color-on-surface-variant); }
 
 /* ---------------------------------------------------------------- cards */
@@ -239,8 +237,6 @@ md-tabs { --md-secondary-tab-container-color: transparent; --md-divider-color: v
 @media (max-width: 599px) { .m3-path { grid-template-columns: minmax(0, 1fr) 48px; } .m3-path .m3-progress { display: none; } }
 
 /* ---------------------------------------------------------------- jobs, pains, trends, assumptions */
-.m3-filters { display: flex; flex-wrap: wrap; gap: 8px; }
-.m3-filter-rows { display: grid; gap: 8px; }
 md-filter-chip { --md-filter-chip-container-shape: var(--md-sys-shape-corner-small); }
 .m3-list.divided > li + li { border-top: 1px solid var(--md-sys-color-outline-variant); }
 .m3-list-headline.wrap { display: block; font-weight: 400; }

@@ -1,7 +1,7 @@
-// The parts of the global context that every Insights page shares, besides the persona and period chips:
+// The parts of the global context that every Insights page shares, besides the filter bar:
 //   <uxa-evidence-button>  "Evidence" in the top app bar at every window size: what Measured, Derived and
 //                          Assumed mean, in a small popover (it replaces the legend that hid below 1200px)
-//   <uxa-scope-badge>      "Site-wide" where the persona chip would be, on pages whose numbers don't change
+//   <uxa-scope-badge>      "Site-wide" where the Audience button would be, on pages whose numbers don't change
 //                          with the persona, so the focus doesn't seem to vanish
 // Both render into light DOM, so the evidence markers keep the dashboard's own styles (uxa/web/app.css).
 import { LitElement, html, nothing } from "lit";

@@ -2,7 +2,6 @@
 // can't find. Each pain shows the conversions it likely costs, its severity, and "Why?",
 // which looks up Mouseflow recordings of it live.
 import { html, nothing } from "lit";
-import "../components/select-chip";
 import "@material/web/button/text-button.js";
 import { legacy } from "../state";
 import { LightView, cardHead, exportMenu, filterRow, h, icon, pageHeader, periodLine, raw, type Data } from "./ui";
@@ -149,10 +148,9 @@ export class UxaPains extends LightView {
     const mfLive = !!(d.connectors || []).find((c: Data) => c.id === "mouseflow")?.live?.configured;
     return html`
       ${pageHeader("Pains by signal", `${periodLine(d, false)}. Severity = % of visitors affected × signal weight (higher is worse: Low < 2, Medium 2–5, High 5–10, Critical 10+).${lost ? " Per-pain conversion gaps are shown individually (not summed, since one visitor can hit multiple pains)." : ""}`,
-        exportMenu(this, "pains"), filterRow(this, "pains", html`
-        ${Object.keys(bySignal).length > 1 ? html`<uxa-select-chip label="Signal" icon="triangle-alert" .value=${this.filter}
-          .options=${Object.entries(bySignal).map(([s, rows]) => ({ value: s, label: H.short(rows[0].signal_label), count: rows.length, icon: H.SIGNAL_ICON[s] || "triangle-alert" }))}
-          @change=${(e: CustomEvent<string>) => this.setFilter(e.detail)}></uxa-select-chip>` : nothing}`))}
+        exportMenu(this, "pains"), filterRow(this, "pains", Object.keys(bySignal).length > 1 ? [{ label: "Signal", icon: "triangle-alert", value: this.filter,
+          options: Object.entries(bySignal).map(([s, rows]) => ({ value: s, label: H.short(rows[0].signal_label), count: rows.length, icon: H.SIGNAL_ICON[s] || "triangle-alert" })),
+          change: (v) => this.setFilter(v) }] : []))}
       ${visible.length ? nothing : html`<p class="m3-supporting">No pains found for this selection.</p>`}
       <div class="m3-grid-2">${visible.map(([sig, rows]) => {
         const allOverlay = rows.every((r) => r.overlay_only);

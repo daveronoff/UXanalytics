@@ -18,6 +18,8 @@ const SECTIONS: [string, string, string][] = [
   ["/admin/page-mapping", "Page mapping", "Page mapping"], ["/admin/alerts", "Alerts", "Alerts"],
 ];
 
+const audience = (page: Page) => page.locator("#app uxa-audience-filter #anchor");
+
 /** open a page and wait until its section has drawn; collects console errors */
 async function open(page: Page, path: string) {
   const errors: string[] = [];
@@ -132,18 +134,57 @@ test("a persona has its own URL and focuses every section", async ({ page }) => 
   await open(page, "/personas/charlie");
   await expect(page.locator(".m3-detail .m3-hero h2")).toContainText("Charlie");
   await open(page, "/trends?persona=charlie");
-  const chip = page.locator("#app .m3-filter-row uxa-persona-filter").getByRole("button", { name: /^Persona: Charlie/ });
-  await expect(chip).toBeVisible();
-  await page.getByRole("button", { name: "Show all visitors" }).click();
+  await expect(audience(page)).toHaveAccessibleName(/^Audience: Researchers, Charlie/);
+  await page.getByRole("button", { name: "Remove filter: Charlie" }).click();
   await expect(page).toHaveURL(/\/trends$/);
+  await expect(audience(page)).toHaveAccessibleName("Audience: all visitors. Change");
+  await expect(audience(page)).toBeFocused();
+  await expect(page.locator(".m3-active-filters")).toHaveCount(0);
 });
 
 test("the persona filter sits under the headline and picks a persona", async ({ page }) => {
   await open(page, "/jobs");
-  await page.getByRole("button", { name: "Persona: all visitors. Choose a persona" }).click();
+  await audience(page).click();
   await page.getByRole("menuitem", { name: /Charlie/ }).click();
   await expect(page).toHaveURL(/\/jobs\?persona=charlie$/);
-  await expect(page.locator("#app .m3-page-head").getByRole("button", { name: /^Persona: Charlie/ })).toBeVisible();
+  await expect(page.locator("#app .m3-page-head").getByRole("button", { name: /^Audience: Researchers, Charlie/ })).toBeVisible();
+});
+
+test("the jobs page shows the jobs of the chosen persona or group, in the map and in the list", async ({ page }) => {
+  const d = await (await page.request.get("/api/analysis")).json();
+  const charlie = d.personas.find((p: any) => p.alias === "Charlie"), group = d.groups.find((g: any) => g.id === "clinical");
+  expect(charlie.jtbd.length).toBeLessThan(d.jobs.length);
+  const rows = page.locator("#app .m3-job"), bubbles = page.locator("#app .jt-bubble");
+  const shows = async (jobs: any[]) => {
+    await expect(rows).toHaveCount(jobs.length);
+    await expect(bubbles).toHaveCount(jobs.length);
+    await expect(rows.first().locator(".m3-list-headline")).toHaveText(jobs[0].label);
+    await expect(rows.first().locator("[data-label=Visitors]")).toHaveText(jobs[0].visitors.toLocaleString("en-US"));
+  };
+  await open(page, "/jobs");
+  await shows(d.jobs);
+  await audience(page).click();
+  await page.getByRole("menuitem", { name: /Charlie/ }).click();
+  await shows(charlie.jtbd);
+  await audience(page).click();
+  await page.getByRole("menuitem", { name: /Clinical and manufacturing \(group\)/ }).click();
+  await shows(group.jtbd);
+  await page.getByRole("button", { name: "Remove filter: Clinical and manufacturing" }).click();
+  await shows(d.jobs);
+});
+
+test("every page with filters uses the one filter bar, and Clear all resets it", async ({ page }) => {
+  for (const [path] of SECTIONS.filter(([p]) => !p.startsWith("/admin"))) {
+    await open(page, path);
+    await expect(page.locator("#app uxa-filter-bar"), path).toHaveCount(1);
+    await expect(page.locator("#app .m3-active-filters"), path).toHaveCount(0);   // nothing set, nothing shown
+  }
+  await open(page, "/pains/signals?persona=charlie&period=90d");
+  const active = page.locator(".m3-active-filters");
+  await expect(active.getByRole("button", { name: /^Remove filter/ })).toHaveCount(2);
+  await active.getByRole("button", { name: "Clear all" }).click();
+  await expect(page).toHaveURL(/\/pains\/signals$/);
+  await expect(active).toHaveCount(0);
 });
 
 test("the opportunity landscape numbers each job like the list", async ({ page }) => {
@@ -197,9 +238,8 @@ test("dormant personas open from the drawer, deep link, and overview toggle, and
   await expect(page.locator(".m3-detail .m3-hero-dormant")).toBeVisible();
 
   await open(page, "/");
-  const toggle = page.locator(".ov-group-filters button", { hasText: /^Dormant \(/ });
-  await expect(toggle).toBeVisible();
-  await toggle.click();
+  await page.getByRole("button", { name: "Group: all. Change" }).click();
+  await page.getByRole("menuitem", { name: /^Dormant/ }).click();
   await expect(page.locator("tr.ov-row-dormant").first()).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -208,7 +248,8 @@ test("filter chips narrow the assumptions", async ({ page }) => {
   await open(page, "/trust");
   const items = page.locator("#app .m3-assumption");
   const all = await items.count();
-  await page.locator("md-filter-chip", { hasText: "High confidence" }).click();
+  await page.getByRole("button", { name: "Confidence: all. Change" }).click();
+  await page.getByRole("menuitem", { name: /^High/ }).click();
   await expect.poll(() => items.count()).toBeLessThan(all);
   await expect(page.locator("#app .m3-conf-label").first()).toHaveText("High");
 });

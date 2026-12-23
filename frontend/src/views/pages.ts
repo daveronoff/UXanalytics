@@ -3,11 +3,11 @@
 // narrow it to a device, country, site version (/DE-en, /US-en), channel, or first or return visits; the persona chip works as on
 // every page. Numbers come from /api/pages and follow the same k-anonymity rule as the rest of the app.
 import { html, nothing } from "lit";
-import "../components/select-chip";
 import "@material/web/button/text-button.js";
 import { legacy } from "../state";
 import { LightView, cardHead, exportMenu, filterRow, h, icon, pageHeader, statRow, type Data } from "./ui";
 import { getJson, val } from "./settings-ui";
+import type { PageFilter } from "../components/filter-bar";
 
 const DIMS: { key: string; label: string; icon: string; name?: (v: string) => string }[] = [
   { key: "device", label: "Device", icon: "monitor-smartphone" },
@@ -94,20 +94,20 @@ export class UxaPages extends LightView {
     });
     const shown = this.all ? rows : rows.slice(0, LIMIT);
     const opts = P?.options || {};
-    const chips = DIMS.map((dm) => (opts[dm.key] || []).length > 1 || this.segment[dm.key] ? html`<uxa-select-chip label=${dm.label} icon=${dm.icon}
-        .value=${this.segment[dm.key] || "all"}
-        .options=${(opts[dm.key] || []).map((o: Data) => ({ value: o.value, label: dm.name ? dm.name(o.value) : dm.key === "channel" ? H.cap(o.value.replace(/_/g, " ")) : dm.key === "device" ? H.cap(o.value) : o.value, count: o.visitors }))}
-        @change=${(e: CustomEvent<string>) => this.setSegment(dm.key, e.detail)}></uxa-select-chip>` : nothing);
-    const rowChips = html`${stages.size > 1 || this.stage !== "all" ? html`<uxa-select-chip label="Stage" icon="route" .value=${this.stage}
-        .options=${[...stages].sort((a, b) => b[1] - a[1]).map(([v, n]) => ({ value: v, label: v === "unmapped" ? "Unmapped" : H.cap(v), count: n }))}
-        @change=${(e: CustomEvent<string>) => { this.stage = e.detail; this.all = false; }}></uxa-select-chip>` : nothing}
-      ${topics.size > 1 || this.topic !== "all" ? html`<uxa-select-chip label="Topic" icon="tag" .value=${this.topic}
-        .options=${[...topics].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([v, n]) => ({ value: v, label: H.cap(v), count: n }))}
-        @change=${(e: CustomEvent<string>) => { this.topic = e.detail; this.all = false; }}></uxa-select-chip>` : nothing}`;
+    const filters: PageFilter[] = DIMS.filter((dm) => (opts[dm.key] || []).length > 1 || this.segment[dm.key]).map((dm) => ({
+      label: dm.label, icon: dm.icon, value: this.segment[dm.key] || "all",
+      options: (opts[dm.key] || []).map((o: Data) => ({ value: o.value, label: dm.name ? dm.name(o.value) : dm.key === "channel" ? H.cap(o.value.replace(/_/g, " ")) : dm.key === "device" ? H.cap(o.value) : o.value, count: o.visitors })),
+      change: (v) => this.setSegment(dm.key, v) }));
+    if (stages.size > 1 || this.stage !== "all") filters.push({ label: "Stage", icon: "route", value: this.stage,
+      options: [...stages].sort((a, b) => b[1] - a[1]).map(([v, n]) => ({ value: v, label: v === "unmapped" ? "Unmapped" : H.cap(v), count: n })),
+      change: (v) => { this.stage = v; this.all = false; } });
+    if (topics.size > 1 || this.topic !== "all") filters.push({ label: "Topic", icon: "tag", value: this.topic,
+      options: [...topics].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([v, n]) => ({ value: v, label: H.cap(v), count: n })),
+      change: (v) => { this.topic = v; this.all = false; } });
     const seg = Object.entries(this.segment).map(([k, v]) => { const dm = DIMS.find((x) => x.key === k); return dm?.name ? dm.name(v) : v; }).join(", ");
     return html`
       ${pageHeader("Pages", `${d.period.label}${seg ? `, ${seg}` : ""}. How each page does: who arrives, how long they stay, whether they struggle and whether they reach a goal afterwards.`,
-        exportMenu(this, "pages", "Print or save as PDF", this.segment), filterRow(this, "pages", html`${chips}${rowChips}`))}
+        exportMenu(this, "pages", "Print or save as PDF", this.segment), filterRow(this, "pages", filters))}
       ${this.error ? html`<section class="m3-card m3-banner error">${icon("circle-alert")}<p>${this.error}</p>
         <md-text-button @click=${() => this.load()}>Try again</md-text-button></section>` : nothing}
       ${!P ? html`<p class="m3-supporting">Loading…</p>` : html`

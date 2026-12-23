@@ -124,7 +124,7 @@ function slice(): any {
   if (store.scope === "all") return D;
   const g = personaGroup(store.scope);
   if (g) {
-    return { ...D, metrics: g.metrics || D.metrics, who: g.who || D.who, tasks: g.tasks || D.tasks,
+    return { ...D, metrics: g.metrics || D.metrics, who: g.who || D.who, tasks: g.tasks || D.tasks, jobs: g.jtbd || D.jobs,
       pains: g.pains || D.pains, needs: g.needs || D.needs, journeys: g.journey || D.journeys,
       journey_map: g.journey_map || D.journey_map, trends: g.trends || D.trends,
       insights: g.insights || D.insights, marketing: g.marketing || D.marketing, _group: g };
@@ -136,7 +136,8 @@ function slice(): any {
     store.scope = "all";
     return D;
   }
-  return { ...D, metrics: p.metrics, who: p.who, tasks: p.tasks, pains: p.pains, needs: p.needs,
+  // p.jobs holds job sentences for the persona card; the jobs with their numbers are in p.jtbd
+  return { ...D, metrics: p.metrics, who: p.who, tasks: p.tasks, jobs: p.jtbd || D.jobs, pains: p.pains, needs: p.needs,
     journeys: p.journey, journey_map: p.journey_map, trends: p.trends, insights: p.insights, marketing: p.marketing, _persona: p };
 }
 
@@ -207,7 +208,9 @@ function render(tab = store.tab) {
     });
     return;
   }
-  const sliced = slice();
+  // a dormant persona has numbers of its own on the Personas page only: elsewhere the focus would show and filter nothing
+  if (tab !== "personas" && scoped(tab) && dormantPersona(store.scope)) store.scope = "all";
+  const sliced = scoped(tab) ? slice() : DATA() as any;   // site-wide pages always get the whole site
   const activeGroup = sliced._group || sliced._persona?.group || null;
   const root = document.documentElement;
   if (activeGroup && scoped(store.tab)) {

@@ -4,6 +4,7 @@ import { html, nothing, svg } from "lit";
 import { legacy } from "../state";
 import "./briefing";
 import { openPersonaShareDialog, sharePeriodFor } from "../components/persona-share-dialog";
+import "../components/select-chip";
 import { LightView, cardHead, exportMenu, h, icon, pageHeader, periodLine, siteWideRow, raw, statRow, type Data } from "./ui";
 
 export function periodStats(d: Data, open?: (tab: string) => void) {
@@ -98,19 +99,20 @@ function ringGauge(rate: number, color: string) {
   </svg>`;
 }
 
+/** the scorecard's group filter: shows the dormant personas instead of a group */
+const DORMANT = "~dormant";
+
 export class UxaOverview extends LightView {
   static properties = {
     ...LightView.properties,
     sortKey: { state: true },
     sortDir: { state: true },
     groupFilter: { state: true },
-    showDormant: { state: true },
   };
 
   sortKey: SortKey = "share";
   sortDir: 1 | -1 = -1;
   groupFilter = "all";
-  showDormant = false;
 
   private setSort(key: SortKey) {
     if (this.sortKey === key) this.sortDir = this.sortDir === -1 ? 1 : -1;
@@ -145,9 +147,7 @@ export class UxaOverview extends LightView {
     };
 
     const dormant: Data[] = d.dormant_personas || [];
-    const filteredDormant = this.showDormant
-      ? dormant.filter((dp) => this.groupFilter === "all" || dp.group?.id === this.groupFilter)
-      : [];
+    const filteredDormant = this.groupFilter === DORMANT ? dormant : [];
 
     return html`<section class="m3-card ov-scorecard" aria-labelledby="ov-score-h">
       <div class="ov-card-top">
@@ -155,15 +155,10 @@ export class UxaOverview extends LightView {
           <h2 id="ov-score-h" class="ov-card-title">Persona Health Scorecard</h2>
           <p class="m3-supporting">Weekly sparklines over the last 6 complete weeks, task-success bullet bars (tick = ${avgTsPct}% avg), friction severity dots, and conversion rings</p>
         </div>
-        ${(d.groups?.length > 1 || dormant.length > 0) ? html`<div class="ov-group-filters" role="group" aria-label="Filter scorecard by persona group">
-          ${d.groups?.length > 1 ? html`
-            <button type="button" class="m3-sort-pill ${this.groupFilter === "all" ? "active" : ""}" aria-pressed=${this.groupFilter === "all" ? "true" : "false"} @click=${() => { this.groupFilter = "all"; }}>All (${personas.length})</button>
-            ${d.groups.map((g: Data) => html`<button type="button" class="m3-sort-pill ${this.groupFilter === g.id ? "active" : ""}"
-              aria-pressed=${this.groupFilter === g.id ? "true" : "false"} @click=${() => { this.groupFilter = this.groupFilter === g.id ? "all" : g.id; }}>${g.label}</button>`)}` : nothing}
-          ${dormant.length ? html`<button type="button" class="m3-sort-pill ${this.showDormant ? "active" : ""}"
-            aria-pressed=${this.showDormant ? "true" : "false"}
-            @click=${() => { this.showDormant = !this.showDormant; }}>Dormant (${dormant.length})</button>` : nothing}
-        </div>` : nothing}
+        ${d.groups?.length > 1 || dormant.length ? html`<uxa-select-chip class="ov-group-filter" label="Group" icon="users" .value=${this.groupFilter}
+          .options=${[...(d.groups || []).map((g: Data) => ({ value: g.id, label: g.label, count: g.personas.length })),
+            ...(dormant.length ? [{ value: DORMANT, label: "Dormant", count: dormant.length }] : [])]}
+          @change=${(e: CustomEvent<string>) => { this.groupFilter = e.detail; }}></uxa-select-chip>` : nothing}
       </div>
 
       <div class="ov-table-wrap">

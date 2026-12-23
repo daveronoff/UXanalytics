@@ -85,7 +85,7 @@ export class UxaReleases extends LightView {
     return html`
       ${pageHeader("Releases and campaigns", "Did it change what it was meant to change? Each release and campaign compares the same number of days before and after its start.",
         exportMenu(this, "releases"),
-        siteWideRow(this, "releases", undefined, false))}
+        siteWideRow(this, "releases", false))}
       ${this.error ? html`<section class="m3-card m3-banner error">${icon("circle-alert")}<p>${this.error}</p>
         <md-text-button @click=${() => this.load()}>Try again</md-text-button></section>` : nothing}
       ${!V ? html`<p class="m3-supporting">Comparing before and after…</p>` : html`

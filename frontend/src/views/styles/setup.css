@@ -140,7 +140,7 @@
 @media print {
   :root { --page: #fff; }
   body { background: #fff !important; }
-  .m3-no-print, .m3-filter-row uxa-persona-filter::part(menu), md-menu, .m3-save-bar, .skip-link, #busy, md-text-button.m3-back,
+  .m3-no-print, md-menu, .m3-save-bar, .skip-link, #busy, md-text-button.m3-back,
   .m3-head-action, .m3-row-actions, .m3-event-form, .bars-more { display: none !important; }
   .m3-card { break-inside: avoid; box-shadow: none !important; border: 1px solid #ddd; }
   .m3-page-head { margin-top: 0; }

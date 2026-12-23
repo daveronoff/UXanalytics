@@ -24,7 +24,7 @@ export class UxaPrivacy extends LightView {
     const hidden = Object.entries(p.suppressed_by_dimension as Record<string, number>).map(([k, v]) => ({ label: k.replace(/_/g, " "), visitors: v }))
       .sort((a, b) => b.visitors - a.visitors).slice(0, 10);
     return html`
-      ${pageHeader("Privacy and compliance", "How visits are filtered, pseudonymised and aggregated before anything is shown.", undefined, siteWideRow(this, "privacy", undefined, false))}
+      ${pageHeader("Privacy and compliance", "How visits are filtered, pseudonymised and aggregated before anything is shown.", undefined, siteWideRow(this, "privacy", false))}
       ${p.using_dev_secret && legacy()?.can("admin") ? html`<section class="m3-card m3-banner error">${icon("triangle-alert")}<p><strong>Development secret in use.</strong>
         Set <code>UXA_PSEUDONYM_SECRET</code> before processing real data.</p></section>` : nothing}
       ${statRow([

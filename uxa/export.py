@@ -28,14 +28,14 @@ def _scope(r: dict, persona: Optional[str]) -> dict:
                 raise KeyError(persona)
             return {**r, **{k: g[k] for k in ("tasks", "pains", "needs", "journey_map", "metrics", "trends", "insights",
                                               "marketing", "who") if k in g}, "journeys": g.get("journey", r["journeys"]),
-                    "_group": g}
+                    "jobs": g.get("jtbd", r.get("jobs", [])), "_group": g}
         # a dormant persona has no journey or task view of its own: only the personas table lists it
         p = next((x for x in r["personas"] if x["id"] == persona or x["alias"].lower() == persona.lower()), None)
         if p is None:
             raise KeyError(persona)
         return {**r, **{k: p[k] for k in ("tasks", "pains", "needs", "journey_map", "metrics", "trends", "insights",
                                           "marketing", "who") if k in p}, "journeys": p.get("journey", r["journeys"]),
-                "_persona": p}
+                "jobs": p.get("jtbd", r.get("jobs", [])), "_persona": p}   # p["jobs"] is a list of sentences
     return r
 
 

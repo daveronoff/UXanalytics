@@ -55,9 +55,15 @@ test("releases are logged in Studio only; the Insights page is read-only and poi
   await expect(page.getByRole("button", { name: /Log an event/ })).toBeVisible();
 });
 
+/** the Audience button and its grouped menu */
+async function pickResearchers(page: Page) {
+  await page.getByRole("button", { name: /^Audience: / }).click();
+  await page.getByRole("menuitem", { name: /Researchers \(group\)/ }).click();
+}
+
 test("a persona group can be chosen as the focus (a journey for Researchers, not one persona)", async ({ page }) => {
   await ready(page, "/journeys");
-  await page.getByRole("button", { name: /^Researchers/ }).first().click();
+  await pickResearchers(page);
   await expect(page).toHaveURL(/persona=group%3Aresearch/);
   await expect(page.locator("#app h1.m3-headline")).toBeVisible();
 });
@@ -72,7 +78,7 @@ test("Share brief is offered on the Overview list, on Journeys (persona or group
 
   await ready(page, "/journeys");
   await expect(page.getByRole("button", { name: "Share brief" })).toHaveCount(0);   // all visitors: nothing to share
-  await page.getByRole("button", { name: /^Researchers/ }).first().click();
+  await pickResearchers(page);
   await page.getByRole("button", { name: "Share brief" }).click();
   const url = await page.locator("uxa-persona-share-dialog input[aria-label='Public share link']").inputValue();
   expect(url).toContain("/share/p/");
@@ -85,7 +91,7 @@ test("Share brief is offered on the Overview list, on Journeys (persona or group
 test("Journey brief: Journeys offers it for a persona or group, and the page shows a micro persona and every stage", async ({ page }) => {
   await ready(page, "/journeys");
   await expect(page.getByRole("button", { name: "Journey brief" })).toHaveCount(0);   // all visitors: no persona to describe
-  await page.getByRole("button", { name: /^Researchers/ }).first().click();
+  await pickResearchers(page);
   await page.getByRole("button", { name: "Journey brief" }).click();
   const dialog = page.locator("uxa-persona-share-dialog");
   await expect(dialog.getByText(/journey brief/)).toBeVisible();
