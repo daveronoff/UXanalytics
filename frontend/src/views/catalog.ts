@@ -114,3 +114,12 @@ export function toPattern(mode: MatchMode, text: string): string {
 export const validRegex = (v: string): string | null => {
   try { new RegExp(v); return null; } catch { return /\(\?[a-zA-Z]/.test(v) ? null : "This isn't a valid pattern."; }
 };
+
+export const validEvent = (v: string) => (/^[\w.\-:]{1,80}$/.test(v) ? null : "Use letters, digits, _ . - and : only.");
+export const sentence = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
+
+/** A page pattern in words, for rules the server hasn't described yet. */
+export function patternWords(pattern: string): string {
+  const m = modeOf(pattern);
+  return m.mode === "regex" ? `a page matching ${pattern}` : `a page ${m.mode === "exact" ? "at" : m.mode === "starts" ? "starting with" : "with"} “${m.text}”${m.mode === "contains" ? " in its address" : ""}`;
+}

@@ -154,8 +154,8 @@ once company lookup is connected), *Personas*, *Journeys*, *Jobs to be done* and
 plus *Trust & GDPR* (assumptions, privacy) at its foot for every role. Views a destination bundles are
 tabs under its headline; on phones a bottom bar holds Overview, Personas, Jobs and Pains, and *More*
 opens the rest. **Studio & Admin** (`/admin`, for editors and admins, opened from the top bar) has its
-own navigation: *Setup health* (every open setup task in one list), the *Measurement studio* (page
-mapping, goals, jobs, tasks), *Data & operations* (connectors, alerts) and *Governance & access* (sites,
+own navigation: *Setup health* (every open setup task in one list), the *Measurement studio* (jobs,
+goals, page mapping, personas, releases), *Data & operations* (connectors, alerts) and *Governance & access* (sites,
 users). The old setup URLs (`/connectors`, `/jtbd-setup/<id>`, ...) redirect to `/admin/...`.
 
 - **One period for every number.** The period chip under each page headline picks the last 7, 30
@@ -190,8 +190,8 @@ users). The old setup URLs (`/connectors`, `/jtbd-setup/<id>`, ...) redirect to 
   Pages and segment values under k visitors are left out.
 - **Jobs to be done**: job statements, opportunity scores, success drivers, drop-off pages.
   Opportunity follows Ulwick: importance + max(importance − satisfaction, 0), where satisfaction
-  is 10 × task success and importance is the team's 1–10 rating per task (Studio › Tasks, or
-  `importance:` in `taxonomy.yaml`; unrated tasks count as 5). Traffic does not change the score.
+  is 10 × task success and importance is the team's 1–10 rating per job (Studio › Jobs, or
+  `importance:` in `taxonomy.yaml`; unrated jobs count as 5). Traffic does not change the score.
   An attempt that ends in another goal (for example a quote request while looking for a reagent)
   is not counted as a drop-off.
 
@@ -354,8 +354,8 @@ connectors have. The Mouseflow field mapping and tag names were checked against 
 ### Adapting to your site: `config/sites/<site>/`
 
 This is the one file you have to make your own. It maps URL patterns to **topics, journey stages,
-role evidence and needs**, and defines **tasks** (start pages, success pages/events) with their
-**job statements**. Start with your top 30 page templates; anything unmapped is still counted,
+role evidence and needs**, and defines **goals** and **jobs** (the job
+statement, start pages and the goals that finish it; the older `tasks:` form is still read). Start with your top 30 page templates; anything unmapped is still counted,
 just not interpreted.
 
 ### Configuration

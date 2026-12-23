@@ -18,6 +18,7 @@ from typing import Any, Optional
 
 import yaml
 
+from ..jtbd import use_jobs
 from ..taxonomy import Taxonomy
 from .confidence import claim, size_factor
 from .profiles import Profile, _normalise_role
@@ -35,7 +36,7 @@ def load_hypotheses(site_dir: Path) -> list[dict]:
     if not p.exists():
         return []
     with open(p) as f:
-        return [{**h, "source": "assumption"} for h in yaml.safe_load(f).get("hypotheses", [])]
+        return [{**use_jobs(h), "source": "assumption"} for h in yaml.safe_load(f).get("hypotheses", [])]
 
 
 # ------------------------------------------------------------------ team sedcards

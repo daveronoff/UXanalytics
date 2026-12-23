@@ -7,7 +7,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
 
-from . import goals as goalcfg, jtbd, site_settings
+from . import goals as goalcfg, jobs_setup, jtbd, site_settings
 from .analysis.hypotheses import load_hypotheses
 from .analysis.trends import period_bounds
 from .engine_helpers import _public_url
@@ -95,6 +95,17 @@ class EngineSettingsMixin:
         r = self.analyze()
         return jtbd.jtbd_view(self.taxonomy, self.base_taxonomy, self.site_overrides(),
                               r["jobs"], r["tasks"], self.settings.k_anon)
+
+    def jobs_settings(self) -> dict:
+        r = self.analyze()
+        return jobs_setup.view(self.taxonomy, self.base_taxonomy, self.site_overrides(), r["jobs"], r["tasks"],
+                               self.settings.k_anon)
+
+    def save_jobs(self, body: dict) -> None:
+        goals = self.goals_settings()["goals"] if body.get("new_goals") else []
+        todo = jobs_setup.changes(body, self.taxonomy, self.base_taxonomy, self.site_overrides(), goals)
+        if todo:
+            self.update_site_settings(todo)
 
     def catalog_settings(self) -> dict:
         from . import discovery

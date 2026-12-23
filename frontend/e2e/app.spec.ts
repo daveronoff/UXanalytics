@@ -12,7 +12,7 @@ const SECTIONS: [string, string, string][] = [
   ["/traffic/channels", "Traffic", "Channels & campaigns"], ["/traffic", "Traffic", "Pages"],
   ["/traffic/organisations", "Traffic", "Organisations"],
   ["/admin", "Setup health", "Setup health"], ["/admin/connectors", "Connectors", "Connectors"],
-  ["/admin/tasks", "Jobs & tasks", "Jobs & tasks"], ["/admin/jtbd", "Jobs & tasks", "Jobs & tasks"],
+  ["/admin/jtbd", "Jobs", "Jobs"], ["/admin/jtbd/order_online", "Order products in the webshop", "Jobs"],
   ["/admin/personas", "Personas & sedcards", "Personas & sedcards"], ["/admin/releases", "Releases & campaigns", "Releases & campaigns"],
   ["/admin/privacy", "GDPR operations & audit", "GDPR operations & audit"], ["/admin/goals", "Goals", "Goals"],
   ["/admin/page-mapping", "Page mapping", "Page mapping"], ["/admin/alerts", "Alerts", "Alerts"],

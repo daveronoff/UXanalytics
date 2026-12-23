@@ -9,7 +9,7 @@ from typing import Any
 import yaml
 
 from . import goals as goalcfg
-from .jtbd import DIMENSIONS, JobDef, hydrate_jobs
+from .jtbd import DIMENSIONS, JobDef, expand_jobs, hydrate_jobs
 from .model import Session
 from .privacy.policy import validate_taxonomy_tags
 
@@ -79,6 +79,8 @@ class TaskDef:
     source: str = "site"      # "site" (taxonomy.yaml), "edited" or "custom" (changed or added in Setup > Tasks)
     # How much the job matters to the people who do it, 1 to 10: the team's rating (None: not rated yet).
     importance: float | None = None
+    # Set for one more way to do a job (Setup > Jobs): the id of that job. It isn't a job of its own.
+    way_of: str = ""
 
 
 DEFAULT_WORDS = {w.lower(): w for w in (
@@ -97,7 +99,7 @@ def _word(w: str, words: dict[str, str]) -> str:
 
 class Taxonomy:
     def __init__(self, data: dict[str, Any]):
-        data = dict(data)
+        data = expand_jobs(data)
         goalcfg.merge_goals(data, {})        # also reads the older key_conversions / goal_pages
         data["tasks"] = [goalcfg.adopt(t, data["goals"]) for t in data.get("tasks") or []]
         self.raw = data
@@ -173,7 +175,8 @@ class Taxonomy:
                               list(t.get("success_goals", []) or []),
                               [TaskStep(st["label"], re.compile(st["pattern"])) for st in t.get("steps", []) or []],
                               t.get("source", "site"),
-                              float(t["importance"]) if t.get("importance") is not None else None)
+                              float(t["importance"]) if t.get("importance") is not None else None,
+                              str(t.get("way_of") or ""))
                       for t in data.get("tasks", [])]
         raw_jobs = data.get("jobs") if data.get("jobs") is not None else hydrate_jobs(data)
         self.jobs: list[JobDef] = [

@@ -40,7 +40,7 @@ class SettingsError(ValueError):
 
 def load_base(path: str) -> dict:
     with open(path) as f:
-        return yaml.safe_load(f)
+        return jtbd.expand_jobs(yaml.safe_load(f))
 
 
 def _merge_custom_page(r: dict, by_pat: dict[str, dict]) -> dict:
@@ -188,7 +188,7 @@ def _task(t: dict, i: int) -> dict:
         raise SettingsError(f"“{label}”: event names may only contain letters, digits, _ . - and :")
     pages = pats("success_pages", "success page")
     if not (goals or events or pages):
-        raise SettingsError(f"“{label}”: choose how the task succeeds (a goal, an event or a page).")
+        raise SettingsError(f"“{label}”: choose the goal that finishes the job.")
     steps = []
     for j, st in enumerate(t.get("steps") or []):
         if not str(st.get("pattern") or "").strip():
@@ -199,6 +199,8 @@ def _task(t: dict, i: int) -> dict:
         raise SettingsError(f"“{label}”: at most 8 steps.")
     out = {"id": tid, "label": label, "start": start, "success_goals": goals, "success_events": events,
            "success_pages": pages, "steps": steps}
+    if t.get("way_of"):
+        out["way_of"] = str(t["way_of"])[:60]
     if (imp := jtbd.parse_importance(t.get("importance"), label, SettingsError)) is not None:
         out["importance"] = imp
     job = t.get("job") or {}
