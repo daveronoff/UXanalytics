@@ -24,7 +24,7 @@ from urllib.parse import urlsplit
 
 import yaml
 
-from . import jtbd
+from . import goals as goalcfg, jtbd
 from .model import Session
 from .taxonomy import STAGES, Taxonomy
 
@@ -54,10 +54,10 @@ def merge(base: dict, ov: dict | None) -> dict:
     """The taxonomy data with the app's overrides applied."""
     data = copy.deepcopy(base)
     ov = ov or {}
-    if ov.get("key_conversions") is not None:
-        data["key_conversions"] = list(ov["key_conversions"])
-    if ov.get("goal_pages") is not None:
-        data["goal_pages"] = [dict(g) for g in ov["goal_pages"]]
+    file_goals = goalcfg.file_goals(data)
+    goalcfg.merge_goals(data, ov)
+    fit = lambda t: goalcfg.adopt(goalcfg.keep_success(t, data["goals"], file_goals), data["goals"])   # noqa: E731
+    data["tasks"] = [fit(t) for t in data.get("tasks") or []]
     if ov.get("custom_pages"):
         base_pages = list(data.get("pages", []))
         by_pat = {p.get("pattern"): p for p in base_pages if isinstance(p, dict)}
@@ -67,7 +67,7 @@ def merge(base: dict, ov: dict | None) -> dict:
     if ov.get("tasks") is not None:
         tasks = [dict(t) for t in data.get("tasks", []) or []]
         by_id = {t["id"]: i for i, t in enumerate(tasks)}
-        for t in ov["tasks"]:
+        for t in map(fit, ov["tasks"]):
             if t["id"] in by_id:
                 old = tasks[by_id[t["id"]]]
                 new = {**old, **{k: v for k, v in t.items() if k != "job" or v}}
@@ -116,6 +116,8 @@ def _clean_custom_page(r: dict, i: int) -> dict[str, Any]:
 def clean(ov: dict) -> dict:
     """Validate and normalise overrides sent by the app. Raises SettingsError with a readable message."""
     out: dict[str, Any] = {}
+    if "goals" in ov:
+        out["goals"] = None if ov["goals"] is None else goalcfg.clean_goals(ov["goals"], _pattern, SettingsError)
     if "key_conversions" in ov:
         kc = ov["key_conversions"]
         if kc is not None:
@@ -226,29 +228,36 @@ def rule_dict(r, i: int) -> dict:
 
 
 def goals_view(sessions: list[Session], tax: Taxonomy, base: dict, ov: dict, k: int) -> dict:
-    """Conversion events seen in the data (visitors per event) and the configured goals."""
+    """The goals with their visitors, and the conversion events seen in the data. Key conversions are counted as
+    in the key conversion rate (an event counts for one of them), the other goals by all their pages and events."""
+    from .analysis.task_detail import pattern_words
     vis: dict[str, set] = defaultdict(set)
-    page_vis: dict[str, set] = defaultdict(set)
+    reached: dict[str, set] = defaultdict(set)
+    other = {g.label for g in tax.goals if not g.key}
     for s in sessions:
         for e in s.events:
             if e.type == "conversion":
                 vis[e.props.get("goal") or "conversion"].add(s.visitor_id)
-            elif e.type == "pageview" and tax.goal_pages and e.url:
-                g = tax.goal(e)
-                if g:
-                    page_vis[g].add(s.visitor_id)
+            if g := tax.goal(e):
+                reached[g].add(s.visitor_id)
+            for g in tax.goals_reached(e) & other if other else ():
+                reached[g].add(s.visitor_id)
     selected = tax.key_conversions
     names = sorted(set(vis) | set(selected or ()), key=lambda n: (-len(vis.get(n, ())), n))
-    count = lambda v: len(v) if len(v) >= k else None   # noqa: E731  (below k: not shown)
+    count = lambda v: len(v) if len(v) >= k or not v else None   # noqa: E731  (1 to k-1: not shown)
+    goals = [{"id": g.id, "label": g.label, "key": g.key, "pages": [rx.pattern for rx in g.pages], "events": list(g.events)}
+             for g in tax.goals]
+    if selected is None:      # every conversion counts: list the ones seen, so saving keeps them
+        named = tax.conversion_names
+        goals += [{"id": goalcfg.slug(n), "label": n, "key": True, "pages": [], "events": [goalcfg.CONV + n]} for n in sorted(vis) if n not in named]
+    used = lambda g: [t.label for t in tax.tasks if g["label"] in t.success_goals or set(g["events"]) & set(t.success_events)]   # noqa: E731
     return {
-        "events": [{"name": n, "visitors": count(vis.get(n, set())), "seen": n in vis,
+        "goals": [{**g, "page_words": [pattern_words(p, tax) for p in g["pages"]], "visitors": count(reached.get(g["label"], ())), "used_by": used(g)} for g in goals],
+        "events": [{"name": n, "visitors": len(vis[n]) if len(vis.get(n, ())) >= k else None, "seen": n in vis,
                     "selected": selected is None or n in selected} for n in names],
-        "all_events_count": selected is None,
-        "goal_pages": [{"id": re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_")[:60],
-                        "pattern": rx.pattern, "label": label, "visitors": count(page_vis.get(label, set()))}
-                       for rx, label in tax.goal_pages],
-        "defaults": {"key_conversions": base.get("key_conversions"), "goal_pages": base.get("goal_pages", [])},
-        "customised": any(key in ov for key in ("key_conversions", "goal_pages")),
+        "goal_pages": [{"id": g["id"], "pattern": p, "label": g["label"], "visitors": count(reached.get(g["label"], ()))}
+                       for g in goals if g["key"] for p in g["pages"]],
+        "customised": any(key in ov for key in ("goals", *goalcfg.LEGACY)),
         "k": k,
     }
 
@@ -291,7 +300,7 @@ def tasks_view(tax: Taxonomy, base: dict, ov: dict, stats: list[dict], k: int) -
         "tasks": [{**describe(t, tax), "id": t.id, "label": t.label, "in_file": t.id in base_ids,
                    "job": t.job, "importance": t.importance, "visitors": (seen.get(t.id) or {}).get("visitors"),
                    "success_rate": (seen.get(t.id) or {}).get("success_rate")} for t in tax.tasks],
-        "goals": [label for _, label in tax.goal_pages] + sorted(tax.key_conversions or []),
+        "goals": [g.label for g in tax.goals],
         "customised": ov.get("tasks") is not None,
         "k": k,
     }

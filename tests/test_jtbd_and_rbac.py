@@ -267,7 +267,7 @@ def test_goal_page_rename_cascades_to_tasks_and_completes_tasks_exposed():
     assert r["tracker"] == {"tool": ""}
     goals = {g["goal"]: g for g in r["trends"]["periods"]["current"]["goals"]}
     assert {"id": "order_online", "label": "Order products in the webshop"} in goals["Online order placed"]["completes_tasks"]
-    assert {"id": "procurement_order", "label": "Order through procurement"} in goals["po_upload"]["completes_tasks"]
+    assert {"id": "procurement_order", "label": "Order through procurement"} in goals["Purchase order sent"]["completes_tasks"]
 
     client = TestClient(create_app(eng))
     current_gp = client.get("/api/settings/goals").json()["goal_pages"]

@@ -118,6 +118,18 @@ def check(text: str, paths: list[str]) -> dict:
     topics = {t for _, t, _ in rules}
 
     goal_labels = set(_list(data.get("key_conversions")))
+    for i, g in enumerate(_list(data.get("goals")), 1):
+        if not isinstance(g, dict) or not g.get("label"):
+            errors.append(f"goals › {i}: write it as {{label: ..., key: true, pages: [...], events: [...]}}.")
+            continue
+        where = f"goals › {g['label']}"
+        if g["label"] in goal_labels:
+            errors.append(f"{where}: the name is used twice.")
+        goal_labels.add(g["label"])
+        if not (_list(g.get("pages")) or _list(g.get("events"))):
+            errors.append(f"{where}: add a page or an event that reaches it.")
+        for p in _list(g.get("pages")):
+            _rx(p, f"{where} › pages", errors)
     for i, g in enumerate(_list(data.get("goal_pages")), 1):
         if not isinstance(g, dict):
             errors.append(f"goal_pages › {i}: write it as {{pattern: ..., label: ...}}.")
@@ -158,7 +170,7 @@ def check(text: str, paths: list[str]) -> dict:
             errors.append(f"{where}: add a way to succeed (success_goals, success_events or success_pages).")
         for g in _list(t.get("success_goals")):
             if g not in goal_labels:
-                errors.append(f"{where}: the goal “{g}” is neither a goal_pages label nor a key conversion.")
+                errors.append(f"{where}: the goal “{g}” is neither a goal nor a key conversion.")
         imp = t.get("importance")
         if imp is not None and (not isinstance(imp, (int, float)) or not 1 <= imp <= 10):
             errors.append(f"{where}: importance should be a number from 1 to 10.")
@@ -272,7 +284,7 @@ def check(text: str, paths: list[str]) -> dict:
 
     return {"ok": not errors, "errors": errors, "warnings": warnings,
             "stats": {"roles": len(roles), "topics": len(topics), "rules": len(pages), "tasks": len(tasks),
-                      "personas": len(personas), "goals": len(_list(data.get("goal_pages"))),
+                      "personas": len(personas), "goals": len(_list(data.get("goals"))) or len(_list(data.get("goal_pages"))),
                       "pages": len(paths), "covered": round(covered, 3) if covered is not None else None},
             "topics": topic_rows, "unmatched": {"count": len(unmatched), "examples": unmatched[:40]},
             "data": out_data}

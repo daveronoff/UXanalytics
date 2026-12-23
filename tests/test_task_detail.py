@@ -96,7 +96,7 @@ def test_conversion_rate_lists_its_goals(client):
     _, eng = client
     cur = eng.analyze()["trends"]["periods"]["current"]
     goals = {g["goal"]: g for g in cur["goals"]}
-    assert "Purchase order sent" in goals and goals["Purchase order sent"]["kind"] == "page"
+    assert "Purchase order sent" in goals and goals["Purchase order sent"]["kind"] == "both"
     assert max(g["share"] or 0 for g in goals.values()) <= cur["conversion_rate"] + 1e-9
 
 

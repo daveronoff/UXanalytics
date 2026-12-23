@@ -25,7 +25,7 @@ def _pct_change(new: float, old: float) -> Optional[float]:
 
 
 def goal_breakdown(ss: list, tax: Taxonomy, k: int) -> list[dict]:
-    """Per goal (Setup > Goals): visitors who reached it in these sessions, and their share of all
+    """Per key conversion (Setup > Goals): visitors who reached it in these sessions, and their share of all
     visitors. A visitor can reach several goals, so the shares can add up to more than the rate."""
     vis = {p.visitor_id for p, _ in ss}
     reached: dict[str, set] = defaultdict(set)
@@ -34,15 +34,15 @@ def goal_breakdown(ss: list, tax: Taxonomy, k: int) -> list[dict]:
             g = tax.goal(e)
             if g:
                 reached[g].add(p.visitor_id)
-    page_goals = {label: rx.pattern for rx, label in tax.goal_pages}
-    names = list(page_goals) + sorted(tax.key_conversions or ())
-    names += sorted(set(reached) - set(names))
+    defs = {g.label: g for g in tax.goals if g.key}
     out = []
-    for g in dict.fromkeys(names):
-        n = len(reached.get(g, ()))
+    for name in dict.fromkeys([*defs, *sorted(reached)]):
+        n, g = len(reached.get(name, ())), defs.get(name)
+        pages, events = ([rx.pattern for rx in g.pages], list(g.events)) if g else ([], [f"conversion:{name}"])
         completes = [{"id": t.id, "label": t.label} for t in tax.tasks
-                     if g in t.success_goals or f"conversion:{g}" in t.success_events]
-        out.append({"goal": g, "kind": "page" if g in page_goals else "event", "pattern": page_goals.get(g),
+                     if name in t.success_goals or set(events) & set(t.success_events)]
+        out.append({"goal": name, "kind": "both" if pages and events else "page" if pages else "event",
+                    "pattern": pages[0] if pages else None, "pages": pages, "events": events,
                     "visitors": n if n >= k or n == 0 else None,
                     "share": round(n / len(vis), 4) if vis and (n >= k or n == 0) else None,
                     "completes_tasks": completes})

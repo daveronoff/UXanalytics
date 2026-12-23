@@ -26,8 +26,9 @@ def build_settings_router(eng, need, period) -> APIRouter:
 
     @router.put("/api/settings/goals", dependencies=[Depends(need("editor"))])
     def put_goals(body: dict = Body(...)) -> dict:
-        """{key_conversions: [...], goal_pages: [{pattern, label}]}; a key set to null resets it to taxonomy.yaml."""
-        _apply({k: body[k] for k in ("key_conversions", "goal_pages") if k in body})
+        """{goals: [{id?, label, key, pages: [pattern], events: ["conversion:purchase", "download"]}]}; null resets to
+        taxonomy.yaml. The older {key_conversions, goal_pages} still works."""
+        _apply({k: body[k] for k in ("goals", "key_conversions", "goal_pages") if k in body})
         return eng.goals_settings()
 
     @router.get("/api/settings/pages", dependencies=[Depends(need("editor"))])

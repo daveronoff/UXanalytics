@@ -7,11 +7,14 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
 
-from . import jtbd, site_settings
+from . import goals as goalcfg, jtbd, site_settings
 from .analysis.hypotheses import load_hypotheses
 from .analysis.trends import period_bounds
 from .engine_helpers import _public_url
 from .taxonomy import Taxonomy
+
+
+GOALS_BACKUP = "site_settings_before_goals"
 
 
 class EngineSettingsMixin:
@@ -43,24 +46,38 @@ class EngineSettingsMixin:
         if isinstance(changes.get("tasks"), list):
             changes = {**changes, "tasks": jtbd.keep_job_fields(changes["tasks"], self.taxonomy)}
         cleaned = site_settings.clean({k: v for k, v in changes.items() if v is not None})
-        if "goal_pages" in cleaned and cleaned["goal_pages"] is not None and "tasks" not in changes:
-            cascaded = jtbd.cascade_goal_renames(self.base_taxonomy, cur_ov, cleaned["goal_pages"])
-            if cascaded is not None:
-                cleaned["tasks"] = site_settings.clean({"tasks": cascaded})["tasks"]
+        goal_keys = {"goals", *goalcfg.LEGACY} & set(changes)
+        if goal_keys and "tasks" not in changes:
+            self._rename_goals(cur_ov, cleaned, changes)
         if cleaned.get("tasks") is not None and "jobs" not in changes and cur_ov.get("jobs"):
             cleaned["jobs"] = jtbd.sync_jobs_from_tasks(cur_ov["jobs"], cleaned["tasks"])
         ov = {**cur_ov, **cleaned}
         for key, v in changes.items():
             if v is None:
                 ov.pop(key, None)
+        if goal_keys:
+            goalcfg.retire(ov, goal_keys)
         jtbd.reconcile_deletions(self.base_taxonomy, cur_ov, ov, changes)
         tax = site_settings.build(self.base_taxonomy, ov)   # raises SettingsError before anything is stored
         with self._lock:
+            if goal_keys and any(k in cur_ov for k in goalcfg.LEGACY) and not self.store.get_kv(GOALS_BACKUP):
+                self.store.set_kv(GOALS_BACKUP, cur_ov)      # the settings as they were before the new goal format
             self.store.set_kv(site_settings.KEY, ov)
             self.taxonomy = tax
             self._cache = None
         self.store.audit("site_settings", {"changed": sorted(changes)})
         return ov
+
+    def _rename_goals(self, cur_ov: dict, cleaned: dict, changes: dict) -> None:
+        """Tasks that count a goal as success follow its new name; if it is removed they keep what it measured."""
+        new_ov = {**{k: v for k, v in cur_ov.items() if k not in changes}, **{k: v for k, v in cleaned.items() if v is not None}}
+        goalcfg.retire(new_ov, set(changes))
+        before, after = (site_settings.merge(self.base_taxonomy, o) for o in (cur_ov, new_ov))
+        tasks = [goalcfg.adopt(t, before["goals"]) for t in
+                 (cur_ov["tasks"] if cur_ov.get("tasks") is not None else self.base_taxonomy.get("tasks") or [])]
+        moved = goalcfg.follow_goals(before["goals"], after["goals"], tasks)
+        if moved is not None:
+            cleaned["tasks"] = site_settings.clean({"tasks": moved})["tasks"]
 
     def goals_settings(self) -> dict:
         return site_settings.goals_view(self._iter_sessions(), self.taxonomy, self.base_taxonomy,
