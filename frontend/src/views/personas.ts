@@ -99,7 +99,7 @@ export class UxaPersonas extends LightView {
       </section>
       ${g.metrics ? statRow([
         { icon: "target", label: "Converts", value: H.pct(g.metrics.conversion_rate) },
-        { icon: "circle-check", label: "Task success", value: H.pct(g.metrics.task_success_rate) },
+        { icon: "circle-check", label: "Job success", value: H.pct(g.metrics.task_success_rate) },
         { icon: "triangle-alert", label: "Friction per visit", value: (g.metrics.friction_per_session ?? 0).toFixed(2) },
         { icon: "layers", label: "Pages per visit", value: (g.metrics.pages_per_session ?? 0).toFixed(1) },
       ], "compact") : nothing}
@@ -108,7 +108,7 @@ export class UxaPersonas extends LightView {
           <span class="m3-lead">${raw(u.avatar(p, 44))}</span>
           <div class="m3-list-text">
             <div class="m3-list-headline">${p.alias}, ${p.title}</div>
-            <div class="m3-list-supporting">${H.num(p.visitors)} visitors (${H.pct(p.share)}) · Converts ${H.pct(p.metrics.conversion_rate)} · Task success ${H.pct(p.metrics.task_success_rate)}</div>
+            <div class="m3-list-supporting">${H.num(p.visitors)} visitors (${H.pct(p.share)}) · Converts ${H.pct(p.metrics.conversion_rate)} · Job success ${H.pct(p.metrics.task_success_rate)}</div>
             <div class="m3-actions" style="margin-top:8px">
               <md-text-button @click=${() => this.go("personas", p.id)}>Open profile</md-text-button>
               <md-text-button @click=${() => this.go("journeys", p.id)}>Journey</md-text-button>
@@ -181,7 +181,7 @@ export class UxaPersonas extends LightView {
       </section>
       ${dp.metrics ? statRow([
         { icon: "target", label: "Last converts", value: dp.metrics.conversion_rate != null ? H.pct(dp.metrics.conversion_rate) : "–" },
-        { icon: "circle-check", label: "Last task success", value: dp.metrics.task_success_rate != null ? H.pct(dp.metrics.task_success_rate) : "–" },
+        { icon: "circle-check", label: "Last job success", value: dp.metrics.task_success_rate != null ? H.pct(dp.metrics.task_success_rate) : "–" },
         { icon: "triangle-alert", label: "Last friction / visit", value: dp.metrics.friction_per_session != null ? dp.metrics.friction_per_session.toFixed(2) : "–" },
         { icon: "layers", label: "Last pages / visit", value: dp.metrics.pages_per_session != null ? dp.metrics.pages_per_session.toFixed(1) : "–" },
       ], "compact") : nothing}
@@ -232,7 +232,7 @@ export class UxaPersonas extends LightView {
       </section>
       ${statRow([
         { icon: "target", label: "Converts", value: H.pct(p.metrics.conversion_rate) },
-        { icon: "circle-check", label: "Task success", value: H.pct(p.metrics.task_success_rate) },
+        { icon: "circle-check", label: "Job success", value: H.pct(p.metrics.task_success_rate) },
         { icon: "triangle-alert", label: "Friction / visit", value: p.metrics.friction_per_session },
         { icon: "gauge", label: "Intent (0–100)", value: p.metrics.avg_intent },
         { icon: "trending-up", label: "30-day change", value: chg == null ? "–" : `${chg > 0 ? "+" : ""}${Math.round(100 * chg)}%` },
@@ -250,11 +250,11 @@ export class UxaPersonas extends LightView {
       case 0: return raw(H.whoCards(d, p));
       case 1: return html`<div class="m3-grid-2">
         <section class="m3-card">${cardHead("target", "Jobs to be done", raw(H.ev(p.claims.jobs)))}${p.jobs.length ? html`<ol class="m3-numbered">${p.jobs.map((j: string) => html`<li>${j}</li>`)}</ol>`
-            : html`<p class="m3-supporting">No task fits this role yet or reaches 10% of this persona.</p>`}
+            : html`<p class="m3-supporting">No job fits this role yet or reaches 10% of this persona.</p>`}
           ${alsoSeen(p.jobs_also_seen, H)}</section>
-        <section class="m3-card">${cardHead("list-checks", "Tasks and how well they go", p.tasks[0] ? raw(H.ev(p.tasks[0].claims.success)) : nothing)}
+        <section class="m3-card">${cardHead("list-checks", "Jobs and how well they go", p.tasks[0] ? raw(H.ev(p.tasks[0].claims.success)) : nothing)}
           ${raw(H.bars(p.goals, { label: "task", value: "success_rate", fmt: (v: number) => H.pct(v), max: 1, color: col,
-            tip: (r: Data) => `${r.task}: ${H.pct(r.success_rate)} success across ${H.num(r.visitors)} visitors` }))}<p class="m3-note">Bar = task success rate.</p></section>
+            tip: (r: Data) => `${r.task}: ${H.pct(r.success_rate)} success across ${H.num(r.visitors)} visitors` }))}<p class="m3-note">Bar = job success rate.</p></section>
         <section class="m3-card">${cardHead("triangle-alert", "Pains")}
           ${p.pains.length ? html`<ul class="m3-list">${p.pains.slice(0, 5).map((x: Data) => html`<li class="m3-list-item"><span class="m3-lead tone-negative">${icon(H.SIGNAL_ICON[x.signal] || "triangle-alert")}</span>
             <div class="m3-list-text"><div class="m3-list-headline wrap">${x.statement}</div><div class="m3-list-supporting">${H.pct(x.share)} of this persona ${raw(H.ev(x.claims.cause, { compact: true }))}</div></div></li>`)}</ul>`

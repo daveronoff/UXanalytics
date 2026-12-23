@@ -37,7 +37,7 @@ RANK = {r: i for i, r in enumerate(ROLES)}
 ROLE_LABEL = {"viewer": "Viewer", "editor": "Editor", "admin": "Admin"}
 ROLE_HINT = {
     "viewer": "Reads all insights.",
-    "editor": "Reads all insights, changes goals, page mapping and tasks, and logs campaigns and releases.",
+    "editor": "Reads all insights, changes jobs, goals and page mapping, and logs campaigns and releases.",
     "admin": "Everything, including connectors, uploads, privacy requests and the users.",
 }
 COOKIE = "uxa_session"

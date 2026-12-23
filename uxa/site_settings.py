@@ -160,10 +160,10 @@ def clean(ov: dict) -> dict:
     if "tasks" in ov:
         out["tasks"] = None if ov["tasks"] is None else [_task(t, i) for i, t in enumerate(ov["tasks"] or [])]
         if out["tasks"] and len(out["tasks"]) > 50:
-            raise SettingsError("At most 50 tasks.")
+            raise SettingsError("At most 50 jobs.")
         ids = [t["id"] for t in out["tasks"] or []]
         if len(ids) != len(set(ids)):
-            raise SettingsError("Two tasks have the same id.")
+            raise SettingsError("Two jobs have the same id.")
     if "jobs" in ov:
         out["jobs"] = None if ov["jobs"] is None else jtbd.clean_jobs(ov["jobs"] or [], SettingsError)
     if "situations" in ov:
@@ -174,7 +174,7 @@ def clean(ov: dict) -> dict:
 def _task(t: dict, i: int) -> dict:
     label = str(t.get("label") or "").strip()[:80]
     if not label:
-        raise SettingsError(f"Task {i + 1}: give the task a name, such as “Order through procurement”.")
+        raise SettingsError(f"Job {i + 1}: give the job a name, such as “Order through procurement”.")
     tid = str(t.get("id") or "").strip() or re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_")
     if not re.fullmatch(r"[a-z0-9_]{1,60}", tid):
         raise SettingsError(f"“{label}”: the id may only contain small letters, digits and _.")

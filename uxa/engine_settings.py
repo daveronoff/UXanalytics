@@ -157,7 +157,7 @@ class EngineSettingsMixin:
         known = {t.id for t in self.taxonomy.tasks}
         bad = [t for t in tasks or [] if t not in known]
         if bad:
-            raise ValueError(f"Unknown task: {bad[0]}.")
+            raise ValueError(f"Unknown job: {bad[0]}.")
         clean_pages = []
         for raw in pages or []:
             pth = str(raw or "").strip()

@@ -100,7 +100,7 @@ export function gaLinkPanel(lv: Data) {
   return html`<details class="m3-expand m3-ga-link"><summary>${icon(state === "ok" ? "circle-check" : "link", "sm")}
       <span class="m3-expand-label">Match with Google Analytics visits <span class="m3-hint">Optional, ${short}</span></span>${icon("arrow-drop-down", "m3-chevron")}</summary>
     <p class="m3-supporting">The recordings above come from Mouseflow either way. Matched, a recording's rage clicks and errors count for the same visit,
-      persona and task as its Google Analytics data, instead of as a separate visit.
+      persona and job as its Google Analytics data, instead of as a separate visit.
       ${n ? html`In the last pull, <strong>${H.num(withId)} of ${H.num(n)}</strong> recordings carried the GA client id and <strong>${H.num(joined)}</strong>
         were matched to their Google Analytics visit.` : nothing}
       ${state === "nomatch" ? " The ids arrive, but no matching Google Analytics visit is in the app yet: connect the GA4 BigQuery export or upload a GA4 export." : ""}</p>

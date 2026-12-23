@@ -8,7 +8,7 @@ import{D as e,E as t,S as n,T as r,b as i,ft as a,gt as o,lt as s,v as c,y as l}
         <div class="m3-actions"><md-text-button type="button" @click=${()=>{this.draft=null}}>Cancel</md-text-button>
           <md-filled-tonal-button type="submit" ?disabled=${this.saving}>Save</md-filled-tonal-button></div>
       </form></section>`}targetsForm(){let e=this.targeting,t=this.view.tasks,n=(t,n)=>{this.targeting={...e,tasks:n?[...e.tasks,t]:e.tasks.filter(e=>e!==t)}};return a`<form class="m3-targets-form" @submit=${e=>{e.preventDefault(),this.saveTargets()}}>
-      <fieldset><legend>Tasks it should make easier</legend>
+      <fieldset><legend>Jobs it should make easier</legend>
         <div class="m3-check-grid">${t.map(t=>a`<label class="m3-check"><md-checkbox touch-target="wrapper" ?checked=${e.tasks.includes(t.id)}
           @change=${e=>n(t.id,e.target.checked)}></md-checkbox>${t.label}</label>`)}</div></fieldset>
       <label class="m3-field grow"><span>Pages it changed (addresses, separated by commas)</span>
@@ -26,7 +26,7 @@ import{D as e,E as t,S as n,T as r,b as i,ft as a,gt as o,lt as s,v as c,y as l}
         ${e.editable?a`<md-text-button aria-label=${`Change ${e.label}`} @click=${()=>{this.open({...e}),window.scrollTo(0,0)}}><span slot="icon">${t(`pencil`)}</span>Change</md-text-button>
           <md-text-button aria-label=${`Remove ${e.label}`} @click=${()=>this.removeEvent(e)}><span slot="icon">${t(`delete`)}</span>Remove</md-text-button>`:s}
       </span></li>`}render(){return this.data?a`
-      ${e(`Releases & campaigns`,`Log what changed on the site and when, and say which tasks and pages it is meant to change. Insights › Trends & impact compares the same number of days before and after each one.`,this.draft?void 0:a`<md-filled-tonal-button @click=${()=>this.newDraft()}><span slot="icon">${t(`add`)}</span>Log an event</md-filled-tonal-button>`)}
+      ${e(`Releases & campaigns`,`Log what changed on the site and when, and say which jobs and pages it is meant to change. Insights › Trends & impact compares the same number of days before and after each one.`,this.draft?void 0:a`<md-filled-tonal-button @click=${()=>this.newDraft()}><span slot="icon">${t(`add`)}</span>Log an event</md-filled-tonal-button>`)}
       ${this.error?a`<section class="m3-card m3-banner error">${t(`circle-alert`)}<p>${this.error}</p><md-text-button @click=${()=>this.load()}>Try again</md-text-button></section>`:s}
       ${this.form()}
       <section class="m3-card">${n(`rocket`,`Logged events`,a`<span class="m3-hint">${this.events.length}</span>`)}

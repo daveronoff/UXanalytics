@@ -40,7 +40,7 @@ import{D as e,E as t,T as n,b as r,ct as i,ft as a,gt as o,lt as s,v as c,y as l
     </div></section>`}function h(e){let r=n(),i=e.configured?e.last:null,o=i?.ok&&i.recordings||0,c=i?.with_ga_client_id||0,l=i?.joined_to_ga4_visits||0,d=o?c===0?`missing`:l===0?`nomatch`:`ok`:`unknown`,f=d===`ok`?`${r.num(l)} of ${r.num(o)} recordings linked`:d===`unknown`?`shows after the next pull`:d===`nomatch`?`ids arrive, no GA visits to match yet`:`not set up yet`;return a`<details class="m3-expand m3-ga-link"><summary>${t(d===`ok`?`circle-check`:`link`,`sm`)}
       <span class="m3-expand-label">Match with Google Analytics visits <span class="m3-hint">Optional, ${f}</span></span>${t(`arrow-drop-down`,`m3-chevron`)}</summary>
     <p class="m3-supporting">The recordings above come from Mouseflow either way. Matched, a recording's rage clicks and errors count for the same visit,
-      persona and task as its Google Analytics data, instead of as a separate visit.
+      persona and job as its Google Analytics data, instead of as a separate visit.
       ${o?a`In the last pull, <strong>${r.num(c)} of ${r.num(o)}</strong> recordings carried the GA client id and <strong>${r.num(l)}</strong>
         were matched to their Google Analytics visit.`:s}
       ${d===`nomatch`?` The ids arrive, but no matching Google Analytics visit is in the app yet: connect the GA4 BigQuery export or upload a GA4 export.`:``}</p>

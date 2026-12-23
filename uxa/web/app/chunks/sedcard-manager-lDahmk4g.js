@@ -1,10 +1,10 @@
-import{E as e,T as t,ct as n,ft as r,gt as i,lt as a,v as o,y as s}from"../shell.js";import"./filled-button-CY1hxnT_.js";import"./filled-tonal-button-DoUMUOSE.js";import"./outlined-button-B4JoFRqE.js";import{a as c,n as l}from"./settings-ui-_2CIABsj.js";var u=.3,d=.45,f=.6,p=e=>`${Math.round(100*e)}%`,m=e=>e>=f?`Strong match`:e>=d?`Moderate match`:e>=u?`Weak match`:`No match`,h=e=>`Content mix ${p(e.topic)} · Role ${p(e.role)} · Tasks ${p(e.tasks)}`,g=()=>r`<details class="m3-expand"><summary>${e(`info`,`sm`)}<span>How is the match calculated?</span>${e(`arrow-drop-down`,`m3-chevron`)}</summary>
+import{E as e,T as t,ct as n,ft as r,gt as i,lt as a,v as o,y as s}from"../shell.js";import"./filled-button-CY1hxnT_.js";import"./filled-tonal-button-DoUMUOSE.js";import"./outlined-button-B4JoFRqE.js";import{a as c,n as l}from"./settings-ui-_2CIABsj.js";var u=.3,d=.45,f=.6,p=e=>`${Math.round(100*e)}%`,m=e=>e>=f?`Strong match`:e>=d?`Moderate match`:e>=u?`Weak match`:`No match`,h=e=>`Content mix ${p(e.topic)} · Role ${p(e.role)} · Jobs ${p(e.tasks)}`,g=()=>r`<details class="m3-expand"><summary>${e(`info`,`sm`)}<span>How is the match calculated?</span>${e(`arrow-drop-down`,`m3-chevron`)}</summary>
   <p class="m3-body">The match says how well a persona's description agrees with what one group of real visitors actually does on the website.
     It combines three comparisons:</p>
   <ul class="m3-bullets">
     <li><strong>Content mix (45%)</strong>: are the topics the persona should read the ones this group reads?</li>
     <li><strong>Role (40%)</strong>: what share of the group behaves like the persona's role, for example a researcher?</li>
-    <li><strong>Tasks (15%)</strong>: does the group attempt the tasks the persona is expected to do?</li>
+    <li><strong>Jobs (15%)</strong>: does the group attempt the jobs the persona is expected to do?</li>
   </ul>
   <p class="m3-note">Below 30%: no match. 30 to 44%: weak, worth checking. 45 to 59%: moderate. 60% and up: strong.
     Each group is matched to at most one persona, best matches first. Behaviour alone can't prove who someone is, so even a strong match is a lead, not proof.</p>

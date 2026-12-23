@@ -678,7 +678,7 @@
         ),
         el("div", null,
           el("div", { class: "kpi-val" }, pct(k.task_success_rate)),
-          el("div", { class: "kpi-sub" }, "Task success")
+          el("div", { class: "kpi-sub" }, "Job success")
         ),
         el("div", null,
           el("div", { class: "kpi-val" },
@@ -819,7 +819,7 @@
       ))
     ) : null;
 
-    // Column 1: Tasks
+    // Column 1: Jobs
     const tasksList = (p.tasks && p.tasks.length)
       ? el("ul", null, ...p.tasks.map((t) => el("li", null,
           t.label,
@@ -827,7 +827,7 @@
         )))
       : (p.jobs && p.jobs.length)
         ? el("ul", null, ...p.jobs.map((j) => el("li", null, j)))
-        : el("p", { class: "empty-note" }, "No dominant tasks observed in this period.");
+        : el("p", { class: "empty-note" }, "No dominant jobs observed in this period.");
 
     // Column 2: Needs & Content
     const needsList = (p.needs && p.needs.length)
@@ -856,7 +856,7 @@
     const body = el("main", { class: "body" },
       touchpointsRow,
       el("div", { class: "columns" },
-        el("section", { class: "col col-tasks" }, el("h2", null, "Tasks"), tasksList),
+        el("section", { class: "col col-tasks" }, el("h2", null, "Jobs"), tasksList),
         el("section", { class: "col col-needs" }, el("h2", null, "Needs & Content"), needsList),
         el("section", { class: "col col-obstacles" }, el("h2", null, "Obstacles & Pains"), obstaclesList)
       )

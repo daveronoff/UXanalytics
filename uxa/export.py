@@ -45,7 +45,7 @@ def _overview(r: dict) -> list[Table]:
     rows = [[label, fmt(c.get(key)), fmt(pv.get(key))] for label, key, fmt in (
         ("Visitors", "visitors", lambda x: x),
         ("Key conversion rate (%)", "conversion_rate", _pct),
-        ("Task success rate (%)", "task_success_rate", _pct),
+        ("Job success rate (%)", "task_success_rate", _pct),
         ("Friction signals per visit", "friction_per_session", lambda x: x),
         ("Pages per visit", "pages_per_session", lambda x: x))]
     out = [("Key numbers", ["Metric", r["period"]["label"], r["period"]["previous"]["label"]], rows)]
@@ -81,7 +81,7 @@ def _personas(r: dict) -> list[Table]:
                      "; ".join(p.get("top_jobs") or []), p.get("identity_source"), p.get("summary") or "",
                      p.get("status_label") or p.get("status")])
     return [("Personas", ["Persona", "Title", "Group", "Visitors", "Share of engaged visitors (%)", "Key conversion rate (%)",
-                          "Task success rate (%)", "Main jobs", "Evidence", "Summary", "Status"], rows)]
+                          "Job success rate (%)", "Main jobs", "Evidence", "Summary", "Status"], rows)]
 
 
 def _group_label(p: dict) -> Optional[str]:
@@ -125,7 +125,7 @@ def _journeys(r: dict) -> list[Table]:
 
 def _trends(r: dict) -> list[Table]:
     w = r["trends"]["weeks"]
-    out = [("Per week", ["Week starting", "Visitors", "New visitors", "Key conversion rate (%)", "Task success rate (%)",
+    out = [("Per week", ["Week starting", "Visitors", "New visitors", "Key conversion rate (%)", "Job success rate (%)",
                          "Friction signals per visit", "Week in progress"],
             [[x["week"], x["visitors"], x["new_visitors"], _pct(x["conversion_rate"]), _pct(x["task_success_rate"]),
               x["friction_per_session"], "yes" if x["partial"] else ""] for x in w])]
@@ -163,7 +163,7 @@ def _pages(r: dict) -> list[Table]:
              "; ".join(t["label"] for t in x.get("tasks") or []), x["visitors"], x["views"], x["entries"], _pct(x["exit_rate"]),
              x.get("seconds"), _pct(x.get("struggle_rate")), x.get("top_signal_label"), _pct(x.get("click_friction_rate")),
              _pct(x.get("converted_rate"))] for x in p.get("pages", [])]
-    return [("Pages", ["Page", "Name", "Topic", "Stage", "Goal", "Tasks", "Visitors", "Views", "Entries", "Exit rate (%)",
+    return [("Pages", ["Page", "Name", "Topic", "Stage", "Goal", "Jobs", "Visitors", "Views", "Entries", "Exit rate (%)",
                        "Seconds on page", "Struggled (%)", "Most common signal", "Click friction (%)", "Reached a goal later (%)"], rows)]
 
 

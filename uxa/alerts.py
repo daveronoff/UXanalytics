@@ -22,7 +22,7 @@ from typing import Any, Callable, Optional
 
 RULES = {
     "new_pain": "A new pain appears",
-    "task_drop": "A task's success drops",
+    "task_drop": "A job's success drops",
     "broken_page": "A page breaks (404s or errors)",
 }
 DEFAULTS = {"enabled": False, "rules": {k: True for k in RULES}, "task_drop_points": 10, "recipients": [],
@@ -43,9 +43,9 @@ def clean_settings(body: dict) -> dict:
     try:
         pts = float(out["task_drop_points"])
     except (TypeError, ValueError):
-        raise AlertError("Give the task drop in percentage points, for example 10.")
+        raise AlertError("Give the job success drop in percentage points, for example 10.")
     if not 1 <= pts <= 50:
-        raise AlertError("The task drop must be between 1 and 50 points.")
+        raise AlertError("The job success drop must be between 1 and 50 points.")
     out["task_drop_points"] = pts
     rec = out["recipients"]
     if isinstance(rec, str):

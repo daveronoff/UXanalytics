@@ -103,7 +103,7 @@ def event_impact(event: dict, sessions: list, tax: Taxonomy, k: int, first_day: 
              **_compare(before["converted"], before["visitors"], after["converted"], after["visitors"], k)}]
     for tid in task_ids:
         b, a = before["tasks"][tid], after["tasks"][tid]
-        rows.append({"kind": "task", "id": tid, "label": f"Success: {tax.task(tid).label}", "unit": "visitors who started it",
+        rows.append({"kind": "task", "id": tid, "label": f"Job success: {tax.task(tid).label}", "unit": "visitors who started it",
                      **_compare(b["x"], b["n"], a["x"], a["n"], k)})
     for target in pages:
         b, a = before["pages"][target], after["pages"][target]

@@ -35,7 +35,7 @@ export function checkResultView(r: Data) {
     ${r.errors.length ? html`<div class="m3-banner m3-card error">${icon("circle-alert")}<div><p><strong>${r.errors.length} ${r.errors.length === 1 ? "mistake" : "mistakes"} to fix before the file can be used</strong></p>
         <ul class="m3-msgs">${r.errors.map((m: string) => html`<li>${m}</li>`)}</ul>
         <md-text-button @click=${() => copy(`Please fix these problems in the setup file and answer with the complete corrected file only:\n- ${r.errors.join("\n- ")}`, "Copied. Paste it into the same AI chat.")}>Copy as a request to the AI</md-text-button></div></div>`
-      : html`<div class="m3-banner m3-card">${icon("circle-check", "tone-positive")}<p><strong>The file can be used.</strong> ${st.roles} roles, ${st.topics} topics, ${st.tasks} tasks,
+      : html`<div class="m3-banner m3-card">${icon("circle-check", "tone-positive")}<p><strong>The file can be used.</strong> ${st.roles} roles, ${st.topics} topics, ${st.tasks} jobs,
         ${st.personas} persona hypotheses${st.pages ? html`, and ${pct(st.covered)} of the ${st.pages.toLocaleString("en")} pages in the page list get a topic` : ""}.</p></div>`}
     ${r.warnings?.length ? html`<div class="m3-banner m3-card">${icon("info")}<div><p><strong>Worth a look</strong></p>
         <ul class="m3-msgs">${r.warnings.map((m: string) => html`<li>${m}</li>`)}</ul></div></div>` : nothing}
@@ -56,7 +56,7 @@ export function versionsCardView(s: Data, onRestore: (n: number) => void) {
     <ul class="m3-list divided">${vs.map((v, i) => html`<li class="m3-list-item">
       <span class="m3-lead">${i === 0 ? icon("circle-check", "tone-positive") : icon("history")}</span>
       <div class="m3-list-text"><div class="m3-list-headline">Version ${v.n}${i === 0 ? ", in use" : ""} · ${v.note}</div>
-        <div class="m3-list-supporting">${H.fmtDateTime(v.at)} by ${v.by} · ${v.stats.topics} topics, ${v.stats.tasks} tasks, ${v.stats.personas} personas${v.stats.covered != null ? `, ${pct(v.stats.covered)} of pages covered` : ""}</div></div>
+        <div class="m3-list-supporting">${H.fmtDateTime(v.at)} by ${v.by} · ${v.stats.topics} topics, ${v.stats.tasks} jobs, ${v.stats.personas} personas${v.stats.covered != null ? `, ${pct(v.stats.covered)} of pages covered` : ""}</div></div>
       <span class="m3-row-actions">
         <md-text-button @click=${() => download(`/api/sites/${s.id}/setup.yaml?v=${v.n}`)}>Download</md-text-button>
         ${i === 0 ? nothing : html`<md-text-button @click=${() => onRestore(v.n)}>Use again</md-text-button>`}</span>

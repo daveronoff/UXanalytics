@@ -42,16 +42,21 @@ import{C as e,D as t,E as n,O as r,S as i,T as a,b as o,ft as s,gt as c,j as l,k
       <span class="m3-job-fact">Opportunity ${Number(e.opportunity).toFixed(1)}</span>`}
     </div>
     ${r&&!t?s`<p class="m3-note">Too few visitors in this audience do this job, so no numbers are shown.</p>`:d}
-    ${l.length||!t&&(e.tasks||[]).length?s`<h3 class="m3-sub">${t?`Other tasks that measure this job`:`Tasks that measure this job`}</h3>
-      <ul class="m3-job-tasks" aria-label="Tasks that measure this job">${(t?l:e.tasks).map(e=>s`<li>
+    ${l.length||!t&&(e.tasks||[]).length?s`<h3 class="m3-sub">${t?`Other ways this job is measured`:`Ways this job is measured`}</h3>
+      <ul class="m3-job-tasks" aria-label="Ways this job is measured">${(t?l:e.tasks).map(e=>s`<li>
         <a class="m3-link" href=${`/jobs/${e.id}`} data-tab-link="jobs" data-item=${e.id}>${e.label}</a>
         ${r?d:s`<span class="m3-hint">${o.num(e.visitors)} visitors, ${o.pct(e.success_rate)} succeed</span>`}</li>`)}</ul>`:d}
-  </section>`}var D=e=>e==null?`–`:e<90?`${Math.round(e)} s`:`${(e/60).toFixed(1)} min`,O=class extends o{constructor(...e){super(...e),this.detail=null,this.error=``,this.loadedFor=``}static{this.properties={...o.properties,detail:{state:!0},error:{state:!0}}}get ownJob(){return C(this.data,this.item)}get job(){return this.ownJob||C(c()?.data(),this.item)}get taskId(){return w(this.data,this.item,this.job)}updated(){let e=`${this.item}|${this.scope}|${window.uxa?.periodQuery?.()||``}`;e!==this.loadedFor&&(this.loadedFor=e,this.taskId?this.load():this.detail=null)}async load(){let e=[this.scope&&this.scope!==`all`?`persona=${encodeURIComponent(this.scope)}`:``,window.uxa?.periodQuery?.()||``].filter(Boolean).join(`&`),t=e?`?${e}`:``;try{this.detail=await p(`/api/tasks/${encodeURIComponent(this.taskId??``)}${t}`),this.error=``}catch(e){this.detail=null,this.error=e instanceof Error?e.message:String(e)}}render(){let e=(this.data?.tasks)?.find(e=>e.id===this.item)||this.job,r=this.job,i=r?E(r,this.taskId,!this.ownJob):d,a=this.detail?.label||(this.taskId?e?.label:r?.label)||`Task`,o=d,c=this.taskId||r?{tab:`jtbd-setup`,item:r?.id||this.taskId,label:`Edit the job`}:null,l=t(a,r?void 0:e?.job?.text,void 0,h(this,`jobs`),{crumbs:[{label:`Jobs to be done`,tab:`jobs`}],studio:c});if(!this.taskId)return s`${o}${l}${i}`;if(this.error)return s`${o}${l}<section class="m3-card m3-banner error">${n(`circle-alert`)}<p>Could not load this task: ${this.error}</p>
+  </section>`}var D=e=>e==null?`–`:e<90?`${Math.round(e)} s`:`${(e/60).toFixed(1)} min`,O=class extends o{constructor(...e){super(...e),this.detail=null,this.error=``,this.loadedFor=``}static{this.properties={...o.properties,detail:{state:!0},error:{state:!0}}}get ownJob(){return C(this.data,this.item)}get job(){return this.ownJob||C(c()?.data(),this.item)}get taskId(){return w(this.data,this.item,this.job)}updated(){let e=`${this.item}|${this.scope}|${window.uxa?.periodQuery?.()||``}`;e!==this.loadedFor&&(this.loadedFor=e,this.taskId?this.load():this.detail=null)}async load(){let e=[this.scope&&this.scope!==`all`?`persona=${encodeURIComponent(this.scope)}`:``,window.uxa?.periodQuery?.()||``].filter(Boolean).join(`&`),t=e?`?${e}`:``;try{this.detail=await p(`/api/tasks/${encodeURIComponent(this.taskId??``)}${t}`),this.error=``}catch(e){this.detail=null,this.error=e instanceof Error?e.message:String(e)}}render(){let e=(this.data?.tasks)?.find(e=>e.id===this.item)||this.job,r=this.job,i=r?E(r,this.taskId,!this.ownJob):d,a=this.detail?.label||(this.taskId?e?.label:r?.label)||`Job`,o=d,c=this.taskId||r?{tab:`jtbd-setup`,item:r?.id||this.taskId,label:`Edit the job`}:null,l=t(a,r?void 0:e?.job?.text,void 0,h(this,`jobs`),{crumbs:[{label:`Jobs to be done`,tab:`jobs`}],studio:c});if(!this.taskId)return s`${o}${l}${i}`;if(this.error)return s`${o}${l}<section class="m3-card m3-banner error">${n(`circle-alert`)}<p>Could not load this job: ${this.error}</p>
       <md-text-button @click=${()=>this.load()}>Try again</md-text-button></section>`;let u=this.detail;return u?s`${o}${l}${i}
       ${u.enough?this.stats(u):d}
+      ${u.enough?this.twoNumbers(u):d}
       ${this.measured(u)}
-      ${u.enough?s`${this.funnel(u)}${this.who(u)}${this.pages(u)}${this.routes(u)}${this.exits(u)}`:s`<section class="m3-card m3-banner">${n(`info`)}<p>Fewer than ${u.k} visitors ${this.scope===`all`?``:`in this persona `}started this task,
-          so no numbers are shown. Small groups could point to individual people.</p></section>`}`:s`${o}${l}<p class="m3-supporting">Loading…</p>`}stats(e){let t=a();return l([{icon:`users`,label:`Visitors who started`,value:t.num(e.visitors)},{icon:`circle-check`,label:`Succeeded`,value:t.pct(e.success_rate)},{icon:`layers`,label:`Median pages`,value:String(e.median_steps)},{icon:`clock`,label:`Median time`,value:D(e.median_seconds)},{icon:`triangle-alert`,label:`Friction per attempt`,value:(e.friction_per_attempt??0).toFixed(2)}])}measured(e){let t=e.definition,r=!!c()?.can(`editor`),a=t.unknown_goals||[];return s`<section class="m3-card">
+      ${u.enough?s`${this.funnel(u)}${this.who(u)}${this.pages(u)}${this.routes(u)}${this.exits(u)}`:s`<section class="m3-card m3-banner">${n(`info`)}<p>Fewer than ${u.k} visitors ${this.scope===`all`?``:`in this persona `}started this job,
+          so no numbers are shown. Small groups could point to individual people.</p></section>`}`:s`${o}${l}<p class="m3-supporting">Loading…</p>`}stats(e){let t=a();return l([{icon:`users`,label:`Visitors who started`,value:t.num(e.visitors)},{icon:`circle-check`,label:`Job success`,value:t.pct(e.success_rate)},{icon:`layers`,label:`Median pages`,value:String(e.median_steps)},{icon:`clock`,label:`Median time`,value:D(e.median_seconds)},{icon:`triangle-alert`,label:`Friction per attempt`,value:(e.friction_per_attempt??0).toFixed(2)}])}twoNumbers(e){let t=a(),n=e.definition.success_goals||[],r=e.other_goal_visitors;return s`<section class="m3-card">
+      ${i(`info`,`Job success and the goal`)}
+      <p class="m3-body">Job success counts only visitors who opened this job's start pages and then reached its goal${n.length?s` (${n.map((e,t)=>s`${t?`, `:``}“${e}”`)})`:d} in the same visit.
+        A goal can also be reached without starting here, so the total for the goal on the whole site is usually higher.${r?s` ${t.num(r)} ${r===1?`visitor`:`visitors`} started this job and finished on a different goal.`:d}</p>
+    </section>`}measured(e){let t=e.definition,r=!!c()?.can(`editor`),a=t.unknown_goals||[];return s`<section class="m3-card">
       ${i(`target`,`How it's measured`,t.source===`site`?d:s`<span class="m3-hint">Changed in Studio</span>`)}
       <ol class="m3-rules-explained">
         <li><strong>Start.</strong> ${t.text.start}</li>
@@ -65,7 +70,7 @@ import{C as e,D as t,E as n,O as r,S as i,T as a,b as o,ft as s,gt as c,j as l,k
           ${t.steps.map((e,t)=>s`<span>${t+1}. ${e.label} <code>${e.pattern}</code></span>`)}
           ${t.success_pages.map(e=>s`<span>Success <code>${e}</code></span>`)}</div></details>`:d}
       ${r&&a.length?s`<p class="m3-note">${n(`info`,`sm`)} No such goal in Studio › Goals: ${a.map(e=>`“${e}”`).join(`, `)}.
-        <a href=${m(`goals`)} data-tab-link="goals">Add it there</a> or change the task.</p>`:d}
+        <a href=${m(`goals`)} data-tab-link="goals">Add it there</a> or change the job.</p>`:d}
     </section>`}mf(e,t){return e.mouseflow?s`<md-text-button class="m3-mf" href=${e.mouseflow} target="_blank" rel="noopener"
       title=${t?`Opens your Mouseflow recordings. Filter them by the visited page ${t}.`:`Opens your Mouseflow recordings`}>
       <span slot="icon">${n(`scan-eye`)}</span>Recordings</md-text-button>`:d}funnel(e){let t=a(),r=e.funnel;return s`<section class="m3-card">
@@ -91,11 +96,11 @@ import{C as e,D as t,E as n,O as r,S as i,T as a,b as o,ft as s,gt as c,j as l,k
       ${o.length?s`<ul class="m3-list dense">${o.map(e=>{let i=t.persona(e.id);return s`<li><button class="m3-list-item interactive" data-scope=${e.id} style="--gc:${t.gc(e.group||{})}">
           <span class="m3-lead">${i?u(r.avatar(i,40)):n(`user`)}</span>
           <span class="m3-list-text"><span class="m3-list-headline">${e.alias}, ${e.title}</span>
-            <span class="m3-list-supporting">${t.pct(e.share_of_task)} of the people doing this task · ${t.pct(e.share_of_persona)} of this persona try it
+            <span class="m3-list-supporting">${t.pct(e.share_of_task)} of the people doing this job · ${t.pct(e.share_of_persona)} of this persona try it
               ${e.fits_role?s` · <span class="m3-tag">${n(`badge-check`,`sm`)}Their own job</span>`:d}</span></span>
-          <span class="m3-trailing">${u(t.statusFor(e.success_rate))}</span></button></li>`})}</ul>`:s`<p class="m3-supporting">No persona has at least ${e.k} visitors doing this task.</p>`}
+          <span class="m3-trailing">${u(t.statusFor(e.success_rate))}</span></button></li>`})}</ul>`:s`<p class="m3-supporting">No persona has at least ${e.k} visitors doing this job.</p>`}
       ${e.no_persona?s`<p class="m3-note">${t.num(e.no_persona)} visitors doing it belong to no persona.</p>`:d}
-      <p class="m3-note">Counted across all visitors, also when a persona is in focus. The trailing number is each persona's success rate. Choose a persona to see the task through its eyes.</p>
+      <p class="m3-note">Counted across all visitors, also when a persona is in focus. The trailing number is each persona's success rate. Choose a persona to see the job through its eyes.</p>
     </section>`}pages(e){let t=a(),r=e.pages;return r.length?s`<section class="m3-card">
       ${i(`file-text`,`Pages people use for it`)}
       <div class="m3-cols-head" aria-hidden="true"><span>Page</span><span>Visitors</span><span>Success</span><span>Friction</span></div>
@@ -127,7 +132,7 @@ import{C as e,D as t,E as n,O as r,S as i,T as a,b as o,ft as s,gt as c,j as l,k
         ${S(l,this.hl,e=>{this.hl=e})}
         <p class="m3-note"><strong>Opportunity = importance + max(importance − satisfaction, 0).</strong>
           Importance: how much the job matters to the people who do it, rated 1 to 10 by your team (an assumption until a survey confirms it; unrated jobs sit in the middle of the scale).
-          Satisfaction: observed task success in this period, 0 to 10. How many people try a job doesn't change its importance; it shows as the bubble size.
+          Satisfaction: observed job success in this period, 0 to 10. How many people try a job doesn't change its importance; it shows as the bubble size.
           Underserved: opportunity above 10. Overserved: satisfaction above importance.</p></section>
       <section class="m3-card">${i(`list-checks`,`Jobs, most opportunity first`,f?u(c.ev(f.success,{compact:!0})):d)}
         <div class="m3-cols-head" aria-hidden="true"><span>Job</span><span>Visitors</span><span>Success</span><span>Change</span><span>Opportunity</span></div>
@@ -137,7 +142,7 @@ import{C as e,D as t,E as n,O as r,S as i,T as a,b as o,ft as s,gt as c,j as l,k
           <div class="m3-list-text">
             <div class="m3-list-headline"><a class="m3-link" href=${`/jobs/${e.id}`} data-tab-link="jobs" data-item=${e.id}>${e.label}</a></div>
             <div class="m3-list-supporting">${e.job.text} ${u(c.ev(e.claims.job,{compact:!0}))}</div>
-            ${(e.tasks?.length??0)>1?s`<ul class="m3-job-tasks" aria-label=${`Tasks that measure ${e.label}`}>${e.tasks.map(e=>s`<li>
+            ${(e.tasks?.length??0)>1?s`<ul class="m3-job-tasks" aria-label=${`Ways ${e.label} is measured`}>${e.tasks.map(e=>s`<li>
               <a class="m3-link" href=${`/jobs/${e.id}`} data-tab-link="jobs" data-item=${e.id}>${e.label}</a>
               <span class="m3-hint">${c.num(e.visitors)} visitors, ${c.pct(e.success_rate)} succeed</span></li>`)}</ul>`:d}
             <div class="m3-job-meta">

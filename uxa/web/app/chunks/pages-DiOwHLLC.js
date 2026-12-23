@@ -19,6 +19,6 @@ import{C as e,D as t,E as n,S as r,T as i,b as a,ft as o,gt as s,j as c,lt as l,
       </section>`:o`<p class="m3-supporting">Loading…</p>`}`}badges(e){let t={start:`Starts`,step:`Step in`,success:`Completes`},r=e.tasks||[];return!e.goal&&!r.length&&e.stage?l:o`<span class="m3-page-badges">
       ${e.goal?o`<span class="m3-page-badge" data-tip="Reaching this page counts as converting">${n(`flag`,`sm`)}Goal: ${e.goal}</span>`:l}
       ${r.slice(0,2).map(e=>o`<a class="m3-page-badge" href=${`/jobs/${e.id}`} data-tab-link="jobs" data-item=${e.id}>${n(`list-checks`,`sm`)}${t[e.role]||`Part of`} ${e.label}</a>`)}
-      ${r.length>2?o`<span class="m3-page-badge" data-tip=${r.slice(2).map(e=>e.label).join(`, `)}>+${r.length-2} more tasks</span>`:l}
+      ${r.length>2?o`<span class="m3-page-badge" data-tip=${r.slice(2).map(e=>e.label).join(`, `)}>+${r.length-2} more jobs</span>`:l}
       ${e.stage?l:o`<span class="m3-page-badge" data-tip="Not part of any journey stage, so it is left out of the journey map">${n(`file-x`,`sm`)}No stage</span>`}</span>`}sortState(e){return this.sort===e?this.desc?`descending`:`ascending`:`none`}head(e,t){let r=this.sort===e;return o`<button class="m3-sort ${r?`on`:``}" @click=${()=>this.sortBy(e)} aria-label=${`Sort by ${t.toLowerCase()}`}>
       ${t}${r?n(this.desc?`arrow-drop-down`:`arrow-drop-up`,`sm`):l}</button>`}};customElements.define(`uxa-pages`,g);export{g as UxaPages};

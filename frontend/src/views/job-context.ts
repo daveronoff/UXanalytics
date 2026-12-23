@@ -35,8 +35,8 @@ export function jobContext(job: Data, currentTask: string | null, noNumbers = fa
       <span class="m3-job-fact">Opportunity ${Number(job.opportunity).toFixed(1)}</span>`}
     </div>
     ${noNumbers && !currentTask ? html`<p class="m3-note">Too few visitors in this audience do this job, so no numbers are shown.</p>` : nothing}
-    ${others.length || (!currentTask && (job.tasks || []).length) ? html`<h3 class="m3-sub">${currentTask ? "Other tasks that measure this job" : "Tasks that measure this job"}</h3>
-      <ul class="m3-job-tasks" aria-label="Tasks that measure this job">${(currentTask ? others : job.tasks as Data[]).map((t) => html`<li>
+    ${others.length || (!currentTask && (job.tasks || []).length) ? html`<h3 class="m3-sub">${currentTask ? "Other ways this job is measured" : "Ways this job is measured"}</h3>
+      <ul class="m3-job-tasks" aria-label="Ways this job is measured">${(currentTask ? others : job.tasks as Data[]).map((t) => html`<li>
         <a class="m3-link" href=${`/jobs/${t.id}`} data-tab-link="jobs" data-item=${t.id}>${t.label}</a>
         ${noNumbers ? nothing : html`<span class="m3-hint">${H.num(t.visitors)} visitors, ${H.pct(t.success_rate)} succeed</span>`}</li>`)}</ul>` : nothing}
   </section>`;

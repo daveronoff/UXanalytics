@@ -202,7 +202,7 @@ def build_settings_router(eng, need, period) -> APIRouter:
     def task(task_id: str, persona: Optional[str] = None, p: dict = Depends(period)) -> dict:
         d = eng.task_detail(task_id, persona, p["start"], p["end"])
         if d is None:
-            raise HTTPException(404, "No such task or persona.")
+            raise HTTPException(404, "No such job or persona.")
         return d
 
     @router.get("/api/settings/pages/test", dependencies=[Depends(need("editor"))])
